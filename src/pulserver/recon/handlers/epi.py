@@ -24,6 +24,7 @@ from ...mrd._metadata import (
 from .._buffers import ReconData, discards, echo_centre
 from .._calibration import (
     MissingCalibration,
+    _id,
     _zero_filled,
     coil_maps,
 )
@@ -816,7 +817,6 @@ class EpiRecon(PicsRecon):
             self.gadget(CompressChannels).n_virtual = self.virtual_coils
         self.calibrations = {}
         self.slice_calibrations = []
-        self.own_maps = {}
         self.full_resolution_maps = {}
         self.field = None
         self.field_pair = {}
@@ -1350,11 +1350,20 @@ class EpiRecon(PicsRecon):
             plane = slab_plane_maps(context, data)
             if plane is not None and plane.shape == volume.shape:
                 return plane
-            key = (int(data.counters.get("slice", 0)), int(data.counters.get("set", 0)))
-            if key not in self.own_maps:
-                self._self_calibrated(context, data, missing)
-                self.own_maps[key] = epi_nlinv_estimate(volume)
-            return self.own_maps[key]
+            key = (
+                "epi own maps",
+                int(data.counters.get("slice", 0)),
+                int(data.counters.get("set", 0)),
+                _id(context.noise),
+                _id(context.coil_compression),
+            )
+            reason = missing
+
+            def fitted():
+                self._self_calibrated(context, data, reason)
+                return epi_nlinv_estimate(volume)
+
+            return context.memoized(key, fitted)
         if volume.shape[1] != 1:
             return maps
         location = int(data.counters.get("slice", 0))
