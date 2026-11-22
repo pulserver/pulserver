@@ -76,8 +76,11 @@ projection are computed on the host. It is estimated in one of two places:
   {class}`~pulserver.recon.CompressChannels`, from the calibration readouts
   (`REF` or `IMA`) of the first contrast that lead the scan. They are held
   until the first readout that is not calibration, then placed, projected,
-  ahead of it; every later readout is projected as it arrives. The buffers then
-  hold $n$ channels, which is what lets the units of every echo of a
+  ahead of it; every later readout is projected as it arrives. A Cartesian
+  scan that opens with none gives the basis from its readouts up to the
+  k-space centre line, a non-Cartesian one from its first `leading`
+  readouts, as the `nufft` plugin's readouts all cross the k-space centre.
+  The buffers then hold $n$ channels, which is what lets the units of every echo of a
   multi-echo volume be open together;
 - as a unit closes, by {class}`~pulserver.recon.CoilCompression`, one basis
   per slice location, from the placed samples of the calibration k-space of
