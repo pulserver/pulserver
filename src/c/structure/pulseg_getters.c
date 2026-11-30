@@ -479,14 +479,69 @@ static long grad_active_end_us(const pulseg_collection *coll, const pulseg_block
 #define QUIET_AFTER_ADC 3
 #define QUIET_AFTER_OUTPUT 4
 
+/* The latest end of an event of block @p blk of segment @p seg_idx, from
+ * the segment's start (0 for none), and what it is: one of QUIET_AFTER_*,
+ * with the axis of a gradient.  -1 when the block cannot be read. */
+static long block_last_event(const pulseg_collection *coll, const pulseg_sequencer_timing *timing,
+                             int seg_idx, int blk, const pulseg_block_info *bi, int *kind,
+                             int *axis_out)
+{
+    long last = 0, end;
+    int axis;
+
+    *kind = QUIET_AFTER_NOTHING;
+    for (axis = 0; axis < 3; ++axis)
+    {
+        end = grad_active_end_us(coll, bi, seg_idx, blk, axis);
+        if (end > 0 && bi->start_time_us + end > last)
+        {
+            last = bi->start_time_us + end;
+            *kind = QUIET_AFTER_GRADIENT;
+            *axis_out = axis;
+        }
+    }
+    if (bi->has_rf)
+    {
+        end = (long)bi->start_time_us + bi->rf_delay_us + bi->rf_duration_us + timing->rf_tail_us;
+        if (end > last)
+        {
+            last = end;
+            *kind = QUIET_AFTER_RF;
+        }
+    }
+    if (bi->has_adc)
+    {
+        pulseg_adc_def def = PULSEG_ADC_DEF_INIT;
+        if (PULSEG_FAILED(pulseg_get_adc_def(coll, &def, bi->adc_def_id)))
+            return -1;
+        end = (long)bi->start_time_us + bi->adc_delay_us
+            + ((long)def.num_samples * def.dwell_ns + 999) / 1000 + timing->adc_tail_us;
+        if (end > last)
+        {
+            last = end;
+            *kind = QUIET_AFTER_ADC;
+        }
+    }
+    if (bi->has_digitalout)
+    {
+        end = (long)bi->start_time_us + bi->digitalout_delay_us + bi->digitalout_duration_us;
+        if (end > last)
+        {
+            last = end;
+            *kind = QUIET_AFTER_OUTPUT;
+        }
+    }
+    return last;
+}
+
 /* pulseg_get_segment_quiet_tail_us(), and what its last event is: one of
- * QUIET_AFTER_*, with the axis of a gradient, and the block it plays in. */
+ * QUIET_AFTER_*, with the axis of a gradient. */
 static int segment_quiet_tail(const pulseg_collection *coll, const pulseg_sequencer_timing *timing,
-                              int seg_idx, int *kind, int *axis_out, int *blk_out)
+                              int seg_idx, int *kind, int *axis_out)
 {
     pulseg_segment_info si = PULSEG_SEGMENT_INFO_INIT;
-    long last = 0, end, block_end;
-    int blk, axis, what = QUIET_AFTER_NOTHING, what_axis = -1, what_blk = -1;
+    long last = 0, end;
+    int blk, what = QUIET_AFTER_NOTHING, what_axis = -1, block_kind, block_axis;
 
     if (!coll || !timing || PULSEG_FAILED(pulseg_get_segment_info(coll, &si, seg_idx)))
         return 0;
@@ -499,61 +554,23 @@ static int segment_quiet_tail(const pulseg_collection *coll, const pulseg_sequen
         pulseg_block_info bi = PULSEG_BLOCK_INFO_INIT;
         if (PULSEG_FAILED(pulseg_get_block_info(coll, &bi, seg_idx, blk)))
             return 0;
-        block_end = (long)bi.start_time_us + bi.duration_us;
-        if (block_end <= last)
+        if ((long)bi.start_time_us + bi.duration_us <= last)
             break;
-        for (axis = 0; axis < 3; ++axis)
+        block_axis = -1;
+        end = block_last_event(coll, timing, seg_idx, blk, &bi, &block_kind, &block_axis);
+        if (end < 0)
+            return 0;
+        if (end > last)
         {
-            end = grad_active_end_us(coll, &bi, seg_idx, blk, axis);
-            if (end > 0 && bi.start_time_us + end > last)
-            {
-                last = bi.start_time_us + end;
-                what = QUIET_AFTER_GRADIENT;
-                what_axis = axis;
-                what_blk = blk;
-            }
-        }
-        if (bi.has_rf)
-        {
-            end = (long)bi.start_time_us + bi.rf_delay_us + bi.rf_duration_us + timing->rf_tail_us;
-            if (end > last)
-            {
-                last = end;
-                what = QUIET_AFTER_RF;
-                what_blk = blk;
-            }
-        }
-        if (bi.has_adc)
-        {
-            pulseg_adc_def def = PULSEG_ADC_DEF_INIT;
-            if (PULSEG_FAILED(pulseg_get_adc_def(coll, &def, bi.adc_def_id)))
-                return 0;
-            end = (long)bi.start_time_us + bi.adc_delay_us
-                + ((long)def.num_samples * def.dwell_ns + 999) / 1000 + timing->adc_tail_us;
-            if (end > last)
-            {
-                last = end;
-                what = QUIET_AFTER_ADC;
-                what_blk = blk;
-            }
-        }
-        if (bi.has_digitalout)
-        {
-            end = (long)bi.start_time_us + bi.digitalout_delay_us + bi.digitalout_duration_us;
-            if (end > last)
-            {
-                last = end;
-                what = QUIET_AFTER_OUTPUT;
-                what_blk = blk;
-            }
+            last = end;
+            what = block_kind;
+            what_axis = block_axis;
         }
     }
     if (kind)
         *kind = what;
     if (axis_out)
         *axis_out = what_axis;
-    if (blk_out)
-        *blk_out = what_blk;
     end = (long)si.duration_us - last;
     return (end > 0) ? (int)end : 0;
 }
@@ -561,7 +578,7 @@ static int segment_quiet_tail(const pulseg_collection *coll, const pulseg_sequen
 int pulseg_get_segment_quiet_tail_us(const pulseg_collection *coll,
                                      const pulseg_sequencer_timing *timing, int seg_idx)
 {
-    return segment_quiet_tail(coll, timing, seg_idx, NULL, NULL, NULL);
+    return segment_quiet_tail(coll, timing, seg_idx, NULL, NULL);
 }
 
 /* The quiet tail of the instance at stream position @p pos of local segment
@@ -629,7 +646,7 @@ static void describe_end(const pulseg_collection *coll, const pulseg_sequencer_t
     static const char axes[3] = {'x', 'y', 'z'};
     int kind = QUIET_AFTER_NOTHING, axis = -1;
 
-    segment_quiet_tail(coll, timing, a->segment, &kind, &axis, NULL);
+    segment_quiet_tail(coll, timing, a->segment, &kind, &axis);
     pulseg__diag_printf(diag, " segment %d of subsequence %d ends at block %d, %ld us after ",
                         a->segment, a->subseq, a->block, a->quiet);
     if (kind == QUIET_AFTER_GRADIENT && axis >= 0 && axis < 3)
@@ -644,14 +661,95 @@ static void describe_end(const pulseg_collection *coll, const pulseg_sequencer_t
         pulseg__diag_printf(diag, "its start");
 }
 
+/* The walk of pulseg_check_segment_joins(): the timing, the silence a cut
+ * needs, each segment's quiet tail once worked out, and the active instance
+ * the last cut followed with the part of its gap and tail left to give back. */
+typedef struct join_walk
+{
+    const pulseg_collection *coll;
+    const pulseg_sequencer_timing *timing;
+    long need;
+    long *quiet;
+    joined_instance prev;
+    long uncovered;
+} join_walk;
+
+/* Refuse the pure-delay instance at stream position @p n of subsequence
+ * @p subseq where it cannot give back what the instance before it left and
+ * its own gap, and still wait the least wait on the raster. */
+static int check_wait(join_walk *w, const pulseg_sequence_descriptor *desc, int subseq, int n,
+                      pulseg_diagnostic *diag)
+{
+    const pulseg_sequencer_timing *timing = w->timing;
+    const int delay_us = instance_delay_us(desc, n);
+    const long wait = (long)delay_us - timing->gap_us - w->uncovered;
+
+    if (instance_waits_trigger(desc, n) ||
+        (wait >= timing->min_wait_us && wait % timing->raster_us == 0))
+        return PULSEG_SUCCESS;
+    if (!diag)
+        return PULSEG_ERR_SEG_GAP_UNCOVERED;
+    diag->code = PULSEG_ERR_SEG_GAP_UNCOVERED;
+    if (w->uncovered > 0)
+    {
+        describe_end(w->coll, timing, &w->prev, diag);
+        pulseg__diag_printf(diag,
+                            "; the %d us pure delay after it (block %d) cannot give back "
+                            "%ld us and its %d us gap and wait %d us",
+                            delay_us, pulseg__exec_block_idx(desc, n) + 1, w->uncovered,
+                            timing->gap_us, timing->min_wait_us);
+    }
+    else
+        pulseg__diag_printf(diag,
+                            " the %d us pure delay at block %d of subsequence %d cannot give "
+                            "back its %d us gap and wait %d us on the %d us raster",
+                            delay_us, pulseg__exec_block_idx(desc, n) + 1, subseq,
+                            timing->gap_us, timing->min_wait_us, timing->raster_us);
+    return PULSEG_ERR_SEG_GAP_UNCOVERED;
+}
+
+/* Take the active instance of local segment @p seg_id at stream position
+ * @p n of subsequence @p subseq: refuse it where the instance before it left
+ * a gap to give back, else note what its own end leaves. */
+static int join_active(join_walk *w, const pulseg_sequence_descriptor *desc, int subseq, int n,
+                       int seg_id, pulseg_diagnostic *diag)
+{
+    const int g = pulseg__global_segment(w->coll, subseq, seg_id);
+    const int nb = desc->segment_definitions[seg_id].num_blocks;
+
+    if (w->uncovered > 0)
+    {
+        if (diag)
+        {
+            diag->code = PULSEG_ERR_SEG_GAP_UNCOVERED;
+            describe_end(w->coll, w->timing, &w->prev, diag);
+            pulseg__diag_printf(diag,
+                                "; segment %d follows at once: %ld us missing of the %ld us of "
+                                "silence its gap, tail and margin need",
+                                g, w->prev.missing, w->need);
+        }
+        return PULSEG_ERR_SEG_GAP_UNCOVERED;
+    }
+    if (g < 0 || g >= w->coll->total_unique_segments)
+        return PULSEG_SUCCESS;
+    if (w->quiet[g] < 0)
+        w->quiet[g] = pulseg_get_segment_quiet_tail_us(w->coll, w->timing, g);
+    w->prev.subseq = subseq;
+    w->prev.segment = g;
+    w->prev.block = pulseg__exec_block_idx(desc, n + nb - 1) + 1;
+    w->prev.quiet = instance_quiet_tail_us(desc, seg_id, n, w->quiet[g]);
+    w->prev.missing = w->need - w->prev.quiet;
+    w->uncovered = (long)w->timing->gap_us + w->timing->tail_us
+        - pulseg_segment_early_end_us(w->timing, (int)w->prev.quiet);
+    return PULSEG_SUCCESS;
+}
+
 int pulseg_check_segment_joins(const pulseg_collection *coll, const pulseg_sequencer_timing *timing,
                                pulseg_diagnostic *diag)
 {
     const pulseg_sequence_descriptor *desc;
-    joined_instance prev = {0, 0, 0, 0, 0};
-    long *quiet = NULL;
-    long need, uncovered = 0, wait;
-    int i, n, seg_id, g, nb, delay_us, margin;
+    join_walk w;
+    int i, n, seg_id, rc = PULSEG_SUCCESS;
 
     if (!coll || !timing)
         return PULSEG_ERR_NULL_POINTER;
@@ -666,23 +764,25 @@ int pulseg_check_segment_joins(const pulseg_collection *coll, const pulseg_seque
         }
         return PULSEG_ERR_INVALID_ARGUMENT;
     }
-    margin = (timing->quiet_margin_us > 0) ? timing->quiet_margin_us : 0;
-    need = (long)timing->gap_us + timing->tail_us + margin;
-    if (coll->total_unique_segments > 0)
-    {
-        quiet = (long *)PULSEG_ALLOC((size_t)coll->total_unique_segments * sizeof(long));
-        if (!quiet)
-            return PULSEG_ERR_ALLOC_FAILED;
-        for (n = 0; n < coll->total_unique_segments; ++n)
-            quiet[n] = -1;
-    }
+    if (coll->total_unique_segments <= 0)
+        return PULSEG_SUCCESS;
+    memset(&w, 0, sizeof(w));
+    w.coll = coll;
+    w.timing = timing;
+    w.need = (long)timing->gap_us + timing->tail_us +
+        ((timing->quiet_margin_us > 0) ? timing->quiet_margin_us : 0);
+    w.quiet = (long *)PULSEG_ALLOC((size_t)coll->total_unique_segments * sizeof(long));
+    if (!w.quiet)
+        return PULSEG_ERR_ALLOC_FAILED;
+    for (n = 0; n < coll->total_unique_segments; ++n)
+        w.quiet[n] = -1;
 
-    for (i = 0; i < coll->num_subsequences; ++i)
+    for (i = 0; i < coll->num_subsequences && PULSEG_SUCCEEDED(rc); ++i)
     {
         desc = &coll->descriptors[i];
         if (desc->prescan_only)
             continue;
-        for (n = 0; n < desc->exec_stream_len; ++n)
+        for (n = 0; n < desc->exec_stream_len && PULSEG_SUCCEEDED(rc); ++n)
         {
             if (!exec_starts_instance(desc, n))
                 continue;
@@ -691,75 +791,15 @@ int pulseg_check_segment_joins(const pulseg_collection *coll, const pulseg_seque
                 continue;
             if (segment_def_is_pure_delay(desc, seg_id))
             {
-                if (!instance_waits_trigger(desc, n))
-                {
-                    delay_us = instance_delay_us(desc, n);
-                    wait = (long)delay_us - timing->gap_us - uncovered;
-                    if (wait < timing->min_wait_us || wait % timing->raster_us)
-                    {
-                        if (diag)
-                        {
-                            diag->code = PULSEG_ERR_SEG_GAP_UNCOVERED;
-                            if (uncovered > 0)
-                            {
-                                describe_end(coll, timing, &prev, diag);
-                                pulseg__diag_printf(
-                                    diag,
-                                    "; the %d us pure delay after it (block %d) cannot give back "
-                                    "%ld us and its %d us gap and wait %d us",
-                                    delay_us, pulseg__exec_block_idx(desc, n) + 1, uncovered,
-                                    timing->gap_us, timing->min_wait_us);
-                            }
-                            else
-                                pulseg__diag_printf(
-                                    diag,
-                                    " the %d us pure delay at block %d of subsequence %d cannot "
-                                    "give back its %d us gap and wait %d us on the %d us raster",
-                                    delay_us, pulseg__exec_block_idx(desc, n) + 1, i,
-                                    timing->gap_us, timing->min_wait_us, timing->raster_us);
-                        }
-                        if (quiet)
-                            PULSEG_FREE(quiet);
-                        return PULSEG_ERR_SEG_GAP_UNCOVERED;
-                    }
-                }
-                uncovered = 0;
-                continue;
+                rc = check_wait(&w, desc, i, n, diag);
+                w.uncovered = 0;
             }
-            if (uncovered > 0)
-            {
-                if (diag)
-                {
-                    diag->code = PULSEG_ERR_SEG_GAP_UNCOVERED;
-                    describe_end(coll, timing, &prev, diag);
-                    pulseg__diag_printf(
-                        diag,
-                        "; segment %d follows at once: %ld us missing of the %ld us of "
-                        "silence its gap, tail and margin need",
-                        pulseg__global_segment(coll, i, seg_id), prev.missing, need);
-                }
-                if (quiet)
-                    PULSEG_FREE(quiet);
-                return PULSEG_ERR_SEG_GAP_UNCOVERED;
-            }
-            g = pulseg__global_segment(coll, i, seg_id);
-            if (g < 0 || g >= coll->total_unique_segments)
-                continue;
-            if (quiet[g] < 0)
-                quiet[g] = pulseg_get_segment_quiet_tail_us(coll, timing, g);
-            nb = desc->segment_definitions[seg_id].num_blocks;
-            prev.subseq = i;
-            prev.segment = g;
-            prev.block = pulseg__exec_block_idx(desc, n + nb - 1) + 1;
-            prev.quiet = instance_quiet_tail_us(desc, seg_id, n, quiet[g]);
-            prev.missing = need - prev.quiet;
-            uncovered = (long)timing->gap_us + timing->tail_us
-                - pulseg_segment_early_end_us(timing, (int)prev.quiet);
+            else
+                rc = join_active(&w, desc, i, n, seg_id, diag);
         }
     }
-    if (quiet)
-        PULSEG_FREE(quiet);
-    return PULSEG_SUCCESS;
+    PULSEG_FREE(w.quiet);
+    return rc;
 }
 
 int pulseg_get_played_time(const pulseg_collection *coll, const pulseg_sequencer_timing *timing,

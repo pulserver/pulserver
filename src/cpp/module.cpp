@@ -838,6 +838,50 @@ std::vector<const int32_t *> equal_columns(
     return data;
 }
 
+/* Segment a chain read into libraries and write its IR cache beside @p seq_path;
+ * under a sequencer timing, refuse one whose segment instances cannot keep its
+ * time. */
+void convert_libraries(
+    const py::list &chain,
+    const std::string &seq_path,
+    float rf_raster_us,
+    float grad_raster_us,
+    float adc_raster_us,
+    float block_raster_us,
+    int vendor,
+    const std::array<int, 3> &label_column_map,
+    const std::string &cache_ext,
+    const std::optional<Budget> &wave_budget,
+    const std::optional<std::array<float, 12>> &profile,
+    const std::optional<std::array<float, 5>> &grouping,
+    const std::optional<std::array<int, 7>> &timing)
+{
+    const std::optional<pulseg_sequencer_timing> sequencer =
+        timing ? std::optional<pulseg_sequencer_timing>(sequencer_timing(*timing)) : std::nullopt;
+    const pulseg_opts opts = make_opts(
+        rf_raster_us,
+        grad_raster_us,
+        adc_raster_us,
+        block_raster_us,
+        vendor,
+        label_column_map,
+        cache_ext,
+        profile,
+        grouping,
+        sequencer ? &*sequencer : nullptr);
+    const Collection coll = convert(chain, opts);
+    if (sequencer)
+        require_exact_joins(coll.get(), *sequencer);
+    const pulseg_wave_budget budget = budget_for(coll.get(), wave_budget);
+    pulseg_diagnostic diag = PULSEG_DIAGNOSTIC_INIT;
+    const int rc = unlocked([&] { return pulseg_store_wave_plan(coll.get(), &budget, &diag); });
+    if (PULSEG_FAILED(rc))
+        native::raise_diagnosed(rc, diag);
+    require(unlocked([&] { return pulseg_store_gradient_stretches(coll.get()); }), "gradient stretches");
+    if (PULSEG_FAILED(unlocked([&] { return pulseg_save_cache(coll.get(), seq_path.c_str(), &opts); })))
+        throw std::invalid_argument("cannot write the cache beside " + seq_path);
+}
+
 } // namespace
 
 PYBIND11_MODULE(_ext, module)
@@ -847,50 +891,7 @@ PYBIND11_MODULE(_ext, module)
 
     module.def(
         "convert_libraries",
-        [](const py::list &chain,
-           const std::string &seq_path,
-           float rf_raster_us,
-           float grad_raster_us,
-           float adc_raster_us,
-           float block_raster_us,
-           int vendor,
-           const std::array<int, 3> &label_column_map,
-           const std::string &cache_ext,
-           const std::optional<Budget> &wave_budget,
-           const std::optional<std::array<float, 12>> &profile,
-           const std::optional<std::array<float, 5>> &grouping,
-           const std::optional<std::array<int, 7>> &timing)
-        {
-            const std::optional<pulseg_sequencer_timing> sequencer =
-                timing ? std::optional<pulseg_sequencer_timing>(sequencer_timing(*timing))
-                       : std::nullopt;
-            const pulseg_opts opts = make_opts(
-                rf_raster_us,
-                grad_raster_us,
-                adc_raster_us,
-                block_raster_us,
-                vendor,
-                label_column_map,
-                cache_ext,
-                profile,
-                grouping,
-                sequencer ? &*sequencer : nullptr);
-            const Collection coll = convert(chain, opts);
-            if (sequencer)
-                require_exact_joins(coll.get(), *sequencer);
-            const pulseg_wave_budget budget = budget_for(coll.get(), wave_budget);
-            pulseg_diagnostic diag = PULSEG_DIAGNOSTIC_INIT;
-            const int rc =
-                unlocked([&] { return pulseg_store_wave_plan(coll.get(), &budget, &diag); });
-            if (PULSEG_FAILED(rc))
-                native::raise_diagnosed(rc, diag);
-            require(
-                unlocked([&] { return pulseg_store_gradient_stretches(coll.get()); }),
-                "gradient stretches");
-            if (PULSEG_FAILED(
-                    unlocked([&] { return pulseg_save_cache(coll.get(), seq_path.c_str(), &opts); })))
-                throw std::invalid_argument("cannot write the cache beside " + seq_path);
-        },
+        &convert_libraries,
         "Segment a chain read into libraries and write its IR cache beside a sequence file; "
         "under a sequencer timing, refuse a chain whose segment instances cannot keep its time.");
 
