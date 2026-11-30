@@ -168,8 +168,11 @@ class CompressChannels(Gadget):
     its readouts up to the k-space centre line of their encoding space, the
     header's ``center``, and they give the basis. A stream of an encoding
     space the header does not state as Cartesian that opens without
-    calibration, or whose readouts have no more than ``n_virtual`` channels,
-    passes unchanged, as do noise readouts. Place the gadget after
+    calibration holds its first ``leading`` readouts of neither kind, as a
+    non-Cartesian scan whose every readout crosses the k-space centre does,
+    and they give the basis; with ``leading`` 0 it passes unchanged. A stream
+    whose readouts have no more than ``n_virtual`` channels passes unchanged,
+    as do noise readouts. Place the gadget after
     :class:`Prewhiten`, so the basis is that of whitened channels, and before
     any gadget that changes the header of a readout: a held readout is given
     on with its acquisition as this gadget received it.
@@ -196,6 +199,14 @@ class CompressChannels(Gadget):
         Virtual channels kept.
     geometric : bool, default=False
         Keep a basis per position along the readout.
+    leading : int, default=0
+        Readouts that give the basis of a stream of a non-Cartesian encoding
+        space that opens with no calibration readout.
+
+    Raises
+    ------
+    ValueError
+        If ``n_virtual`` is below 1 or ``leading`` is negative.
 
     Attributes
     ----------
@@ -206,11 +217,16 @@ class CompressChannels(Gadget):
 
     grid = None
 
-    def __init__(self, n_virtual: int, geometric: bool = False) -> None:
+    def __init__(
+        self, n_virtual: int, geometric: bool = False, leading: int = 0
+    ) -> None:
         if n_virtual < 1:
             raise ValueError(f"n_virtual is {n_virtual}; it has to be at least 1")
+        if leading < 0:
+            raise ValueError(f"leading is {leading}; it cannot be negative")
         self.n_virtual = int(n_virtual)
         self.geometric = bool(geometric)
+        self.leading = int(leading)
 
     def _project(self, acquisition: Any, data: np.ndarray, basis: Any) -> np.ndarray:
         if basis.matrix.ndim == 2:
@@ -238,11 +254,15 @@ class CompressChannels(Gadget):
             return None
         if not any(carries(a, CALIBRATION) for a, _ in self._held):
             # A Cartesian scan that opens with no calibration gives the basis
-            # from its own readouts, up to its k-space centre.
+            # from its own readouts, up to its k-space centre; any other from
+            # its first ``leading`` readouts.
             centre = self._at_centre(acquisition)
             if centre is None:
-                self._passing = True
-                return self._unchanged(*self._held.pop())
+                if not self.leading:
+                    self._passing = True
+                    return self._unchanged(*self._held.pop())
+                held = sum(not carries(a, _FOLLOWING) for a, _ in self._held)
+                centre = held >= self.leading
             if not centre:
                 return None
         return self.release()
