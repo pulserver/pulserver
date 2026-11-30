@@ -849,29 +849,6 @@
         <span class="k">return</span> <span class="n">filtered</span></div>
 
 
-<div class="viewcode-block" id="Corrections.filtered_along">
-<a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.filtered_along.html#pulserver.recon.Corrections.filtered_along">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">filtered_along</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">kspace</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">extent</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">along</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``kspace``, centred along ``axis``, multiplied by :func:`fermi_profile` of ``extent`` along its axis ``along``, where the filter is on.</span>
-
-<span class="sd">        For an axis Fourier transformed before the solve, such as the</span>
-<span class="sd">        partitions of a stack of non-Cartesian planes, whose planes are solved</span>
-<span class="sd">        apart and filtered in their own plane.</span>
-<span class="sd">        """</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace_filter</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">kspace</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">profile</span> <span class="o">=</span> <span class="n">fermi_profile</span><span class="p">(</span><span class="n">extent</span><span class="p">,</span> <span class="n">along</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-            <span class="n">_log</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"the Fermi k-space filter failed; the image is not filtered"</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">kspace</span>
-        <span class="n">shape</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">kspace</span><span class="p">)</span>
-        <span class="n">shape</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">size</span>
-        <span class="k">return</span> <span class="n">kspace</span> <span class="o">*</span> <span class="n">profile</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span></div>
-
-
 <div class="viewcode-block" id="Corrections.unwarped">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.unwarped.html#pulserver.recon.Corrections.unwarped">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">unwarped</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">planes</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>

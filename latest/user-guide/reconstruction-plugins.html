@@ -493,6 +493,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#readout-placement">Readout placement</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#non-cartesian-data">Non-Cartesian data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coil-sensitivities-noise-and-compression">Coil sensitivities, noise and compression</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-computed-once-per-series">Calibration computed once per series</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-pixel-values">DICOM output</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#recon-parameters">Recon parameters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#diffusion-tables">Diffusion tables</a></li>
@@ -799,8 +800,14 @@ units and layout <code class="docutils literal notranslate"><span class="pre">ba
 </pre></div>
 </div>
 <p>The partitions of a stack of spokes or spirals are placed by their
-<code class="docutils literal notranslate"><span class="pre">kspace_encode_step_2</span></code> counter and carry no kz: transform the partition axis
-with an FFT before the in-plane NUFFT.</p>
+<code class="docutils literal notranslate"><span class="pre">kspace_encode_step_2</span></code> counter and carry no kz. Partition <code class="docutils literal notranslate"><span class="pre">p</span></code> of <code class="docutils literal notranslate"><span class="pre">n</span></code> is the kz
+encode <code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">-</span> <span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code> on the image grid: give the stack’s trajectory that kz and
+it is one three-dimensional encoding, which <code class="docutils literal notranslate"><span class="pre">bartorch.linop.NoncartesianSense</span></code>
+decouples into in-plane transforms by an FFT along the partitions wherever
+every partition shares the in-plane trajectory and its weights. The <code class="docutils literal notranslate"><span class="pre">nufft</span></code>
+plugin reconstructs a stack so: one fit of the maps to the low-resolution
+centre of the stack’s k-space in three dimensions, and one solve of the
+volume.</p>
 </section>
 <section id="coil-sensitivities-noise-and-compression">
 <h2>Coil sensitivities, noise and compression<a class="headerlink" href="#coil-sensitivities-noise-and-compression" title="Link to this heading">#</a></h2>
@@ -861,19 +868,51 @@ so that they are estimated in the basis of the data they are used with.
 holds the leading calibration readouts until the first imaging-only readout,
 estimates the basis from those of the first contrast, and gives them on
 projected. Navigator and odd/even phase-reference readouts are held and
-projected with the readouts around them. A Cartesian scan that opens without calibration holds its readouts up to the k-space centre line its header states, and they give the basis; a non-Cartesian one passes unchanged, and a <code class="docutils literal notranslate"><span class="pre">CoilCompression</span></code> step in <code class="docutils literal notranslate"><span class="pre">recon</span></code> then compresses each unit.</p>
+projected with the readouts around them. A Cartesian scan that opens without
+calibration holds its readouts up to the k-space centre line its header
+states, and they give the basis; a non-Cartesian one passes unchanged, and a
+<code class="docutils literal notranslate"><span class="pre">CoilCompression</span></code> step in <code class="docutils literal notranslate"><span class="pre">recon</span></code> then compresses each unit.
+<code class="docutils literal notranslate"><span class="pre">CompressChannels(n,</span> <span class="pre">leading=m)</span></code> holds the first <code class="docutils literal notranslate"><span class="pre">m</span></code> readouts of a
+non-Cartesian scan that opens without calibration instead and takes the basis
+from them, as the <code class="docutils literal notranslate"><span class="pre">nufft</span></code> plugin does, every shot crossing the k-space centre.</p>
+</section>
+<section id="calibration-computed-once-per-series">
+<h2>Calibration computed once per series<a class="headerlink" href="#calibration-computed-once-per-series" title="Link to this heading">#</a></h2>
+<p>What a series computes from its first units and reuses for the rest, the coil
+maps of a slice, a trajectory’s density compensation, the largest eigenvalue
+of an encoding, is kept with
+<a class="reference internal" href="../generated/pulserver.recon.ReconContext.memoized.html#pulserver.recon.ReconContext.memoized" title="pulserver.recon.ReconContext.memoized"><code class="xref py py-meth docutils literal notranslate"><span class="pre">memoized()</span></code></a>: the value is computed the first
+time its key is asked for and returned from then on, for that stream only. The
+key names what the value depends on, an array by a digest of its bytes:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">recon</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
+    <span class="n">location</span> <span class="o">=</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">data</span><span class="o">.</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"set"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="n">maps</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">memoized</span><span class="p">(</span>
+        <span class="p">(</span><span class="s2">"maps"</span><span class="p">,</span> <span class="o">*</span><span class="n">location</span><span class="p">),</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">estimate</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">what</span><span class="o">=</span><span class="s2">"coil maps"</span>
+    <span class="p">)</span>
+</pre></div>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">what</span></code>, the computation is logged once at <code class="docutils literal notranslate"><span class="pre">INFO</span></code> with the time it took.
+The <code class="docutils literal notranslate"><span class="pre">nufft</span></code> handler keeps coil sensitivities as their k-space kernels on the
+grid they were fitted on, the low-resolution centre, rather than zero-filled
+maps on the image grid, and applies them with <code class="docutils literal notranslate"><span class="pre">kernels=True</span></code>
+(<code class="docutils literal notranslate"><span class="pre">bartorch.maps_to_kernels</span></code>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">apps.pics</span></code> computes where the maps are, here the host. An encoding built with
 <code class="docutils literal notranslate"><span class="pre">device=context.device</span></code>, such as <code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.linop.CartesianSense()</span></code>, computes
 on the GPU and takes the k-space, the maps and the solver’s vectors from the
 host a coil at a time, so the GPU never holds a whole multi-coil volume; the
 <code class="docutils literal notranslate"><span class="pre">pics</span></code> plugin solves so. Off the grid, <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code> builds its encoding where the
 trajectory is, so a trajectory on <code class="docutils literal notranslate"><span class="pre">context.device</span></code> with the rest on the host
-does the same; the <code class="docutils literal notranslate"><span class="pre">nufft</span></code> plugin solves so.</p>
+does the same; the <code class="docutils literal notranslate"><span class="pre">nufft</span></code> plugin builds its encoding,
+<code class="docutils literal notranslate"><span class="pre">bartorch.linop.NoncartesianSense</span></code>, so.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">pics</span></code> and <code class="docutils literal notranslate"><span class="pre">nufft</span></code> handlers fit the maps with
-<code class="docutils literal notranslate"><span class="pre">apps.nlinv_maps(kspace,</span> <span class="pre">phase_pole=0)</span></code>, <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">0</span></code>, on a grid
-of the central 48 lines, or of the trajectory’s samples within 24 grid units of
-the centre, and zero-fill them to the image grid: after every Gauss-Newton step
-the phase poles the maps share are moved into the image. Without it, maps that
+<code class="docutils literal notranslate"><span class="pre">apps.nlinv_maps(kspace,</span> <span class="pre">phase_pole=PHASE_POLE_STEP)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">PHASE_POLE_STEP</span></code>, on a grid of the central 48 lines,
+or of the trajectory’s samples within 24 grid units of the centre, and
+zero-fill them to the image grid: once, after Gauss-Newton step
+<code class="docutils literal notranslate"><span class="pre">PHASE_POLE_STEP</span></code> of BART’s eight, the phase poles the maps share are moved
+into the image, and the remaining steps refine the maps around them. Detection
+after every step made the fit of a 3D calibration grid dominate the
+reconstruction. Without the correction, maps that
 share a phase pole go to zero there in every coil, and the image has a dark
 spot at it. BART refuses the detection on a grid with an axis no longer than a
 twentieth of its longest, rounded up; a slab of 3 partitions or fewer, on a
@@ -1130,7 +1169,7 @@ turns a step off for a plugin with its argument:</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pics</span></code></p></td>
-<td><p>One image per slice, contrast, cardiac phase, set and repetition, averages summed, from readouts placed by their encoding counters, whitened, compressed to six virtual channels from the calibration readouts that lead the scan, completed to full echoes and cropped to the reconstruction field of view as they arrive (<code class="docutils literal notranslate"><span class="pre">Prewhiten</span></code>, <code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code>, <code class="docutils literal notranslate"><span class="pre">AsymmetricEcho</span></code>, <code class="docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code>). Each image is solved as <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-R</span> <span class="pre">W</span></code> over the coil sensitivities of <a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">0</span></code> of the unit’s calibration readouts, else the maps stored for its slice or the exam’s, else a fit to the unit’s own low-resolution centre); maps estimated from calibration readouts are logged, and a fit to the unit’s own centre is logged with why no other source served it, as a warning where the series’ own calibration was refused. An image with a partial-Fourier axis is solved again for a real image times the phase of the first solve over the k-space sampled on both sides of the centre (the homodyne phase), so the k-space it leaves unsampled is the conjugate of what it samples. A scan of more than one contrast also sends the real and imaginary parts of each image, series 1 and 2 beside the magnitude’s 0; with partial Fourier their phase is that phase. A unit of calibration readouts only makes no image and stores its maps</p></td>
+<td><p>One image per slice, contrast, cardiac phase, set and repetition, averages summed, from readouts placed by their encoding counters, whitened, compressed to six virtual channels from the calibration readouts that lead the scan, completed to full echoes and cropped to the reconstruction field of view as they arrive (<code class="docutils literal notranslate"><span class="pre">Prewhiten</span></code>, <code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code>, <code class="docutils literal notranslate"><span class="pre">AsymmetricEcho</span></code>, <code class="docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code>). Each image is solved as <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-R</span> <span class="pre">W</span></code> over the coil sensitivities of <a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">PHASE_POLE_STEP</span></code> of the unit’s calibration readouts, else the maps stored for its slice or the exam’s, else a fit to the unit’s own low-resolution centre); maps estimated from calibration readouts are logged, and a fit to the unit’s own centre is logged with why no other source served it, as a warning where the series’ own calibration was refused. An image with a partial-Fourier axis is solved again for a real image times the phase of the first solve over the k-space sampled on both sides of the centre (the homodyne phase), so the k-space it leaves unsampled is the conjugate of what it samples. A scan of more than one contrast also sends the real and imaginary parts of each image, series 1 and 2 beside the magnitude’s 0; with partial Fourier their phase is that phase. A unit of calibration readouts only makes no image and stores its maps</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cine</span></code></p></td>
 <td><p>Every frame of a 2D Cartesian slice solved together by ADMM over a wavelet and a temporal total-variation term, the frames sharing the coil maps: cardiac phases labelled <code class="docutils literal notranslate"><span class="pre">PHS</span></code> (prospective), interpolated from readouts placed in their beat by the recorded triggers, systole (<code class="docutils literal notranslate"><span class="pre">SYSTOLE_FRACTION</span></code> of the median beat, scaled with the square root of the interval) and diastole mapped separately onto the median beat (retrospective), binned from a golden free-running series, real-time frames of a golden series, or the interleaved real-time frames labelled <code class="docutils literal notranslate"><span class="pre">PHS</span></code>, regularised in time as golden real-time frames are; beats whose interval differs from the median by more than <code class="docutils literal notranslate"><span class="pre">ARRHYTHMIA_REJECTION</span></code> of it are rejected, and fill only the cardiac phases of a line no regular beat reaches; a prospective beat off the median is stretched to the median beat, and its readouts after the next trigger are dropped. Follows the <code class="docutils literal notranslate"><span class="pre">Gating</span></code>, <code class="docutils literal notranslate"><span class="pre">Ordering</span></code> and <code class="docutils literal notranslate"><span class="pre">CardiacPhases</span></code> recon parameters</p></td>
@@ -1145,7 +1184,7 @@ turns a step off for a plugin with its argument:</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">pics</span></code>’s images from readouts that number their place in an echo train or an inversion shot (<code class="docutils literal notranslate"><span class="pre">contrast</span></code>, <code class="docutils literal notranslate"><span class="pre">ECO</span></code>), merged so that the readouts of every place fill one image; its channels are compressed a unit at a time, as a train mixes calibration and imaging lines</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nufft</span></code></p></td>
-<td><p>The images of <code class="docutils literal notranslate"><span class="pre">pics</span></code> for a radial, spiral, PROPELLER or zero-echo-time trajectory or a stack of them, each solved as <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-t</span> <span class="pre">-R</span> <span class="pre">W</span></code> over <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">0</span> <span class="pre">-t</span></code> sensitivities of the unit’s samples near the k-space centre. The readouts of every segment of a unit, the blades of a PROPELLER scan or the shells of a zero-echo-time one, enter one solve; a trajectory that encodes the partition direction without a partition axis is solved as one volume</p></td>
+<td><p>The images of <code class="docutils literal notranslate"><span class="pre">pics</span></code> for a radial, spiral, PROPELLER or zero-echo-time trajectory or a stack of them, each solved as <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-t</span> <span class="pre">-R</span> <span class="pre">W</span></code> over <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">PHASE_POLE_STEP</span> <span class="pre">-t</span></code> sensitivities of the unit’s samples near the k-space centre, fitted once per slice and set. The readouts of every segment of a unit, the blades of a PROPELLER scan or the shells of a zero-echo-time one, enter one solve; a trajectory that encodes the partition direction without a partition axis, and a stack, its partitions the kz encodes of its shots, are each solved as one volume</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nufft_train</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">nufft</span></code>’s images from readouts that number their place in a train of excitations (<code class="docutils literal notranslate"><span class="pre">contrast</span></code>, <code class="docutils literal notranslate"><span class="pre">ECO</span></code>), merged so that the readouts of every place fill one image</p></td>
@@ -1229,6 +1268,7 @@ turns a step off for a plugin with its argument:</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#readout-placement">Readout placement</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#non-cartesian-data">Non-Cartesian data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coil-sensitivities-noise-and-compression">Coil sensitivities, noise and compression</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-computed-once-per-series">Calibration computed once per series</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-pixel-values">DICOM output</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#recon-parameters">Recon parameters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#diffusion-tables">Diffusion tables</a></li>

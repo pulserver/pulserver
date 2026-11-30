@@ -14,6 +14,7 @@
    :toctree:
    :nosignatures:
 
+   ~ReconContext.memoized
    ~ReconContext.offline
 
 
@@ -33,3 +34,4 @@
    ~ReconContext.exam
    ~ReconContext.coil_maps
    ~ReconContext.coil_compressions
+   ~ReconContext.memos
