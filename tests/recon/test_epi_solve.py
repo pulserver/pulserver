@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from packaging.version import Version
 
 bartorch = pytest.importorskip("bartorch")
 torch = pytest.importorskip("torch")
@@ -1106,9 +1105,6 @@ def test_a_slab_takes_the_slab_steps_and_a_slice_the_epi_steps(
 def _nodding_slab(shape=(8, 32, 32), coils=8, voxel=(2e-3, 2e-3, 2e-3)):
     from bartorch import tools
 
-    if not hasattr(tools, "rigid_encoding"):
-        pytest.skip("the installed bartorch has no tools.rigid_encoding")
-
     z, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
     image = np.exp(-((y / 10.0) ** 2 + (x / 9.0) ** 2 + (z / 3.0) ** 2) * 2)
     image = image + 0.5 * np.exp(-(((y - 4) / 3.0) ** 2 + ((x + 5) / 3.0) ** 2) * 2)
@@ -1154,12 +1150,6 @@ def test_a_slab_whose_second_shot_nodded_is_solved_closer_to_the_object_with_its
     assert error(posed) < 0.5 * error(still)
 
 
-# The gridding error of the Toeplitz normal moves this shot's x shift beyond
-# the bound; bartorch 0.0.31 takes its last Gauss-Newton step on the encoding.
-@pytest.mark.skipif(
-    Version(bartorch.__version__) < Version("0.0.31"),
-    reason="bartorch < 0.0.31 fits the poses of the encoding's Toeplitz normal",
-)
 def test_the_shift_of_a_nodded_slab_shot_is_recovered_to_a_twentieth_of_a_voxel(
     nodding_slab_solved,
 ):
