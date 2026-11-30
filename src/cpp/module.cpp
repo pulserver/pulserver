@@ -273,6 +273,7 @@ py::dict summarize(const pulseg_collection *coll)
         entry["start_block"] = g.start_block;
         entry["pure_delay"] = g.pure_delay;
         entry["has_trigger"] = g.has_trigger;
+        entry["trigger_channel"] = g.trigger_channel;
         entry["is_nav"] = g.is_nav;
         entry["rf_adc_gap_us"] = g.rf_adc_gap_us;
         entry["adc_adc_gap_us"] = g.adc_adc_gap_us;

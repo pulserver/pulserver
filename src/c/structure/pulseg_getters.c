@@ -3339,6 +3339,22 @@ static int get_segment_trigger_duration_us(const pulseg_collection *coll, int se
     return (int)desc->trigger_events[tid].duration;
 }
 
+static int get_segment_trigger_channel(const pulseg_collection *coll, int seg_idx)
+{
+    const pulseg_sequence_descriptor *desc;
+    int local_seg, tid;
+
+    if (!resolve_segment(coll, &desc, &local_seg, seg_idx))
+        return -1;
+
+    tid = desc->segment_definitions[local_seg].trigger_id;
+    if (tid < 0 || tid >= desc->num_triggers ||
+        desc->trigger_events[tid].trigger_type != PULSEG_TRIGGER_TYPE_INPUT)
+        return -1;
+
+    return desc->trigger_events[tid].trigger_channel;
+}
+
 static int get_segment_trigger_type(const pulseg_collection *coll, int seg_idx)
 {
     const pulseg_sequence_descriptor *desc;
@@ -3918,6 +3934,7 @@ int pulseg_get_segment_info(const pulseg_collection *coll, pulseg_segment_info *
     info->trigger_type = get_segment_trigger_type(coll, seg_idx);
     info->trigger_delay_us = get_segment_trigger_delay_us(coll, seg_idx);
     info->trigger_duration_us = get_segment_trigger_duration_us(coll, seg_idx);
+    info->trigger_channel = get_segment_trigger_channel(coll, seg_idx);
     info->is_nav = segment_is_nav(coll, seg_idx);
     info->rf_adc_gap_us = get_segment_rf_adc_gap_us(coll, seg_idx);
     info->adc_adc_gap_us = get_segment_adc_adc_gap_us(coll, seg_idx);

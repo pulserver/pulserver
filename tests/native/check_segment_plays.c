@@ -5,9 +5,9 @@
  * belongs to, and what the counts must be. Exits non-zero and names the case
  * on the first count that differs.
  *
- * The timing is a 7 T's: 250 us after every segment, active segments 4 us
- * past their blocks, a pure delay's wait never under 500 us, on a 4 us
- * raster.
+ * The timing: 100 us after every segment, active segments 4 us past their
+ * blocks and never ended early, a pure delay's wait never under 500 us, on a
+ * 4 us raster.
  *
  * A segment is a run of blocks that play together; a pure delay is a segment
  * of one block that has no event. Blocks: 0 and 1 carry events (290 and 94
@@ -123,7 +123,7 @@ static void check(const char *what, const stream *s, int short_us, double total_
     pulseg_sequence_descriptor desc;
     pulseg_scan_time_info time = PULSEG_SCAN_TIME_INFO_INIT;
     pulseg_segment_plays plays = PULSEG_SEGMENT_PLAYS_INIT;
-    pulseg_sequencer_timing timing = {250, 4, 500, 4, 0, 0, -1};
+    pulseg_sequencer_timing timing = {100, 4, 500, 4, 0, 0, -1};
     pulseg_played_time played = PULSEG_PLAYED_TIME_INIT;
     char label[96];
 
@@ -161,8 +161,8 @@ int main(void)
         check("event segment and long delay", &s, 4, N * (290.0 + 94 + 45536), 2 * N, 0, 0.0);
     }
 
-    /* The same with a 4 us delay in place of the long one: a delay the
-     * segment before it can absorb. */
+    /* The same with a 4 us delay in place of the long one, too short to give
+     * anything back. */
     {
         enum { N = 1000, L = 3 * N };
         static int blocks[L], segments[L];
@@ -175,10 +175,12 @@ int main(void)
             blocks[3 * i + 2] = 3; segments[3 * i + 2] = 2;
         }
         s.length = L; s.blocks = blocks; s.segments = segments; s.override_us = NULL;
-        /* The tail covers the delay, which is not played; the gap after
-         * the event segment is played on top. */
-        check("event segment and 4 us delay", &s, 4, N * (290.0 + 94 + 4), 2 * N, N, N * 250.0);
-        check("a limit below the delay", &s, 3, N * (290.0 + 94 + 4), 2 * N, 0, N * 250.0);
+        /* The delay plays its least wait and its own gap, on top of the gap
+         * and tail of the event segment before it. */
+        check("event segment and 4 us delay", &s, 4, N * (290.0 + 94 + 4), 2 * N, N,
+              N * (104.0 + 500 + 100 - 4));
+        check("a limit below the delay", &s, 3, N * (290.0 + 94 + 4), 2 * N, 0,
+              N * (104.0 + 500 + 100 - 4));
     }
 
     /* A segment played twice in a row is two instances, and two repetitions
@@ -189,11 +191,10 @@ int main(void)
         stream s;
         s.length = L; s.blocks = blocks; s.segments = segments; s.override_us = NULL;
         /* No delay gives anything back. */
-        check("one segment twice in a row", &s, 4, 2 * (290.0 + 94), 2, 0, 2 * 254.0);
+        check("one segment twice in a row", &s, 4, 2 * (290.0 + 94), 2, 0, 2 * 104.0);
     }
 
-    /* A delay's own duration is the one in the block table where it has one:
-     * 3 us folds into the segment before it, 100 us does not. */
+    /* A delay's own duration is the one in the block table where it has one. */
     {
         enum { L = 6 };
         static int blocks[L] = {0, 1, 3, 0, 1, 3};
@@ -201,10 +202,9 @@ int main(void)
         static int override_us[L] = {-1, -1, 3, -1, -1, 100};
         stream s;
         s.length = L; s.blocks = blocks; s.segments = segments; s.override_us = override_us;
-        /* The 3 us delay is covered; the 100 us one plays its least wait,
-         * 500 us, and gives nothing back. */
+        /* Each plays its least wait, 500 us, and gives nothing back. */
         check("a delay stretched in its instance", &s, 4, 2 * (290.0 + 94) + 3 + 100, 4, 1,
-              254.0 - 3 + 254 + 500 + 250 - 100);
+              104.0 + 500 + 100 - 3 + 104 + 500 + 100 - 100);
     }
 
     /* A delay after a delay is played whole. */
@@ -213,10 +213,10 @@ int main(void)
         static int blocks[L] = {2, 3, 0}, segments[L] = {1, 2, 3};
         stream s;
         s.length = L; s.blocks = blocks; s.segments = segments; s.override_us = NULL;
-        /* The long delay gives its own gap back, to the 4 us raster below
-         * it (2 us short); the 4 us one, after a delay, plays its least wait. */
-        check("a delay after a delay", &s, 4, 45536.0 + 4 + 290, 3, 0,
-              -2.0 + 500 + 250 - 4 + 254);
+        /* The long delay gives its own gap back; the 4 us one, after a
+         * delay, plays its least wait. Nothing follows the last segment, whose
+         * gap and tail are played on top. */
+        check("a delay after a delay", &s, 4, 45536.0 + 4 + 290, 3, 0, 500 + 100 - 4 + 104.0);
     }
 
     /* The sum of a long scan is the sum of its blocks to the microsecond: 20000

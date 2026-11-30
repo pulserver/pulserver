@@ -870,13 +870,17 @@ typedef struct pulseg_segment_info
     int trigger_type;        /**< trigger type (1=output/TTL, 2=input/ECG), 0 if none */
     int trigger_delay_us;    /**< trigger delay (us), -1 if none      */
     int trigger_duration_us; /**< trigger duration (us), -1 if none   */
+    int trigger_channel;     /**< Pulseq channel code of the input trigger
+                                  an instance waits for (1 physio1,
+                                  2 physio2), -1 if none; per instance
+                                  pulseg_playout_segment::trigger_channel */
     int is_nav;              /**< 1 if navigator segment              */
     int rf_adc_gap_us;       /**< RF->ADC gap (us), -1 if no pair     */
     int adc_adc_gap_us;      /**< min ADC->ADC gap (us), -1 if < 2    */
 } pulseg_segment_info;
 
 /* clang-format off */
-#define PULSEG_SEGMENT_INFO_INIT {0, 0, 0, 0, 0, 0, -1, -1, 0, -1, -1}
+#define PULSEG_SEGMENT_INFO_INIT {0, 0, 0, 0, 0, 0, -1, -1, -1, 0, -1, -1}
 /* clang-format on */
 
 /** Trigger type constants (public, matching internal definitions). */

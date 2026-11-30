@@ -51,6 +51,9 @@ extern "C"
                                  physiological trigger input; the segment's
                                  own trigger says only that one of its
                                  instances does                            */
+        int trigger_channel; /**< the Pulseq channel code of the input
+                                  that trigger comes from (1 physio1,
+                                  2 physio2), -1 where it waits for none  */
         int slot;           /**< the slot of its positions' rings it plays,
                                  @c instance modulo the plan's slots; -1
                                  unless the waves are streamed             */

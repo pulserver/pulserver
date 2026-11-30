@@ -671,6 +671,11 @@ def summary(
     - ``grad_raster_us``: the raster the file's gradient shapes are sampled on,
       in µs.
 
+    Each segment reports its duration, blocks and first block, whether it is a
+    pure delay or a navigator, and ``has_trigger`` and ``trigger_channel``:
+    whether an instance waits for an input trigger, and the Pulseq channel
+    code of that input (1 ``physio1``, 2 ``physio2``), -1 where none does.
+
     Parameters
     ----------
     seq_path : Path | str
