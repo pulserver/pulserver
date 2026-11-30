@@ -412,26 +412,6 @@ class Corrections:
         )
         return filtered
 
-    def filtered_along(
-        self, kspace: Any, axis: int, extent: tuple[int, ...], along: int = 0
-    ) -> Any:
-        """Return ``kspace``, centred along ``axis``, multiplied by :func:`fermi_profile` of ``extent`` along its axis ``along``, where the filter is on.
-
-        For an axis Fourier transformed before the solve, such as the
-        partitions of a stack of non-Cartesian planes, whose planes are solved
-        apart and filtered in their own plane.
-        """
-        if not self.kspace_filter:
-            return kspace
-        try:
-            profile = fermi_profile(extent, along)
-        except Exception:
-            _log.exception("the Fermi k-space filter failed; the image is not filtered")
-            return kspace
-        shape = [1] * np.ndim(kspace)
-        shape[axis] = profile.size
-        return kspace * profile.reshape(shape)
-
     def unwarped(self, image: Any, context: Any, data: Any, planes: Any = None) -> Any:
         """Return ``image`` corrected for gradient nonlinearity (:func:`gradient_unwarped`, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream."""
         if not self.gradient_unwarp:
