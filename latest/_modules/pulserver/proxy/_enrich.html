@@ -687,14 +687,16 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the phase one readout's samples are corrected by, in rad, or None.</span>
 
-<span class="sd">        The phase modulation its ADC stores, plus what the shift</span>
-<span class="sd">        :attr:`fov_offset_m` the cache was converted at adds beyond the</span>
-<span class="sd">        frequency and phase offsets the scanner plays at the middle of the</span>
-<span class="sd">        sampling window. ``fov_offset_m``, in m along the logical axes, is the</span>
-<span class="sd">        position the object is at when it differs from that shift, as a</span>
-<span class="sd">        motion update states it: the difference is applied in full, as</span>
-<span class="sd">        ``2 pi (fov_offset_m - self.fov_offset_m) . k``. None when nothing is</span>
-<span class="sd">        applied.</span>
+<span class="sd">        What the shift :attr:`fov_offset_m` the cache was converted at adds</span>
+<span class="sd">        beyond the frequency and phase offsets the scanner plays: the</span>
+<span class="sd">        curvature about the line through the middle of the sampling window,</span>
+<span class="sd">        computed from this table's k-space. ``fov_offset_m``, in m along the</span>
+<span class="sd">        logical axes, is the position the object is at when it differs from</span>
+<span class="sd">        that shift: the difference is applied in full, as</span>
+<span class="sd">        ``2 pi (fov_offset_m - self.fov_offset_m) . k``. A phase modulation</span>
+<span class="sd">        the sequence file stores is not applied: Pulseq carries a shift</span>
+<span class="sd">        computed at design time there, and the shift applied is the</span>
+<span class="sd">        converted one. None when nothing is applied.</span>
 <span class="sd">        """</span>
         <span class="n">converted</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fov_offset_m</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="n">moved</span> <span class="o">=</span> <span class="p">(</span>
@@ -702,16 +704,9 @@
             <span class="k">if</span> <span class="n">fov_offset_m</span> <span class="ow">is</span> <span class="kc">None</span>
             <span class="k">else</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">fov_offset_m</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="o">-</span> <span class="n">converted</span><span class="p">)</span>
         <span class="p">)</span>
-        <span class="n">file</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_first_rows</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">"right"</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span>
-        <span class="n">stored</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_files</span><span class="p">[</span><span class="n">file</span><span class="p">]</span><span class="o">.</span><span class="n">readout_phase_modulation</span><span class="p">(</span>
-            <span class="n">index</span> <span class="o">-</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_first_rows</span><span class="p">[</span><span class="n">file</span><span class="p">])</span>
-        <span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">converted</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">moved</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
-            <span class="k">return</span> <span class="n">stored</span>
-        <span class="n">phase</span> <span class="o">=</span> <span class="n">_shift_phase</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">readout_k</span><span class="p">(</span><span class="n">index</span><span class="p">),</span> <span class="n">converted</span><span class="p">,</span> <span class="n">moved</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">phase</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">stored</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">stored</span> <span class="k">if</span> <span class="n">phase</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">phase</span>
-        <span class="k">return</span> <span class="n">stored</span> <span class="o">+</span> <span class="n">phase</span></div>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">_shift_phase</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">readout_k</span><span class="p">(</span><span class="n">index</span><span class="p">),</span> <span class="n">converted</span><span class="p">,</span> <span class="n">moved</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="SequenceTable.read">

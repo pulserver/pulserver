@@ -612,8 +612,7 @@
 <span class="sd">        ``(A, 8)``: sample count; dwell in ns; delay in µs; the frequency and</span>
 <span class="sd">        phase ppm offsets; the frequency offset in Hz; the phase offset in</span>
 <span class="sd">        rad; 0 for the phase modulation shape id. The cache carries no phase</span>
-<span class="sd">        modulation: the reconstruction proxy applies it from the sequence</span>
-<span class="sd">        file, and the shapes only it names are empty.</span>
+<span class="sd">        modulation, and the shapes only it names are empty.</span>
 <span class="sd">    rf_definitions, grad_definitions, adc_definitions : NDArray[np.int32]</span>
 <span class="sd">        ``(R,)``, ``(G,)``, ``(A,)``: the definition each row was</span>
 <span class="sd">        deduplicated onto, counted from 1, as</span>
@@ -915,8 +914,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_receiver_only</span><span class="p">(</span><span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Return the shapes only ADC phase modulation names.</span>
 
-<span class="sd">    The modulation is applied to the received samples by the reconstruction</span>
-<span class="sd">    proxy from the sequence file, so the cache carries neither it nor them.</span>
+<span class="sd">    The cache carries neither the modulation nor them.</span>
 <span class="sd">    """</span>
     <span class="n">modulation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">adc</span><span class="p">)[:,</span> <span class="mi">7</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
     <span class="n">named</span> <span class="o">=</span> <span class="n">_present</span><span class="p">(</span><span class="n">modulation</span><span class="p">[</span><span class="n">modulation</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">])</span>

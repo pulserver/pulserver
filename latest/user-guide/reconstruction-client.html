@@ -711,7 +711,7 @@ noise scans and navigators included, and no other.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">active_channels</span></code>, data</p></td>
 <td><p>The samples, demodulated by each ADC’s frequency and phase offsets</p></td>
-<td><p>Multiplied by the phase a field-of-view offset adds to a readout under a moving gradient, by the phase that centres the reconstruction grid (below), and by any phase modulation the sequence file stores</p></td>
+<td><p>Multiplied by the phase a field-of-view offset adds to a readout under a moving gradient and by the phase that centres the reconstruction grid (below); an ADC phase modulation the sequence file stores is not applied</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scan_counter</span></code></p></td>
 <td><p>0 on every acquisition, or increasing by one from any start</p></td>
