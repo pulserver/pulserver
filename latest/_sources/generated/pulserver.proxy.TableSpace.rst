@@ -19,6 +19,7 @@
    ~TableSpace.bands
    ~TableSpace.centre_line
    ~TableSpace.centre_partition
+   ~TableSpace.partitions
    ~TableSpace.ramp_sampled
    ~TableSpace.readout_samples
    ~TableSpace.subsequence

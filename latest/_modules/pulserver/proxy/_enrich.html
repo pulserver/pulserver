@@ -530,6 +530,12 @@
 <span class="sd">        of the echo that is symmetric about the readout's ``center_sample``.</span>
 <span class="sd">        ``None`` for a space with a trajectory, whose readouts are not echoes</span>
 <span class="sd">        of one grid, and for a space with no readout.</span>
+<span class="sd">    partitions</span>
+<span class="sd">        Partitions the space's readouts are encoded on: twice the larger of</span>
+<span class="sd">        ``centre_partition`` and the distance from it to the end of the</span>
+<span class="sd">        written ``PAR`` range, so that a calibration reading only the centre</span>
+<span class="sd">        of a slab with a margin shares its grid. ``None`` without a ``PAR``</span>
+<span class="sd">        label or a centre partition, and for a navigator.</span>
 <span class="sd">    ramp_sampled</span>
 <span class="sd">        Whether the space's readouts are sampled on the ramps of their</span>
 <span class="sd">        trapezoid, so that a Cartesian readout still carries its k as a 1D</span>
@@ -547,6 +553,7 @@
     <span class="n">centre_line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">centre_partition</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">readout_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">partitions</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">ramp_sampled</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">bands</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span></div>
 
@@ -947,9 +954,10 @@
 <span class="sd">    For every space, sets ``reconSpace`` from the sequence's matrix and field</span>
 <span class="sd">    of view when defined, and ``encodedSpace`` from them with the readout of a</span>
 <span class="sd">    Cartesian space widened to the samples of its full echo</span>
-<span class="sd">    (:attr:`TableSpace.readout_samples`), the field of view along it growing in</span>
-<span class="sd">    proportion, so that the ratio of the encoded to the reconstructed field of</span>
-<span class="sd">    view is the readout oversampling. ``encodingLimits`` are the extremes of</span>
+<span class="sd">    (:attr:`TableSpace.readout_samples`) and its partitions to those its</span>
+<span class="sd">    readouts encode where they exceed the matrix (:attr:`TableSpace.partitions`),</span>
+<span class="sd">    the field of view along each growing in proportion, so that the ratio of</span>
+<span class="sd">    the encoded to the reconstructed field of view is the oversampling. ``encodingLimits`` are the extremes of</span>
 <span class="sd">    the counters of its readouts, with the centre the sequence defines for</span>
 <span class="sd">    ``kspace_encoding_step_1`` and ``_2`` and the middle of the range for the</span>
 <span class="sd">    others, and ``trajectory`` is ``OTHER`` or ``CARTESIAN``. Other fields of</span>
@@ -1212,6 +1220,11 @@
                     <span class="n">readouts</span><span class="o">.</span><span class="n">center_sample</span><span class="p">[</span><span class="n">members</span><span class="p">],</span>
                     <span class="n">reverse</span><span class="p">[</span><span class="n">members</span><span class="p">],</span>
                 <span class="p">),</span>
+                <span class="n">partitions</span><span class="o">=</span><span class="kc">None</span>
+                <span class="k">if</span> <span class="n">is_navigator</span>
+                <span class="k">else</span> <span class="n">_encoded_partitions</span><span class="p">(</span>
+                    <span class="n">labels</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"PAR"</span><span class="p">),</span> <span class="n">members</span><span class="p">,</span> <span class="n">definitions</span><span class="o">.</span><span class="n">centre_partition</span>
+                <span class="p">),</span>
                 <span class="n">ramp_sampled</span><span class="o">=</span><span class="ow">not</span> <span class="n">trajectory</span>
                 <span class="ow">and</span> <span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">members</span><span class="o">.</span><span class="n">any</span><span class="p">())</span> <span class="k">if</span> <span class="n">navigates</span> <span class="k">else</span> <span class="n">count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
                 <span class="ow">and</span> <span class="n">_ramp_sampled</span><span class="p">(</span>
@@ -1238,6 +1251,18 @@
         <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">count</span><span class="p">),</span>
     <span class="p">}</span>
     <span class="k">return</span> <span class="n">part</span><span class="p">,</span> <span class="n">spaces</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_encoded_partitions</span><span class="p">(</span>
+    <span class="n">partitions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">members</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">centre</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return :attr:`TableSpace.partitions` of the readouts ``members``."""</span>
+    <span class="k">if</span> <span class="n">partitions</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">centre</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">written</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">partitions</span><span class="p">)[</span><span class="n">members</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">written</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="mi">2</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">centre</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">written</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">centre</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_is_slice_stack</span><span class="p">(</span>
@@ -1443,22 +1468,31 @@
 <span class="sd">    Each field the space leaves undefined is taken from ``current``.</span>
 
 <span class="sd">    With ``widened``, a defined matrix has as many samples along the readout as</span>
-<span class="sd">    the space's full echo, and a defined field of view the extent of them.</span>
+<span class="sd">    the space's full echo, and as many partitions as its readouts encode where</span>
+<span class="sd">    those are more than it states (:attr:`TableSpace.partitions`); a defined</span>
+<span class="sd">    field of view grows along each axis in the same proportion.</span>
 <span class="sd">    """</span>
     <span class="n">grown</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">deeper</span> <span class="o">=</span> <span class="mf">1.0</span>
     <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">matrix</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">samples</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">matrix</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">depth</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">matrix</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">widened</span> <span class="ow">and</span> <span class="n">space</span><span class="o">.</span><span class="n">readout_samples</span> <span class="ow">and</span> <span class="n">samples</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">grown</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">readout_samples</span> <span class="o">/</span> <span class="n">samples</span>
             <span class="n">samples</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">readout_samples</span>
-        <span class="n">matrix</span> <span class="o">=</span> <span class="n">xsd</span><span class="o">.</span><span class="n">matrixSizeType</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">samples</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">space</span><span class="o">.</span><span class="n">matrix</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">z</span><span class="o">=</span><span class="n">space</span><span class="o">.</span><span class="n">matrix</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">widened</span> <span class="ow">and</span> <span class="n">space</span><span class="o">.</span><span class="n">partitions</span> <span class="ow">and</span> <span class="n">depth</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">space</span><span class="o">.</span><span class="n">partitions</span> <span class="o">&gt;</span> <span class="n">depth</span><span class="p">:</span>
+            <span class="n">deeper</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">partitions</span> <span class="o">/</span> <span class="n">depth</span>
+            <span class="n">depth</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">partitions</span>
+        <span class="n">matrix</span> <span class="o">=</span> <span class="n">xsd</span><span class="o">.</span><span class="n">matrixSizeType</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">samples</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">space</span><span class="o">.</span><span class="n">matrix</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">z</span><span class="o">=</span><span class="n">depth</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">current</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">matrix</span> <span class="o">=</span> <span class="n">current</span><span class="o">.</span><span class="n">matrixSize</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">matrix</span> <span class="o">=</span> <span class="n">xsd</span><span class="o">.</span><span class="n">matrixSizeType</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">fov_mm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">fov</span> <span class="o">=</span> <span class="n">xsd</span><span class="o">.</span><span class="n">fieldOfViewMm</span><span class="p">(</span>
-            <span class="n">x</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">fov_mm</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">grown</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span> <span class="n">y</span><span class="o">=</span><span class="n">space</span><span class="o">.</span><span class="n">fov_mm</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">z</span><span class="o">=</span><span class="n">space</span><span class="o">.</span><span class="n">fov_mm</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+            <span class="n">x</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">fov_mm</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">grown</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span>
+            <span class="n">y</span><span class="o">=</span><span class="n">space</span><span class="o">.</span><span class="n">fov_mm</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+            <span class="n">z</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">fov_mm</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">*</span> <span class="n">deeper</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span>
         <span class="p">)</span>
     <span class="k">elif</span> <span class="n">current</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">fov</span> <span class="o">=</span> <span class="n">current</span><span class="o">.</span><span class="n">fieldOfView_mm</span>

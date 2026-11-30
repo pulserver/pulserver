@@ -506,9 +506,10 @@
 <p>For every space, sets <code class="docutils literal notranslate"><span class="pre">reconSpace</span></code> from the sequence’s matrix and field
 of view when defined, and <code class="docutils literal notranslate"><span class="pre">encodedSpace</span></code> from them with the readout of a
 Cartesian space widened to the samples of its full echo
-(<a class="reference internal" href="pulserver.proxy.TableSpace.readout_samples.html#pulserver.proxy.TableSpace.readout_samples" title="pulserver.proxy.TableSpace.readout_samples"><code class="xref py py-attr docutils literal notranslate"><span class="pre">TableSpace.readout_samples</span></code></a>), the field of view along it growing in
-proportion, so that the ratio of the encoded to the reconstructed field of
-view is the readout oversampling. <code class="docutils literal notranslate"><span class="pre">encodingLimits</span></code> are the extremes of
+(<a class="reference internal" href="pulserver.proxy.TableSpace.readout_samples.html#pulserver.proxy.TableSpace.readout_samples" title="pulserver.proxy.TableSpace.readout_samples"><code class="xref py py-attr docutils literal notranslate"><span class="pre">TableSpace.readout_samples</span></code></a>) and its partitions to those its
+readouts encode where they exceed the matrix (<a class="reference internal" href="pulserver.proxy.TableSpace.partitions.html#pulserver.proxy.TableSpace.partitions" title="pulserver.proxy.TableSpace.partitions"><code class="xref py py-attr docutils literal notranslate"><span class="pre">TableSpace.partitions</span></code></a>),
+the field of view along each growing in proportion, so that the ratio of
+the encoded to the reconstructed field of view is the oversampling. <code class="docutils literal notranslate"><span class="pre">encodingLimits</span></code> are the extremes of
 the counters of its readouts, with the centre the sequence defines for
 <code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_1</span></code> and <code class="docutils literal notranslate"><span class="pre">_2</span></code> and the middle of the range for the
 others, and <code class="docutils literal notranslate"><span class="pre">trajectory</span></code> is <code class="docutils literal notranslate"><span class="pre">OTHER</span></code> or <code class="docutils literal notranslate"><span class="pre">CARTESIAN</span></code>. Other fields of
