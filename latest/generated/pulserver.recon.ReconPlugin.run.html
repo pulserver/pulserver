@@ -514,6 +514,10 @@ field-of-view offset its header states, as the proxy enriches it.</p>
 <li><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – ISMRMRD HDF5 file.</p></li>
 <li><p><strong>group</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='dataset'</em>) – HDF5 group holding the scan.</p></li>
 <li><p><strong>exam_id</strong> (<em>Hashable</em><em>, </em><em>default=None</em>) – Identifier of the exam cache; <code class="docutils literal notranslate"><span class="pre">path</span></code> when not given.</p></li>
+<li><p><strong>exam_directory</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory the exam cache shares with the runs of the exam’s other
+series (<a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a>), so a series takes the coil maps or
+the susceptibility field an earlier one stored, as on the scanner;
+the cache is held in memory only when not given.</p></li>
 <li><p><strong>config</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Configuration payload, as a stream would carry it.</p></li>
 <li><p><strong>store</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Design store, one directory per scan, as the design calls write it;
 the design is the one the header names.</p></li>

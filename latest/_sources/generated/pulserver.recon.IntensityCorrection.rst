@@ -8,4 +8,12 @@
 
 
 
+.. rubric:: Methods
+
+.. autosummary::
+   :toctree:
+   :nosignatures:
+
+   ~IntensityCorrection.prescribe
+
 

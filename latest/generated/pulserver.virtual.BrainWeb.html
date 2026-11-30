@@ -511,11 +511,12 @@ cache. The brain is oriented as a subject
 lying head first and supine, with the origin of its MNI coordinates, the
 anterior commissure, at the isocentre: the physical x axis points to the
 subject’s left, y posterior and z superior. Each tissue class relaxes with
-the T1, T2 and T2’ <a class="reference internal" href="pulserver.virtual.BrainWeb.relaxation.html#pulserver.virtual.BrainWeb.relaxation" title="pulserver.virtual.BrainWeb.relaxation"><code class="xref py py-meth docutils literal notranslate"><span class="pre">relaxation()</span></code></a> derives at the field it is scanned
-at from the parameters BrainWeb’s simulator gives it at 1.5 T (Kwan et
-al., IEEE Trans Med Imaging 18:1085, 1999), and has the proton density
-the simulator gives it. Fat precesses at pypulseqpp’s fat shift, or at
-each peak of <code class="docutils literal notranslate"><span class="pre">fat_peaks</span></code>, and every
+the T1, T2 and T2’ <a class="reference internal" href="pulserver.virtual.BrainWeb.relaxation.html#pulserver.virtual.BrainWeb.relaxation" title="pulserver.virtual.BrainWeb.relaxation"><code class="xref py py-meth docutils literal notranslate"><span class="pre">relaxation()</span></code></a> gives it at the field it is scanned
+at, from in vivo measurements across fields where they exist and from the
+parameters BrainWeb’s simulator gives it at 1.5 T (Kwan et al., IEEE Trans
+Med Imaging 18:1085, 1999) elsewhere, and has the proton density the
+simulator gives it. Fat precesses at pypulseqpp’s fat shift, or at each
+peak of <code class="docutils literal notranslate"><span class="pre">fat_peaks</span></code>, and every
 voxel at the field <a class="reference internal" href="pulserver.virtual.BrainWeb.field_ppm.html#pulserver.virtual.BrainWeb.field_ppm" title="pulserver.virtual.BrainWeb.field_ppm"><code class="xref py py-attr docutils literal notranslate"><span class="pre">field_ppm</span></code></a> its head adds. The coils are those of
 <a class="reference internal" href="pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>, fixed in the physical frame.</p>
 <dl class="field-list simple">

@@ -505,10 +505,10 @@
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Division of the magnitude images of a unit by the receive field N4 estimates from them.</p>
 <p>The field is <code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.bias_field_correct()</span></code>’s (SimpleITK’s
-N4) over Otsu’s mask of the magnitude image, divided by its mean inside
-the mask and clipped to the range it takes there, so the image keeps its
-mean over the object and the background is not amplified beyond the
-object’s worst voxel. Real, imaginary and phase images are not divided,
+N4) over Otsu’s threshold of the log magnitude, its holes filled
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">receive_field()</span></code>), divided by its mean inside the mask and clipped
+to the range it takes there, so the image keeps its mean over the object
+and the background is not amplified beyond the object’s worst voxel. Real, imaginary and phase images are not divided,
 so the phase of a complex image is sent as reconstructed.</p>
 <p>One field is estimated for each slice and set, from the first unit that
 closes with a magnitude image, and divides every later contrast,
@@ -519,6 +519,12 @@ of mean 1 inside its own mask, so ratios between slices are not kept; so
 has each band of a multiband unit, the slices it stacks along its
 partition axis, where the call says <code class="docutils literal notranslate"><span class="pre">by_plane</span></code>. Make one instance per
 stream.</p>
+<p>A field measured apart from the images, such as the one an EPI
+calibration’s proton-density image gives (<a class="reference internal" href="pulserver.recon.IntensityCorrection.prescribe.html#pulserver.recon.IntensityCorrection.prescribe" title="pulserver.recon.IntensityCorrection.prescribe"><code class="xref py py-meth docutils literal notranslate"><span class="pre">prescribe()</span></code></a>), divides
+every image of its slice in place of the estimate: N4 cannot tell a
+smooth receive field from the contrast of an image that nulls a tissue,
+such as grey matter in a T1-FLAIR. A series without a calibration of its
+own takes the field of its slice from the exam (<code class="xref py py-class docutils literal notranslate"><span class="pre">ReceiveFields</span></code>).</p>
 <p>A magnitude image that is not 2D or 3D once its axes of one point are
 dropped, or whose mask holds fewer than 64 pixels or 128 voxels or less
 than <code class="xref py py-data docutils literal notranslate"><span class="pre">N4_MIN_MASK_FRACTION</span></code> of the image, or that falls apart into
@@ -532,6 +538,15 @@ the estimate fails; the reason is logged.</p>
 </dl>
 </dd></dl>
 
+<p class="rubric">Methods</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.IntensityCorrection.prescribe.html#pulserver.recon.IntensityCorrection.prescribe" title="pulserver.recon.IntensityCorrection.prescribe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prescribe</span></code></a></p></td>
+<td><p>Divide the magnitude images of slice <code class="docutils literal notranslate"><span class="pre">location</span></code> by <code class="docutils literal notranslate"><span class="pre">field</span></code> rather than by a field N4 estimates from them.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 </section>
 
 

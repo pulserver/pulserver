@@ -1466,6 +1466,7 @@
         <span class="o">*</span><span class="p">,</span>
         <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"dataset"</span><span class="p">,</span>
         <span class="n">exam_id</span><span class="p">:</span> <span class="n">Hashable</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">exam_directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">config</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">store</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">design</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1489,6 +1490,11 @@
 <span class="sd">            HDF5 group holding the scan.</span>
 <span class="sd">        exam_id : Hashable, default=None</span>
 <span class="sd">            Identifier of the exam cache; ``path`` when not given.</span>
+<span class="sd">        exam_directory : str, default=None</span>
+<span class="sd">            Directory the exam cache shares with the runs of the exam's other</span>
+<span class="sd">            series (:class:`ExamCache`), so a series takes the coil maps or</span>
+<span class="sd">            the susceptibility field an earlier one stored, as on the scanner;</span>
+<span class="sd">            the cache is held in memory only when not given.</span>
 <span class="sd">        config : str, default=None</span>
 <span class="sd">            Configuration payload, as a stream would carry it.</span>
 <span class="sd">        store : str, default=None</span>
@@ -1535,6 +1541,7 @@
             <span class="n">path</span><span class="p">,</span>
             <span class="n">group</span><span class="o">=</span><span class="n">group</span><span class="p">,</span>
             <span class="n">exam_id</span><span class="o">=</span><span class="n">exam_id</span><span class="p">,</span>
+            <span class="n">exam_directory</span><span class="o">=</span><span class="n">exam_directory</span><span class="p">,</span>
             <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
             <span class="n">store</span><span class="o">=</span><span class="n">store</span><span class="p">,</span>
             <span class="n">design</span><span class="o">=</span><span class="n">design</span><span class="p">,</span>

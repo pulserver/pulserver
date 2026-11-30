@@ -429,12 +429,15 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"CALIBRATION_FIELD_LEVELS"</span><span class="p">,</span>
     <span class="s2">"GRADIENT_UNWARP"</span><span class="p">,</span>
     <span class="s2">"INTENSITY_CORRECTION"</span><span class="p">,</span>
     <span class="s2">"INTENSITY_CORRECTION_LEVELS"</span><span class="p">,</span>
     <span class="s2">"KSPACE_FILTER"</span><span class="p">,</span>
+    <span class="s2">"RECEIVE_FIELDS"</span><span class="p">,</span>
     <span class="s2">"Corrections"</span><span class="p">,</span>
     <span class="s2">"IntensityCorrection"</span><span class="p">,</span>
+    <span class="s2">"ReceiveFields"</span><span class="p">,</span>
     <span class="s2">"fermi_filtered"</span><span class="p">,</span>
     <span class="s2">"gradient_unwarped"</span><span class="p">,</span>
     <span class="s2">"states_gradient_coefficients"</span><span class="p">,</span>
@@ -913,10 +916,10 @@
 <span class="w">    </span><span class="sd">"""Division of the magnitude images of a unit by the receive field N4 estimates from them.</span>
 
 <span class="sd">    The field is :func:`bartorch.tools.bias_field_correct`'s (SimpleITK's</span>
-<span class="sd">    N4) over Otsu's mask of the magnitude image, divided by its mean inside</span>
-<span class="sd">    the mask and clipped to the range it takes there, so the image keeps its</span>
-<span class="sd">    mean over the object and the background is not amplified beyond the</span>
-<span class="sd">    object's worst voxel. Real, imaginary and phase images are not divided,</span>
+<span class="sd">    N4) over Otsu's threshold of the log magnitude, its holes filled</span>
+<span class="sd">    (:func:`receive_field`), divided by its mean inside the mask and clipped</span>
+<span class="sd">    to the range it takes there, so the image keeps its mean over the object</span>
+<span class="sd">    and the background is not amplified beyond the object's worst voxel. Real, imaginary and phase images are not divided,</span>
 <span class="sd">    so the phase of a complex image is sent as reconstructed.</span>
 
 <span class="sd">    One field is estimated for each slice and set, from the first unit that</span>
@@ -928,6 +931,13 @@
 <span class="sd">    has each band of a multiband unit, the slices it stacks along its</span>
 <span class="sd">    partition axis, where the call says ``by_plane``. Make one instance per</span>
 <span class="sd">    stream.</span>
+
+<span class="sd">    A field measured apart from the images, such as the one an EPI</span>
+<span class="sd">    calibration's proton-density image gives (:meth:`prescribe`), divides</span>
+<span class="sd">    every image of its slice in place of the estimate: N4 cannot tell a</span>
+<span class="sd">    smooth receive field from the contrast of an image that nulls a tissue,</span>
+<span class="sd">    such as grey matter in a T1-FLAIR. A series without a calibration of its</span>
+<span class="sd">    own takes the field of its slice from the exam (:class:`ReceiveFields`).</span>
 
 <span class="sd">    A magnitude image that is not 2D or 3D once its axes of one point are</span>
 <span class="sd">    dropped, or whose mask holds fewer than 64 pixels or 128 voxels or less</span>
@@ -945,6 +955,22 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">levels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">levels</span> <span class="o">=</span> <span class="n">N4_FITTING_LEVELS</span> <span class="k">if</span> <span class="n">levels</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">levels</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">prescribed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="IntensityCorrection.prescribe">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.IntensityCorrection.prescribe.html#pulserver.recon.IntensityCorrection.prescribe">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prescribe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">field</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Divide the magnitude images of slice ``location`` by ``field`` rather than by a field N4 estimates from them.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        location : int</span>
+<span class="sd">            Slice counter of the images.</span>
+<span class="sd">        field : numpy.ndarray</span>
+<span class="sd">            Receive field on the grid of the images, mean 1 over the object.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">prescribed</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">location</span><span class="p">)]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span></div>
+
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">by_plane</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return ``results``, a :class:`~pulserver.recon.ReconResult` or a list of them, with their magnitude images divided by the field.</span>
@@ -1001,6 +1027,15 @@
             <span class="n">by_plane</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="n">prescribed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prescribed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">prescribed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prescribed</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="n">magnitude</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">prescribed</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">magnitude</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+            <span class="n">_log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="s2">"slice </span><span class="si">%d</span><span class="s2">, set </span><span class="si">%d</span><span class="s2"> is divided by the receive field its calibration measured"</span><span class="p">,</span>
+                <span class="n">key</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                <span class="n">key</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+            <span class="p">)</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">by_plane</span> <span class="ow">and</span> <span class="n">magnitude</span><span class="o">.</span><span class="n">ndim</span> <span class="o">&gt;=</span> <span class="mi">3</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plane_fields</span><span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
@@ -1072,12 +1107,41 @@
 <span class="c1">#: intensities; a head or a phantom in a bath is one part.</span>
 <span class="n">N4_MIN_CONNECTED_FRACTION</span> <span class="o">=</span> <span class="mf">0.5</span>
 
+<span class="c1">#: Most iterations of each N4 fitting level; a level stops sooner where the</span>
+<span class="c1">#: change between iterations falls below SimpleITK's default convergence</span>
+<span class="c1">#: threshold (:func:`bartorch.tools.bias_field_correct` sets no other).</span>
+<span class="n">N4_ITERATIONS</span> <span class="o">=</span> <span class="mi">50</span>
+
+<span class="c1">#: Fraction of the image's maximum below which the magnitude is raised before</span>
+<span class="c1">#: its logarithm is thresholded for N4's mask.</span>
+<span class="n">N4_LOG_FLOOR</span> <span class="o">=</span> <span class="mf">1e-3</span>
+
 <span class="c1">#: Least fraction of the image N4's Otsu mask must hold.</span>
 <span class="n">N4_MIN_MASK_FRACTION</span> <span class="o">=</span> <span class="mf">0.01</span>
 
 
 <span class="c1">#: Most fitting levels :data:`INTENSITY_CORRECTION_LEVELS` may state.</span>
 <span class="n">N4_MAX_LEVELS</span> <span class="o">=</span> <span class="mi">4</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_object_mask</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return Otsu's threshold of the logarithm of a magnitude image, its holes filled, kept to its largest connected part where that holds most of it."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">SimpleITK</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sitk</span>
+
+    <span class="n">floor</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">*</span> <span class="n">N4_LOG_FLOOR</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">tiny</span><span class="p">)</span>
+    <span class="n">logged</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">floor</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">sitk</span><span class="o">.</span><span class="n">OtsuThreshold</span><span class="p">(</span><span class="n">sitk</span><span class="o">.</span><span class="n">GetImageFromArray</span><span class="p">(</span><span class="n">logged</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+    <span class="n">filled</span> <span class="o">=</span> <span class="n">sitk</span><span class="o">.</span><span class="n">GetArrayFromImage</span><span class="p">(</span><span class="n">sitk</span><span class="o">.</span><span class="n">BinaryFillhole</span><span class="p">(</span><span class="n">mask</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">sitk</span><span class="o">.</span><span class="n">GetArrayFromImage</span><span class="p">(</span>
+        <span class="n">sitk</span><span class="o">.</span><span class="n">RelabelComponent</span><span class="p">(</span>
+            <span class="n">sitk</span><span class="o">.</span><span class="n">ConnectedComponent</span><span class="p">(</span><span class="n">sitk</span><span class="o">.</span><span class="n">GetImageFromArray</span><span class="p">(</span><span class="n">filled</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">))),</span>
+            <span class="n">sortByObjectSize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">largest</span> <span class="o">=</span> <span class="n">parts</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">largest</span> <span class="k">if</span> <span class="n">largest</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">N4_MIN_CONNECTED_FRACTION</span> <span class="o">*</span> <span class="n">filled</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">else</span> <span class="n">filled</span>
+    <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_largest_part</span><span class="p">(</span><span class="n">mask</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -1130,19 +1194,20 @@
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the N4 field of a 2D or 3D magnitude image, mean 1 inside its Otsu mask and clipped to its range there.</span>
 
-<span class="sd">    The field is fitted at ``levels`` B-spline levels. ``None`` where the mask</span>
-<span class="sd">    holds fewer than 64 pixels or 128 voxels, or less than</span>
+<span class="sd">    The field is fitted at ``levels`` B-spline levels, each of at most</span>
+<span class="sd">    :data:`N4_ITERATIONS`, over Otsu's threshold of the logarithm of the</span>
+<span class="sd">    magnitude with its holes filled: a close-fitting array makes the scalp</span>
+<span class="sd">    several times brighter than the centre of the brain, and Otsu's threshold</span>
+<span class="sd">    of the magnitude itself keeps little more than that bright rim. ``None``</span>
+<span class="sd">    where the mask holds fewer than 64 pixels or 128 voxels, or less than</span>
 <span class="sd">    :data:`N4_MIN_MASK_FRACTION` of the image, or whose largest connected part</span>
 <span class="sd">    holds less than :data:`N4_MIN_CONNECTED_FRACTION` of it.</span>
 <span class="sd">    """</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">SimpleITK</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sitk</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">bias_field_correct</span>
 
     <span class="n">image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="n">mask</span> <span class="o">=</span> <span class="n">sitk</span><span class="o">.</span><span class="n">GetArrayFromImage</span><span class="p">(</span>
-        <span class="n">sitk</span><span class="o">.</span><span class="n">OtsuThreshold</span><span class="p">(</span><span class="n">sitk</span><span class="o">.</span><span class="n">GetImageFromArray</span><span class="p">(</span><span class="n">image</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">_object_mask</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&lt;</span> <span class="nb">max</span><span class="p">(</span><span class="mi">16</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="n">image</span><span class="o">.</span><span class="n">ndim</span><span class="p">,</span> <span class="n">N4_MIN_MASK_FRACTION</span> <span class="o">*</span> <span class="n">mask</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">_largest_part</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">N4_MIN_CONNECTED_FRACTION</span> <span class="o">*</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">():</span>
@@ -1150,7 +1215,7 @@
     <span class="n">_</span><span class="p">,</span> <span class="n">field</span> <span class="o">=</span> <span class="n">bias_field_correct</span><span class="p">(</span>
         <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">image</span><span class="p">),</span>
         <span class="n">mask</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">mask</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)),</span>
-        <span class="n">iterations</span><span class="o">=</span><span class="p">(</span><span class="mi">50</span><span class="p">,)</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="n">levels</span><span class="p">),</span>
+        <span class="n">iterations</span><span class="o">=</span><span class="p">(</span><span class="n">N4_ITERATIONS</span><span class="p">,)</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="n">levels</span><span class="p">),</span>
         <span class="n">return_field</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -1158,6 +1223,84 @@
     <span class="k">return</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">inside</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">inside</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">/</span> <span class="n">inside</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
         <span class="n">np</span><span class="o">.</span><span class="n">float32</span>
     <span class="p">)</span>
+
+
+<span class="c1">#: Fitting levels of N4 in a proton-density weighted calibration image: its</span>
+<span class="c1">#: contrast is flat enough for the finer level to follow the receive field</span>
+<span class="c1">#: rather than the anatomy.</span>
+<span class="n">CALIBRATION_FIELD_LEVELS</span> <span class="o">=</span> <span class="mi">5</span>
+
+<span class="c1">#: Key of the exam's :class:`ReceiveFields`.</span>
+<span class="n">RECEIVE_FIELDS</span> <span class="o">=</span> <span class="s2">"receive_fields"</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ReceiveFields</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The receive fields an exam's calibrations measured, one per slice, for every later series to divide its images by.</span>
+
+<span class="sd">    A field is N4's estimate (:func:`receive_field`) in a proton-density</span>
+<span class="sd">    weighted calibration image, stored as an</span>
+<span class="sd">    :class:`~pulserver.recon.ExamImage` with the geometry it was measured on.</span>
+<span class="sd">    A later series takes the field of the plane its slice lies in, the</span>
+<span class="sd">    nearest along its slice direction within half a slice thickness,</span>
+<span class="sd">    resampled onto its own grid: a series that nulls a tissue or weights one</span>
+<span class="sd">    heavily, such as a T2-weighted single-shot FSE with its bright CSF, is</span>
+<span class="sd">    divided by a field N4 measured where the contrast is flat.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">planes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">field</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Keep ``field``, an :class:`~pulserver.recon.ExamImage` of one plane, in place of any field of the same plane."""</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">geometry</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+            <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"position"</span><span class="p">,</span> <span class="s2">"slice_dir"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">geometry</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">planes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the field of the plane of ``unit``'s slice on its reconstruction grid, mean 1; ``None`` where no plane is that close.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        context : pulserver.recon.ReconContext</span>
+<span class="sd">            The series' context.</span>
+<span class="sd">        unit : pulserver.recon.ReconData</span>
+<span class="sd">            The unit whose grid the field is resampled onto.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        numpy.ndarray or None</span>
+<span class="sd">            ``(y, x)`` field, divided by its mean over the points the stored</span>
+<span class="sd">            plane covers, and 1 beyond them.</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._exam_image</span><span class="w"> </span><span class="kn">import</span> <span class="n">_unit_geometry</span>
+
+        <span class="n">target</span> <span class="o">=</span> <span class="n">_unit_geometry</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
+        <span class="n">normal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">target</span><span class="p">[</span><span class="s2">"slice_dir"</span><span class="p">],</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="n">centre</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">target</span><span class="p">[</span><span class="s2">"position"</span><span class="p">],</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="n">best</span><span class="p">,</span> <span class="n">nearest</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+        <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">planes</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">geometry</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">geometry</span>
+            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">geometry</span><span class="p">[</span><span class="s2">"slice_dir"</span><span class="p">],</span> <span class="n">normal</span><span class="p">)))</span> <span class="o">&lt;</span> <span class="mf">0.999</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">distance</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span>
+                <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">geometry</span><span class="p">[</span><span class="s2">"position"</span><span class="p">])</span> <span class="o">-</span> <span class="n">centre</span><span class="p">,</span> <span class="n">normal</span><span class="p">))</span>
+            <span class="p">)</span>
+            <span class="n">reach</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">geometry</span><span class="p">[</span><span class="s2">"field_of_view"</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span> <span class="n">target</span><span class="p">[</span><span class="s2">"field_of_view"</span><span class="p">][</span><span class="mi">2</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">distance</span> <span class="o">&lt;=</span> <span class="n">reach</span> <span class="ow">and</span> <span class="n">distance</span> <span class="o">&lt;</span> <span class="n">nearest</span><span class="p">:</span>
+                <span class="n">best</span><span class="p">,</span> <span class="n">nearest</span> <span class="o">=</span> <span class="n">field</span><span class="p">,</span> <span class="n">distance</span>
+        <span class="k">if</span> <span class="n">best</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:])</span>
+        <span class="n">covered</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">values</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">covered</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">covered</span><span class="p">,</span> <span class="n">values</span> <span class="o">/</span> <span class="n">values</span><span class="p">[</span><span class="n">covered</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="mf">1.0</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_host</span><span class="p">(</span><span class="n">array</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>

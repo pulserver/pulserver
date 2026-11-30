@@ -503,13 +503,21 @@
 <dt class="sig sig-object py" id="pulserver.virtual.BrainWeb.relaxation">
 <span class="sig-prename descclassname"><span class="pre">BrainWeb.</span></span><span class="sig-name descname"><span class="pre">relaxation</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_brainweb.html#BrainWeb.relaxation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.BrainWeb.relaxation" title="Link to this definition">#</a></dt>
 <dd><p>Return the T1, T2 and T2’, in s, of each tissue class at <code class="docutils literal notranslate"><span class="pre">field_t</span></code> T.</p>
-<p>T1 is BrainWeb’s, at 1.5 T, times <code class="docutils literal notranslate"><span class="pre">(field_t</span> <span class="pre">/</span> <span class="pre">1.5)**b</span></code> with the
-class’s exponent in <code class="xref py py-data docutils literal notranslate"><span class="pre">T1_EXPONENTS</span></code>, or BrainWeb’s without one; T2
-is BrainWeb’s. T2’ is the one BrainWeb’s T2 and T2* leave at 1.5 T,
-<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(1/T2*</span> <span class="pre">-</span> <span class="pre">1/T2)</span></code>, times <code class="docutils literal notranslate"><span class="pre">1.5</span> <span class="pre">/</span> <span class="pre">field_t</span></code>, as the static
-dephasing regime makes R2’ proportional to the field (Yablonskiy and
-Haacke, Magn Reson Med 32:749, 1994), or the one <code class="xref py py-attr docutils literal notranslate"><span class="pre">t2_prime</span></code>
-gives the class; infinite for a class without T2 or T2*.</p>
+<p>T1 of white, grey, glial matter and connective tissue is Rooney et al.’s
+fit (<code class="xref py py-data docutils literal notranslate"><span class="pre">T1_FITS</span></code>); of CSF and skin, <code class="xref py py-data docutils literal notranslate"><span class="pre">CSF_T1</span></code> at every field;
+of muscle and fat, BrainWeb’s at 1.5 T times <code class="docutils literal notranslate"><span class="pre">(field_t</span> <span class="pre">/</span> <span class="pre">1.5)**b</span></code>
+(<code class="xref py py-data docutils literal notranslate"><span class="pre">T1_EXPONENTS</span></code>). T2 of the brain’s tissue classes is Cox and
+Gowland’s, interpolated linearly in field between the fields they
+measured at and held at the nearer end outside them
+(<code class="xref py py-data docutils literal notranslate"><span class="pre">T2_MEASURED</span></code>); of the other classes, BrainWeb’s. T2’ of the
+brain’s tissue classes is the one their T2 and Peters et al.’s T2*
+leave, <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(1/T2*</span> <span class="pre">-</span> <span class="pre">1/T2)</span></code>, with T2* interpolated as T2 is
+(<code class="xref py py-data docutils literal notranslate"><span class="pre">T2_STAR_MEASURED</span></code>); CSF has no mesoscopic inhomogeneity, so
+its T2’ is infinite; of the other classes, the one BrainWeb’s T2 and
+T2* leave at 1.5 T times <code class="docutils literal notranslate"><span class="pre">1.5</span> <span class="pre">/</span> <span class="pre">field_t</span></code>, as the static dephasing
+regime makes R2’ proportional to the field (Yablonskiy and Haacke,
+Magn Reson Med 32:749, 1994). <code class="xref py py-attr docutils literal notranslate"><span class="pre">t2_prime</span></code> overrides any class;
+T2’ is infinite for a class without T2 or T2*.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">field_t</span></code> is not above zero.</p>
