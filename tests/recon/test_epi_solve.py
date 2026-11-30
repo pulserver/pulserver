@@ -410,6 +410,8 @@ def test_the_bands_of_a_multiband_unit_are_unwarped_and_divided_by_a_field_each_
     calls = []
 
     class Corrections:
+        intensity = None
+
         def unwarped(self, image, context, data, planes=None):
             calls.append(("unwarped", planes))
             return image

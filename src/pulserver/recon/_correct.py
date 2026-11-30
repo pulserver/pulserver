@@ -464,10 +464,10 @@ class IntensityCorrection:
     """Division of the magnitude images of a unit by the receive field N4 estimates from them.
 
     The field is :func:`bartorch.tools.bias_field_correct`'s (SimpleITK's
-    N4) over Otsu's mask of the magnitude image, divided by its mean inside
-    the mask and clipped to the range it takes there, so the image keeps its
-    mean over the object and the background is not amplified beyond the
-    object's worst voxel. Real, imaginary and phase images are not divided,
+    N4) over Otsu's threshold of the log magnitude, its holes filled
+    (:func:`receive_field`), divided by its mean inside the mask and clipped
+    to the range it takes there, so the image keeps its mean over the object
+    and the background is not amplified beyond the object's worst voxel. Real, imaginary and phase images are not divided,
     so the phase of a complex image is sent as reconstructed.
 
     One field is estimated for each slice and set, from the first unit that
@@ -651,17 +651,10 @@ N4_FITTING_LEVELS = 4
 #: intensities; a head or a phantom in a bath is one part.
 N4_MIN_CONNECTED_FRACTION = 0.5
 
-#: Iterations of each N4 fitting level. Above :data:`N4_STOPPING_LEVELS`
-#: every one runs: the several-fold shading of a close-fitting array is still
-#: being removed when the change between iterations falls below SimpleITK's
-#: default threshold.
-N4_ITERATIONS = 100
-
-#: Fitting levels up to which N4 stops at SimpleITK's default convergence
-#: threshold. Running every iteration at so coarse a mesh keeps sharpening the
-#: histogram and drifts the intensity ratios between separate compartments
-#: that those levels are chosen to keep.
-N4_STOPPING_LEVELS = 2
+#: Most iterations of each N4 fitting level; a level stops sooner where the
+#: change between iterations falls below SimpleITK's default convergence
+#: threshold (:func:`bartorch.tools.bias_field_correct` sets no other).
+N4_ITERATIONS = 50
 
 #: Fraction of the image's maximum below which the magnitude is raised before
 #: its logarithm is thresholded for N4's mask.
@@ -745,12 +738,12 @@ def receive_field(
 ) -> np.ndarray | None:
     """Return the N4 field of a 2D or 3D magnitude image, mean 1 inside its Otsu mask and clipped to its range there.
 
-    The field is fitted at ``levels`` B-spline levels, each running its
-    :data:`N4_ITERATIONS` in full above :data:`N4_STOPPING_LEVELS`, over Otsu's threshold of the logarithm of
-    the magnitude with its holes filled: a close-fitting array makes the scalp
-    several times brighter than the centre of the brain, and Otsu's threshold of
-    the magnitude itself keeps little more than that bright rim. ``None`` where
-    the mask holds fewer than 64 pixels or 128 voxels, or less than
+    The field is fitted at ``levels`` B-spline levels, each of at most
+    :data:`N4_ITERATIONS`, over Otsu's threshold of the logarithm of the
+    magnitude with its holes filled: a close-fitting array makes the scalp
+    several times brighter than the centre of the brain, and Otsu's threshold
+    of the magnitude itself keeps little more than that bright rim. ``None``
+    where the mask holds fewer than 64 pixels or 128 voxels, or less than
     :data:`N4_MIN_MASK_FRACTION` of the image, or whose largest connected part
     holds less than :data:`N4_MIN_CONNECTED_FRACTION` of it.
     """
@@ -767,7 +760,6 @@ def receive_field(
         torch.from_numpy(image),
         mask=torch.from_numpy(mask.astype(np.uint8)),
         iterations=(N4_ITERATIONS,) * int(levels),
-        convergence_threshold=0.0 if levels > N4_STOPPING_LEVELS else 1e-3,
         return_field=True,
     )
     field = field.numpy().astype(np.float64)

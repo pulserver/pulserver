@@ -840,8 +840,8 @@ class EpiRecon(PicsRecon):
             self.gadget(CompressChannels).n_virtual = self.virtual_coils
         self.calibrations = {}
         self.slice_calibrations = []
-        self.full_resolution_maps = {}
         self.receive_fields = {}
+        self.full_resolution_maps = {}
         self.field = None
         self.field_pair = {}
         self.pair_planes = []
@@ -1026,7 +1026,7 @@ class EpiRecon(PicsRecon):
         return None
 
     def _calibrate(self, context):
-        """Estimate the maps of each held calibration slice on its own, and keep its position and k-space: the position places the bands of a multiband unit (:meth:`_band_positions`), the k-space trains :func:`full_resolution_maps`."""
+        """Estimate the maps of each held calibration slice on its own, and keep its position and k-space: the position places the bands of a multiband unit (:meth:`_band_positions`), the k-space trains :func:`full_resolution_maps`; a slice of the forward polarity also has its receive field measured (:meth:`_measure_receive_field`)."""
         for polarity, units in self.calibrations.items():
             for unit in units:
                 maps = coil_maps(context, unit, estimate=epi_nlinv_estimate)

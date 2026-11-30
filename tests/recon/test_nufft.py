@@ -472,9 +472,13 @@ def test_blades_labelled_by_segment_and_line_make_the_image_of_the_same_readouts
         for segment, line in np.ndindex(segments, LINES)
     ]
     running[-1].setFlag(ismrmrd.ACQ_LAST_IN_SLICE)
+    # Without N4: SimpleITK stops each fitting level at a convergence
+    # threshold, so the round-off between two solves can change a level's
+    # iterations and the field by a part in a thousand.
+    recon = NufftRecon(intensity_correction=False)
 
-    ((_, segmented),) = play(NufftRecon(), header(segments=segments), labelled)
-    ((_, serial),) = play(NufftRecon(), header(lines=segments * LINES), running)
+    ((_, segmented),) = play(recon, header(segments=segments), labelled)
+    ((_, serial),) = play(recon, header(lines=segments * LINES), running)
 
     assert segmented.data.shape == serial.data.shape == (MATRIX, MATRIX)
     difference = np.linalg.norm(segmented.data - serial.data)
