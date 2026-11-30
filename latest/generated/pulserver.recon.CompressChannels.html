@@ -522,8 +522,11 @@ whose first readout of neither kind is not a calibration readout holds
 its readouts up to the k-space centre line of their encoding space, the
 header’s <code class="docutils literal notranslate"><span class="pre">center</span></code>, and they give the basis. A stream of an encoding
 space the header does not state as Cartesian that opens without
-calibration, or whose readouts have no more than <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> channels,
-passes unchanged, as do noise readouts. Place the gadget after
+calibration holds its first <code class="docutils literal notranslate"><span class="pre">leading</span></code> readouts of neither kind, as a
+non-Cartesian scan whose every readout crosses the k-space centre does,
+and they give the basis; with <code class="docutils literal notranslate"><span class="pre">leading</span></code> 0 it passes unchanged. A stream
+whose readouts have no more than <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> channels passes unchanged,
+as do noise readouts. Place the gadget after
 <a class="reference internal" href="pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>, so the basis is that of whitened channels, and before
 any gadget that changes the header of a readout: a held readout is given
 on with its acquisition as this gadget received it.</p>
@@ -546,10 +549,15 @@ resampling that follows takes it onto the grid unchanged. Without
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>n_virtual</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Virtual channels kept.</p></li>
 <li><p><strong>geometric</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Keep a basis per position along the readout.</p></li>
+<li><p><strong>leading</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=0</em>) – Readouts that give the basis of a stream of a non-Cartesian encoding
+space that opens with no calibration readout.</p></li>
 </ul>
 </dd>
-<dt class="field-even">Attributes<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>grid</strong> (<em>Callable or None</em>) – Takes <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">samples)</span></code> to the readout’s grid matrix and
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> is below 1 or <code class="docutils literal notranslate"><span class="pre">leading</span></code> is negative.</p>
+</dd>
+<dt class="field-odd">Attributes<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>grid</strong> (<em>Callable or None</em>) – Takes <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">samples)</span></code> to the readout’s grid matrix and
 direction.</p>
 </dd>
 </dl>

@@ -586,8 +586,11 @@ projection are computed on the host. It is estimated in one of two places:</p>
 <a class="reference internal" href="../../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>, from the calibration readouts
 (<code class="docutils literal notranslate"><span class="pre">REF</span></code> or <code class="docutils literal notranslate"><span class="pre">IMA</span></code>) of the first contrast that lead the scan. They are held
 until the first readout that is not calibration, then placed, projected,
-ahead of it; every later readout is projected as it arrives. The buffers then
-hold <span class="math notranslate nohighlight">\(n\)</span> channels, which is what lets the units of every echo of a
+ahead of it; every later readout is projected as it arrives. A Cartesian
+scan that opens with none gives the basis from its readouts up to the
+k-space centre line, a non-Cartesian one from its first <code class="docutils literal notranslate"><span class="pre">leading</span></code>
+readouts, as the <code class="docutils literal notranslate"><span class="pre">nufft</span></code> plugin’s readouts all cross the k-space centre.
+The buffers then hold <span class="math notranslate nohighlight">\(n\)</span> channels, which is what lets the units of every echo of a
 multi-echo volume be open together;</p></li>
 <li><p>as a unit closes, by <a class="reference internal" href="../../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a>, one basis
 per slice location, from the placed samples of the calibration k-space of

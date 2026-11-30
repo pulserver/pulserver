@@ -813,7 +813,9 @@ conditions for reuse). <a class="reference internal" href="../generated/pulserve
 <a class="reference internal" href="../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a> a step called from <code class="docutils literal notranslate"><span class="pre">recon</span></code>; all three
 compute with bartorch. The gadget <a class="reference internal" href="../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>
 compresses each readout as it arrives instead, from the calibration readouts
-that lead the scan, so the buffers never hold the full set of channels.</p>
+that lead the scan or, where it has none, from its readouts up to the
+k-space centre line (Cartesian) or its first <code class="docutils literal notranslate"><span class="pre">leading</span></code> readouts
+(non-Cartesian), so the buffers never hold the full set of channels.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># recon/gre.py</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
@@ -1060,9 +1062,10 @@ transform or solve, unscaled but for the corrections below. They are searched af
 plugin directory, so a client can name one, such as <code class="docutils literal notranslate"><span class="pre">nufft</span></code>, without a file of
 its own, and a file of the same name in a <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> directory replaces it.
 Each whitens its readouts with <a class="reference internal" href="../generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>, compresses
-more than six receive channels to six virtual channels (<code class="docutils literal notranslate"><span class="pre">pics</span></code> as the readouts
-arrive, <a class="reference internal" href="../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>; the others a unit at a
-time, <a class="reference internal" href="../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a>), and sends a volume as one
+more than six receive channels to six virtual channels (<code class="docutils literal notranslate"><span class="pre">pics</span></code> and <code class="docutils literal notranslate"><span class="pre">nufft</span></code> as
+the readouts arrive, <a class="reference internal" href="../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>, <code class="docutils literal notranslate"><span class="pre">nufft</span></code> from
+its first readouts where the scan has no calibration readouts; the others a
+unit at a time, <a class="reference internal" href="../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a>), and sends a volume as one
 image per partition.</p>
 <p>Every shipped plugin corrects each image in three steps, in this order
 (<a class="reference internal" href="../generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections" title="pulserver.recon.Corrections"><code class="xref py py-class docutils literal notranslate"><span class="pre">Corrections</span></code></a>):</p>

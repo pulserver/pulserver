@@ -1308,25 +1308,31 @@ GE scanner:</p>
 <td><p>Spokes ordered <code class="docutils literal notranslate"><span class="pre">&quot;spiral&quot;</span></code>, at a constant step across many rings; <code class="docutils literal notranslate"><span class="pre">&quot;meridian&quot;</span></code>; or <code class="docutils literal notranslate"><span class="pre">&quot;quiet&quot;</span></code>, the default: the spiral’s directions in steps about a ring gap long, every other shell played backwards</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code>, <code class="docutils literal notranslate"><span class="pre">epi3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zte3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">user39</span></code></p></td>
+<td><p>Shells played <code class="docutils literal notranslate"><span class="pre">&quot;sequential&quot;</span></code>, the default; <code class="docutils literal notranslate"><span class="pre">&quot;golden&quot;</span></code>, in golden-ratio order, so every run of consecutive shells covers the sphere evenly, for a sliding-window reconstruction; or <code class="docutils literal notranslate"><span class="pre">&quot;raga&quot;</span></code>, the same order on the nearest generalized Fibonacci number of shells, golden also from one pass over the shells into the next</p></td>
+<td><p>None</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code>, <code class="docutils literal notranslate"><span class="pre">epi3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">calibration</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user12</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;fleet&quot;</span></code> (0, the default): the central <code class="docutils literal notranslate"><span class="pre">n_acs_y</span></code> lines read by <code class="docutils literal notranslate"><span class="pre">n_shots</span> <span class="pre">*</span> <span class="pre">ry</span></code> interleaved EPI shots with the imaging train’s read lobe, blip, echo spacing and echo time, a slice’s (<code class="docutils literal notranslate"><span class="pre">epi3d</span></code>: a partition’s) shots in rapid succession at 10 degrees, once in each phase-encode polarity, so each polarity of the EPI is unfolded by coil sensitivities distorted as its image is (Polimeni et al., Magn Reson Med 2016); <code class="docutils literal notranslate"><span class="pre">&quot;gre&quot;</span></code> (1): a gradient echo per line, undistorted</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">retrospective</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user44</span></code></p></td>
 <td><p>ECG gating: off, prospective, each slice triggered once, or every heartbeat with a trigger window, and acquired once per cardiac phase; on, retrospective, each segment cycled over <code class="docutils literal notranslate"><span class="pre">RETROSPECTIVE_WINDOW</span></code> heartbeats and binned into cardiac phases by the reconstruction</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user39</span></code></p></td>
 <td><p>Ungated: <code class="docutils literal notranslate"><span class="pre">&quot;sequential&quot;</span></code>, every frame in k-space order, <code class="docutils literal notranslate"><span class="pre">&quot;golden&quot;</span></code>, every line once a frame in golden-ratio order, for real-time or binned frames, or <code class="docutils literal notranslate"><span class="pre">&quot;interleaved&quot;</span></code>, the scanner’s real-time cine at reduced phase resolution, every <code class="docutils literal notranslate"><span class="pre">Ry</span></code>-th line a frame</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">variable_density</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user42</span></code></p></td>
 <td><p>Variable-density spirals</p></td>

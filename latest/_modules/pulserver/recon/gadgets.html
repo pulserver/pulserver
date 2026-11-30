@@ -605,8 +605,11 @@
 <span class="sd">    its readouts up to the k-space centre line of their encoding space, the</span>
 <span class="sd">    header's ``center``, and they give the basis. A stream of an encoding</span>
 <span class="sd">    space the header does not state as Cartesian that opens without</span>
-<span class="sd">    calibration, or whose readouts have no more than ``n_virtual`` channels,</span>
-<span class="sd">    passes unchanged, as do noise readouts. Place the gadget after</span>
+<span class="sd">    calibration holds its first ``leading`` readouts of neither kind, as a</span>
+<span class="sd">    non-Cartesian scan whose every readout crosses the k-space centre does,</span>
+<span class="sd">    and they give the basis; with ``leading`` 0 it passes unchanged. A stream</span>
+<span class="sd">    whose readouts have no more than ``n_virtual`` channels passes unchanged,</span>
+<span class="sd">    as do noise readouts. Place the gadget after</span>
 <span class="sd">    :class:`Prewhiten`, so the basis is that of whitened channels, and before</span>
 <span class="sd">    any gadget that changes the header of a readout: a held readout is given</span>
 <span class="sd">    on with its acquisition as this gadget received it.</span>
@@ -633,6 +636,14 @@
 <span class="sd">        Virtual channels kept.</span>
 <span class="sd">    geometric : bool, default=False</span>
 <span class="sd">        Keep a basis per position along the readout.</span>
+<span class="sd">    leading : int, default=0</span>
+<span class="sd">        Readouts that give the basis of a stream of a non-Cartesian encoding</span>
+<span class="sd">        space that opens with no calibration readout.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``n_virtual`` is below 1 or ``leading`` is negative.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -643,11 +654,16 @@
 
     <span class="n">grid</span> <span class="o">=</span> <span class="kc">None</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">geometric</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">geometric</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">leading</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">n_virtual</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_virtual is </span><span class="si">{</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2">; it has to be at least 1"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">leading</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"leading is </span><span class="si">{</span><span class="n">leading</span><span class="si">}</span><span class="s2">; it cannot be negative"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">n_virtual</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">geometric</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">geometric</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">leading</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">leading</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_project</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
@@ -678,11 +694,15 @@
             <span class="k">return</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">carries</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">CALIBRATION</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">):</span>
             <span class="c1"># A Cartesian scan that opens with no calibration gives the basis</span>
-            <span class="c1"># from its own readouts, up to its k-space centre.</span>
+            <span class="c1"># from its own readouts, up to its k-space centre; any other from</span>
+            <span class="c1"># its first ``leading`` readouts.</span>
             <span class="n">centre</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_at_centre</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">centre</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">True</span>
-                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unchanged</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="o">.</span><span class="n">pop</span><span class="p">())</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">leading</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unchanged</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="o">.</span><span class="n">pop</span><span class="p">())</span>
+                <span class="n">held</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="ow">not</span> <span class="n">carries</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">_FOLLOWING</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">)</span>
+                <span class="n">centre</span> <span class="o">=</span> <span class="n">held</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">leading</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">centre</span><span class="p">:</span>
                 <span class="k">return</span> <span class="kc">None</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
