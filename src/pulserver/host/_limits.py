@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import cmath
 import copy
-import dataclasses
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -89,8 +88,10 @@ def split_limits(
     fields of :class:`pulserver.ir.WaveBudget`, the waveform memory of the
     playout that the cache lays the waves out for, are the keys prefixed
     ``ir_wave_``; ``ir_wave_max_samples`` and ``ir_wave_raster_us`` are
-    required together. Keys starting with ``pns_``, ``forbidden_band_``,
-    ``vop_`` and ``acoustic_`` are the check limits of :func:`check_limits`,
+    required together. The sequencer timing among the check limits
+    (``segment_`` keys) is also the conversion option ``timing``. Keys
+    starting with ``pns_``, ``forbidden_band_``, ``vop_``, ``acoustic_`` and
+    ``segment_`` are the check limits of :func:`check_limits`,
     and those starting with ``design_`` the design limits of
     :func:`design_system`. ``pmc_enable`` is a site setting
     (:func:`follows_poses`). The other keys are ``pypulseqpp.Opts`` keyword
@@ -141,18 +142,10 @@ def split_limits(
     budget = _wave_budget(limits)
     if budget is not None:
         options["wave_budget"] = budget
-    if int(limits.get("segment_quiet_margin_us", -1)) >= 0:
-        # A playout that ends a segment inside its quiet tail keeps a short
-        # trailing wait in the segment: a wait of its own would cost its gap
-        # and least wait whatever its length.
-        options["grouping"] = dataclasses.replace(
-            options.get("grouping") or ir.Grouping(),
-            join_trailing_delay_us=float(
-                int(limits.get("segment_gap_us", 0))
-                + int(limits.get("segment_min_wait_us", 0))
-            ),
-        )
-    return system, options, check_limits(limits)
+    checked = check_limits(limits)
+    if checked.sequencer_timing is not None:
+        options["timing"] = checked.sequencer_timing
+    return system, options, checked
 
 
 def _wave_budget(limits: Mapping[str, Any]) -> ir.WaveBudget | None:
@@ -327,10 +320,8 @@ def check_limits(limits: Mapping[str, Any]) -> ir.CheckLimits:
       ``segment_raster_us``, ``segment_rf_tail_us``, ``segment_adc_tail_us``
       and ``segment_quiet_margin_us`` are the sequencer's segment timing in µs
       (:class:`pulserver.ir.SequencerTiming`); ``segment_gap_us`` is required
-      with any of them. A ``segment_quiet_margin_us`` of 0 or more also has
-      the conversion keep a trailing wait shorter than the gap plus the least
-      wait in the segment before it (:class:`pulserver.ir.Grouping`), where
-      the sequencer ends that segment inside its quiet tail.
+      with any of them. :func:`split_limits` also passes the timing to the
+      conversion, which then keeps the time the file states or refuses it.
     - ``adc_gap_us`` is the least time in µs from the end of one ADC to the
       start of the next that the scanner's receiver can start a readout in.
     - ``ir_wave_max_samples`` and ``ir_wave_raster_us``, the waveform memory

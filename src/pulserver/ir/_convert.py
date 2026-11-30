@@ -89,14 +89,18 @@ class Grouping:
     The repetition is cut into contiguous runs of blocks, each a virtual
     segment the interpreter prepares once and plays as segment instances. A
     boundary may fall between two blocks only where every gradient is within
-    :attr:`boundary_gradient_hz_per_m` of zero at the join. A boundary must
-    fall where the ``NOROT`` or ``PMC`` label changes, since the interpreter
-    sets one prescription rotation per segment instance; conversion fails when
-    such a change falls under a gradient. ``split_by_pulses`` and
-    ``split_by_readouts`` move no boundary: repetitions whose blocks play other
-    definitions at the same positions (duration, RF and gradient definitions,
-    or readouts) become variants of the segment; ``split_navigators`` and
-    ``split_edge_delays`` add boundaries.
+    :attr:`boundary_gradient_hz_per_m` of zero at the join, and falls only at
+    the last such join between a readout and the next RF pulse: the
+    preparation, excitation and refocusing pulses from the repetition's start,
+    or from the first RF pulse after a readout, up to the next readout play in
+    one segment with it. A boundary must fall where the ``NOROT`` or ``PMC``
+    label changes, since the interpreter sets one prescription rotation per
+    segment instance; conversion fails when such a change falls under a
+    gradient. ``split_by_pulses`` and ``split_by_readouts`` move no boundary:
+    repetitions whose blocks play other definitions at the same positions
+    (duration, RF and gradient definitions, or readouts) become variants of
+    the segment; ``split_navigators`` and ``split_edge_delays`` add
+    boundaries.
 
     The default suits an interpreter that begins a segment by setting its
     gradients, so that a boundary falls only where they are at rest.
@@ -113,17 +117,16 @@ class Grouping:
     split_navigators
         Whether a navigator readout is a virtual segment of its own.
     split_edge_delays
-        Whether a pure-delay block at the edge of a virtual segment is a
-        virtual segment of its own. An interpreter that inserts
-        transmit-to-receive switching time at every segment boundary needs as
-        few segments as possible, and sets this False.
-    join_trailing_delay_us
-        A single pure-delay block a segment ends on, shorter than this (µs),
-        stays in the segment as its quiet tail rather than becoming a wait of
-        its own, and must last the same in every instance of the segment; 0
-        never. An interpreter that ends a segment early inside its quiet tail
-        (:class:`SequencerTiming`) states its gap plus its least wait, the
-        shortest wait of its own that costs no more than the tail.
+        Whether a pure delay may be a virtual segment of its own, a wait. A
+        conversion under a :class:`SequencerTiming` makes a wait of every pure
+        delay at least :attr:`SequencerTiming.shortest_wait_segment_us` long,
+        wherever it falls, and keeps every shorter one in the segment around
+        it; without one, every pure delay at the edge of a segment is a wait.
+        A pure delay that waits for an input trigger is a wait wherever it
+        falls in the first case and at a segment's edge in the second. An
+        interpreter that inserts transmit-to-receive switching time at every
+        segment boundary needs as few segments as possible, and sets this
+        False.
     """
 
     boundary_gradient_hz_per_m: float = 100.0
@@ -131,7 +134,6 @@ class Grouping:
     split_by_readouts: bool = True
     split_navigators: bool = True
     split_edge_delays: bool = True
-    join_trailing_delay_us: float = 0.0
 
     def as_values(self) -> tuple[float, ...]:
         """Return the rule as the extension takes it, in the order C declares it."""
@@ -141,7 +143,6 @@ class Grouping:
             float(self.split_by_readouts),
             float(self.split_navigators),
             float(self.split_edge_delays),
-            float(self.join_trailing_delay_us),
         )
 
 
@@ -211,19 +212,19 @@ class SequencerTiming:
     A property of the playout, not of the sequence: the C library's
     ``pulseg_sequencer_timing``. The sequencer takes ``gap_us`` after every
     segment instance, in no block, and plays an instance that is not a pure
-    delay ``tail_us`` past its blocks. A pure delay that waits for no trigger
-    gives that time back, playing a shorter wait but never one under
-    ``min_wait_us``, so the scan keeps the time its file states wherever such
-    a delay follows; :func:`played_time` gives what a scan plays.
-
-    With ``quiet_margin_us`` at 0 or more the sequencer also ends an instance
-    that is not a pure delay inside its quiet tail, the time from its last
-    event to its end: earlier by that tail less ``quiet_margin_us``, on the
-    raster, by at most ``gap_us`` plus ``tail_us``. A segment that ends on at
-    least that much silence then plays exactly its blocks. An RF pulse counts
-    as an event until ``rf_tail_us`` after it ends and a readout until
+    delay ``tail_us`` past its blocks. With ``quiet_margin_us`` at 0 or more
+    it ends such an instance early, inside its quiet tail, the time from its
+    last event to its end: by that tail less ``quiet_margin_us``, on the
+    raster, at most ``gap_us`` plus ``tail_us``. An RF pulse counts as an
+    event until ``rf_tail_us`` after it ends and a readout until
     ``adc_tail_us`` after its last sample, the time the playout keeps busy
-    after either.
+    after either. A pure delay that waits for no trigger gives back its own
+    gap and what the instance before it did not, playing a shorter wait, but
+    never one under ``min_wait_us``.
+
+    A conversion under a timing keeps the time its file states or is refused:
+    every gap is given back by the quiet tail of the instance it follows or by
+    the pure delay after that instance (:func:`convert`).
 
     Attributes
     ----------
@@ -245,7 +246,8 @@ class SequencerTiming:
     Raises
     ------
     ValueError
-        If a time is negative or the raster is not positive.
+        If a time is negative, the raster is not positive, or the gap or the
+        tail is off the raster, where no segment can end on its file's time.
     """
 
     gap_us: int
@@ -260,6 +262,16 @@ class SequencerTiming:
     def ends_early(self) -> bool:
         """Whether the sequencer ends an instance early inside its quiet tail."""
         return self.quiet_margin_us >= 0
+
+    @property
+    def shortest_wait_segment_us(self) -> int:
+        """Shortest pure delay a conversion makes a wait of its own, in µs.
+
+        ``min_wait_us`` plus twice ``gap_us`` plus ``tail_us``: the wait gives
+        back its own gap and the gap and tail of an instance before it that
+        ends on no silence, and still waits ``min_wait_us``.
+        """
+        return self.min_wait_us + 2 * self.gap_us + self.tail_us
 
     def as_values(self) -> list[int]:
         """Return the timing as the extension takes it, in the order C declares it."""
@@ -288,6 +300,12 @@ class SequencerTiming:
             raise ValueError(
                 "segment times must not be negative and the raster must be positive"
             )
+        if self.gap_us % self.raster_us or self.tail_us % self.raster_us:
+            raise ValueError(
+                f"the sequencer's {self.gap_us} us gap and {self.tail_us} us tail "
+                f"are not on its {self.raster_us} us raster, so no segment can end "
+                "on the time its file states"
+            )
 
 
 @dataclass(frozen=True)
@@ -299,7 +317,9 @@ class PlayedTime:
     blocks
         The blocks of the scan, prescan-only subsequences left out.
     played
-        What the scan plays under a :class:`SequencerTiming`.
+        What the scan plays under a :class:`SequencerTiming`: the blocks' time,
+        the gap of every pure delay that waits for an input trigger, and the
+        gap and tail after the last instance where its silence leaves them.
     segment_starts
         Segment instances the scan plays, pure delays that play a wait among
         them.
@@ -330,7 +350,10 @@ def played_time(
     """Return the time a chain plays under a sequencer's segment timing.
 
     The chain is segmented as :func:`convert` segments it under the same
-    options, without writing a cache, and walked as the scan plays it.
+    options and timing, without writing a cache, and walked as the scan plays
+    it. Every gap but the one after the scan's last instance is given back,
+    so the scan plays its blocks' time but for that one and the gaps of the
+    pure delays that wait for an input trigger.
     Conversion options this does not need (``cache_ext``, ``wave_budget``)
     are accepted and ignored, so the options :func:`convert` takes can be
     passed whole.
@@ -360,7 +383,9 @@ def played_time(
     Raises
     ------
     ValueError
-        If a file of the chain cannot be read or segmented.
+        If a file of the chain cannot be read or segmented, or a segment
+        instance cannot keep its time under ``timing``, as :func:`convert`
+        refuses it.
     """
     payload = _payload(Path(seq_path), system, False, None, designed)
     return _played_time(
@@ -447,6 +472,7 @@ def convert(
     wave_budget: WaveBudget | None = None,
     profile: VendorProfile | None = None,
     grouping: Grouping | None = None,
+    timing: SequencerTiming | None = None,
     designed: list[tuple[Path, pp.Sequence]] | None = None,
 ) -> Path:
     """Segment a sequence file and write its IR cache beside it.
@@ -501,6 +527,16 @@ def convert(
         Left out, ``Grouping()``: a boundary falls only where every gradient
         is within 100 Hz/m of zero, and must fall where the ``NOROT`` or
         ``PMC`` label changes.
+    timing : SequencerTiming, default=None
+        The sequencer of the playout the cache is for. A pure delay is then a
+        wait of its own where it is at least
+        :attr:`SequencerTiming.shortest_wait_segment_us` long, and the chain is
+        refused unless every segment instance keeps its time: the gap after
+        an instance that is not a pure delay falls in the silence it ends on,
+        at least ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us`` after
+        its last gradient, RF pulse and readout and the time the playout keeps
+        busy after those, or the pure delay after it gives the rest back and
+        still waits ``min_wait_us``. Left out, nothing is refused.
     wave_budget : WaveBudget, default=None
         The waveform memory of the playout the cache is for, which the cache
         lays the waves out in (:func:`plan_waves`); None holds every wave at
@@ -519,9 +555,11 @@ def convert(
     ------
     ValueError
         If a file of the chain cannot be read, verified or segmented,
-        ``sar_ratios`` or ``spl_levels`` does not give one per file, or the
+        ``sar_ratios`` or ``spl_levels`` does not give one per file, the
         waves fit neither layout of ``wave_budget`` or cannot be loaded in
-        time.
+        time, or a segment instance cannot keep its time under ``timing``: the
+        message names the segment, the file block it ends on, what its silence
+        counts from and how much is missing.
     OSError
         If no cache was written.
     """
@@ -539,6 +577,7 @@ def convert(
         wave_budget=wave_budget,
         profile=profile,
         grouping=grouping,
+        timing=timing,
     )
 
 
@@ -555,6 +594,7 @@ def _write_cache(
     wave_budget: WaveBudget | None = None,
     profile: VendorProfile | None = None,
     grouping: Grouping | None = None,
+    timing: SequencerTiming | None = None,
 ) -> Path:
     """Segment the libraries :func:`_payload` returned and write the cache, as :func:`convert`.
 
@@ -594,6 +634,7 @@ def _write_cache(
         _held(wave_budget),
         None if profile is None else profile.as_pairs(),
         None if grouping is None else grouping.as_values(),
+        None if timing is None else timing.as_values(),
     )
     if not target.is_file():
         raise OSError(f"no cache was written for {seq_path}")

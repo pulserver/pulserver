@@ -196,25 +196,36 @@ extern "C"
         const pulseg_collection *coll, int short_delay_us, pulseg_segment_plays *info);
 
     /**
-     * @brief Return the wait a pure-delay instance plays, and carry the scan's lag.
+     * @brief Return the shortest pure delay that is a wait segment of its own under a timing.
      *
-     * @p lag_us is how much longer than its blocks the scan has played so
-     * far, the gap after the previous instance included; an instance that is
-     * not a pure delay adds its tail and gap to it. A pure delay that waits
-     * for no trigger plays its duration less the lag and its own gap, rounded
-     * down to the raster and never under the least wait, so that the scan
-     * keeps its file's time wherever the delay is long enough. A delay no
-     * longer than the tail that follows an instance that is not a pure delay
-     * is not played: that tail was the whole of it. A delay that waits for an
-     * input trigger plays its duration less that tail and keeps its gap: its
-     * time is the trigger's.
+     * @c min_wait_us plus twice @c gap_us plus @c tail_us: a wait gives back
+     * its own gap and the gap and tail of an active instance before it whose
+     * quiet tail covers none of them, and still waits @c min_wait_us. A
+     * conversion under the timing makes every pure delay at least this long a
+     * segment of its own and keeps every shorter one in the segment around it
+     * (pulseg_grouping::wait_segment_us).
+     */
+    int pulseg_wait_segment_us(const pulseg_sequencer_timing *timing);
+
+    /**
+     * @brief Return the wait a pure-delay instance plays.
+     *
+     * @p lag_us is the part of the previous instance's gap and tail its quiet
+     * tail did not cover, 0 after a pure delay. A pure delay that waits for
+     * no trigger plays its duration less that lag and its own gap, rounded
+     * down to the raster, so that the scan keeps its file's time; it never
+     * plays under the least wait, which only a conversion the timing refuses
+     * asks of it (pulseg_check_segment_joins()). A delay that waits for an
+     * input trigger plays its duration less the tail of an active instance
+     * before it and keeps its gap: its time is the trigger's. Nothing is
+     * carried past the delay: @p lag_us is 0 on return.
      *
      * @param[in]     timing        The sequencer's segment timing.
      * @param[in]     delay_us      The delay the file states (us).
      * @param[in]     after_active  Whether the instance before is not a pure delay.
      * @param[in]     waits_trigger Whether the delay waits for an input trigger.
-     * @param[in,out] lag_us        The scan's lag, updated past this instance.
-     * @return The wait to play (us); 0 when the delay is not played.
+     * @param[in,out] lag_us        The lag the delay gives back; 0 on return.
+     * @return The wait to play (us).
      */
     int pulseg_delay_wait_us(const pulseg_sequencer_timing *timing, int delay_us, int after_active,
                              int waits_trigger, long *lag_us);
@@ -222,10 +233,12 @@ extern "C"
     /**
      * @brief Return a segment's quiet tail: the time from its last event to its end.
      *
-     * An event is a gradient until its last non-zero corner, an RF pulse until
-     * it ends plus @c rf_tail_us, a readout until its last sample ends plus
-     * @c adc_tail_us, and a digital output until it ends. A trailing block that
-     * plays nothing is all quiet tail.
+     * An event is a gradient until it last returns to zero (one ending away
+     * from zero until its last corner, or the end of its last raster interval
+     * for samples at raster centres), an RF pulse until it ends plus
+     * @c rf_tail_us, a readout until its last sample ends plus
+     * @c adc_tail_us, and a digital output until it ends. A trailing block
+     * that plays nothing is all quiet tail.
      *
      * @param[in] coll    Loaded collection.
      * @param[in] timing  The sequencer's segment timing.
@@ -246,11 +259,44 @@ extern "C"
     int pulseg_segment_early_end_us(const pulseg_sequencer_timing *timing, int quiet_tail_us);
 
     /**
+     * @brief Check that every segment instance of a scan keeps the time its file states.
+     *
+     * Walks the scan as it plays, prescan-only subsequences left out. Every
+     * active instance (one that is not a pure delay) costs the sequencer's
+     * gap and tail, which it gives back by ending early inside its quiet tail
+     * (pulseg_segment_early_end_us()), the silence it ends on: covered when
+     * that tail is at least @c gap_us plus @c tail_us plus
+     * @c quiet_margin_us. Otherwise the pure delay that follows gives back
+     * what is left, together with its own gap, and must still wait
+     * @c min_wait_us on the raster; a delay that waits for an input trigger
+     * keeps its time, whatever the instance before it. An instance whose
+     * dynamic pure delays at its end play shorter than its definition's ends
+     * on that shorter silence. The last instance of the scan is followed by
+     * nothing.
+     *
+     * @param[in]  coll   Loaded collection.
+     * @param[in]  timing The sequencer's segment timing; its gap and tail on its raster.
+     * @param[out] diag   Optional: names the segment and subsequence, the file block
+     *                    it ends on, what its quiet tail counts from and the silence
+     *                    missing, or the pure delay that cannot give the gap back.
+     * @return PULSEG_SUCCESS; PULSEG_ERR_SEG_GAP_UNCOVERED at the first instance
+     *         that cannot keep its time; PULSEG_ERR_INVALID_ARGUMENT for a gap or
+     *         tail off the raster.
+     */
+    int pulseg_check_segment_joins(const pulseg_collection *coll,
+                                   const pulseg_sequencer_timing *timing,
+                                   pulseg_diagnostic *diag);
+
+    /**
      * @brief Return the time a scan plays under a sequencer's segment timing.
      *
      * Walks the scan table as the scan plays it, prescan-only subsequences
-     * left out, with pulseg_delay_wait_us() for every pure delay; a delay
-     * waits when its trigger is an input one.
+     * left out: every active instance plays its gap and tail less what it
+     * ends early by, and every pure delay plays pulseg_delay_wait_us() and
+     * its gap. A delay waits when its block waits for an input trigger. A
+     * scan pulseg_check_segment_joins() accepts plays its blocks' time, but
+     * for the delays that wait for a trigger and the gap after its last
+     * instance, which its silence need not cover.
      *
      * @param[in]  coll   Loaded collection.
      * @param[in]  timing The sequencer's segment timing.

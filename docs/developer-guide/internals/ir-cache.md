@@ -58,10 +58,22 @@ and two designs ({doc}`../../explanations/architecture`).
 ### Segmentation rules
 
 The scan is segmented under the limits and rasters of the scanner
-(`pypulseqpp.Opts`). A segment boundary falls where every gradient is
+(`pypulseqpp.Opts`). A segment boundary may fall where every gradient is
 within the grouping's tolerance of zero, judged by the first and last values
 each arbitrary gradient's library row stores for the event's edges; a
-trapezoid starts and ends at zero. A virtual segment is prepared from the RF
+trapezoid starts and ends at zero. Within the repetition, a boundary falls at
+the last such join between a readout and the next RF pulse, and nowhere else
+but where the `NOROT` or `PMC` label changes (`find_segments_on_exec_stream`,
+`src/cpp/ir/structure.cpp`); a readout is any block whose definition
+acquires. The pure delays are then separated: under a sequencer timing, every
+pure-delay block at least `pulseg_wait_segment_us` long, and every one that
+waits for an input trigger, becomes a one-block segment wherever it falls
+(`split_waits_scan`); without one, the pure delays at the edges of each
+segment do (`strip_pure_delays_scan`). Under the timing the collection is
+then walked as the scan plays it (`pulseg_check_segment_joins`): every active
+instance's gap must fall in its quiet tail or in the wait after it, the
+quiet tail of an instance that ends on shorter dynamic delays than its
+definition's being the shorter one. A virtual segment is prepared from the RF
 and gradient definitions of the blocks of one repetition; a block instance
 sets only their amplitudes, frequency and phase offsets and gradient shape,
 or, where the blocks carry a rotation, the rotated wave it plays. Every

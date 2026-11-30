@@ -33,11 +33,17 @@ WAVED = [SWEPT, "mprage_stack_of_spirals_3d.seq"]
 NAMES = ["gre_2d_3sl.seq", "epi_2d_main.seq", "zte_3d.seq", *WAVED]
 
 
+#: A sequencer that takes no gap between segments and plays a pure delay of
+#: at least 1 ms as a wait of its own: the inversion time of the MPRAGE is
+#: one, so the first readout of its train plays the segment of the others.
+WAITS = ir.SequencerTiming(gap_us=0, min_wait_us=1000)
+
+
 def _converted(name, directory):
     shutil.copytree(FIXTURES, directory, dirs_exist_ok=True)
     if name == SWEPT:
         write_swept_spokes(directory / name, SYSTEM)
-    ir.convert(directory / name, SYSTEM)
+    ir.convert(directory / name, SYSTEM, timing=WAITS)
     return directory / name
 
 

@@ -210,3 +210,117 @@ def test_more_pulses_at_one_position_than_a_segment_holds_prepared_are_refused(
 
     with pytest.raises(ValueError, match="too many distinct pulse patterns"):
         ir.convert(path, SYSTEM)
+
+
+def _crusher():
+    return pp.make_trapezoid("z", area=1e3, duration=2e-3, system=SYSTEM)
+
+
+def _segment_of_each_block(tmp_path, repetition):
+    """The segment each block of the first repetition plays, as listed by ``repetition(0)``."""
+    played = _played(tmp_path, _sequence(repetition))
+    return played["segment"][: len(repetition(0))].tolist()
+
+
+def test_a_spin_echo_plays_its_excitation_refocusing_and_readout_in_one_segment(
+    tmp_path,
+):
+    rewinder, gx = _readout()
+    refocusing = pp.make_block_pulse(
+        math.pi,
+        duration=2e-3,
+        phase_offset=math.pi / 2,
+        use="refocusing",
+        system=SYSTEM,
+    )
+    segments = _segment_of_each_block(
+        tmp_path,
+        lambda index: (
+            (_excitation(),),
+            (rewinder,),
+            (_crusher(),),
+            (refocusing,),
+            (_crusher(),),
+            (gx, _adc(64, gx)),
+            (_crusher(),),
+            (pp.make_delay(5e-3),),
+        ),
+    )
+
+    assert len(set(segments[:7])) == 1
+
+
+def test_a_fat_saturation_plays_in_the_segment_of_the_excitation_it_leads(tmp_path):
+    rewinder, gx = _readout()
+    saturation = pp.make_gauss_pulse(
+        math.pi / 2,
+        duration=4e-3,
+        freq_offset=-440.0,
+        use="saturation",
+        system=SYSTEM,
+    )
+    segments = _segment_of_each_block(
+        tmp_path,
+        lambda index: (
+            (saturation,),
+            (_crusher(),),
+            (_excitation(),),
+            (rewinder,),
+            (gx, _adc(64, gx)),
+            (_crusher(),),
+            (pp.make_delay(5e-3),),
+        ),
+    )
+
+    assert len(set(segments[:6])) == 1
+
+
+def test_a_t2_preparation_is_not_cut_between_its_pulses(tmp_path):
+    rewinder, gx = _readout()
+
+    def pulse(flip, phase):
+        return pp.make_block_pulse(
+            flip, duration=1e-3, phase_offset=phase, use="preparation", system=SYSTEM
+        )
+
+    segments = _segment_of_each_block(
+        tmp_path,
+        lambda index: (
+            (pulse(math.pi / 2, 0.0),),
+            (pp.make_delay(10e-3),),
+            (pulse(math.pi, math.pi / 2),),
+            (pp.make_delay(20e-3),),
+            (pulse(math.pi, math.pi / 2),),
+            (pp.make_delay(10e-3),),
+            (pulse(math.pi / 2, math.pi),),
+            (_crusher(),),
+            (_excitation(),),
+            (rewinder,),
+            (gx, _adc(64, gx)),
+            (_crusher(),),
+            (pp.make_delay(5e-3),),
+        ),
+    )
+
+    assert len(set(segments[:12])) == 1
+
+
+def test_a_readout_ends_its_segment_at_the_last_join_at_rest_before_the_next_pulse(
+    tmp_path,
+):
+    """The spoiler after a readout plays in its segment; the next excitation opens one."""
+    rewinder, gx = _readout()
+    path = tmp_path / "scan.seq"
+    _sequence(
+        lambda index: (
+            (_excitation(),),
+            (rewinder,),
+            (gx, _adc(64, gx)),
+            (_crusher(),),
+        )
+    ).write(str(path))
+    ir.convert(path, SYSTEM)
+
+    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+
+    assert [(s["start_block"], s["num_blocks"]) for s in segments] == [(0, 4)]

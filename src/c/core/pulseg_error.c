@@ -96,6 +96,9 @@ const char *pulseg_get_error_message(int code)
         return "The cache lays its waves out for another waveform-memory budget";
     case PULSEG_ERR_SEG_ROTATION_MID_GRADIENT:
         return "Rotation state changes across a live gradient (no zero-gradient junction)";
+    case PULSEG_ERR_SEG_GAP_UNCOVERED:
+        return "A segment instance cannot keep the time its file states: the sequencer's gap "
+               "after it falls neither in the silence it ends on nor in a pure delay after it";
     case PULSEG_ERR_MECH_RESONANCES_NO_WAVEFORM:
         return "No waveform data for mechanical resonance analysis";
     case PULSEG_ERR_MECH_RESONANCES_VIOLATION:
@@ -156,6 +159,12 @@ const char *pulseg_get_error_hint(int code)
     case PULSEG_ERR_SEG_NONZERO_END_GRAD:
         return "Each segment must begin and end with gradient amplitudes that can "
                "ramp to/from zero within one gradient raster.";
+    case PULSEG_ERR_SEG_GAP_UNCOVERED:
+        return "End the segment on at least the sequencer's gap, tail and margin of silence "
+               "after its last gradient, RF pulse or readout, or follow it with a pure delay "
+               "long enough to give the gap back; a segment is cut only at the last join at "
+               "rest between a readout and the next RF pulse, so a train with no such join "
+               "plays as one segment.";
     case PULSEG_ERR_TOO_MANY_GRAD_SHOTS:
         return "The sequence contains a waveform with more than 16 distinct waveform shapes.";
     case PULSEG_ERR_SEG_TOO_MANY_ADC_VARIANTS:

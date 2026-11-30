@@ -208,10 +208,14 @@ typedef struct pulseg_vendor_profile
  *   @c split_navigators: runs that play different pulses, digitise with
  *   different readouts, or carry a navigator readout, are different units.
  * - whether few boundaries are preferred or many, where the first two leave a
- *   choice. @c split_edge_delays: a block at the edge of a unit that does
- *   nothing but wait is a unit of its own, rather than carried in the unit
- *   beside it. A machine that inserts transmit-to-receive switching time at
- *   every unit wants as few as it can have and states 0.
+ *   choice. @c split_edge_delays: a block that does nothing but wait may be a
+ *   unit of its own rather than carried in the unit beside it. With
+ *   @c wait_segment_us at 0, every such block at the edge of a unit is one;
+ *   with it positive, every such block at least that long is one, wherever it
+ *   falls, and every shorter one stays an ordinary block of its unit. A block
+ *   that waits for an input trigger is a unit of its own either way. A machine
+ *   that inserts transmit-to-receive switching time at every unit wants as
+ *   few as it can have and states 0.
  */
 typedef struct pulseg_grouping
 {
@@ -220,11 +224,10 @@ typedef struct pulseg_grouping
     int split_by_pulses;              /**< cut where the pulses differ      */
     int split_by_readouts;            /**< cut where the readouts differ    */
     int split_navigators;             /**< a navigator readout is its own unit */
-    int split_edge_delays;            /**< a wait at a unit's edge is its own
-                                       *   unit                             */
-    int join_trailing_delay_us;       /**< a wait at a unit's trailing edge
-                                       *   shorter than this stays in the unit
-                                       *   as its quiet tail (us); 0 never  */
+    int split_edge_delays;            /**< a wait may be its own unit       */
+    int wait_segment_us;              /**< shortest wait that is its own unit,
+                                       *   wherever it falls (us); 0: every
+                                       *   wait at a unit's edge is one     */
 } pulseg_grouping;
 
 /* What a machine that begins a unit by setting its gradients wants: a boundary
@@ -689,14 +692,16 @@ typedef struct pulseg_segment_plays
  * @brief How a vendor's sequencer plays the segment instances of a scan.
  *
  * The sequencer takes @c gap_us after every instance, in no block, and plays
- * an instance that is not a pure delay @c tail_us past its blocks. A pure
- * delay that waits for no trigger gives that time back: it plays a shorter
- * wait, never under @c min_wait_us, so that the scan keeps the time its file
- * states. With @c quiet_margin_us at 0 or more, the sequencer also ends an
- * instance that is not a pure delay early, inside its quiet tail
- * (pulseg_get_segment_quiet_tail_us()): by that tail less @c quiet_margin_us,
- * on the raster, at most @c gap_us plus @c tail_us
- * (pulseg_segment_early_end_us()). Used by pulseg_delay_wait_us() and
+ * an instance that is not a pure delay @c tail_us past its blocks. With
+ * @c quiet_margin_us at 0 or more it ends such an instance early, inside its
+ * quiet tail (pulseg_get_segment_quiet_tail_us()): by that tail less
+ * @c quiet_margin_us, on the raster, at most @c gap_us plus @c tail_us
+ * (pulseg_segment_early_end_us()). A pure delay that waits for no trigger
+ * gives back its own gap and what the instance before it did not: it plays a
+ * shorter wait, never under @c min_wait_us. A scan keeps the time its file
+ * states when every gap is given back one way or the other
+ * (pulseg_check_segment_joins()), which needs @c gap_us and @c tail_us on
+ * @c raster_us. Used by pulseg_delay_wait_us(), pulseg_wait_segment_us() and
  * pulseg_get_played_time().
  */
 typedef struct pulseg_sequencer_timing
@@ -719,9 +724,9 @@ typedef struct pulseg_sequencer_timing
  * @brief The time a scan plays, against the time its blocks take.
  *
  * Returned by pulseg_get_played_time(). @c played_us exceeds @c blocks_us by
- * the gaps and tails no pure delay could give back: those of instances that
- * are not pure delays and are not followed by one, and those a delay too
- * short to keep its least wait left over.
+ * the gaps and tails neither a quiet tail nor a pure delay gave back, which
+ * pulseg_check_segment_joins() refuses but after the last instance, and by
+ * the gaps of the delays that wait for a trigger.
  */
 typedef struct pulseg_played_time
 {

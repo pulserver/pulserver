@@ -28,10 +28,6 @@ extern "C"
 /* ================================================================== */
 /*  File-scope constants                                              */
 /* ================================================================== */
-#define SEGSTATE_SEEKING_FIRST_ADC 0
-#define SEGSTATE_SEEKING_BOUNDARY 1
-#define SEGSTATE_OPTIMIZED_MODE 2
-
 /* How near rest the gradients must be where a boundary falls, when the caller
  * has stated nothing.  The grouping a machine states carries its own value --
  * see pulseg_grouping -- and this is what a machine that begins a unit by
@@ -93,23 +89,13 @@ static int segs_delay_flex_equal(
     const pulseg_sequence_descriptor *desc,
     const int *scan_block_idx,
     const pulseg_virtual_segment *sa,
-    const pulseg_virtual_segment *sb,
-    int exact_trailing_delay)
+    const pulseg_virtual_segment *sb)
 {
-    int k, last;
+    int k;
     if (sa->num_blocks != sb->num_blocks)
         return 0;
-    last = sa->num_blocks - 1;
     for (k = 0; k < sa->num_blocks; ++k)
     {
-        /* A wait a segment ends on is its quiet tail where the grouping joins
-         * trailing waits, and the playout ends a segment early by its tail:
-         * the wait has to last the same in every instance. */
-        if (exact_trailing_delay && k == last && last > 0 &&
-            is_adjustable_delay_at(desc, scan_block_idx, sa->start_block + k) &&
-            desc->block_table[scan_block_idx[sa->start_block + k]].duration_us !=
-                desc->block_table[scan_block_idx[sb->start_block + k]].duration_us)
-            return 0;
         if (sa->unique_block_indices[k] == sb->unique_block_indices[k])
             continue;
         if (is_adjustable_delay_at(desc, scan_block_idx, sa->start_block + k) &&
@@ -1993,9 +1979,19 @@ static int rotation_state_differs(
 }
 
 /*
- * Like find_segments_internal but resolves blocks through scan table
- * indirection.  scan_block_idx[pat_start + i] gives the block_table
- * index for position i within the pattern.
+ * Cut one repetition (pattern) into raw segments, resolving blocks through
+ * scan table indirection: scan_block_idx[pat_start + i] is the block_table
+ * index of position i.
+ *
+ * A chain runs from the repetition's start, or from the first RF pulse after
+ * a readout, to the next readout: the preparation, excitation and refocusing
+ * pulses it plays belong to the readout they lead to, and no cut falls inside
+ * it.  Between a readout and the chain that follows, the cut falls at the
+ * last resting join, so whatever the readout's segment plays after it
+ * (spoiler, delay) stays in that segment.  A readout followed by an RF pulse
+ * with no resting join between them joins the two chains.  A change of
+ * prescription rotation (NOROT, PMC) cuts wherever it falls, and is refused
+ * under a gradient.
  *
  * start_block in returned segs is a SCAN TABLE position.
  */
@@ -2017,7 +2013,7 @@ static int find_segments_on_exec_stream(
     int *seg_starts = NULL;
     int *seg_sizes = NULL;
     int num_seg, seg_start;
-    int state, cand_before_rf, saved_cand, has_saved_cand;
+    int after_readout, last_join;
     int has_rf, has_adc, is_cand;
     int nb, n, i;
 
@@ -2085,13 +2081,10 @@ static int find_segments_on_exec_stream(
         }
     }
 
-    /* state machine */
     num_seg = 0;
     seg_start = pat_start;
-    state = SEGSTATE_SEEKING_FIRST_ADC;
-    cand_before_rf = -1;
-    saved_cand = -1;
-    has_saved_cand = 0;
+    after_readout = 0;
+    last_join = -1;
 
     for (n = pat_start; n < pat_start + nb; ++n)
     {
@@ -2171,64 +2164,33 @@ static int find_segments_on_exec_stream(
                 num_seg++;
                 seg_start = n;
             }
-            /* The candidates found so far belong to the segment just closed. */
-            state = SEGSTATE_SEEKING_FIRST_ADC;
-            cand_before_rf = -1;
-            saved_cand = -1;
-            has_saved_cand = 0;
+            /* The segment it opens starts a chain. */
+            after_readout = 0;
+            last_join = -1;
         }
 
         has_rf = (desc->base_blocks[desc->block_table[bt_idx].id].rf_id >= 0);
         has_adc = (desc->base_blocks[desc->block_table[bt_idx].id].adc_id >= 0);
 
-        if (state == SEGSTATE_SEEKING_FIRST_ADC)
+        if (after_readout && is_cand)
+            last_join = n;
+        if (has_rf && after_readout)
         {
-            if (is_cand)
-                saved_cand = n;
-            if (has_rf)
+            if (last_join > seg_start)
             {
-                cand_before_rf = saved_cand;
-                saved_cand = -1;
+                seg_starts[num_seg] = seg_start;
+                seg_sizes[num_seg] = last_join - seg_start;
+                num_seg++;
+                seg_start = last_join;
             }
-            if (has_adc)
-            {
-                if (cand_before_rf > seg_start)
-                {
-                    seg_starts[num_seg] = seg_start;
-                    seg_sizes[num_seg] = cand_before_rf - seg_start;
-                    num_seg++;
-                    seg_start = cand_before_rf;
-                }
-                state = SEGSTATE_SEEKING_BOUNDARY;
-                has_saved_cand = 0;
-                saved_cand = -1;
-            }
+            after_readout = 0;
+            last_join = -1;
         }
-        else if (state == SEGSTATE_SEEKING_BOUNDARY)
+        if (has_adc)
         {
-            if (is_cand)
-            {
-                saved_cand = n;
-                has_saved_cand = 1;
-            }
-            if (has_rf)
-            {
-                if (has_saved_cand)
-                {
-                    seg_starts[num_seg] = seg_start;
-                    seg_sizes[num_seg] = saved_cand - seg_start;
-                    num_seg++;
-                    seg_start = saved_cand;
-                    has_saved_cand = 0;
-                    saved_cand = -1;
-                }
-                else
-                {
-                    state = SEGSTATE_OPTIMIZED_MODE;
-                }
-            }
+            after_readout = 1;
+            last_join = -1;
         }
-        /* SEGSTATE_OPTIMIZED_MODE: no action */
     }
 
     seg_starts[num_seg] = seg_start;
@@ -2248,17 +2210,19 @@ static int find_segments_on_exec_stream(
 }
 
 /* ================================================================== */
-/*  Strip pure delays (scan table variant)                            */
+/*  Pure delays                                                       */
 /* ================================================================== */
 
+/* Every wait at the edge of a raw segment, whatever its length, becomes a
+ * one-block segment of its own: the grouping of a machine that states no
+ * shortest wait segment. */
 static int strip_pure_delays_scan(
     const pulseg_virtual_segment *raw_segs,
     int num_raw,
     pulseg_virtual_segment *out,
     int max_out,
     const pulseg_block_table_element *bt,
-    const int *scan_block_idx,
-    int join_trailing_delay_us)
+    const int *scan_block_idx)
 {
     int num_out = 0;
     int s, i, n_blk, bt_idx;
@@ -2290,12 +2254,6 @@ static int strip_pure_delays_scan(
             else
                 break;
         }
-        /* A single wait the segment ends on, too short for a wait of its own
-         * (the playout's gap and least wait), stays in it as its quiet tail. */
-        if (trailing == 1 && n_blk - trailing > leading && join_trailing_delay_us > 0 &&
-            bt[scan_block_idx[raw_segs[s].start_block + n_blk - 1]].duration_us <
-                join_trailing_delay_us)
-            trailing = 0;
         core_start = leading;
         core_end = n_blk - trailing;
 
@@ -2371,20 +2329,100 @@ static int keep_segments_whole(
     return num_out;
 }
 
-/* Where the boundaries the grouping leaves to a preference fall. */
-static int grouped_segments(
-    const pulseg_opts *opts,
+/* Whether block-table row @p bt_idx is a wait of its own: a pure delay that
+ * waits for an input trigger, or one of at least @p wait_us.  A pure delay
+ * that drives an output trigger is an ordinary block. */
+static int is_wait_block(const pulseg_sequence_descriptor *desc, int bt_idx, int wait_us)
+{
+    const pulseg_block_table_element *bte = &desc->block_table[bt_idx];
+
+    if (bte->duration_us < 0)
+        return 0;
+    if (bte->digitalout_id >= 0)
+        return bte->digitalout_id < desc->num_triggers &&
+            desc->trigger_events[bte->digitalout_id].trigger_type == PULSEQ_TRIGGER_TYPE_INPUT;
+    return bte->duration_us >= wait_us;
+}
+
+/* Append blocks [first, first + count) of @p raw as one segment. */
+static int append_piece(
+    const pulseg_virtual_segment *raw,
+    int first,
+    int count,
+    pulseg_virtual_segment *out,
+    int *num_out,
+    int max_out)
+{
+    int i;
+
+    if (count <= 0)
+        return 0;
+    if (*num_out >= max_out)
+        return -1;
+    out[*num_out].start_block = raw->start_block + first;
+    out[*num_out].num_blocks = count;
+    out[*num_out].unique_block_indices = (int *)PULSEG_ALLOC((size_t)count * sizeof(int));
+    if (!out[*num_out].unique_block_indices)
+        return -1;
+    for (i = 0; i < count; ++i)
+        out[*num_out].unique_block_indices[i] = raw->unique_block_indices[first + i];
+    *num_out += 1;
+    return 0;
+}
+
+/* Every wait of its own (is_wait_block) becomes a one-block segment wherever
+ * it falls in a raw segment; every other block stays where the cut put it,
+ * so a shorter pure delay ends the segment before it as part of its quiet
+ * tail, leads the segment after it, or plays between active blocks. */
+static int split_waits_scan(
+    const pulseg_sequence_descriptor *desc,
     const pulseg_virtual_segment *raw_segs,
     int num_raw,
     pulseg_virtual_segment *out,
     int max_out,
-    const pulseg_block_table_element *bt,
-    const int *scan_block_idx)
+    int wait_us)
+{
+    int num_out = 0;
+    int s, i, first, n_blk;
+
+    for (s = 0; s < num_raw; ++s)
+    {
+        n_blk = raw_segs[s].num_blocks;
+        if (n_blk == 0 || !raw_segs[s].unique_block_indices)
+            continue;
+        first = 0;
+        for (i = 0; i < n_blk; ++i)
+        {
+            if (!is_wait_block(
+                    desc, desc->exec_stream_block_idx[raw_segs[s].start_block + i], wait_us))
+                continue;
+            if (append_piece(&raw_segs[s], first, i - first, out, &num_out, max_out) < 0 ||
+                append_piece(&raw_segs[s], i, 1, out, &num_out, max_out) < 0)
+                return -1;
+            first = i + 1;
+        }
+        if (append_piece(&raw_segs[s], first, n_blk - first, out, &num_out, max_out) < 0)
+            return -1;
+    }
+    return num_out;
+}
+
+/* Where the boundaries the grouping leaves to a preference fall. */
+static int grouped_segments(
+    const pulseg_sequence_descriptor *desc,
+    const pulseg_opts *opts,
+    const pulseg_virtual_segment *raw_segs,
+    int num_raw,
+    pulseg_virtual_segment *out,
+    int max_out)
 {
     if (opts && !opts->grouping.split_edge_delays)
         return keep_segments_whole(raw_segs, num_raw, out, max_out);
-    return strip_pure_delays_scan(raw_segs, num_raw, out, max_out, bt, scan_block_idx,
-                                  opts ? opts->grouping.join_trailing_delay_us : 0);
+    if (opts && opts->grouping.wait_segment_us > 0)
+        return split_waits_scan(
+            desc, raw_segs, num_raw, out, max_out, opts->grouping.wait_segment_us);
+    return strip_pure_delays_scan(
+        raw_segs, num_raw, out, max_out, desc->block_table, desc->exec_stream_block_idx);
 }
 
 /* ================================================================== */
@@ -2653,13 +2691,12 @@ int pulseg__get_exec_stream_segments(
     if (n_prep_raw > 0)
     {
         n_prep = grouped_segments(
+            desc,
             opts,
             raw_segs,
             n_prep_raw,
             exp_segs + offset,
-            max_expanded - offset,
-            desc->block_table,
-            desc->exec_stream_block_idx);
+            max_expanded - offset);
         if (n_prep < 0)
         {
             diag->code = PULSEG_ERR_ALLOC_FAILED;
@@ -2671,13 +2708,12 @@ int pulseg__get_exec_stream_segments(
     if (n_main_raw > 0)
     {
         n_main = grouped_segments(
+            desc,
             opts,
             raw_segs + n_prep_raw,
             n_main_raw,
             exp_segs + offset,
-            max_expanded - offset,
-            desc->block_table,
-            desc->exec_stream_block_idx);
+            max_expanded - offset);
         if (n_main < 0)
         {
             diag->code = PULSEG_ERR_ALLOC_FAILED;
@@ -2689,13 +2725,12 @@ int pulseg__get_exec_stream_segments(
     if (n_cool_raw > 0)
     {
         n_cool = grouped_segments(
+            desc,
             opts,
             raw_segs + n_prep_raw + n_main_raw,
             n_cool_raw,
             exp_segs + offset,
-            max_expanded - offset,
-            desc->block_table,
-            desc->exec_stream_block_idx);
+            max_expanded - offset);
         if (n_cool < 0)
         {
             diag->code = PULSEG_ERR_ALLOC_FAILED;
@@ -2850,8 +2885,7 @@ int pulseg__get_exec_stream_segments(
                         desc,
                         desc->exec_stream_block_idx,
                         &exp_segs[n],
-                        &uniq_segs[i],
-                        opts->grouping.join_trailing_delay_us > 0))
+                        &uniq_segs[i]))
                 {
                     found = i;
                     break;

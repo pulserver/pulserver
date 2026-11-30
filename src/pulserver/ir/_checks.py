@@ -103,9 +103,10 @@ class CheckLimits:
         rate summed over the three axes are held to the per-axis limits: any
         rotation can put the whole vector on one axis.
     sequencer_timing
-        How the playout's sequencer plays segment instances, from which
-        :func:`pulserver.ir.played_time` tells whether the scan keeps the time
-        its file states; ``None`` where the scanner states none.
+        How the playout's sequencer plays segment instances, under which a
+        conversion keeps the time its file states or is refused
+        (:func:`pulserver.ir.convert`); ``None`` where the scanner states
+        none.
 
     Raises
     ------

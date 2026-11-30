@@ -28,9 +28,12 @@ its segments.
 - **Treats a sequence that does not repeat as one repetition, however long it plays.**
 
   Code: `src/cpp/ir/structure.cpp`. Tests: *a sequence that does not repeat is one repetition*; *a sequence that does not repeat is one repetition however long it plays* (`test_ir_repetition.py`); *a repetition past a 32 bit count of microseconds reads the same in the scanner reader* (`test_ir.py`).
-- **Cuts virtual segments only where every gradient is near zero, under a tunable grouping.**
+- **Cuts virtual segments only where every gradient is near zero, between a readout and the next RF pulse, under a tunable grouping.**
 
-  Code: {class}`~pulserver.ir.Grouping`. Tests: *the default grouping is what a conversion does unasked*; *a grouping moves the boundaries and not the gradient* (`test_ir_grouping.py`); *a gradient its file ends live may not end the repetition* (`test_ir.py`).
+  Code: {class}`~pulserver.ir.Grouping`. Tests: *the default grouping is what a conversion does unasked*; *a grouping moves the boundaries and not the gradient* (`test_ir_grouping.py`); *a gradient its file ends live may not end the repetition* (`test_ir.py`); *a spin echo plays its excitation refocusing and readout in one segment*; *a t2 preparation is not cut between its pulses* (`test_ir_segments.py`).
+- **Keeps the time the file states under a sequencer's timing, or refuses the conversion.**
+
+  Code: {class}`~pulserver.ir.SequencerTiming`, {func}`~pulserver.ir.convert`. Tests: *a long delay is a wait of its own that gives the gap back exactly*; *a short delay after a spoiler stays in its segment as its quiet tail*; *back to back segments are refused naming the segment and what ends it* (`test_played_time.py`).
 - **Converts under the grouping and number formats a vendor file states.**
 
   Code: {func}`~pulserver.ir.read_vendor`, `ir_vendor_file`. Tests: *a design is converted under the vendor file its limits name*; *an unreadable vendor file is refused and stores nothing* (`test_design_service.py`); *a vendor file stating anything else is refused* (`test_ir_vendor.py`).
@@ -131,36 +134,49 @@ virtual segment ends and the next begins:
 
 - a boundary **may** fall between two blocks only where every gradient is
   within `boundary_gradient_hz_per_m` of zero at the join (100 Hz/m);
+- a boundary falls only between a readout and the next RF pulse, at the
+  last such join before that pulse. The pulses from the repetition's start,
+  or from the first RF pulse after a readout, up to the next readout
+  (preparation, excitation, refocusing) play in one segment with it, and a
+  spoiler after a readout plays in the readout's segment; a readout and an RF
+  pulse with no join at rest between them play in one segment;
 - a boundary **must** fall where the `NOROT` or `PMC` label changes, since the
   scanner sets one prescription rotation per segment instance; a change under
   a gradient is refused;
 - a boundary is **added** around navigator readouts (`split_navigators`),
-  around pure delays at a segment's edge (`split_edge_delays`), and between
-  runs that play other RF or ADC events (`split_by_pulses`,
-  `split_by_readouts`);
-- a single pure delay a segment ends on, shorter than
-  `join_trailing_delay_us`, is **kept** in that segment as its quiet tail, and
-  lasts the same in every instance of the segment.
+  around pure delays that are waits of their own (`split_edge_delays`), and
+  between runs that play other RF or ADC events (`split_by_pulses`,
+  `split_by_readouts`).
+
+A pure delay is a wait of its own where the sequencer's timing allows it
+(below): one at least the shortest wait segment long, wherever it falls. A
+shorter one stays an ordinary block of the segment around it: the quiet tail
+of the segment it ends, the start of the segment it leads, or a pause between
+active blocks. Without a sequencer timing, every pure delay at a segment's
+edge is a wait of its own.
 
 ### Segment timing
 
 A scanner's sequencer takes a gap after every segment instance and plays an
 active one a short tail past its blocks
-({class}`~pulserver.ir.SequencerTiming`). A pure delay gives that time back by
-playing a shorter wait, but never one under the sequencer's least wait, so a
-delay shorter than the gap plus the least wait costs time of its own. A
-sequencer that ends an active segment early ends it inside its **quiet tail**,
-the silence from its last event to its end: an RF pulse counts until its
-ringdown, a readout until the receiver's dead time after its last sample, a
-gradient until its last non-zero corner. It ends the segment by the quiet tail
-less a margin of at least one gradient raster, on the raster, and by no more
-than the gap and tail. A segment that ends on enough silence then plays its
-blocks, short of them by nothing and long by only the part of the gap and
-tail off the raster. Such a sequencer states the gap plus the least wait as
-`join_trailing_delay_us`, so a short wait at the end of a segment becomes that
-segment's quiet tail instead of a wait of its own. The conversion and the
-sequencer evaluate the same quiet tail, so the time
-{func}`~pulserver.ir.played_time` predicts is the time the scanner plays.
+({class}`~pulserver.ir.SequencerTiming`). Converted under that timing, a scan
+plays the time its file states, or the conversion is refused. The sequencer
+ends an active instance early inside its **quiet tail**, the silence from its
+last event to its end: an RF pulse counts until the time the playout keeps
+busy after it, a readout likewise after its last sample, a gradient until it
+returns to zero. A segment that ends on at least the gap, the tail and the
+sequencer's margin of quiet tail gives the gap back itself. Where
+it does not, the pure delay after it gives back the rest together with its
+own gap, and still waits the sequencer's least wait; a pure delay is a wait
+of its own only where it is long enough to do so whatever ends before it, the
+least wait plus two gaps and a tail
+({attr}`~pulserver.ir.SequencerTiming.shortest_wait_segment_us`). A segment
+followed at once by the next, with too little silence at its end, is refused,
+naming the segment, the file block it ends on, what its silence counts from
+and how much is missing. Such a train plays as one segment where its joins
+are under a gradient, or ends each segment on enough silence. A delay that
+waits for a trigger keeps its time, which is the trigger's.
+{func}`~pulserver.ir.played_time` walks the scan the same way.
 
 A repetition whose pulses, timing or arbitrary gradients differ from the
 first plays its own variant of a segment, up to 64 per segment.
@@ -192,8 +208,8 @@ boundary sets `split_edge_delays: false` to keep segments few. The
 `[VendorProfile]` block gives each waveform and amplitude as a float or as an
 integer with its step, so a sequencer that plays integers converts nothing
 while it plays. The `ir_wave_` limits state the waveform memory the waves are
-laid out for ({class}`~pulserver.ir.WaveBudget`). Every field but
-`join_trailing_delay_us`, 0 when left out, must be stated, and
+laid out for ({class}`~pulserver.ir.WaveBudget`), and the `segment_` limits
+the sequencer's timing. Every field must be stated, and
 {func}`~pulserver.ir.read_vendor` refuses a file that leaves one out.
 
 ### Field-of-view offset

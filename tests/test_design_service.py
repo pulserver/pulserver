@@ -1114,29 +1114,24 @@ def _segment_trs(quiet):
 
 TIMED = {
     **LIMITS,
-    "segment_gap_us": 250,
+    "segment_gap_us": 100,
     "segment_tail_us": 4,
     "segment_min_wait_us": 500,
     "segment_raster_us": 4,
+    "segment_adc_tail_us": 20,
+    "segment_quiet_margin_us": 4,
 }
 
 
-def test_a_valid_validation_states_the_tr_the_sequencer_plays():
+def test_a_protocol_whose_segments_follow_each_other_without_silence_is_invalid():
     valid = Validation(True, 1.0, "", {})
-    noted = service._with_played_note(valid, _segment_trs(1e-4), TIMED)
+    refused = service._with_segment_timing(valid, _segment_trs(1e-4), TIMED)
 
-    assert noted.info == (
-        "TR 3.300 ms designed, 3.554 ms played: 254 us sequencer gap per segment, "
-        "no room in the design"
-    )
+    assert not refused.valid
+    assert "segment 0 of subsequence 0 ends at block 1" in refused.info
 
 
-def test_a_segment_ending_on_enough_quiet_states_no_gap():
-    early = {**TIMED, "segment_adc_tail_us": 20, "segment_quiet_margin_us": 4}
+def test_a_protocol_whose_segments_end_on_enough_silence_stays_valid():
     valid = Validation(True, 1.0, "", {})
 
-    assert service._with_played_note(valid, _segment_trs(4e-4), TIMED).info
-    assert service._with_played_note(valid, _segment_trs(4e-4), early).info == (
-        "TR 3.600 ms designed, 3.602 ms played: 2 us sequencer gap per segment, "
-        "the rest absorbed by the quiet tail the segment ends on"
-    )
+    assert service._with_segment_timing(valid, _segment_trs(4e-4), TIMED) == valid

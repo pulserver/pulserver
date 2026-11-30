@@ -250,17 +250,20 @@ def test_the_waveform_memory_is_read_into_the_conversion_options():
 
 
 SEGMENTS = {
-    "segment_gap_us": 250,
+    "segment_gap_us": 100,
     "segment_tail_us": 4,
     "segment_min_wait_us": 500,
     "segment_raster_us": 4,
 }
 
 
-def test_the_sequencer_timing_is_read_into_the_check_limits():
-    _, _, checked = split_limits({**SCANNER, **SEGMENTS})
-    assert checked.sequencer_timing == ir.SequencerTiming(250, 4, 500, 4)
-    assert split_limits(SCANNER)[2].sequencer_timing is None
+def test_the_sequencer_timing_is_read_into_the_check_limits_and_the_conversion():
+    _, options, checked = split_limits({**SCANNER, **SEGMENTS})
+    assert checked.sequencer_timing == ir.SequencerTiming(100, 4, 500, 4)
+    assert options["timing"] == checked.sequencer_timing
+    _, options, checked = split_limits(SCANNER)
+    assert checked.sequencer_timing is None
+    assert "timing" not in options
 
 
 def test_a_sequencer_timing_without_its_gap_is_refused():
@@ -268,11 +271,13 @@ def test_a_sequencer_timing_without_its_gap_is_refused():
         split_limits({**SCANNER, "segment_tail_us": 4})
 
 
-def test_a_design_under_a_sequencer_timing_records_the_time_it_plays(tmp_path):
+def test_a_design_under_a_sequencer_timing_records_that_it_plays_its_files_time(
+    tmp_path,
+):
     store = DesignStore(tmp_path / "designs", "scan")
     design = generate(store, "gre2d", {}, limits={**LIMITS, **SEGMENTS})
     manifest = json.loads((store.directory(design) / "manifest.json").read_text())
-    assert manifest["played_time_s"] >= manifest["blocks_time_s"] > 0.0
+    assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
 
 
 @pytest.mark.parametrize("missing", ["ir_wave_max_samples", "ir_wave_raster_us"])

@@ -66,7 +66,8 @@ pulseg_opts make_opts(
     const std::array<int, 3> &label_column_map,
     const std::string &cache_ext,
     const std::optional<std::array<float, 12>> &profile,
-    const std::optional<std::array<float, 6>> &grouping)
+    const std::optional<std::array<float, 5>> &grouping,
+    const pulseg_sequencer_timing *timing = nullptr)
 {
     pulseg_opts opts;
     std::memset(&opts, 0, sizeof(opts));
@@ -103,10 +104,26 @@ pulseg_opts make_opts(
         opts.grouping.split_by_readouts = static_cast<int>((*grouping)[2]);
         opts.grouping.split_navigators = static_cast<int>((*grouping)[3]);
         opts.grouping.split_edge_delays = static_cast<int>((*grouping)[4]);
-        opts.grouping.join_trailing_delay_us = static_cast<int>((*grouping)[5]);
     }
+    if (timing)
+        opts.grouping.wait_segment_us = pulseg_wait_segment_us(timing);
     return opts;
 }
+
+/* The sequencer timing as the extension takes it, in the order
+ * pulseg_sequencer_timing declares it. */
+pulseg_sequencer_timing sequencer_timing(const std::array<int, 7> &values)
+{
+    return {values[0], values[1], values[2], values[3], values[4], values[5], values[6]};
+}
+
+/* A conversion whose segment instances cannot all keep the file's time under
+ * the sequencer's timing (pulseg_check_segment_joins). */
+struct SegmentTimingRefused : std::invalid_argument
+{
+    using std::invalid_argument::invalid_argument;
+};
+
 
 [[noreturn]] void raise_failure(int code, const pulseg_diagnostic &diag)
 {
@@ -671,6 +688,16 @@ auto unlocked(Call call)
     return call();
 }
 
+/* Refuse a collection a cut of which costs the scan time it does not state. */
+void require_exact_joins(const pulseg_collection *coll, const pulseg_sequencer_timing &timing)
+{
+    pulseg_diagnostic diag = PULSEG_DIAGNOSTIC_INIT;
+    const int rc = unlocked([&] { return pulseg_check_segment_joins(coll, &timing, &diag); });
+    if (PULSEG_FAILED(rc))
+        throw SegmentTimingRefused(
+            std::string(pulseg_get_error_message(rc)) + ":" + diag.message);
+}
+
 /* Convert a chain of sequences, each given as the libraries it was read into. */
 Collection convert(const py::list &chain, const pulseg_opts &opts)
 {
@@ -815,6 +842,7 @@ std::vector<const int32_t *> equal_columns(
 PYBIND11_MODULE(_ext, module)
 {
     module.doc() = "Compiled scanner IR conversion and the Fourier engine's timeline for pulserver";
+    py::register_exception<SegmentTimingRefused>(module, "SegmentTimingError", PyExc_ValueError);
 
     module.def(
         "convert_libraries",
@@ -829,8 +857,12 @@ PYBIND11_MODULE(_ext, module)
            const std::string &cache_ext,
            const std::optional<Budget> &wave_budget,
            const std::optional<std::array<float, 12>> &profile,
-           const std::optional<std::array<float, 6>> &grouping)
+           const std::optional<std::array<float, 5>> &grouping,
+           const std::optional<std::array<int, 7>> &timing)
         {
+            const std::optional<pulseg_sequencer_timing> sequencer =
+                timing ? std::optional<pulseg_sequencer_timing>(sequencer_timing(*timing))
+                       : std::nullopt;
             const pulseg_opts opts = make_opts(
                 rf_raster_us,
                 grad_raster_us,
@@ -840,8 +872,11 @@ PYBIND11_MODULE(_ext, module)
                 label_column_map,
                 cache_ext,
                 profile,
-                grouping);
+                grouping,
+                sequencer ? &*sequencer : nullptr);
             const Collection coll = convert(chain, opts);
+            if (sequencer)
+                require_exact_joins(coll.get(), *sequencer);
             const pulseg_wave_budget budget = budget_for(coll.get(), wave_budget);
             pulseg_diagnostic diag = PULSEG_DIAGNOSTIC_INIT;
             const int rc =
@@ -855,7 +890,8 @@ PYBIND11_MODULE(_ext, module)
                     unlocked([&] { return pulseg_save_cache(coll.get(), seq_path.c_str(), &opts); })))
                 throw std::invalid_argument("cannot write the cache beside " + seq_path);
         },
-        "Segment a chain read into libraries and write its IR cache beside a sequence file.");
+        "Segment a chain read into libraries and write its IR cache beside a sequence file; "
+        "under a sequencer timing, refuse a chain whose segment instances cannot keep its time.");
 
     module.def(
         "played",
@@ -978,9 +1014,10 @@ PYBIND11_MODULE(_ext, module)
            int vendor,
            const std::array<int, 3> &label_column_map,
            const std::optional<std::array<float, 12>> &profile,
-           const std::optional<std::array<float, 6>> &grouping,
+           const std::optional<std::array<float, 5>> &grouping,
            const std::array<int, 7> &timing)
         {
+            const pulseg_sequencer_timing sequencer = sequencer_timing(timing);
             const pulseg_opts opts = make_opts(
                 rf_raster_us,
                 grad_raster_us,
@@ -990,10 +1027,10 @@ PYBIND11_MODULE(_ext, module)
                 label_column_map,
                 PULSEG_CACHE_EXT_DEFAULT,
                 profile,
-                grouping);
+                grouping,
+                &sequencer);
             const Collection coll = convert(chain, opts);
-            const pulseg_sequencer_timing sequencer = {timing[0], timing[1], timing[2], timing[3],
-                                                       timing[4], timing[5], timing[6]};
+            require_exact_joins(coll.get(), sequencer);
             pulseg_played_time info = PULSEG_PLAYED_TIME_INIT;
             require(unlocked([&] { return pulseg_get_played_time(coll.get(), &sequencer, &info); }),
                     "played time");
@@ -1003,9 +1040,8 @@ PYBIND11_MODULE(_ext, module)
             out["segment_instances"] = info.segment_instances;
             return out;
         },
-        "Segment a chain read into libraries, as convert_libraries does without writing a "
-        "cache, and return the time it plays under a sequencer timing (gap, tail, least "
-        "wait, raster, in us): pure delays give the gaps and tails back.");
+        "Segment a chain read into libraries, as convert_libraries does under a sequencer "
+        "timing without writing a cache, and return the time it plays.");
 
     module.def(
         "play_cache",
