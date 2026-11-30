@@ -905,9 +905,11 @@ void pulseg__block_wave(
     int *wave_id,
     float amp_hz_per_m[3]);
 
-/* Fill @p region with the raster intervals that cover [start_us, end_us]:
- * the first starts on the raster at or before start_us, the last ends at or
- * after end_us.  Its offsets are left as they are. */
+/* Fill @p region with the raster intervals from start_us to end_us: the
+ * first starts at start_us rounded up to the raster, as a playout places a
+ * gradient that is not a wave (a conversion refuses an event that does not
+ * start on it), the last ends at or after end_us.  Its offsets are left as
+ * they are. */
 void pulseg__wave_cover(float start_us, float end_us, float raster_us, pulseg_wave_region *region);
 
 /* The global segment that local segment @p local of subsequence @p s is. */

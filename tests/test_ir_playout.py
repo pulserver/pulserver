@@ -164,15 +164,20 @@ def test_without_a_budget_every_wave_is_held_on_the_files_gradient_raster(
     assert record["unloaded"] == 0
 
 
-def test_the_summary_states_the_gradient_raster_of_each_file(tmp_path):
+def test_the_summary_states_the_system_gradient_raster_each_file_is_resampled_onto(
+    tmp_path,
+):
     seq = _converted("zte_3d.seq", tmp_path)
     (declared,) = {1e6 * s.grad_raster_time for _, s in pp.io.read_chain(seq)}
+    assert declared != pytest.approx(1e6 * SYSTEM.grad_raster_time)
     for summary in (
         ir.summary(seq, SYSTEM),
         ir.summary(seq, SYSTEM, cache_ext=".pseg"),
     ):
         (subsequence,) = summary["subsequences"]
-        assert subsequence["grad_raster_us"] == pytest.approx(declared)
+        assert subsequence["grad_raster_us"] == pytest.approx(
+            1e6 * SYSTEM.grad_raster_time
+        )
 
 
 def _cursor_axis(cursor, block, axis):

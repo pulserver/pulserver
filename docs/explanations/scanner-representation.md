@@ -61,7 +61,7 @@ its segments.
 ## Division of responsibility
 
 - **Prepares each virtual segment once and plays its instances**, loading waves into waveform memory on the cache's schedule.
-- **Generates the scanner's instructions**, resampling waveforms onto the scanner's rasters ({doc}`safety-checks`).
+- **Generates the scanner's instructions** from waves already on its rasters ({doc}`safety-checks`).
 - **Applies the prescription's rotation**, after each block's own.
 
 ## Method

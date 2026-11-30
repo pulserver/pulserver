@@ -84,6 +84,31 @@ finds by block duration and the channels played, or that digitises with other
 ADC events, plays a virtual segment of its own; a virtual segment with more
 than 64 such variants of either kind is refused.
 
+### Rasters
+
+The cache is laid out on the scanner's rasters, whatever the file's. Before
+the libraries reach the conversion (`conversion_payload`,
+`src/pulserver/ir/_source.py`), each file raster is checked to be a whole
+multiple or a whole fraction of the scanner's, and every time that places an
+event or ends a block, which no resampling can move, to lie on the scanner's
+raster: an event's delay, a trapezoid's rise, flat and fall times, an
+extended trapezoid's corners, the span of an arbitrary gradient or an RF
+pulse (an RF pulse given at time points lasting up to its last point rounded
+up onto the file's raster, as pypulseqpp counts it), a block's duration and a
+trigger's delay and duration; the first of each kind is refused naming its
+block. Every RF pulse off the scanner's RF raster, and every one given at time
+points, is then evaluated at the centres of the scanner's raster intervals on
+its complex samples joined by straight lines, each pTx channel over the
+shared time base; every arbitrary gradient off the scanner's gradient raster
+on its raster-centre samples joined by straight lines from its first value at
+its start to its last at its end, the line pypulseqpp's gradient models
+integrate. An extended trapezoid keeps its corners, counted in the scanner's
+rasters. Each row keeps the design's amplitude, which bounds the resampled
+samples, and the payload states the scanner's rasters, which the cache
+stores. A wave starts at its first event's start rounded up onto the
+playout's raster, as a gradient that is not a wave is placed
+(`pulseg__wave_cover`); after the checks above both are on it.
+
 ### RF statistics
 
 The spectral statistics are measured by pypulseqpp's

@@ -215,8 +215,9 @@ Options prefixed `ir_` configure the IR conversion:
 The `ir_wave_` options describe the playout's waveform memory, for which the
 cache lays out the waveforms ({class}`~pulserver.ir.WaveBudget`);
 `ir_wave_max_samples` and `ir_wave_raster_us` are given together. Without them
-every waveform is held at once on the gradient raster of the chain's first
-file, and a playout that holds them otherwise refuses the cache.
+every waveform is held at once on the scanner's gradient raster, which the
+conversion resamples every file onto, and a playout that holds them otherwise
+refuses the cache.
 
 The remaining options are the limits of the checks besides the gradient limits
 and rasters ({doc}`../explanations/safety-checks`). A scanner always sends its

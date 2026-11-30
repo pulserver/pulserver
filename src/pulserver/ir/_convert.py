@@ -482,6 +482,13 @@ def convert(
     replaced. RF vendor statistics are left at zero: ``vendor`` only tags the
     cache for the reader that loads it, which must be built for that vendor.
 
+    Each file's RF pulses and arbitrary gradients are resampled onto the
+    rasters of ``system``, evaluated on the line their design plays at the
+    centres of its raster intervals, and the cache holds those rasters. A
+    file raster must be a whole multiple or a whole fraction of the
+    system's, and every time that places an event or ends a block on the
+    system's raster.
+
     The files are expected in the logical frame, and each is moved to
     ``fov_offset`` with :func:`prescribe` before it is segmented. The
     prescription's rotation is not applied here: the scanner plays the cache
@@ -540,7 +547,7 @@ def convert(
     wave_budget : WaveBudget, default=None
         The waveform memory of the playout the cache is for, which the cache
         lays the waves out in (:func:`plan_waves`); None holds every wave at
-        once on the gradient raster of the chain's first file.
+        once on the gradient raster of ``system``.
     designed : list[tuple[Path, pypulseqpp.Sequence]], default=None
         ``(path, sequence)`` pairs of the chain as ``mrd._sequence.designed_chain``
         returns them, segmented in place of reading and verifying the files
@@ -554,8 +561,10 @@ def convert(
     Raises
     ------
     ValueError
-        If a file of the chain cannot be read, verified or segmented,
-        ``sar_ratios`` or ``spl_levels`` does not give one per file, the
+        If a file of the chain cannot be read, verified or segmented, a raster
+        or a time of it does not fit the rasters of ``system`` (the message
+        names the block), ``sar_ratios`` or ``spl_levels`` does not give one
+        per file, the
         waves fit neither layout of ``wave_budget`` or cannot be loaded in
         time, or a segment instance cannot keep its time under ``timing``: the
         message names the segment, the file block it ends on, what its silence
@@ -668,8 +677,8 @@ def summary(
     - ``waves``: the subsequence's waves, indexed as :func:`play` indexes them,
       each with its point count and its largest magnitude along x, y and z over
       that of the largest gradient event it combines.
-    - ``grad_raster_us``: the raster the file's gradient shapes are sampled on,
-      in µs.
+    - ``grad_raster_us``: the system's gradient raster, which the file's
+      gradient shapes are resampled onto, in µs.
 
     Each segment reports its duration, blocks and first block, whether it is a
     pure delay or a navigator, and ``has_trigger`` and ``trigger_channel``:

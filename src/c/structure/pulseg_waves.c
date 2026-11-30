@@ -819,7 +819,8 @@ int pulseg_sample_wave(
 
 void pulseg__wave_cover(float start_us, float end_us, float raster_us, pulseg_wave_region *region)
 {
-    const double first = floor((double)start_us / (double)raster_us + 1e-4) * (double)raster_us;
+    /* Rounded up, as a playout places a gradient that is not a wave. */
+    const double first = ceil((double)start_us / (double)raster_us - 1e-4) * (double)raster_us;
     const long n = (long)ceil(((double)end_us - first) / (double)raster_us - 1e-4);
 
     region->start_us = (float)first;

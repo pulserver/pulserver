@@ -115,9 +115,15 @@ def test_every_shipped_sequence_exports_each_block_as_long_as_its_cache_plays_it
     np.testing.assert_allclose(1e6 * np.array(exported), played, atol=1e-6)
 
 
-def test_a_pulse_keeps_its_samples_offsets_centre_and_use(tmp_path):
+def test_a_pulse_plays_its_line_on_the_rf_raster_and_keeps_its_offsets_centre_and_use(
+    tmp_path,
+):
     """A sinc pulse on the raster, a block pulse drawn by its two corners, a
-    pulse sampled every two rasters and a fat saturation pulse offset in ppm."""
+    pulse sampled every two rasters and a fat saturation pulse offset in ppm.
+
+    Each plays its samples joined by straight lines, at the centres of the RF
+    raster intervals over the span pypulseqpp reads for it.
+    """
     raster = SYSTEM.rf_raster_time
     pulses = [
         pp.make_sinc_pulse(
@@ -155,13 +161,19 @@ def test_a_pulse_keeps_its_samples_offsets_centre_and_use(tmp_path):
     seq.write(str(path))
 
     back, _ = _exported(path, tmp_path / "exported.seq")
+    read = pp.io.read(str(path))
 
     for block, pulse in enumerate(pulses, start=1):
         rf = back.get_block(block).rf
+        written = read.get_block(block).rf
         frequency, phase = pp.calc_absolute_offsets(pulse, system=SYSTEM)
-        np.testing.assert_allclose(rf.t, pulse.t, rtol=0, atol=1e-12)
+        centres = raster * (np.arange(round(written.shape_dur / raster)) + 0.5)
+        line = np.interp(centres, written.t, written.signal.real) + 1j * np.interp(
+            centres, written.t, written.signal.imag
+        )
+        np.testing.assert_allclose(rf.t, centres, rtol=0, atol=1e-12)
         np.testing.assert_allclose(
-            rf.signal, pulse.signal, rtol=0, atol=1e-5 * np.abs(pulse.signal).max()
+            rf.signal, line, rtol=0, atol=1e-5 * np.abs(pulse.signal).max()
         )
         assert (rf.freq_offset, rf.phase_offset) == pytest.approx((frequency, phase))
         assert rf.freq_ppm == rf.phase_ppm == 0.0
