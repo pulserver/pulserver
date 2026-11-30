@@ -4,7 +4,7 @@
 :class: tldr
 
 - Each Pulseq file becomes an IR cache in PulSeg's terms: base blocks, virtual segments prepared once, and a stream of segment instances.
-- The repetition is pypulseqpp's period of the block table; segments are cut within it where the gradients are near zero, under a grouping each vendor can set.
+- The repetition is pypulseqpp's period of the block table; segments are cut within it between a readout and the next RF pulse, where the gradients are near zero, under a grouping each vendor can set.
 - The interpreter reads the cache through a C89 library pulserver ships.
 ```
 
