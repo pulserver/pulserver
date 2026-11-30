@@ -108,9 +108,9 @@ class PicsRecon(ReconPlugin):
     readouts, else the maps stored for its slice, else the exam's. A unit for
     which none of these has maps takes them from the low-resolution centre of
     the k-space of the first such unit of its slice and set (``bart nlinv -m 1
-    --phase-pole 0``), fitted once and kept for the rest of the stream
-    (:meth:`~pulserver.recon.ReconContext.memoized`), with unit sensitivity
-    for one coil. A unit that holds calibration readouts and no
+    --phase-pole PHASE_POLE_STEP``), fitted once and kept for the rest of the
+    stream (:meth:`~pulserver.recon.ReconContext.memoized`), with unit
+    sensitivity for one coil. A unit that holds calibration readouts and no
     imaging readouts makes no image; its maps are stored for the later units
     of its slice. The image minimises
     ``|P F S x - y|^2 + lambda |W x|_1`` over the maps (``bart pics -R W``),

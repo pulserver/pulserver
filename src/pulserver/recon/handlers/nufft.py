@@ -46,9 +46,10 @@ class NufftRecon(ReconPlugin):
     samples near the k-space centre of its first unit, on a grid of those
     samples
     (:func:`~pulserver.recon.handlers.pics.nlinv_estimate`,
-    ``bart nlinv -m 1 --phase-pole 0 -t``), whatever calibration the stream or
-    the exam holds: :func:`~pulserver.recon.coil_maps` estimates from
-    Cartesian calibration k-space only. Its later units, other repetitions,
+    ``bart nlinv -m 1 --phase-pole PHASE_POLE_STEP -t``), whatever
+    calibration the stream or the exam holds:
+    :func:`~pulserver.recon.coil_maps` estimates from Cartesian calibration
+    k-space only. Its later units, other repetitions,
     contrasts and cardiac phases, reuse them.
 
     The image minimises ``|D (F S x - y)|^2 + lambda |W x|_1`` over ``x``
