@@ -918,12 +918,13 @@ def off_raster_problems(sequence: Any, system: pp.Opts) -> list[str]:
     """Return the times of a sequence the system's rasters cannot play, each naming its block.
 
     A shape sampled on a raster is resampled onto the system's; a time that
-    places an event or ends a block is not. A trapezoid's times, an extended
-    trapezoid's corners, every event's delay, the span of an arbitrary
-    gradient or RF pulse, a block's duration and a trigger's delay and
-    duration must lie on the system raster they are played on. A raster of
-    the sequence that is neither a whole multiple nor a whole fraction of the
-    system's is the one problem returned.
+    places an event or ends a block is not. A trapezoid's times, the corners
+    of an extended trapezoid and of an RF pulse given at time points, every
+    event's delay, the span of an arbitrary gradient or sampled RF pulse, a
+    block's duration and a trigger's delay and duration must lie on the
+    system raster they are played on. A raster of the sequence that is
+    neither a whole multiple nor a whole fraction of the system's is the one
+    problem returned.
     """
     try:
         rasters = _system_rasters(sequence, system)
@@ -966,21 +967,23 @@ def _off_raster(sequence: Any, tables: Any, rasters: tuple[float, ...]) -> list[
     rf = np.asarray(tables.rf, dtype=np.float64).reshape(-1, 10)
     channels = np.asarray(sequence.rf_channels(), dtype=np.int64)
     played = np.unique(events[:, 0][events[:, 0] > 0])
-    spans: dict[tuple[int, int, int], float] = {}
+    placed: dict[tuple[int, int, int], tuple[str, float]] = {}
+    names: list[str] = []
     times = np.zeros((played.size, 2))
     for k, identifier in enumerate(played.tolist()):
         row = rf[identifier - 1]
         key = (int(row[1]), int(row[3]), int(channels[identifier - 1]))
-        if key not in spans:
-            spans[key] = _rf_span(sequence, tables, row, key[2])
-        times[k] = (row[5], spans[key])
+        if key not in placed:
+            placed[key] = _rf_placement(sequence, tables, row, key[2], rf_raster)
+        names.append(placed[key][0])
+        times[k] = (row[5], placed[key][1])
     wrong = np.argwhere(_off(times, rf_raster))
     if wrong.size:
         k, which = wrong[0]
         identifier = int(played[k])
         refuse(
             first_block([0], identifier),
-            f"RF event {identifier} {('starts at', 'lasts')[which]}",
+            f"RF event {identifier} {('starts at', names[k])[which]}",
             times[k, which],
             rf_raster,
             "RF",
@@ -1093,6 +1096,51 @@ def _rf_span(
     return count * raster
 
 
+#: How far, in rasters, an RF time point may lie from the centre of a dwell
+#: interval and be a sample there.
+_AT_CENTRE = 1e-3
+
+
+def _rf_dwell(times: NDArray[np.float64], channels: int) -> float:
+    """Return the dwell, in rasters, an RF time shape samples its pulse at; 0 for corners.
+
+    A shape placing one point at the centre of each dwell interval from the
+    pulse's start states a sampled pulse, as a pulse without one is sampled
+    at the raster; any other gives corners joined by straight lines. A pTx
+    pulse's time shape repeats one time base per channel.
+    """
+    base = times.reshape(max(channels, 1), -1)
+    count = base.shape[1]
+    dwell = (base[0, -1] - base[0, 0]) / (count - 1) if count > 1 else 2 * base[0, 0]
+    centres = (np.arange(count) + 0.5) * dwell
+    if dwell > 0 and np.all(np.abs(base - centres) <= _AT_CENTRE):
+        return float(dwell)
+    return 0.0
+
+
+def _rf_placement(
+    sequence: Any,
+    tables: Any,
+    row: NDArray[np.float64],
+    channels: int,
+    raster: float,
+) -> tuple[str, float]:
+    """Return the time, in s, that places an RF row's waveform on ``raster``, with its name.
+
+    A sampled pulse is placed by its span; one given by corners by every
+    corner, of which the first off ``raster`` is returned, or its last when
+    none is.
+    """
+    time_shape = int(row[3])
+    if time_shape > 0:
+        times = _decompressed(tables, time_shape)
+        if not _rf_dwell(times, channels):
+            corners = times * sequence.rf_raster_time
+            wrong = np.flatnonzero(_off(corners, raster))
+            return "has a corner at", float(corners[wrong[0] if wrong.size else -1])
+    return "lasts", _rf_span(sequence, tables, row, channels)
+
+
 def _trigger_block(tables: Any, events: NDArray[np.int32], trigger: int) -> int:
     """Return the first block whose extension chain plays trigger row ``trigger``; 0 for none."""
     number = tables.extension_types.get("TRIGGERS", -1)
@@ -1134,17 +1182,21 @@ def _resample(
 ) -> None:
     """Resample the played RF and arbitrary gradient rows in place onto the system's rasters.
 
-    Each is evaluated on the line its design plays, at the centres of the
-    system's raster intervals: an RF pulse's complex samples joined by
-    straight lines, a gradient's raster-centre samples joined by straight
-    lines from its first value at its start to its last at its end. An RF
-    pulse given at time points becomes one on the system's raster too; an
-    extended trapezoid's corners, already on it, are counted in its rasters.
-    A row keeps the design's amplitude, which bounds the resampled samples.
-    Rows on the system's rasters stay as they are.
+    A shape sampled off the system's raster, an RF pulse whose time shape
+    states another dwell among them, is evaluated on the line its design
+    plays at the centres of the system's raster intervals: an RF pulse's
+    complex samples joined by straight lines, a gradient's raster-centre
+    samples joined by straight lines from its first value at its start to its
+    last at its end. Corners are kept, counted in the system's rasters, which
+    they lie on: those of an RF pulse given at time points (each pTx channel
+    repeating them) and of an extended trapezoid. A row keeps the design's
+    amplitude, which bounds the resampled samples. Rows on the system's
+    rasters stay as they are; a time shape stating samples at its raster
+    centres is dropped.
     """
     rf_raster, grad_raster = rasters[0], rasters[1]
-    same_rf = np.isclose(sequence.rf_raster_time, rf_raster, rtol=_ON_RASTER, atol=0)
+    design = sequence.rf_raster_time
+    same_rf = np.isclose(design, rf_raster, rtol=_ON_RASTER, atol=0)
     channels = np.asarray(sequence.rf_channels(), dtype=np.int64)
     done: dict[tuple[float, ...], tuple[int, int, int]] = {}
     for index in played_rf.tolist():
@@ -1154,7 +1206,18 @@ def _resample(
             continue
         key = (magnitude, phase, time_shape, int(channels[index]))
         if key not in done:
-            done[key] = _resampled_rf(sequence, tables, shapes, row, key[3], rf_raster)
+            times = shapes.samples(time_shape) if time_shape > 0 else np.zeros(0)
+            dwell = _rf_dwell(times, key[3]) if times.size else 1.0
+            if not dwell:
+                if not same_rf:
+                    time_shape = shapes.add(np.rint(times * (design / rf_raster)))
+                done[key] = (magnitude, phase, time_shape)
+            elif same_rf and abs(dwell - 1.0) <= _AT_CENTRE:
+                done[key] = (magnitude, phase, 0)
+            else:
+                done[key] = _resampled_rf(
+                    sequence, tables, shapes, row, key[3], rf_raster
+                )
         row[1:4] = done[key]
 
     ratio = sequence.grad_raster_time / grad_raster
@@ -1196,7 +1259,7 @@ def _resampled_rf(
     channels: int,
     raster: float,
 ) -> tuple[int, int, int]:
-    """Return the magnitude, phase and time shape ids of an RF row resampled onto ``raster``."""
+    """Return the magnitude, phase and time shape ids of a sampled RF row resampled onto ``raster``."""
     magnitude, phase, time_shape = (int(value) for value in row[1:4])
     design = sequence.rf_raster_time
     span = _rf_span(sequence, tables, row, channels)

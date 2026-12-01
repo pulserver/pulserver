@@ -504,12 +504,14 @@ def convert(
     replaced. RF vendor statistics are left at zero: ``vendor`` only tags the
     cache for the reader that loads it, which must be built for that vendor.
 
-    Each file's RF pulses and arbitrary gradients are resampled onto the
-    rasters of ``system``, evaluated on the line their design plays at the
-    centres of its raster intervals, and the cache holds those rasters. A
-    file raster must be a whole multiple or a whole fraction of the
-    system's, and every time that places an event or ends a block on the
-    system's raster.
+    Each file's sampled RF pulses and arbitrary gradients are resampled onto
+    the rasters of ``system``, evaluated on the line their design plays at
+    the centres of its raster intervals, and the cache holds those rasters.
+    An RF pulse given at time points and an extended trapezoid keep their
+    corners, counted in the system's rasters. A file raster must be a whole
+    multiple or a whole fraction of the system's, and every time that places
+    an event or ends a block, every corner among them, on the system's
+    raster.
 
     The files are expected in the logical frame, and each is moved to
     ``fov_offset`` with :func:`prescribe` before it is segmented. The
@@ -878,13 +880,13 @@ def play(
         - ``rf_center_us``: the time of the RF centre the design records, from
           the block's start, in µs; NaN without RF;
         - ``rf_time_us``, ``rf_waveform_hz``: the samples of every played RF
-          pulse, concatenated in play order: their times from the block's
-          start, in µs, and the instance's amplitude times the magnitude
-          shape and ``exp(i phase)`` of the phase shape its definition
-          carries, complex, in Hz. The pulse plays each sample turned by the
-          phase offset and advancing at the frequency offset from its start.
-          The channels of a pTx pulse follow one another, each over the one
-          time base;
+          pulse, or the corners of one given at time points, concatenated in
+          play order: their times from the block's start, in µs, and the
+          instance's amplitude times the magnitude shape and ``exp(i phase)``
+          of the phase shape its definition carries, complex, in Hz. The
+          pulse plays each sample turned by the phase offset and advancing at
+          the frequency offset from its start. The channels of a pTx pulse
+          follow one another, each over the one time base;
         - ``rf_span``: ``(blocks, 2)``, the start and stop of each block's
           RF in those arrays; empty without RF;
         - ``gradient_time_us``, ``gradient_waveform_hz_per_m``: the corners of

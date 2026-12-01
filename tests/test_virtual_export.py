@@ -115,14 +115,15 @@ def test_every_shipped_sequence_exports_each_block_as_long_as_its_cache_plays_it
     np.testing.assert_allclose(1e6 * np.array(exported), played, atol=1e-6)
 
 
-def test_a_pulse_plays_its_line_on_the_rf_raster_and_keeps_its_offsets_centre_and_use(
+def test_a_pulse_plays_its_samples_line_or_corners_and_keeps_its_offsets_centre_and_use(
     tmp_path,
 ):
     """A sinc pulse on the raster, a block pulse drawn by its two corners, a
     pulse sampled every two rasters and a fat saturation pulse offset in ppm.
 
-    Each plays its samples joined by straight lines, at the centres of the RF
-    raster intervals over the span pypulseqpp reads for it.
+    A sampled pulse plays its samples joined by straight lines, at the
+    centres of the RF raster intervals over the span pypulseqpp reads for it;
+    the block pulse plays its two corners.
     """
     raster = SYSTEM.rf_raster_time
     pulses = [
@@ -171,6 +172,8 @@ def test_a_pulse_plays_its_line_on_the_rf_raster_and_keeps_its_offsets_centre_an
         line = np.interp(centres, written.t, written.signal.real) + 1j * np.interp(
             centres, written.t, written.signal.imag
         )
+        if block == 2:
+            centres, line = written.t, written.signal
         np.testing.assert_allclose(rf.t, centres, rtol=0, atol=1e-12)
         np.testing.assert_allclose(
             rf.signal, line, rtol=0, atol=1e-5 * np.abs(pulse.signal).max()

@@ -220,12 +220,13 @@ def check(
     band stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated
     amplitude limits the axis's gradient while the band holds a line.
     The waveforms are timed by the file's own rasters; a time the scanner's
-    rasters cannot play (an event's delay, a trapezoid's times, an extended
-    trapezoid's corners, the span of an arbitrary gradient or RF pulse, a
-    block's duration, a trigger's delay and duration), or a raster that is
-    neither a whole multiple nor a whole fraction of the scanner's, is a
-    problem naming its block, which :func:`convert` refuses. VOPs are not
-    checked here: see :func:`sar_ratios`.
+    rasters cannot play (an event's delay, a trapezoid's times, the corners
+    of an extended trapezoid and of an RF pulse given at time points, the
+    span of an arbitrary gradient or sampled RF pulse, a block's duration, a
+    trigger's delay and duration), or a raster that is neither a whole
+    multiple nor a whole fraction of the scanner's, is a problem naming its
+    block, which :func:`convert` refuses. VOPs are not checked here: see
+    :func:`sar_ratios`.
 
     Parameters
     ----------

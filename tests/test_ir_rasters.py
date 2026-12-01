@@ -1,4 +1,4 @@
-"""A sequence on its own rasters, played on the system's: shapes resampled once, times refused off them."""
+"""A sequence on its own rasters, played on the system's: samples resampled once, corners kept, times refused off them."""
 
 import math
 
@@ -87,15 +87,86 @@ def test_an_rf_pulse_on_a_finer_raster_plays_as_its_twin_on_the_system_raster(
     assert flip == pytest.approx(math.pi / 6, rel=INTEGRAL_TOLERANCE)
 
 
-def test_an_rf_pulse_given_at_time_points_plays_on_the_system_raster(tmp_path):
-    """A block pulse is two time points; it plays a sample per raster interval."""
-    hard = pp.make_block_pulse(math.pi / 2, duration=4e-4, system=SYSTEM)
-    played = _converted(tmp_path / "hard.seq", [(hard,)], SYSTEM)
+def test_a_ptx_pulse_sampled_on_a_finer_raster_plays_as_its_twin_on_the_system_raster(
+    tmp_path,
+):
+    """Its time shape places a sample at the centre of each raster interval: it is sampled, not given by corners."""
+    fine = _design(rf_raster_time=1e-6, block_duration_raster=1e-6)
+
+    def ptx(design):
+        envelope = _sinc(design).signal
+        return pp.make_ptx_pulse(
+            np.stack([envelope, 0.5 * envelope * np.exp(0.3j)]),
+            dwell=design.rf_raster_time,
+            system=design,
+        )
+
+    played = _converted(tmp_path / "fine.seq", [(ptx(fine),)], fine)
+    twin = _converted(tmp_path / "twin.seq", [(ptx(SYSTEM),)], SYSTEM)
 
     times, samples = _rf(played, 0)
-    raster_us = 1e6 * SYSTEM.rf_raster_time
-    np.testing.assert_allclose(times, raster_us * (np.arange(200) + 0.5))
-    np.testing.assert_allclose(np.abs(samples), np.abs(hard.signal[0]), rtol=1e-6)
+    twin_times, twin_samples = _rf(twin, 0)
+    np.testing.assert_allclose(times, twin_times)
+    np.testing.assert_allclose(
+        samples, twin_samples, atol=SHAPE_TOLERANCE * np.abs(twin_samples).max()
+    )
+
+
+def _trapezoid_rf(design, flip=math.pi / 6, channels=1):
+    """A pulse given by four corners: 100 us ramps either side of a 200 us plateau."""
+    corners = np.array([0.0, 1e-4, 3e-4, 4e-4])
+    plateau = flip / (2 * math.pi * 3e-4)
+    if channels == 1:
+        pulse = pp.make_block_pulse(flip, duration=4e-4, system=design)
+    else:
+        pulse = pp.make_ptx_pulse(np.ones((channels, 4), complex), system=design)
+    weights = np.linspace(1.0, 0.5, channels) * np.exp(0.3j * np.arange(channels))
+    pulse.signal = np.outer(weights, plateau * np.array([0, 1, 1, 0])).ravel()
+    pulse.t = np.tile(corners, channels)
+    pulse.shape_dur = corners[-1]
+    pulse.center = 2e-4
+    return pulse
+
+
+@pytest.mark.parametrize(
+    "pulse",
+    [
+        lambda design: pp.make_block_pulse(math.pi / 2, duration=4e-4, system=design),
+        _trapezoid_rf,
+        lambda design: _trapezoid_rf(design, channels=2),
+    ],
+    ids=["block", "trapezoid", "ptx-trapezoid"],
+)
+def test_an_rf_pulse_given_at_time_points_keeps_its_corners_on_the_system_raster(
+    pulse, tmp_path
+):
+    """A pulse given at time points plays straight lines between them, one per pair of corners.
+
+    Designed on a finer raster, its corners are kept, each counted in the
+    system's raster, and so are its flip angle and the area of its line;
+    the channels of a pTx pulse follow one another over the one time base.
+    """
+    design = _design(rf_raster_time=1e-6)
+    designed = pulse(design)
+    channels = max(1, len(designed.t) // len(np.unique(designed.t)))
+    path = tmp_path / "corners.seq"
+    played = _converted(path, [(designed,)], design)
+
+    times, samples = _rf(played, 0)
+    np.testing.assert_allclose(times, 1e6 * designed.t, atol=1e-6)
+    np.testing.assert_allclose(samples, designed.signal, rtol=1e-6)
+    corners = 1e-6 * times.reshape(channels, -1)[0]
+    area = np.trapezoid(samples.reshape(channels, -1), corners, axis=1)
+    expected = np.trapezoid(
+        designed.signal.reshape(channels, -1), designed.t[: corners.size]
+    )
+    np.testing.assert_allclose(area, expected, rtol=INTEGRAL_TOLERANCE)
+    (entry,) = ir.summary(path, SYSTEM, cache_ext=".pseg")["subsequences"][0]["rf"]
+    (flip,) = pp.io.read(str(path)).rf_flip_angles()
+    assert entry["flip_angle_deg"] == pytest.approx(flip)
+    if channels == 1:
+        played_flip = math.degrees(2 * math.pi * abs(area[0]))
+        assert played_flip == pytest.approx(flip, rel=INTEGRAL_TOLERANCE)
 
 
 def _lobe(design, duration=8e-4, peak_hz_per_m=4e5):
@@ -127,6 +198,13 @@ def test_a_gradient_on_any_whole_ratio_raster_plays_as_its_twin_on_the_system_ra
     assert area == pytest.approx(0.5 * 4e5 * 8e-4, rel=INTEGRAL_TOLERANCE)
 
 
+def _off_corner(design):
+    """A trapezoid pulse whose first ramp ends 1 us past the system's raster."""
+    pulse = _trapezoid_rf(design)
+    pulse.t = np.array([0.0, 1.01e-4, 3e-4, 4e-4])
+    return pulse
+
+
 @pytest.mark.parametrize(
     ("blocks", "named"),
     [
@@ -153,6 +231,14 @@ def test_a_gradient_on_any_whole_ratio_raster_plays_as_its_twin_on_the_system_ra
             "block 2: RF event 1 starts at 1 us, off the system's 2 us RF raster",
         ),
         (
+            lambda design: [
+                (pp.make_delay(1e-3),),
+                (_off_corner(design),),
+            ],
+            "block 2: RF event 1 has a corner at 101 us, off the system's 2 us RF "
+            "raster",
+        ),
+        (
             lambda design: [(pp.make_delay(1.002e-3),)],
             "block 1: its duration is 1002 us, off the system's 4 us block duration "
             "raster",
@@ -167,7 +253,7 @@ def test_a_gradient_on_any_whole_ratio_raster_plays_as_its_twin_on_the_system_ra
             "block 1: ADC event 1 starts at 1 us, off the system's 2 us ADC raster",
         ),
     ],
-    ids=["corner", "rf-delay", "block-duration", "adc-delay"],
+    ids=["corner", "rf-delay", "rf-corner", "block-duration", "adc-delay"],
 )
 def test_a_time_off_the_system_raster_is_refused_naming_its_block(
     blocks, named, tmp_path
