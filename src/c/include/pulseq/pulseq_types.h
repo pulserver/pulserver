@@ -366,6 +366,10 @@ typedef struct pulseq_file
     const int *block_shims;
     pulseq_int_column block_flags[PULSEQ_BLOCK_FLAG_WIDTH];
     int *block_trid_set;
+    /* Per block, owned: 1 plus the index of the packed section holding it,
+     * 0 outside every section (Sequence.pack_sections); NULL when no block
+     * is in one. */
+    int *block_pack_section;
     /* Per block, the gradient its RF pulse plays under, as pypulseqpp's
      * Sequence.rf_gradients gives it: 1 where every channel axis holds one
      * value across the pulse, 0 otherwise and without RF; and the gradient

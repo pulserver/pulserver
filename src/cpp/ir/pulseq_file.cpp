@@ -78,6 +78,7 @@ static void seq_file_set_defaults(pulseq_file *seq)
     seq->block_shims = NULL;
     memset(seq->block_flags, 0, sizeof(seq->block_flags));
     seq->block_trid_set = NULL;
+    seq->block_pack_section = NULL;
     seq->block_rf_steady = NULL;
     seq->block_rf_gradient = NULL;
     memset(seq->adc_labels, 0, sizeof(seq->adc_labels));
@@ -162,6 +163,7 @@ void pulseq__file_reset(pulseq_file *seq)
     if (seq->is_block_library_parsed)
     {
         PULSEQ_FREE(seq->block_trid_set);
+        PULSEQ_FREE(seq->block_pack_section);
         PULSEQ_FREE(seq->block_rf_steady);
         PULSEQ_FREE(seq->block_rf_gradient);
     }

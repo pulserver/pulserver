@@ -708,7 +708,9 @@ def _block_states(sequence: Any) -> dict[str, Any]:
     ``pypulseqpp.Sequence.rf_gradients``: per RF block, whether the gradient
     holds one value along each channel axis and its value at the pulse's
     centre, in Hz/m. ``block_rotations`` and ``block_shims`` count from 1, 0
-    for none.
+    for none. ``pack_sections`` are ``pypulseqpp.Sequence.pack_sections``: the
+    first and last 1-based block of each section the ``PACK_START`` and
+    ``PACK_END`` labels mark, none with a pypulseqpp that does not read them.
     """
     start = dict.fromkeys((*_BLOCK_FLAGS, *_READOUT_LABELS), 0)
     start["PMC"] = 1
@@ -723,7 +725,15 @@ def _block_states(sequence: Any) -> dict[str, Any]:
         "rf_gradient": under.gradient,
         "block_rotations": sequence.block_rotations(),
         "block_shims": sequence.block_shims(),
+        "pack_sections": _pack_sections(sequence),
     }
+
+
+def _pack_sections(sequence: Any) -> NDArray[np.int32]:
+    sections = getattr(sequence, "pack_sections", None)
+    if sections is None:
+        return np.zeros((0, 2), dtype=np.int32)
+    return np.asarray(sections(), dtype=np.int32).reshape(-1, 2)
 
 
 def played_rf(sequence: Any) -> tuple[tuple[int, float], ...]:

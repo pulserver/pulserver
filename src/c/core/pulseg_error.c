@@ -99,6 +99,13 @@ const char *pulseg_get_error_message(int code)
     case PULSEG_ERR_SEG_GAP_UNCOVERED:
         return "A segment instance cannot keep the time its file states: the sequencer's gap "
                "after it falls neither in the silence it ends on nor in a pure delay after it";
+    case PULSEG_ERR_SEG_PACK_GRADIENT:
+        return "A packed section starts or ends where a gradient is not at rest";
+    case PULSEG_ERR_SEG_PACK_ROTATION:
+        return "The prescription rotation (NOROT or PMC) changes inside a packed section";
+    case PULSEG_ERR_SEG_PACK_CUT:
+        return "A segment boundary falls inside a packed section, or a segment runs across "
+               "a section's start or end";
     case PULSEG_ERR_MECH_RESONANCES_NO_WAVEFORM:
         return "No waveform data for mechanical resonance analysis";
     case PULSEG_ERR_MECH_RESONANCES_VIOLATION:
@@ -164,7 +171,17 @@ const char *pulseg_get_error_hint(int code)
                "after its last gradient, RF pulse or readout, or follow it with a pure delay "
                "long enough to give the gap back; a segment is cut only at the last join at "
                "rest between a readout and the next RF pulse, so a train with no such join "
-               "plays as one segment.";
+               "plays as one segment, and so does a train marked with PACK_START and "
+               "PACK_END.";
+    case PULSEG_ERR_SEG_PACK_GRADIENT:
+        return "Set PACK_START on a block that opens with every gradient at rest and "
+               "PACK_END on a block that closes with every gradient at rest.";
+    case PULSEG_ERR_SEG_PACK_ROTATION:
+        return "A segment plays under one rotation matrix: end the section before the "
+               "NOROT or PMC label changes and open another after it.";
+    case PULSEG_ERR_SEG_PACK_CUT:
+        return "In a motion-corrected sequence a navigator plays as a segment of its own: "
+               "keep navigator blocks out of packed sections, or pack a navigator alone.";
     case PULSEG_ERR_TOO_MANY_GRAD_SHOTS:
         return "The sequence contains a waveform with more than 16 distinct waveform shapes.";
     case PULSEG_ERR_SEG_TOO_MANY_ADC_VARIANTS:

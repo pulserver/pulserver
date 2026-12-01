@@ -1993,6 +1993,11 @@ static int rotation_state_differs(
  * prescription rotation (NOROT, PMC) cuts wherever it falls, and is refused
  * under a gradient.
  *
+ * A packed section (@p pack, per block-table row: 1 plus its section, 0
+ * outside every section; NULL for none) is cut at its start and its end, both
+ * refused under a gradient, and nowhere inside; a rotation change inside one
+ * is refused.  What follows a section starts a chain.
+ *
  * start_block in returned segs is a SCAN TABLE position.
  */
 static int find_segments_on_exec_stream(
@@ -2003,7 +2008,8 @@ static int find_segments_on_exec_stream(
     const pulseg_opts *opts,
     const int *scan_block_idx,
     int pat_start,
-    int pat_size)
+    int pat_size,
+    const int *pack)
 {
     float max_allowed;
     int grad_ids[3];
@@ -2015,6 +2021,7 @@ static int find_segments_on_exec_stream(
     int num_seg, seg_start;
     int after_readout, last_join;
     int has_rf, has_adc, is_cand;
+    int section, prev_section;
     int nb, n, i;
 
     max_allowed = boundary_tolerance(opts);
@@ -2090,9 +2097,12 @@ static int find_segments_on_exec_stream(
     {
         bt_idx = scan_block_idx[n];
         is_cand = 0;
+        section = pack ? pack[bt_idx] : 0;
+        prev_section = section;
         if (n > pat_start)
         {
             prev_bt = scan_block_idx[n - 1];
+            prev_section = pack ? pack[prev_bt] : 0;
             is_cand = 1;
 
             grad_ids[0] = desc->block_table[prev_bt].gx_id;
@@ -2145,6 +2155,17 @@ static int find_segments_on_exec_stream(
                 &desc->block_table[scan_block_idx[n - 1]],
                 &desc->block_table[bt_idx]))
         {
+            if (section != 0 && section == prev_section)
+            {
+                if (diag)
+                {
+                    diag->code = PULSEG_ERR_SEG_PACK_ROTATION;
+                    pulseg__diag_printf(diag, " at block %d", bt_idx + 1);
+                }
+                PULSEG_FREE(seg_starts);
+                PULSEG_FREE(seg_sizes);
+                return 0;
+            }
             if (!is_cand)
             {
                 if (diag)
@@ -2168,6 +2189,35 @@ static int find_segments_on_exec_stream(
             after_readout = 0;
             last_join = -1;
         }
+
+        if (section != prev_section)
+        {
+            if (!is_cand)
+            {
+                if (diag)
+                {
+                    diag->code = PULSEG_ERR_SEG_PACK_GRADIENT;
+                    if (section != 0)
+                        pulseg__diag_printf(diag, " the section starting at block %d", bt_idx + 1);
+                    else
+                        pulseg__diag_printf(diag, " the section ending at block %d", prev_bt + 1);
+                }
+                PULSEG_FREE(seg_starts);
+                PULSEG_FREE(seg_sizes);
+                return 0;
+            }
+            if (n > seg_start)
+            {
+                seg_starts[num_seg] = seg_start;
+                seg_sizes[num_seg] = n - seg_start;
+                num_seg++;
+                seg_start = n;
+            }
+            after_readout = 0;
+            last_join = -1;
+        }
+        else if (section != 0 && n > pat_start)
+            continue;
 
         has_rf = (desc->base_blocks[desc->block_table[bt_idx].id].rf_id >= 0);
         has_adc = (desc->base_blocks[desc->block_table[bt_idx].id].adc_id >= 0);
@@ -2407,8 +2457,9 @@ static int split_waits_scan(
     return num_out;
 }
 
-/* Where the boundaries the grouping leaves to a preference fall. */
-static int grouped_segments(
+/* Where the boundaries the grouping leaves to a preference fall, in raw
+ * segments outside packed sections. */
+static int grouped_unpacked(
     const pulseg_sequence_descriptor *desc,
     const pulseg_opts *opts,
     const pulseg_virtual_segment *raw_segs,
@@ -2423,6 +2474,36 @@ static int grouped_segments(
             desc, raw_segs, num_raw, out, max_out, opts->grouping.wait_segment_us);
     return strip_pure_delays_scan(
         raw_segs, num_raw, out, max_out, desc->block_table, desc->exec_stream_block_idx);
+}
+
+/* Where the boundaries the grouping leaves to a preference fall.  A raw
+ * segment in a packed section (@p pack, as find_segments_on_exec_stream takes
+ * it) is the whole section and stays whole, its pure delays included. */
+static int grouped_segments(
+    const pulseg_sequence_descriptor *desc,
+    const pulseg_opts *opts,
+    const pulseg_virtual_segment *raw_segs,
+    int num_raw,
+    pulseg_virtual_segment *out,
+    int max_out,
+    const int *pack)
+{
+    int s, num_out = 0, added;
+
+    if (!pack)
+        return grouped_unpacked(desc, opts, raw_segs, num_raw, out, max_out);
+    for (s = 0; s < num_raw; ++s)
+    {
+        if (raw_segs[s].num_blocks > 0 &&
+            pack[desc->exec_stream_block_idx[raw_segs[s].start_block]] != 0)
+            added = keep_segments_whole(&raw_segs[s], 1, out + num_out, max_out - num_out);
+        else
+            added = grouped_unpacked(desc, opts, &raw_segs[s], 1, out + num_out, max_out - num_out);
+        if (added < 0)
+            return -1;
+        num_out += added;
+    }
+    return num_out;
 }
 
 /* ================================================================== */
@@ -2477,6 +2558,125 @@ static int scan_boundary_gradients_ok(
 }
 
 /* ================================================================== */
+/*  Packed sections                                                   */
+/* ================================================================== */
+
+/* The packed sections over the execution stream, first and last position of
+ * each, in stream order. */
+typedef struct packed_sections
+{
+    int count;
+    int *first;
+    int *last;
+} packed_sections;
+
+/* Collect the sections @p pack marks, one id per block-table row.  Returns 0,
+ * or -1 when out of memory. */
+static int collect_packed_sections(
+    const pulseg_sequence_descriptor *desc, const int *pack, packed_sections *out)
+{
+    int n, id, count = 0;
+
+    out->count = 0;
+    out->first = NULL;
+    out->last = NULL;
+    if (!pack)
+        return 0;
+    for (n = 0; n < desc->exec_stream_len; ++n)
+    {
+        id = pack[desc->exec_stream_block_idx[n]];
+        if (id != 0 && (n == 0 || pack[desc->exec_stream_block_idx[n - 1]] != id))
+            ++count;
+    }
+    if (count == 0)
+        return 0;
+    out->first = (int *)PULSEG_ALLOC((size_t)count * sizeof(int));
+    out->last = (int *)PULSEG_ALLOC((size_t)count * sizeof(int));
+    if (!out->first || !out->last)
+        return -1;
+    for (n = 0; n < desc->exec_stream_len; ++n)
+    {
+        id = pack[desc->exec_stream_block_idx[n]];
+        if (id == 0)
+            continue;
+        if (n == 0 || pack[desc->exec_stream_block_idx[n - 1]] != id)
+            out->first[out->count++] = n;
+        out->last[out->count - 1] = n;
+    }
+    return 0;
+}
+
+static void free_packed_sections(packed_sections *sections)
+{
+    if (sections->first)
+        PULSEG_FREE(sections->first);
+    if (sections->last)
+        PULSEG_FREE(sections->last);
+    sections->first = NULL;
+    sections->last = NULL;
+    sections->count = 0;
+}
+
+/* Whether the segments of the stream's first @p period positions, tiled over
+ * a stream of @p len positions, keep every packed section whole: the sections
+ * past the first period are the first period's moved by whole periods, up to
+ * the stream's end, and none straddles a multiple of the period. */
+static int packed_sections_tile(const packed_sections *sections, int period, int len)
+{
+    const int count = sections->count;
+    int m = 0, i;
+
+    if (count == 0)
+        return 1;
+    while (m < count && sections->last[m] < period)
+        ++m;
+    if (m == 0)
+        return 0;
+    for (i = m; i < count; ++i)
+        if (sections->first[i] != sections->first[i - m] + period ||
+            sections->last[i] != sections->last[i - m] + period)
+            return 0;
+    if (sections->first[count - m] + period < len)
+        return 0;
+    for (i = 0; i < count; ++i)
+        if (sections->first[i] / period != sections->last[i] / period)
+            return 0;
+    return 1;
+}
+
+/* Refuse a segmentation where a segment instance starts inside a packed
+ * section, or runs across a section's start or end. */
+static int check_packed_cuts(
+    const pulseg_sequence_descriptor *desc, const int *pack, pulseg_diagnostic *diag)
+{
+    const int len = desc->exec_stream_len;
+    int n = 0, b, nb, seg_id, here, before;
+
+    while (n < len)
+    {
+        seg_id = pulseg__exec_seg_id(desc, n);
+        nb = (seg_id >= 0 && seg_id < desc->num_unique_segments)
+            ? desc->segment_definitions[seg_id].num_blocks
+            : 1;
+        if (nb < 1)
+            nb = 1;
+        for (b = n; b < n + nb && b < len; ++b)
+        {
+            here = pack[desc->exec_stream_block_idx[b]];
+            before = (b > 0) ? pack[desc->exec_stream_block_idx[b - 1]] : 0;
+            if (b == n ? (b > 0 && here != 0 && here == before) : (here != before))
+            {
+                diag->code = PULSEG_ERR_SEG_PACK_CUT;
+                pulseg__diag_printf(diag, " at block %d", desc->exec_stream_block_idx[b] + 1);
+                return diag->code;
+            }
+        }
+        n += nb;
+    }
+    return PULSEG_SUCCESS;
+}
+
+/* ================================================================== */
 /*  Scan-table-based segment detection                                */
 /* ================================================================== */
 
@@ -2510,6 +2710,7 @@ int pulseg__get_exec_stream_segments(
     int tr_size, region_start, region_size;
     int main_region_start, main_region_size;
     float max_allowed;
+    const int *pack = seq ? seq->block_pack_section : NULL;
 
     if (!diag)
     {
@@ -2582,6 +2783,16 @@ int pulseg__get_exec_stream_segments(
 
     /* ---- 2. TR-window segmentation ---- */
     {
+        packed_sections sections;
+
+        if (collect_packed_sections(desc, pack, &sections) < 0)
+        {
+            free_packed_sections(&sections);
+            PULSEG_FREE(scan_pat);
+            PULSEG_FREE(raw_segs);
+            diag->code = PULSEG_ERR_ALLOC_FAILED;
+            return 0;
+        }
         region_start = 0;
         seg_result = 0;
         for (mult = 1; mult <= max_mult; ++mult)
@@ -2594,7 +2805,8 @@ int pulseg__get_exec_stream_segments(
                     desc->exec_stream_block_idx,
                     region_start,
                     region_start + region_size - 1,
-                    max_allowed))
+                    max_allowed) ||
+                !packed_sections_tile(&sections, region_size, pass_size))
                 continue;
             pulseg_diagnostic_init(diag);
             seg_result = find_segments_on_exec_stream(
@@ -2605,13 +2817,15 @@ int pulseg__get_exec_stream_segments(
                 opts,
                 desc->exec_stream_block_idx,
                 region_start,
-                region_size);
+                region_size,
+                pack);
             if (seg_result > 0)
                 break;
             if (diag->code != PULSEG_ERR_SEG_NONZERO_START_GRAD &&
                 diag->code != PULSEG_ERR_SEG_NONZERO_END_GRAD)
                 break;
         }
+        free_packed_sections(&sections);
         if (seg_result == 0 && PULSEG_FAILED(diag->code))
         {
             PULSEG_FREE(scan_pat);
@@ -2642,7 +2856,8 @@ int pulseg__get_exec_stream_segments(
             opts,
             desc->exec_stream_block_idx,
             0,
-            pass_size);
+            pass_size,
+            pack);
         if (seg_result > 0)
         {
             n_prep_raw = 0;
@@ -2696,7 +2911,8 @@ int pulseg__get_exec_stream_segments(
             raw_segs,
             n_prep_raw,
             exp_segs + offset,
-            max_expanded - offset);
+            max_expanded - offset,
+            pack);
         if (n_prep < 0)
         {
             diag->code = PULSEG_ERR_ALLOC_FAILED;
@@ -2713,7 +2929,8 @@ int pulseg__get_exec_stream_segments(
             raw_segs + n_prep_raw,
             n_main_raw,
             exp_segs + offset,
-            max_expanded - offset);
+            max_expanded - offset,
+            pack);
         if (n_main < 0)
         {
             diag->code = PULSEG_ERR_ALLOC_FAILED;
@@ -2730,7 +2947,8 @@ int pulseg__get_exec_stream_segments(
             raw_segs + n_prep_raw + n_main_raw,
             n_cool_raw,
             exp_segs + offset,
-            max_expanded - offset);
+            max_expanded - offset,
+            pack);
         if (n_cool < 0)
         {
             diag->code = PULSEG_ERR_ALLOC_FAILED;
@@ -3184,6 +3402,8 @@ int pulseg__get_exec_stream_segments(
             diag->code = rc;
             goto scan_seg_fail;
         }
+        if (pack && PULSEG_FAILED(check_packed_cuts(desc, pack, diag)))
+            goto scan_seg_fail;
     }
 
     /* ---- 11c. Rescan full scan table for max-energy per segment ----

@@ -437,6 +437,30 @@ void build_block_groups(pulseq_file &seq, const py::dict &libraries, Held &held)
             seq.block_trid_set[block - 1] = 1;
 }
 
+/* The packed section of each block, from the first and last 1-based block of
+ * each section, in block order and disjoint. */
+void build_pack_sections(pulseq_file &seq, const py::dict &libraries)
+{
+    const auto sections = libraries["pack_sections"].cast<Integers>();
+    if (sections.size() == 0)
+        return;
+    if (sections.ndim() != 2 || sections.shape(1) != 2)
+        throw std::invalid_argument("packed sections are not pairs of blocks");
+    const auto bounds = sections.unchecked<2>();
+    const int count = seq.num_blocks;
+    seq.block_pack_section = zeroed<int>((size_t)count);
+    int previous = 0;
+    for (py::ssize_t s = 0; s < bounds.shape(0); ++s)
+    {
+        const int first = bounds(s, 0), last = bounds(s, 1);
+        if (first <= previous || last < first || last > count)
+            throw std::invalid_argument("packed sections out of order or outside the blocks");
+        for (int block = first; block <= last; ++block)
+            seq.block_pack_section[block - 1] = static_cast<int>(s) + 1;
+        previous = last;
+    }
+}
+
 /* The gradient under each RF pulse, and whether it is steady there. */
 void build_rf_gradients(pulseq_file &seq, const py::dict &libraries)
 {
@@ -508,6 +532,7 @@ void build_pulseq_file(pulseq_file &seq, const py::dict &libraries, Held &held)
     seq.is_block_library_parsed = 1;
     build_block_groups(seq, libraries, held);
     build_rf_gradients(seq, libraries);
+    build_pack_sections(seq, libraries);
     label_columns(libraries["flag_labels"], seq.num_blocks, seq.block_flags, PULSEQ_BLOCK_FLAG_WIDTH, held);
     label_columns(
         libraries["readout_labels"], seq.num_blocks, seq.adc_labels, PULSEQ_ADC_LABEL_WIDTH, held);
