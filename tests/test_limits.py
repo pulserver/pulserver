@@ -331,6 +331,33 @@ def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequ
     assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
 
 
+def test_a_shipped_epi_marking_its_volumes_keeps_its_files_time_under_an_output_busy_time(
+    tmp_path,
+):
+    """Its output plays with the excitation, which the train of the same segment follows."""
+    limits = {
+        **LIMITS,
+        "rf_raster_time": 2e-6,
+        "grad_raster_time": 4e-6,
+        "adc_raster_time": 2e-6,
+        "block_duration_raster": 4e-6,
+        **ENDS_EARLY,
+        "segment_trigger_tail_us": 200,
+    }
+    store = DesignStore(tmp_path / "designs", "scan")
+    design = generate(
+        store,
+        "epi2d",
+        {**SMALL, **SMALLER.get("epi2d", {}), "user35_value": 1},
+        limits=limits,
+        plugins=_plugins.SEQUENCES,
+    )
+    directory = store.directory(design)
+    manifest = json.loads((directory / "manifest.json").read_text())
+    assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
+    assert (ir.play(directory / "sequence.seq")["trigger_channel"] >= 0).any()
+
+
 def test_a_design_under_a_sequencer_timing_records_that_it_plays_its_files_time(
     tmp_path,
 ):
