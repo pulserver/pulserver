@@ -4,7 +4,7 @@
 :class: tldr
 
 - Each Pulseq file becomes an IR cache in PulSeg's terms: base blocks, virtual segments prepared once, and a stream of segment instances.
-- The repetition is pypulseqpp's period of the block table; segments are cut within it between a readout and the next RF pulse, where the gradients are near zero, under a grouping each vendor can set.
+- The repetition is pypulseqpp's period of the block table; segments are cut within it between a readout and the next RF pulse where the gradients are near zero, or at the sections `PACK_START` and `PACK_END` mark.
 - The interpreter reads the cache through a C89 library pulserver ships.
 ```
 
@@ -31,6 +31,9 @@ its segments.
 - **Cuts virtual segments only where every gradient is near zero, between a readout and the next RF pulse, under a tunable grouping.**
 
   Code: {class}`~pulserver.ir.Grouping`. Tests: *the default grouping is what a conversion does unasked*; *a grouping moves the boundaries and not the gradient* (`test_ir_grouping.py`); *a gradient its file ends live may not end the repetition* (`test_ir.py`); *a spin echo plays its excitation refocusing and readout in one segment*; *a t2 preparation is not cut between its pulses* (`test_ir_segments.py`).
+- **Plays a section marked with `PACK_START` and `PACK_END` as one segment, cut at its start and end only.**
+
+  Code: `src/cpp/ir/structure.cpp`, `pypulseqpp.Sequence.pack_sections`. Tests: *a packed section keeps the join before each excitation inside one segment*; *contiguous packed sections are cut exactly where one ends and the next starts*; *a packed section starting under a gradient is refused*; *a rotation change inside a packed section is refused*; *a long pure delay inside a packed section stays one of its blocks* (`test_ir_segments.py`).
 - **Keeps the time the file states under a sequencer's timing, or refuses the conversion.**
 
   Code: {class}`~pulserver.ir.SequencerTiming`, {func}`~pulserver.ir.convert`. Tests: *a long delay is a wait of its own that gives the gap back exactly*; *a short delay after a spoiler stays in its segment as its quiet tail*; *back to back segments are refused naming the segment and what ends it* (`test_played_time.py`).
@@ -143,6 +146,13 @@ virtual segment ends and the next begins:
 - a boundary **must** fall where the `NOROT` or `PMC` label changes, since the
   scanner sets one prescription rotation per segment instance; a change under
   a gradient is refused;
+- a **packed section**, the blocks from one marked `PACK_START` to one marked
+  `PACK_END`, both included, is cut at its start and at its end and nowhere
+  inside, so a train of repetitions plays from one segment. Both joins must
+  be at rest, the rotation must not change inside, and its pure delays,
+  however long, stay blocks of it; the blocks after a section are cut as
+  from the repetition's start. `PACK_END` on one block and `PACK_START` on the next make two
+  sections back to back, and a block carrying both is a section of its own;
 - a boundary is **added** around navigator readouts (`split_navigators`),
   around pure delays that are waits of their own (`split_edge_delays`), and
   between runs that play other RF or ADC events (`split_by_pulses`,
@@ -174,7 +184,10 @@ least wait plus two gaps and a tail
 followed at once by the next, with too little silence at its end, is refused,
 naming the segment, the file block it ends on, what its silence counts from
 and how much is missing. Such a train plays as one segment where its joins
-are under a gradient, or ends each segment on enough silence. A delay that
+are under a gradient or it is a packed section, or ends each segment on
+enough silence. The end of a packed section is a boundary like any other:
+the section ends on enough silence or the pure delay after it gives the gap
+back. A delay that
 waits for a trigger keeps its time, which is the trigger's.
 {func}`~pulserver.ir.played_time` walks the scan the same way.
 
@@ -223,7 +236,7 @@ Two offsets give two caches, and two designs.
 
 | Aspect | PulSeg 2.1-alpha | pulserver |
 | --- | --- | --- |
-| Segment-instance boundaries | Marked by the sequence designer with `TRID` labels (§4.2) | Found within the repetition under the {class}`~pulserver.ir.Grouping` |
+| Segment-instance boundaries | Marked by the sequence designer with `TRID` labels (§4.2) | Found within the repetition under the {class}`~pulserver.ir.Grouping`, and at the start and end of each section the designer packs with `PACK_START` and `PACK_END` |
 | `TRID` | Identifies the virtual segment an instance plays | Carried with each block; it places no segment boundary |
 | Periodicity | Not part of the model | Taken from pypulseqpp when present, and used to encode the stream |
 | Multishot gradient variants | One base block with shot variants, chosen per instance by the optional `gradient_shot_index` | Supported without a shot index: each block instance names the shape its arbitrary gradient plays (`gx_shape_id`, `gy_shape_id`, `gz_shape_id`; the first through `pulseg_get_grad_initial_shape_id`), and the shapes are held in waveform memory, all resident or streamed through slots, so one base block plays a different shape per instance |

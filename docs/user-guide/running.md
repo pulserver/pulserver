@@ -255,7 +255,9 @@ least wait plus two gaps and a tail long is a wait of its own and gives the
 gap back. A shorter delay stays in its segment. A segment followed at once by
 the next with too little silence at its end refuses the validation and the
 design, naming the segment, the file block it ends on and the silence
-missing.
+missing. A train marked with the `PACK_START` and `PACK_END` labels plays as
+one segment, so only its end needs the silence or the delay
+({doc}`../explanations/scanner-representation`).
 
 A call refuses limits it cannot read. A design is identified by the contents
 of the VOP, vendor and acoustic files as well as by their paths.

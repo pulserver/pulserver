@@ -92,7 +92,9 @@ every block. The *repetition* of a subsequence is the period
 does not repeat; the conversion finds virtual segments within it. Do not write
 "repeating unit", which implies that every sequence is periodic, nor "segment
 definition" for a virtual segment. A `TRID` label is carried with each block
-and places no segment boundary. The *IR cache* is the file; the *collection* is what a
+and places no segment boundary. A *packed section* is the run of blocks from
+one setting `PACK_START` to one setting `PACK_END`, both included, which plays
+from one segment instance. The *IR cache* is the file; the *collection* is what a
 reader loads from it.
 
 **Virtual scanner.** The stand-ins for the scanner in tests: the *virtual

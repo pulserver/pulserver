@@ -65,15 +65,31 @@ trapezoid starts and ends at zero. Within the repetition, a boundary falls at
 the last such join between a readout and the next RF pulse, and nowhere else
 but where the `NOROT` or `PMC` label changes (`find_segments_on_exec_stream`,
 `src/cpp/ir/structure.cpp`); a readout is any block whose definition
-acquires. The pure delays are then separated: under a sequencer timing, every
-pure-delay block at least `pulseg_wait_segment_us` long, and every one that
-waits for an input trigger, becomes a one-block segment wherever it falls
-(`split_waits_scan`); without one, the pure delays at the edges of each
-segment do (`strip_pure_delays_scan`). Under the timing the collection is
-then walked as the scan plays it (`pulseg_check_segment_joins`): every active
-instance's gap must fall in its quiet tail or in the wait after it, the
-quiet tail of an instance that ends on shorter dynamic delays than its
-definition's being the shorter one. A virtual segment is prepared from the RF
+acquires. The sections pypulseqpp's `Sequence.pack_sections` reads from the
+`PACK_START` and `PACK_END` labels reach the pass as each block's section
+(`pulseq_file::block_pack_section`): a section is cut at its start and at its
+end, each refused unless every gradient is at rest there
+(`PULSEG_ERR_SEG_PACK_GRADIENT`), and nowhere inside, where a `NOROT` or `PMC`
+change is refused (`PULSEG_ERR_SEG_PACK_ROTATION`); the blocks after a
+section are cut as from the repetition's start. The segments of the first repetitions are tiled over the
+stream only with a period the sections repeat with, without one straddling a
+multiple of it (`packed_sections_tile`); otherwise the whole stream is
+segmented at once. The pure delays are then separated: under a sequencer
+timing, every pure-delay block at least `pulseg_wait_segment_us` long, and
+every one that waits for an input trigger, becomes a one-block segment
+wherever it falls (`split_waits_scan`); without one, the pure delays at the
+edges of each segment do (`strip_pure_delays_scan`). A packed section's pure
+delays stay in it (`grouped_segments`). A segmentation that starts an
+instance inside a section or runs one across a section's start or end, as a
+navigator split can, is refused (`check_packed_cuts`,
+`PULSEG_ERR_SEG_PACK_CUT`). Under the timing the collection is then walked as
+the scan plays it (`pulseg_check_segment_joins`): every active instance's gap
+must fall in its quiet tail or in the wait after it, the quiet tail of an
+instance that ends on shorter dynamic delays than its definition's being the
+shorter one; a section's end is such a join. `pulseg_wait_segment_us` is the
+least wait plus two gaps and a tail: the wait gives back its own gap, since
+the sequencer takes one after every instance, waits included, and the gap and
+tail of an active instance before it that ends on no silence. A virtual segment is prepared from the RF
 and gradient definitions of the blocks of one repetition; a block instance
 sets only their amplitudes, frequency and phase offsets and gradient shape,
 or, where the blocks carry a rotation, the rotated wave it plays. Every

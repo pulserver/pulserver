@@ -96,7 +96,11 @@ class Grouping:
     one segment with it. A boundary must fall where the ``NOROT`` or ``PMC``
     label changes, since the interpreter sets one prescription rotation per
     segment instance; conversion fails when such a change falls under a
-    gradient. ``split_by_pulses`` and ``split_by_readouts`` move no boundary:
+    gradient. A section the ``PACK_START`` and ``PACK_END`` labels mark
+    (``pypulseqpp.Sequence.pack_sections``) is cut at its start and at its end,
+    both refused under a gradient, and nowhere inside: a ``NOROT`` or ``PMC``
+    change inside it is refused, and its pure delays, however long, stay
+    blocks of it. ``split_by_pulses`` and ``split_by_readouts`` move no boundary:
     repetitions whose blocks play other definitions at the same positions
     (duration, RF and gradient definitions, or readouts) become variants of
     the segment; ``split_navigators`` and ``split_edge_delays`` add
@@ -533,7 +537,8 @@ def convert(
         How the blocks of a repetition are grouped into virtual segments.
         Left out, ``Grouping()``: a boundary falls only where every gradient
         is within 100 Hz/m of zero, and must fall where the ``NOROT`` or
-        ``PMC`` label changes.
+        ``PMC`` label changes and where a section the ``PACK_START`` and
+        ``PACK_END`` labels mark starts or ends.
     timing : SequencerTiming, default=None
         The sequencer of the playout the cache is for. A pure delay is then a
         wait of its own where it is at least
