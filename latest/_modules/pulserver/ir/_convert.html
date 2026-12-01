@@ -971,12 +971,14 @@
 <span class="sd">    replaced. RF vendor statistics are left at zero: ``vendor`` only tags the</span>
 <span class="sd">    cache for the reader that loads it, which must be built for that vendor.</span>
 
-<span class="sd">    Each file's RF pulses and arbitrary gradients are resampled onto the</span>
-<span class="sd">    rasters of ``system``, evaluated on the line their design plays at the</span>
-<span class="sd">    centres of its raster intervals, and the cache holds those rasters. A</span>
-<span class="sd">    file raster must be a whole multiple or a whole fraction of the</span>
-<span class="sd">    system's, and every time that places an event or ends a block on the</span>
-<span class="sd">    system's raster.</span>
+<span class="sd">    Each file's sampled RF pulses and arbitrary gradients are resampled onto</span>
+<span class="sd">    the rasters of ``system``, evaluated on the line their design plays at</span>
+<span class="sd">    the centres of its raster intervals, and the cache holds those rasters.</span>
+<span class="sd">    An RF pulse given at time points and an extended trapezoid keep their</span>
+<span class="sd">    corners, counted in the system's rasters. A file raster must be a whole</span>
+<span class="sd">    multiple or a whole fraction of the system's, and every time that places</span>
+<span class="sd">    an event or ends a block, every corner among them, on the system's</span>
+<span class="sd">    raster.</span>
 
 <span class="sd">    The files are expected in the logical frame, and each is moved to</span>
 <span class="sd">    ``fov_offset`` with :func:`prescribe` before it is segmented. The</span>
@@ -1354,13 +1356,13 @@
 <span class="sd">        - ``rf_center_us``: the time of the RF centre the design records, from</span>
 <span class="sd">          the block's start, in µs; NaN without RF;</span>
 <span class="sd">        - ``rf_time_us``, ``rf_waveform_hz``: the samples of every played RF</span>
-<span class="sd">          pulse, concatenated in play order: their times from the block's</span>
-<span class="sd">          start, in µs, and the instance's amplitude times the magnitude</span>
-<span class="sd">          shape and ``exp(i phase)`` of the phase shape its definition</span>
-<span class="sd">          carries, complex, in Hz. The pulse plays each sample turned by the</span>
-<span class="sd">          phase offset and advancing at the frequency offset from its start.</span>
-<span class="sd">          The channels of a pTx pulse follow one another, each over the one</span>
-<span class="sd">          time base;</span>
+<span class="sd">          pulse, or the corners of one given at time points, concatenated in</span>
+<span class="sd">          play order: their times from the block's start, in µs, and the</span>
+<span class="sd">          instance's amplitude times the magnitude shape and ``exp(i phase)``</span>
+<span class="sd">          of the phase shape its definition carries, complex, in Hz. The</span>
+<span class="sd">          pulse plays each sample turned by the phase offset and advancing at</span>
+<span class="sd">          the frequency offset from its start. The channels of a pTx pulse</span>
+<span class="sd">          follow one another, each over the one time base;</span>
 <span class="sd">        - ``rf_span``: ``(blocks, 2)``, the start and stop of each block's</span>
 <span class="sd">          RF in those arrays; empty without RF;</span>
 <span class="sd">        - ``gradient_time_us``, ``gradient_waveform_hz_per_m``: the corners of</span>

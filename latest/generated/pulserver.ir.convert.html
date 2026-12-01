@@ -507,12 +507,14 @@
 subsequences of one scan. An existing cache at the destination is
 replaced. RF vendor statistics are left at zero: <code class="docutils literal notranslate"><span class="pre">vendor</span></code> only tags the
 cache for the reader that loads it, which must be built for that vendor.</p>
-<p>Each file’s RF pulses and arbitrary gradients are resampled onto the
-rasters of <code class="docutils literal notranslate"><span class="pre">system</span></code>, evaluated on the line their design plays at the
-centres of its raster intervals, and the cache holds those rasters. A
-file raster must be a whole multiple or a whole fraction of the
-system’s, and every time that places an event or ends a block on the
-system’s raster.</p>
+<p>Each file’s sampled RF pulses and arbitrary gradients are resampled onto
+the rasters of <code class="docutils literal notranslate"><span class="pre">system</span></code>, evaluated on the line their design plays at
+the centres of its raster intervals, and the cache holds those rasters.
+An RF pulse given at time points and an extended trapezoid keep their
+corners, counted in the system’s rasters. A file raster must be a whole
+multiple or a whole fraction of the system’s, and every time that places
+an event or ends a block, every corner among them, on the system’s
+raster.</p>
 <p>The files are expected in the logical frame, and each is moved to
 <code class="docutils literal notranslate"><span class="pre">fov_offset</span></code> with <a class="reference internal" href="pulserver.ir.prescribe.html#pulserver.ir.prescribe" title="pulserver.ir.prescribe"><code class="xref py py-func docutils literal notranslate"><span class="pre">prescribe()</span></code></a> before it is segmented. The
 prescription’s rotation is not applied here: the scanner plays the cache

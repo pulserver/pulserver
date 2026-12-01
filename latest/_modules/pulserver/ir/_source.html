@@ -1347,12 +1347,13 @@
 <span class="w">    </span><span class="sd">"""Return the times of a sequence the system's rasters cannot play, each naming its block.</span>
 
 <span class="sd">    A shape sampled on a raster is resampled onto the system's; a time that</span>
-<span class="sd">    places an event or ends a block is not. A trapezoid's times, an extended</span>
-<span class="sd">    trapezoid's corners, every event's delay, the span of an arbitrary</span>
-<span class="sd">    gradient or RF pulse, a block's duration and a trigger's delay and</span>
-<span class="sd">    duration must lie on the system raster they are played on. A raster of</span>
-<span class="sd">    the sequence that is neither a whole multiple nor a whole fraction of the</span>
-<span class="sd">    system's is the one problem returned.</span>
+<span class="sd">    places an event or ends a block is not. A trapezoid's times, the corners</span>
+<span class="sd">    of an extended trapezoid and of an RF pulse given at time points, every</span>
+<span class="sd">    event's delay, the span of an arbitrary gradient or sampled RF pulse, a</span>
+<span class="sd">    block's duration and a trigger's delay and duration must lie on the</span>
+<span class="sd">    system raster they are played on. A raster of the sequence that is</span>
+<span class="sd">    neither a whole multiple nor a whole fraction of the system's is the one</span>
+<span class="sd">    problem returned.</span>
 <span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">rasters</span> <span class="o">=</span> <span class="n">_system_rasters</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">system</span><span class="p">)</span>
@@ -1395,21 +1396,23 @@
     <span class="n">rf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">rf</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
     <span class="n">channels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">rf_channels</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
     <span class="n">played</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">][</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">])</span>
-    <span class="n">spans</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">placed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">names</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">played</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
     <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">identifier</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">played</span><span class="o">.</span><span class="n">tolist</span><span class="p">()):</span>
         <span class="n">row</span> <span class="o">=</span> <span class="n">rf</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
         <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">channels</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]))</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">spans</span><span class="p">:</span>
-            <span class="n">spans</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_rf_span</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">key</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
-        <span class="n">times</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">spans</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">placed</span><span class="p">:</span>
+            <span class="n">placed</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_rf_placement</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">key</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">rf_raster</span><span class="p">)</span>
+        <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">placed</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">times</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">placed</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
     <span class="n">wrong</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argwhere</span><span class="p">(</span><span class="n">_off</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">rf_raster</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">wrong</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
         <span class="n">k</span><span class="p">,</span> <span class="n">which</span> <span class="o">=</span> <span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">identifier</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">played</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
         <span class="n">refuse</span><span class="p">(</span>
             <span class="n">first_block</span><span class="p">([</span><span class="mi">0</span><span class="p">],</span> <span class="n">identifier</span><span class="p">),</span>
-            <span class="sa">f</span><span class="s2">"RF event </span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="p">(</span><span class="s1">'starts at'</span><span class="p">,</span><span class="w"> </span><span class="s1">'lasts'</span><span class="p">)[</span><span class="n">which</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"RF event </span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="p">(</span><span class="s1">'starts at'</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">[</span><span class="n">k</span><span class="p">])[</span><span class="n">which</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
             <span class="n">times</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">which</span><span class="p">],</span>
             <span class="n">rf_raster</span><span class="p">,</span>
             <span class="s2">"RF"</span><span class="p">,</span>
@@ -1522,6 +1525,51 @@
     <span class="k">return</span> <span class="n">count</span> <span class="o">*</span> <span class="n">raster</span>
 
 
+<span class="c1">#: How far, in rasters, an RF time point may lie from the centre of a dwell</span>
+<span class="c1">#: interval and be a sample there.</span>
+<span class="n">_AT_CENTRE</span> <span class="o">=</span> <span class="mf">1e-3</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_rf_dwell</span><span class="p">(</span><span class="n">times</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">channels</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the dwell, in rasters, an RF time shape samples its pulse at; 0 for corners.</span>
+
+<span class="sd">    A shape placing one point at the centre of each dwell interval from the</span>
+<span class="sd">    pulse's start states a sampled pulse, as a pulse without one is sampled</span>
+<span class="sd">    at the raster; any other gives corners joined by straight lines. A pTx</span>
+<span class="sd">    pulse's time shape repeats one time base per channel.</span>
+<span class="sd">    """</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="n">times</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">channels</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">dwell</span> <span class="o">=</span> <span class="p">(</span><span class="n">base</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">base</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">count</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">base</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">centres</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">count</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">dwell</span>
+    <span class="k">if</span> <span class="n">dwell</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">base</span> <span class="o">-</span> <span class="n">centres</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">_AT_CENTRE</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">dwell</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mf">0.0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_rf_placement</span><span class="p">(</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">row</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">channels</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">raster</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the time, in s, that places an RF row's waveform on ``raster``, with its name.</span>
+
+<span class="sd">    A sampled pulse is placed by its span; one given by corners by every</span>
+<span class="sd">    corner, of which the first off ``raster`` is returned, or its last when</span>
+<span class="sd">    none is.</span>
+<span class="sd">    """</span>
+    <span class="n">time_shape</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">time_shape</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="n">_decompressed</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">time_shape</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_rf_dwell</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">channels</span><span class="p">):</span>
+            <span class="n">corners</span> <span class="o">=</span> <span class="n">times</span> <span class="o">*</span> <span class="n">sequence</span><span class="o">.</span><span class="n">rf_raster_time</span>
+            <span class="n">wrong</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">_off</span><span class="p">(</span><span class="n">corners</span><span class="p">,</span> <span class="n">raster</span><span class="p">))</span>
+            <span class="k">return</span> <span class="s2">"has a corner at"</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">wrong</span><span class="o">.</span><span class="n">size</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">return</span> <span class="s2">"lasts"</span><span class="p">,</span> <span class="n">_rf_span</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">channels</span><span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_trigger_block</span><span class="p">(</span><span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">events</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">],</span> <span class="n">trigger</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the first block whose extension chain plays trigger row ``trigger``; 0 for none."""</span>
     <span class="n">number</span> <span class="o">=</span> <span class="n">tables</span><span class="o">.</span><span class="n">extension_types</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"TRIGGERS"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
@@ -1563,17 +1611,21 @@
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Resample the played RF and arbitrary gradient rows in place onto the system's rasters.</span>
 
-<span class="sd">    Each is evaluated on the line its design plays, at the centres of the</span>
-<span class="sd">    system's raster intervals: an RF pulse's complex samples joined by</span>
-<span class="sd">    straight lines, a gradient's raster-centre samples joined by straight</span>
-<span class="sd">    lines from its first value at its start to its last at its end. An RF</span>
-<span class="sd">    pulse given at time points becomes one on the system's raster too; an</span>
-<span class="sd">    extended trapezoid's corners, already on it, are counted in its rasters.</span>
-<span class="sd">    A row keeps the design's amplitude, which bounds the resampled samples.</span>
-<span class="sd">    Rows on the system's rasters stay as they are.</span>
+<span class="sd">    A shape sampled off the system's raster, an RF pulse whose time shape</span>
+<span class="sd">    states another dwell among them, is evaluated on the line its design</span>
+<span class="sd">    plays at the centres of the system's raster intervals: an RF pulse's</span>
+<span class="sd">    complex samples joined by straight lines, a gradient's raster-centre</span>
+<span class="sd">    samples joined by straight lines from its first value at its start to its</span>
+<span class="sd">    last at its end. Corners are kept, counted in the system's rasters, which</span>
+<span class="sd">    they lie on: those of an RF pulse given at time points (each pTx channel</span>
+<span class="sd">    repeating them) and of an extended trapezoid. A row keeps the design's</span>
+<span class="sd">    amplitude, which bounds the resampled samples. Rows on the system's</span>
+<span class="sd">    rasters stay as they are; a time shape stating samples at its raster</span>
+<span class="sd">    centres is dropped.</span>
 <span class="sd">    """</span>
     <span class="n">rf_raster</span><span class="p">,</span> <span class="n">grad_raster</span> <span class="o">=</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">same_rf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">rf_raster_time</span><span class="p">,</span> <span class="n">rf_raster</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">_ON_RASTER</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">design</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">rf_raster_time</span>
+    <span class="n">same_rf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">rf_raster</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">_ON_RASTER</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
     <span class="n">channels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">rf_channels</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
     <span class="n">done</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">played_rf</span><span class="o">.</span><span class="n">tolist</span><span class="p">():</span>
@@ -1583,7 +1635,18 @@
             <span class="k">continue</span>
         <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="n">time_shape</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channels</span><span class="p">[</span><span class="n">index</span><span class="p">]))</span>
         <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">done</span><span class="p">:</span>
-            <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_resampled_rf</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">shapes</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">key</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">rf_raster</span><span class="p">)</span>
+            <span class="n">times</span> <span class="o">=</span> <span class="n">shapes</span><span class="o">.</span><span class="n">samples</span><span class="p">(</span><span class="n">time_shape</span><span class="p">)</span> <span class="k">if</span> <span class="n">time_shape</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">dwell</span> <span class="o">=</span> <span class="n">_rf_dwell</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">key</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="k">if</span> <span class="n">times</span><span class="o">.</span><span class="n">size</span> <span class="k">else</span> <span class="mf">1.0</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">dwell</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">same_rf</span><span class="p">:</span>
+                    <span class="n">time_shape</span> <span class="o">=</span> <span class="n">shapes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span><span class="n">times</span> <span class="o">*</span> <span class="p">(</span><span class="n">design</span> <span class="o">/</span> <span class="n">rf_raster</span><span class="p">)))</span>
+                <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="n">time_shape</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">same_rf</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">dwell</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">_AT_CENTRE</span><span class="p">:</span>
+                <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_resampled_rf</span><span class="p">(</span>
+                    <span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">shapes</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">key</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">rf_raster</span>
+                <span class="p">)</span>
         <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
 
     <span class="n">ratio</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">grad_raster_time</span> <span class="o">/</span> <span class="n">grad_raster</span>
@@ -1625,7 +1688,7 @@
     <span class="n">channels</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
     <span class="n">raster</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the magnitude, phase and time shape ids of an RF row resampled onto ``raster``."""</span>
+<span class="w">    </span><span class="sd">"""Return the magnitude, phase and time shape ids of a sampled RF row resampled onto ``raster``."""</span>
     <span class="n">magnitude</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="n">time_shape</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">])</span>
     <span class="n">design</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">rf_raster_time</span>
     <span class="n">span</span> <span class="o">=</span> <span class="n">_rf_span</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">channels</span><span class="p">)</span>

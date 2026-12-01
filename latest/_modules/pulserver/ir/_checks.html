@@ -660,12 +660,13 @@
 <span class="sd">    band stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated</span>
 <span class="sd">    amplitude limits the axis's gradient while the band holds a line.</span>
 <span class="sd">    The waveforms are timed by the file's own rasters; a time the scanner's</span>
-<span class="sd">    rasters cannot play (an event's delay, a trapezoid's times, an extended</span>
-<span class="sd">    trapezoid's corners, the span of an arbitrary gradient or RF pulse, a</span>
-<span class="sd">    block's duration, a trigger's delay and duration), or a raster that is</span>
-<span class="sd">    neither a whole multiple nor a whole fraction of the scanner's, is a</span>
-<span class="sd">    problem naming its block, which :func:`convert` refuses. VOPs are not</span>
-<span class="sd">    checked here: see :func:`sar_ratios`.</span>
+<span class="sd">    rasters cannot play (an event's delay, a trapezoid's times, the corners</span>
+<span class="sd">    of an extended trapezoid and of an RF pulse given at time points, the</span>
+<span class="sd">    span of an arbitrary gradient or sampled RF pulse, a block's duration, a</span>
+<span class="sd">    trigger's delay and duration), or a raster that is neither a whole</span>
+<span class="sd">    multiple nor a whole fraction of the scanner's, is a problem naming its</span>
+<span class="sd">    block, which :func:`convert` refuses. VOPs are not checked here: see</span>
+<span class="sd">    :func:`sar_ratios`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
