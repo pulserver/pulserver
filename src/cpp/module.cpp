@@ -112,13 +112,15 @@ pulseg_opts make_opts(
 
 /* The sequencer timing as the extension takes it, in the order
  * pulseg_sequencer_timing declares it. */
-pulseg_sequencer_timing sequencer_timing(const std::array<int, 7> &values)
+pulseg_sequencer_timing sequencer_timing(const std::array<int, 8> &values)
 {
-    return {values[0], values[1], values[2], values[3], values[4], values[5], values[6]};
+    return {values[0], values[1], values[2], values[3],
+            values[4], values[5], values[6], values[7]};
 }
 
-/* A conversion whose segment instances cannot all keep the file's time under
- * the sequencer's timing (pulseg_check_segment_joins). */
+/* A conversion whose segment instances cannot all keep the file's time, or
+ * finish their digital outputs, under the sequencer's timing
+ * (pulseg_check_segment_joins). */
 struct SegmentTimingRefused : std::invalid_argument
 {
     using std::invalid_argument::invalid_argument;
@@ -689,7 +691,8 @@ auto unlocked(Call call)
     return call();
 }
 
-/* Refuse a collection a cut of which costs the scan time it does not state. */
+/* Refuse a collection a cut of which costs the scan time it does not state,
+ * or a segment instance of which ends before its digital output does. */
 void require_exact_joins(const pulseg_collection *coll, const pulseg_sequencer_timing &timing)
 {
     pulseg_diagnostic diag = PULSEG_DIAGNOSTIC_INIT;
@@ -854,7 +857,7 @@ void convert_libraries(
     const std::optional<Budget> &wave_budget,
     const std::optional<std::array<float, 12>> &profile,
     const std::optional<std::array<float, 5>> &grouping,
-    const std::optional<std::array<int, 7>> &timing)
+    const std::optional<std::array<int, 8>> &timing)
 {
     const std::optional<pulseg_sequencer_timing> sequencer =
         timing ? std::optional<pulseg_sequencer_timing>(sequencer_timing(*timing)) : std::nullopt;
@@ -1017,7 +1020,7 @@ PYBIND11_MODULE(_ext, module)
            const std::array<int, 3> &label_column_map,
            const std::optional<std::array<float, 12>> &profile,
            const std::optional<std::array<float, 5>> &grouping,
-           const std::array<int, 7> &timing)
+           const std::array<int, 8> &timing)
         {
             const pulseg_sequencer_timing sequencer = sequencer_timing(timing);
             const pulseg_opts opts = make_opts(

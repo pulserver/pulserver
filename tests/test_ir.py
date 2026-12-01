@@ -551,6 +551,55 @@ def test_a_block_carrying_only_a_digital_output_keeps_its_own_duration(
     assert 2000 in single
 
 
+@pytest.mark.parametrize(("channel", "code"), [("physio1", 1), ("physio2", 2)])
+def test_the_scanner_reader_names_the_input_each_instance_waits_for(
+    channel, code, tmp_path, scanner_build
+):
+    """A trigger delay and a plain delay share a definition, so only the instance can say.
+
+    The first and the last repetition wait for a trigger on ``channel``, the
+    middle one for nothing, and every instance reads as the scan plays it.
+    """
+    rf = pp.make_block_pulse(0.2, duration=5e-4, system=SYSTEM)
+    gx = pp.make_trapezoid("x", flat_area=2e3, flat_time=2e-3, system=SYSTEM)
+    adc = pp.make_adc(64, duration=2e-3, delay=gx.rise_time, system=SYSTEM)
+    sequence = pp.Sequence(SYSTEM)
+    for waits in (True, False, True):
+        trigger = [pp.make_trigger(channel, duration=5e-4)] if waits else []
+        sequence.add_block(pp.make_delay(1e-3), *trigger)
+        sequence.add_block(rf)
+        sequence.add_block(gx, adc)
+        sequence.add_block(pp.make_delay(2e-3))
+    seq = tmp_path / "gated.seq"
+    sequence.write(str(seq))
+    convert(seq, SYSTEM, vendor=VENDOR, label_column_map=LABELS)
+    reader = scanner_build(
+        tmp_path, "read_instance_triggers.c", "read_instance_triggers"
+    )
+    printed = subprocess.run(
+        [str(reader), str(seq)], capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+
+    # This build plays vendor-neutral caches alone.
+    convert(seq, SYSTEM)
+    blocks = ir.playout(seq, ir.WaveBudget(10**6, 10.0))["blocks"]
+    first = blocks["position"] == 0
+    played = [
+        f"instance {s} {p} {c}"
+        for s, p, c in zip(
+            blocks["subsequence"][first],
+            blocks["first_position"][first],
+            blocks["trigger_channel"][first],
+            strict=True,
+        )
+    ]
+    assert printed[:-1] == played
+    # The first blocks of the first and the last repetition, four blocks each.
+    waiting = [line.split()[2] for line in printed[:-1] if line.endswith(f" {code}")]
+    assert waiting == ["0", "8"]
+    assert printed[-1] == "past_the_stream -1"
+
+
 def _plan_lines(plan):
     lines = [
         f"wave_plan rc 1 mode {('none', 'resident', 'streamed').index(plan['mode'])} "

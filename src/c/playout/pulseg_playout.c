@@ -430,30 +430,6 @@ static int instance_ends(const pulseg_sequence_descriptor *desc, int n, int posi
         pulseg__exec_seg_id(desc, n + 1) != pulseg__exec_seg_id(desc, n);
 }
 
-/* 1 where a block of the instance of local segment @p local from entry @p n
- * waits for a physiological trigger input.  The segment's own trigger_id
- * says only that one of its instances does: a trigger delay and a plain
- * delay share a definition. */
-static int instance_trigger_channel(const pulseg_sequence_descriptor *desc, int n, int local)
-{
-    const int blocks = desc->segment_definitions[local].num_blocks;
-    int k;
-
-    for (k = 0; k < blocks && n + k < desc->exec_stream_len; ++k)
-    {
-        const int block = pulseg__exec_block_idx(desc, n + k);
-        const int t = (block >= 0 && block < desc->num_blocks)
-            ? desc->block_table[block].digitalout_id
-            : -1;
-        if (pulseg__exec_seg_id(desc, n + k) != local)
-            break;
-        if (t >= 0 && t < desc->num_triggers &&
-            desc->trigger_events[t].trigger_type == PULSEG_TRIGGER_TYPE_INPUT)
-            return desc->trigger_events[t].trigger_channel;
-    }
-    return -1;
-}
-
 /* 1 where the prescription rotation turns the instance from entry @p n: its
  * blocks do not carry NOROT.  Segments break where NOROT changes, so its
  * first block speaks for all; the segment's own flags join its instances. */
@@ -479,7 +455,7 @@ static int begin_instance(scan_walk *w, const pulseg_collection *coll, int s, in
     p->first_position = n;
     p->num_blocks = seg->num_blocks;
     p->rotate = instance_rotates(desc, n);
-    p->trigger_channel = (w->prescan < 0) ? instance_trigger_channel(desc, n, w->local) : -1;
+    p->trigger_channel = (w->prescan < 0) ? pulseg_get_instance_trigger_channel(coll, s, n) : -1;
     p->await_trigger = p->trigger_channel >= 0;
     p->slot = (w->plan->mode == PULSEG_WAVES_STREAMED) ? p->instance % w->plan->budget.slots : -1;
     return backend->begin_instance ? backend->begin_instance(backend->ctx, p) : PULSEG_SUCCESS;

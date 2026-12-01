@@ -479,6 +479,14 @@ static long grad_active_end_us(const pulseg_collection *coll, const pulseg_block
 #define QUIET_AFTER_ADC 3
 #define QUIET_AFTER_OUTPUT 4
 
+/* The time a block's digital output keeps the playout busy until, from its
+ * segment's start. */
+static long output_busy_end_us(const pulseg_sequencer_timing *timing, const pulseg_block_info *bi)
+{
+    return (long)bi->start_time_us + bi->digitalout_delay_us + bi->digitalout_duration_us +
+        timing->trigger_tail_us;
+}
+
 /* The latest end of an event of block @p blk of segment @p seg_idx, from
  * the segment's start (0 for none), and what it is: one of QUIET_AFTER_*,
  * with the axis of a gradient.  -1 when the block cannot be read. */
@@ -524,7 +532,7 @@ static long block_last_event(const pulseg_collection *coll, const pulseg_sequenc
     }
     if (bi->has_digitalout)
     {
-        end = (long)bi->start_time_us + bi->digitalout_delay_us + bi->digitalout_duration_us;
+        end = output_busy_end_us(timing, bi);
         if (end > last)
         {
             last = end;
@@ -581,17 +589,17 @@ int pulseg_get_segment_quiet_tail_us(const pulseg_collection *coll,
     return segment_quiet_tail(coll, timing, seg_idx, NULL, NULL);
 }
 
-/* The quiet tail of the instance at stream position @p pos of local segment
- * @p seg_id, whose definition ends on @p def_quiet_us: the pure delays the
- * segment ends on are this instance's own durations.  Never more than the
- * definition's, which is what a playout ends every instance early by. */
-static long instance_quiet_tail_us(const pulseg_sequence_descriptor *desc, int seg_id, int pos,
-                                   long def_quiet_us)
+/* How much shorter than its definition the instance at stream position
+ * @p pos of local segment @p seg_id ends (us): the pure delays the segment
+ * ends on are this instance's own durations.  Never negative: a playout ends
+ * every instance early by its definition's quiet tail, so an instance whose
+ * delays play longer ends on no more silence than its definition. */
+static long instance_shortening_us(const pulseg_sequence_descriptor *desc, int seg_id, int pos)
 {
     const pulseg_virtual_segment *seg = &desc->segment_definitions[seg_id];
     const pulseg_base_block *bdef;
     const pulseg_block_table_element *bte;
-    long quiet = def_quiet_us;
+    long longer = 0;
     int b;
 
     for (b = seg->num_blocks - 1; b >= 0; --b)
@@ -602,9 +610,9 @@ static long instance_quiet_tail_us(const pulseg_sequence_descriptor *desc, int s
             break;
         bte = &desc->block_table[pulseg__exec_block_idx(desc, pos + b)];
         if (bte->duration_us >= 0)
-            quiet += (long)bte->duration_us - bdef->duration_us;
+            longer += (long)bte->duration_us - bdef->duration_us;
     }
-    return (quiet < def_quiet_us) ? quiet : def_quiet_us;
+    return (longer < 0) ? -longer : 0;
 }
 
 /* Whether the pure-delay instance at stream position @p pos waits for an
@@ -656,23 +664,103 @@ static void describe_end(const pulseg_collection *coll, const pulseg_sequencer_t
     else if (kind == QUIET_AFTER_ADC)
         pulseg__diag_printf(diag, "its readout and %d us busy", timing->adc_tail_us);
     else if (kind == QUIET_AFTER_OUTPUT)
-        pulseg__diag_printf(diag, "its output trigger");
+        pulseg__diag_printf(diag, "its output trigger and %d us busy", timing->trigger_tail_us);
     else
         pulseg__diag_printf(diag, "its start");
 }
 
+/* What pulseg_check_segment_joins() works out once per segment, from its
+ * start (us): its quiet tail (-1 until worked out), the end of its blocks,
+ * and the latest time a digital output keeps the playout busy until, with
+ * that output's block (-1 for both where it has none). */
+typedef struct segment_end
+{
+    long quiet;
+    long blocks;
+    long output;
+    int output_block;
+} segment_end;
+
+static void work_out_segment_end(const pulseg_collection *coll,
+                                 const pulseg_sequencer_timing *timing, int seg_idx,
+                                 segment_end *e)
+{
+    const pulseg_sequence_descriptor *desc = NULL;
+    const pulseg_virtual_segment *seg;
+    pulseg_segment_info si = PULSEG_SEGMENT_INFO_INIT;
+    int local, b;
+
+    e->quiet = pulseg_get_segment_quiet_tail_us(coll, timing, seg_idx);
+    e->blocks = PULSEG_SUCCEEDED(pulseg_get_segment_info(coll, &si, seg_idx)) ? si.duration_us : 0;
+    e->output = -1;
+    e->output_block = -1;
+    if (!resolve_segment(coll, &desc, &local, seg_idx))
+        return;
+    seg = &desc->segment_definitions[local];
+    for (b = 0; b < seg->num_blocks; ++b)
+    {
+        pulseg_block_info bi = PULSEG_BLOCK_INFO_INIT;
+        long end;
+
+        if (!seg->has_digitalout[b] || PULSEG_FAILED(pulseg_get_block_info(coll, &bi, seg_idx, b)))
+            continue;
+        end = output_busy_end_us(timing, &bi);
+        if (end > e->output)
+        {
+            e->output = end;
+            e->output_block = b;
+        }
+    }
+}
+
 /* The walk of pulseg_check_segment_joins(): the timing, the silence a cut
- * needs, each segment's quiet tail once worked out, and the active instance
- * the last cut followed with the part of its gap and tail left to give back. */
+ * needs, each segment's ends once worked out, and the active instance the
+ * last cut followed with the part of its gap and tail left to give back. */
 typedef struct join_walk
 {
     const pulseg_collection *coll;
     const pulseg_sequencer_timing *timing;
     long need;
-    long *quiet;
+    segment_end *ends;
     joined_instance prev;
     long uncovered;
 } join_walk;
+
+/* Refuse the active instance of local segment @p seg_id at stream position
+ * @p n of subsequence @p subseq where a digital output keeps the playout busy
+ * past the end of its blocks.  Sets @p g to the global segment, -1 where
+ * there is none, and @p shortening to instance_shortening_us(). */
+static int check_output(join_walk *w, const pulseg_sequence_descriptor *desc, int subseq, int n,
+                        int seg_id, int *g, long *shortening, pulseg_diagnostic *diag)
+{
+    const segment_end *e;
+    long end;
+
+    *g = pulseg__global_segment(w->coll, subseq, seg_id);
+    *shortening = instance_shortening_us(desc, seg_id, n);
+    if (*g < 0 || *g >= w->coll->total_unique_segments)
+    {
+        *g = -1;
+        return PULSEG_SUCCESS;
+    }
+    if (w->ends[*g].quiet < 0)
+        work_out_segment_end(w->coll, w->timing, *g, &w->ends[*g]);
+    e = &w->ends[*g];
+    end = e->blocks - *shortening;
+    if (e->output <= end)
+        return PULSEG_SUCCESS;
+    if (diag)
+    {
+        diag->code = PULSEG_ERR_SEG_OUTPUT_PAST_END;
+        pulseg__diag_printf(diag,
+                            " the output trigger at block %d of subsequence %d keeps the "
+                            "playout busy %d us after it ends, %ld us past the end of "
+                            "segment %d",
+                            pulseg__exec_block_idx(desc, n + e->output_block) + 1, subseq,
+                            w->timing->trigger_tail_us, e->output - end, *g);
+    }
+    return PULSEG_ERR_SEG_OUTPUT_PAST_END;
+}
 
 /* Refuse the pure-delay instance at stream position @p n of subsequence
  * @p subseq where it cannot give back what the instance before it left and
@@ -710,12 +798,14 @@ static int check_wait(join_walk *w, const pulseg_sequence_descriptor *desc, int 
 
 /* Take the active instance of local segment @p seg_id at stream position
  * @p n of subsequence @p subseq: refuse it where the instance before it left
- * a gap to give back, else note what its own end leaves. */
+ * a gap to give back or where a digital output outlasts it, else note what
+ * its own end leaves. */
 static int join_active(join_walk *w, const pulseg_sequence_descriptor *desc, int subseq, int n,
                        int seg_id, pulseg_diagnostic *diag)
 {
-    const int g = pulseg__global_segment(w->coll, subseq, seg_id);
     const int nb = desc->segment_definitions[seg_id].num_blocks;
+    int g, rc;
+    long shortening;
 
     if (w->uncovered > 0)
     {
@@ -730,14 +820,13 @@ static int join_active(join_walk *w, const pulseg_sequence_descriptor *desc, int
         }
         return PULSEG_ERR_SEG_GAP_UNCOVERED;
     }
-    if (g < 0 || g >= w->coll->total_unique_segments)
-        return PULSEG_SUCCESS;
-    if (w->quiet[g] < 0)
-        w->quiet[g] = pulseg_get_segment_quiet_tail_us(w->coll, w->timing, g);
+    rc = check_output(w, desc, subseq, n, seg_id, &g, &shortening, diag);
+    if (PULSEG_FAILED(rc) || g < 0)
+        return rc;
     w->prev.subseq = subseq;
     w->prev.segment = g;
     w->prev.block = pulseg__exec_block_idx(desc, n + nb - 1) + 1;
-    w->prev.quiet = instance_quiet_tail_us(desc, seg_id, n, w->quiet[g]);
+    w->prev.quiet = w->ends[g].quiet - shortening;
     w->prev.missing = w->need - w->prev.quiet;
     w->uncovered = (long)w->timing->gap_us + w->timing->tail_us
         - pulseg_segment_early_end_us(w->timing, (int)w->prev.quiet);
@@ -749,7 +838,8 @@ int pulseg_check_segment_joins(const pulseg_collection *coll, const pulseg_seque
 {
     const pulseg_sequence_descriptor *desc;
     join_walk w;
-    int i, n, seg_id, rc = PULSEG_SUCCESS;
+    int i, n, seg_id, g, rc = PULSEG_SUCCESS;
+    long shortening;
 
     if (!coll || !timing)
         return PULSEG_ERR_NULL_POINTER;
@@ -771,17 +861,16 @@ int pulseg_check_segment_joins(const pulseg_collection *coll, const pulseg_seque
     w.timing = timing;
     w.need = (long)timing->gap_us + timing->tail_us +
         ((timing->quiet_margin_us > 0) ? timing->quiet_margin_us : 0);
-    w.quiet = (long *)PULSEG_ALLOC((size_t)coll->total_unique_segments * sizeof(long));
-    if (!w.quiet)
+    w.ends = (segment_end *)PULSEG_ALLOC((size_t)coll->total_unique_segments *
+                                         sizeof(segment_end));
+    if (!w.ends)
         return PULSEG_ERR_ALLOC_FAILED;
     for (n = 0; n < coll->total_unique_segments; ++n)
-        w.quiet[n] = -1;
+        w.ends[n].quiet = -1;
 
     for (i = 0; i < coll->num_subsequences && PULSEG_SUCCEEDED(rc); ++i)
     {
         desc = &coll->descriptors[i];
-        if (desc->prescan_only)
-            continue;
         for (n = 0; n < desc->exec_stream_len && PULSEG_SUCCEEDED(rc); ++n)
         {
             if (!exec_starts_instance(desc, n))
@@ -791,14 +880,18 @@ int pulseg_check_segment_joins(const pulseg_collection *coll, const pulseg_seque
                 continue;
             if (segment_def_is_pure_delay(desc, seg_id))
             {
+                if (desc->prescan_only)
+                    continue;
                 rc = check_wait(&w, desc, i, n, diag);
                 w.uncovered = 0;
             }
+            else if (desc->prescan_only)
+                rc = check_output(&w, desc, i, n, seg_id, &g, &shortening, diag);
             else
                 rc = join_active(&w, desc, i, n, seg_id, diag);
         }
     }
-    PULSEG_FREE(w.quiet);
+    PULSEG_FREE(w.ends);
     return rc;
 }
 
@@ -3842,6 +3935,34 @@ int pulseg_get_block_instance_at(
         return PULSEG_ERR_INVALID_ARGUMENT;
 
     return resolve_block_instance(&coll->descriptors[subseq_idx], inst, exec_stream_position);
+}
+
+int pulseg_get_instance_trigger_channel(const pulseg_collection *coll, int subseq_idx,
+                                        int exec_stream_position)
+{
+    const pulseg_sequence_descriptor *desc;
+    int local, blocks, k, block, t;
+
+    if (!coll || subseq_idx < 0 || subseq_idx >= coll->num_subsequences)
+        return -1;
+    desc = &coll->descriptors[subseq_idx];
+    if (exec_stream_position < 0 || exec_stream_position >= desc->exec_stream_len)
+        return -1;
+    local = pulseg__exec_seg_id(desc, exec_stream_position);
+    if (local < 0 || local >= desc->num_unique_segments)
+        return -1;
+    blocks = desc->segment_definitions[local].num_blocks;
+    for (k = 0; k < blocks && exec_stream_position + k < desc->exec_stream_len; ++k)
+    {
+        if (pulseg__exec_seg_id(desc, exec_stream_position + k) != local)
+            break;
+        block = pulseg__exec_block_idx(desc, exec_stream_position + k);
+        t = (block >= 0 && block < desc->num_blocks) ? desc->block_table[block].digitalout_id : -1;
+        if (t >= 0 && t < desc->num_triggers &&
+            desc->trigger_events[t].trigger_type == PULSEG_TRIGGER_TYPE_INPUT)
+            return desc->trigger_events[t].trigger_channel;
+    }
+    return -1;
 }
 
 /* ================================================================== */

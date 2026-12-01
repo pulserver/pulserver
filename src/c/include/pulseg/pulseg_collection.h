@@ -237,8 +237,9 @@ extern "C"
      * from zero until its last corner, or the end of its last raster interval
      * for samples at raster centres), an RF pulse until it ends plus
      * @c rf_tail_us, a readout until its last sample ends plus
-     * @c adc_tail_us, and a digital output until it ends. A trailing block
-     * that plays nothing is all quiet tail.
+     * @c adc_tail_us, and a digital output until it ends plus
+     * @c trigger_tail_us. A trailing block that plays nothing is all quiet
+     * tail.
      *
      * @param[in] coll    Loaded collection.
      * @param[in] timing  The sequencer's segment timing.
@@ -274,14 +275,21 @@ extern "C"
      * on that shorter silence. The last instance of the scan is followed by
      * nothing.
      *
+     * Every active instance, a prescan-only subsequence's included, must also
+     * end its blocks no earlier than its digital outputs end plus
+     * @c trigger_tail_us: the playout cannot finish one past the instance.
+     *
      * @param[in]  coll   Loaded collection.
      * @param[in]  timing The sequencer's segment timing; its gap and tail on its raster.
      * @param[out] diag   Optional: names the segment and subsequence, the file block
      *                    it ends on, what its quiet tail counts from and the silence
-     *                    missing, or the pure delay that cannot give the gap back.
+     *                    missing; the pure delay that cannot give the gap back; or
+     *                    the file block of the digital output and how far past the
+     *                    segment's end it keeps the playout busy.
      * @return PULSEG_SUCCESS; PULSEG_ERR_SEG_GAP_UNCOVERED at the first instance
-     *         that cannot keep its time; PULSEG_ERR_INVALID_ARGUMENT for a gap or
-     *         tail off the raster.
+     *         that cannot keep its time; PULSEG_ERR_SEG_OUTPUT_PAST_END at the
+     *         first whose digital output outlasts it; PULSEG_ERR_INVALID_ARGUMENT
+     *         for a gap or tail off the raster.
      */
     int pulseg_check_segment_joins(const pulseg_collection *coll,
                                    const pulseg_sequencer_timing *timing,
@@ -939,6 +947,26 @@ extern "C"
         pulseg_block_instance *inst,
         int subseq_idx,
         int exec_stream_position);
+
+    /**
+     * @brief Return the input trigger the segment instance at a position waits for.
+     *
+     * The Pulseq channel code (1 physio1, 2 physio2) of the trigger of the
+     * first of the instance's blocks that waits for an input trigger. The
+     * segment's own pulseg_segment_info::trigger_channel says only that one of
+     * its instances waits: a delay that waits for a trigger and one that does
+     * not share a definition. pulseg_playout_scan() sets
+     * pulseg_playout_segment::trigger_channel from it.
+     *
+     * @param[in] coll                 Loaded collection.
+     * @param[in] subseq_idx           0-based subsequence index.
+     * @param[in] exec_stream_position Position of the instance's first block in
+     *                                 that subsequence's execution stream.
+     * @return The channel code; -1 where no block of the instance waits for a
+     *         trigger or an index is out of range.
+     */
+    int pulseg_get_instance_trigger_channel(const pulseg_collection *coll, int subseq_idx,
+                                            int exec_stream_position);
 
     /**
      * @brief Get position and context metadata at the current cursor block.

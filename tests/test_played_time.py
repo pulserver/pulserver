@@ -1,5 +1,6 @@
 """The time a chain plays under a sequencer's segment timing, and the cuts that cannot keep it."""
 
+import dataclasses
 import math
 from pathlib import Path
 
@@ -24,7 +25,7 @@ SYSTEM = pp.Opts(
 # 100 us after every segment, an active one 4 us past its blocks, a pure
 # delay's wait never under 500 us, on a 4 us raster; a segment ended early
 # inside its quiet tail keeps 4 us of it, with the playout busy 248 us past an
-# RF pulse and 250 us past a readout.
+# RF pulse, 250 us past a readout and 160 us past a digital output.
 TIMING = ir.SequencerTiming(
     gap_us=100,
     tail_us=4,
@@ -33,6 +34,7 @@ TIMING = ir.SequencerTiming(
     rf_tail_us=248,
     adc_tail_us=250,
     quiet_margin_us=4,
+    trigger_tail_us=160,
 )
 #: The silence a segment ends on for its gap to fall in it.
 QUIET_US = TIMING.gap_us + TIMING.tail_us + TIMING.quiet_margin_us
@@ -162,6 +164,85 @@ def test_a_segment_ending_on_enough_silence_plays_its_blocks_exactly(tmp_path):
 
     assert played.extra == 0.0
     assert played.segment_starts == 3
+
+
+def _output(after_us):
+    """A block whose digital output, 20 us in and 100 us long, ends ``after_us`` µs before it does."""
+    output = pp.make_digital_output_pulse("ext1", delay=20e-6, duration=100e-6)
+    return (output, pp.make_delay((120 + after_us) * 1e-6))
+
+
+def test_an_output_ending_its_segment_counts_the_time_the_playout_keeps_busy(
+    tmp_path,
+):
+    quiet = TIMING.trigger_tail_us + 52
+    path = _written(
+        tmp_path / "output.seq", [(_excitation(),), _readout(), _output(quiet)]
+    )
+
+    with pytest.raises(ValueError) as refused:
+        ir.convert(path, SYSTEM, timing=TIMING)
+
+    assert f"52 us after its output trigger and {TIMING.trigger_tail_us} us busy" in (
+        str(refused.value)
+    )
+    assert f"{QUIET_US - 52} us missing" in str(refused.value)
+
+
+def test_a_segment_ending_on_enough_silence_after_its_output_plays_its_blocks_exactly(
+    tmp_path,
+):
+    quiet = TIMING.trigger_tail_us + QUIET_US
+    path = _written(
+        tmp_path / "output.seq", [(_excitation(),), _readout(), _output(quiet)]
+    )
+    ir.convert(path, SYSTEM, timing=TIMING)
+
+    assert ir.played_time(path, SYSTEM, TIMING).extra == 0.0
+
+
+def test_an_output_busy_past_the_end_of_its_segment_is_refused_naming_its_block(
+    tmp_path,
+):
+    """The wait after the segment gives its gap back, but the output outlasts the segment."""
+    blocks = [
+        (_excitation(),),
+        _readout(),
+        _output(TIMING.trigger_tail_us - 40),
+        (pp.make_delay(2e-3),),
+    ]
+    path = _written(tmp_path / "outlasting.seq", blocks)
+
+    with pytest.raises(
+        ValueError, match="past the end of its segment instance"
+    ) as refused:
+        ir.convert(path, SYSTEM, timing=TIMING)
+
+    assert "the output trigger at block 3 of subsequence 0" in str(refused.value)
+    assert "40 us past the end of segment" in str(refused.value)
+    assert not path.with_suffix(".pseg").exists()
+    ir.convert(path, SYSTEM, timing=dataclasses.replace(TIMING, trigger_tail_us=0))
+
+
+def test_an_instance_whose_closing_delay_plays_shorter_than_its_outputs_busy_time_is_refused(
+    tmp_path,
+):
+    """A short closing delay is a block of its segment, played at each instance's own length."""
+    seq = pp.Sequence(SYSTEM)
+    for closing in (300e-6, 300e-6, 20e-6):
+        seq.add_block(_excitation())
+        seq.add_block(*_readout())
+        seq.add_block(*_output(TIMING.trigger_tail_us - 40))
+        seq.add_block(pp.make_delay(closing))
+    path = Path(sequences.write(tmp_path / "closing.seq", [seq])[0])
+
+    with pytest.raises(
+        ValueError, match="past the end of its segment instance"
+    ) as refused:
+        ir.convert(path, SYSTEM, timing=TIMING)
+
+    assert "the output trigger at block 11 of subsequence 0" in str(refused.value)
+    assert "20 us past the end of segment" in str(refused.value)
 
 
 def test_a_short_delay_alone_between_waits_that_cannot_wait_is_refused(tmp_path):

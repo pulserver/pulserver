@@ -267,6 +267,15 @@ def test_the_sequencer_timing_is_read_into_the_check_limits_and_the_conversion()
     assert "timing" not in options
 
 
+def test_a_digital_outputs_busy_time_is_read_into_the_timing_and_is_none_when_left_out():
+    _, _, checked = split_limits(
+        {**SCANNER, **SEGMENTS, "segment_trigger_tail_us": 160}
+    )
+    assert checked.sequencer_timing.trigger_tail_us == 160
+    _, _, checked = split_limits({**SCANNER, **SEGMENTS})
+    assert checked.sequencer_timing.trigger_tail_us == 0
+
+
 def test_a_sequencer_timing_without_its_gap_is_refused():
     with pytest.raises(ValueError, match="segment_gap_us"):
         split_limits({**SCANNER, "segment_tail_us": 4})
