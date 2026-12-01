@@ -268,6 +268,17 @@ class SequencerTiming:
         return self.quiet_margin_us >= 0
 
     @property
+    def quiet_tail_us(self) -> int:
+        """Silence an instance that another follows at once must end on, in µs.
+
+        ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us``, counted as the
+        quiet tail is: from its last gradient, and from its last RF pulse and
+        readout plus ``rf_tail_us`` and ``adc_tail_us``. Only a sequencer that
+        ends instances early gives the gap back from it.
+        """
+        return self.gap_us + self.tail_us + max(self.quiet_margin_us, 0)
+
+    @property
     def shortest_wait_segment_us(self) -> int:
         """Shortest pure delay a conversion makes a wait of its own, in µs.
 

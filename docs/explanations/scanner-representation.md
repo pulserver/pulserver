@@ -185,7 +185,8 @@ followed at once by the next, with too little silence at its end, is refused,
 naming the segment, the file block it ends on, what its silence counts from
 and how much is missing. Such a train plays as one segment where its joins
 are under a gradient or it is a packed section, or ends each segment on
-enough silence. The end of a packed section is a boundary like any other:
+enough silence, as every design made under the sequencer's limits does at the
+end of each repetition, its shortest TR included. The end of a packed section is a boundary like any other:
 the section ends on enough silence or the pure delay after it gives the gap
 back. A delay that
 waits for a trigger keeps its time, which is the trigger's.

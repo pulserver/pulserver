@@ -1,16 +1,17 @@
 """The limits a design call carries: scanner limits, conversion options and check limits."""
 
 import cmath
+import inspect
 import json
 from pathlib import Path
 
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from _host import LIMITS, generate
+from _host import LIMITS, SMALL, SMALLER, generate
 from pypulseqpp import safety
 
-from pulserver import ir
+from pulserver import _plugins, ir
 from pulserver.host import DesignStore, call
 from pulserver.host._blocks import format_import
 from pulserver.host._limits import check_limits, design_system, split_limits
@@ -269,6 +270,56 @@ def test_the_sequencer_timing_is_read_into_the_check_limits_and_the_conversion()
 def test_a_sequencer_timing_without_its_gap_is_refused():
     with pytest.raises(ValueError, match="segment_gap_us"):
         split_limits({**SCANNER, "segment_tail_us": 4})
+
+
+#: A sequencer that ends a segment early inside its quiet tail, the playout
+#: busy 248 us after an RF pulse and 250 us after a readout.
+ENDS_EARLY = {
+    **SEGMENTS,
+    "segment_rf_tail_us": 248,
+    "segment_adc_tail_us": 250,
+    "segment_quiet_margin_us": 4,
+}
+
+
+def test_a_sequencer_that_ends_segments_early_asks_the_design_for_their_quiet_tail():
+    design = design_system({**SCANNER, **ENDS_EARLY})
+    assert (design.quiet_time, design.rf_busy_time, design.adc_busy_time) == (
+        pytest.approx(108e-6),
+        pytest.approx(248e-6),
+        pytest.approx(250e-6),
+    )
+    assert getattr(design_system({**SCANNER, **SEGMENTS}), "quiet_time", 0.0) == 0.0
+
+
+@pytest.mark.skipif(
+    "quiet_time" not in inspect.signature(pp.Opts).parameters,
+    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
+)
+@pytest.mark.parametrize("name", ["gre3d", "bssfp2d", "epi2d", "zte3d"])
+def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequencer_gap(
+    name, tmp_path
+):
+    """Its repetitions follow each other at once, each ending on the quiet tail."""
+    limits = {
+        **LIMITS,
+        "rf_raster_time": 2e-6,
+        "grad_raster_time": 4e-6,
+        "adc_raster_time": 2e-6,
+        "block_duration_raster": 4e-6,
+        **ENDS_EARLY,
+    }
+    small = {**SMALL, **SMALLER.get(name, {})}
+    store = DesignStore(tmp_path / "designs", "scan")
+    design = generate(
+        store,
+        name,
+        {key: value for key, value in small.items() if value is not None},
+        limits=limits,
+        plugins=_plugins.SEQUENCES,
+    )
+    manifest = json.loads((store.directory(design) / "manifest.json").read_text())
+    assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
 
 
 def test_a_design_under_a_sequencer_timing_records_that_it_plays_its_files_time(
