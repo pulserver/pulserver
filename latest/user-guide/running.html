@@ -837,8 +837,8 @@ gradient heating from it.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">segment_gap_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_tail_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_min_wait_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_raster_us</span></code></p></td>
 <td><p>How the scanner’s sequencer plays segments (<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>), in µs: the time it takes after every segment, how far an active segment plays past its blocks, the shortest wait a pure delay plays, and the raster a wait is played on, which the gap and the tail lie on. <code class="docutils literal notranslate"><span class="pre">segment_gap_us</span></code> is given with any of them</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">segment_quiet_margin_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_rf_tail_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_adc_tail_us</span></code></p></td>
-<td><p>Whether and how the sequencer ends an active segment early, inside the silence it ends on, in µs: the silence it keeps, negative or left out for a sequencer that does not; and how long the playout stays busy after an RF pulse and after a readout, which counts as part of them</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">segment_quiet_margin_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_rf_tail_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_adc_tail_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_trigger_tail_us</span></code></p></td>
+<td><p>Whether and how the sequencer ends an active segment early, inside the silence it ends on, in µs: the silence it keeps, negative or left out for a sequencer that does not; and how long the playout stays busy after an RF pulse, after a readout and after a digital output, which counts as part of them, 0 where left out</p></td>
 </tr>
 </tbody>
 </table>
@@ -849,15 +849,16 @@ beside the time its blocks take, <code class="docutils literal notranslate"><spa
 (<a class="reference internal" href="../generated/pulserver.ir.played_time.html#pulserver.ir.played_time" title="pulserver.ir.played_time"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_time()</span></code></a>); the two differ only by the gaps of delays
 that wait for a trigger and the gap after the scan’s last segment. The gap after a segment falls in the silence the
 segment ends on, where it leaves at least the gap, the tail and the margin
-after its last gradient, RF pulse or readout and the time the playout stays
-busy after them, or in the pure delay after it: a pure delay at least the
-least wait plus two gaps and a tail long is a wait of its own and gives the
-gap back. A shorter delay stays in its segment. A segment followed at once by
-the next with too little silence at its end refuses the validation and the
-design, naming the segment, the file block it ends on and the silence
-missing. Under a sequencer that ends segments early, a design ends each
+after its last gradient, RF pulse, readout or digital output and the time the
+playout stays busy after them, or in the pure delay after it: a pure delay at
+least the least wait plus two gaps and a tail long is a wait of its own and
+gives the gap back. A shorter delay stays in its segment. A segment followed
+at once by the next with too little silence at its end refuses the validation
+and the design, naming the segment, the file block it ends on and the silence
+missing, and so does a digital output whose busy time runs past the end of
+its segment, naming the output’s file block. Under a sequencer that ends segments early, a design ends each
 repetition its readout builds on that silence, the gap, the tail and the
-margin after the busy times, and its shortest TR includes it
+margin after the RF and readout busy times, and its shortest TR includes it
 (<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts.quiet_time</span></code>, set from these limits). A train marked with the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels plays as one
 segment, so only its end needs the silence or the delay
 (<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).</p>

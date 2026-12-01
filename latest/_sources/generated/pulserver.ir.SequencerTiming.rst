@@ -33,4 +33,5 @@
    ~SequencerTiming.rf_tail_us
    ~SequencerTiming.shortest_wait_segment_us
    ~SequencerTiming.tail_us
+   ~SequencerTiming.trigger_tail_us
    ~SequencerTiming.gap_us

@@ -36,7 +36,7 @@ its segments.
   Code: `src/cpp/ir/structure.cpp`, `pypulseqpp.Sequence.pack_sections`. Tests: *a packed section keeps the join before each excitation inside one segment*; *contiguous packed sections are cut exactly where one ends and the next starts*; *a packed section starting under a gradient is refused*; *a rotation change inside a packed section is refused*; *a long pure delay inside a packed section stays one of its blocks* (`test_ir_segments.py`).
 - **Keeps the time the file states under a sequencer's timing, or refuses the conversion.**
 
-  Code: {class}`~pulserver.ir.SequencerTiming`, {func}`~pulserver.ir.convert`. Tests: *a long delay is a wait of its own that gives the gap back exactly*; *a short delay after a spoiler stays in its segment as its quiet tail*; *back to back segments are refused naming the segment and what ends it* (`test_played_time.py`).
+  Code: {class}`~pulserver.ir.SequencerTiming`, {func}`~pulserver.ir.convert`. Tests: *a long delay is a wait of its own that gives the gap back exactly*; *a short delay after a spoiler stays in its segment as its quiet tail*; *back to back segments are refused naming the segment and what ends it*; *an output busy past the end of its segment is refused naming its block* (`test_played_time.py`).
 - **Converts under the grouping and number formats a vendor file states.**
 
   Code: {func}`~pulserver.ir.read_vendor`, `ir_vendor_file`. Tests: *a design is converted under the vendor file its limits name*; *an unreadable vendor file is refused and stores nothing* (`test_design_service.py`); *a vendor file stating anything else is refused* (`test_ir_vendor.py`).
@@ -173,8 +173,10 @@ active one a short tail past its blocks
 plays the time its file states, or the conversion is refused. The sequencer
 ends an active instance early inside its **quiet tail**, the silence from its
 last event to its end: an RF pulse counts until the time the playout keeps
-busy after it, a readout likewise after its last sample, a gradient until it
-returns to zero. A segment that ends on at least the gap, the tail and the
+busy after it, a readout likewise after its last sample, a digital output
+likewise after it ends, a gradient until it returns to zero. A digital
+output's busy time must end within its segment, or the conversion is refused,
+naming the output's block. A segment that ends on at least the gap, the tail and the
 sequencer's margin of quiet tail gives the gap back itself. Where
 it does not, the pure delay after it gives back the rest together with its
 own gap, and still waits the sequencer's least wait; a pure delay is a wait

@@ -622,7 +622,10 @@ navigator split can, is refused (<code class="docutils literal notranslate"><spa
 the scan plays it (<code class="docutils literal notranslate"><span class="pre">pulseg_check_segment_joins</span></code>): every active instance’s gap
 must fall in its quiet tail or in the wait after it, the quiet tail of an
 instance that ends on shorter dynamic delays than its definition’s being the
-shorter one; a section’s end is such a join. <code class="docutils literal notranslate"><span class="pre">pulseg_wait_segment_us</span></code> is the
+shorter one; a section’s end is such a join. Every active instance, a
+prescan-only subsequence’s too, must also end its blocks no earlier than its
+digital outputs end plus <code class="docutils literal notranslate"><span class="pre">trigger_tail_us</span></code>, the instance’s own shorter delays
+counted (<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_OUTPUT_PAST_END</span></code>). <code class="docutils literal notranslate"><span class="pre">pulseg_wait_segment_us</span></code> is the
 least wait plus two gaps and a tail: the wait gives back its own gap, since
 the sequencer takes one after every instance, waits included, and the gap and
 tail of an active instance before it that ends on no silence. A virtual segment is prepared from the RF
@@ -779,7 +782,9 @@ where they are streamed, its ring of slots, and loads the waves a resident
 layout holds.</p>
 <p>The second stage walks the execution stream one segment instance at a time.
 It sets the instance’s rotation, the prescription’s or none under <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>, and
-whether it waits for a physiological trigger. Both follow the instance’s own
+whether it waits for a physiological trigger, and on which input
+(<code class="docutils literal notranslate"><span class="pre">pulseg_get_instance_trigger_channel</span></code>, which a playout that walks the stream
+itself calls at each instance’s first block). Both follow the instance’s own
 blocks: a virtual segment is shared by instances that differ in either, a
 trigger delay and a plain delay for one, so the definition cannot say. For
 each block it loads the

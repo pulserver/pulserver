@@ -669,15 +669,18 @@
 <span class="sd">    it ends such an instance early, inside its quiet tail, the time from its</span>
 <span class="sd">    last event to its end: by that tail less ``quiet_margin_us``, on the</span>
 <span class="sd">    raster, at most ``gap_us`` plus ``tail_us``. An RF pulse counts as an</span>
-<span class="sd">    event until ``rf_tail_us`` after it ends and a readout until</span>
-<span class="sd">    ``adc_tail_us`` after its last sample, the time the playout keeps busy</span>
-<span class="sd">    after either. A pure delay that waits for no trigger gives back its own</span>
-<span class="sd">    gap and what the instance before it did not, playing a shorter wait, but</span>
-<span class="sd">    never one under ``min_wait_us``.</span>
+<span class="sd">    event until ``rf_tail_us`` after it ends, a readout until</span>
+<span class="sd">    ``adc_tail_us`` after its last sample and a digital output until</span>
+<span class="sd">    ``trigger_tail_us`` after it ends, the time the playout keeps busy after</span>
+<span class="sd">    each. A pure delay that waits for no trigger gives back its own gap and</span>
+<span class="sd">    what the instance before it did not, playing a shorter wait, but never</span>
+<span class="sd">    one under ``min_wait_us``.</span>
 
 <span class="sd">    A conversion under a timing keeps the time its file states or is refused:</span>
 <span class="sd">    every gap is given back by the quiet tail of the instance it follows or by</span>
-<span class="sd">    the pure delay after that instance (:func:`convert`).</span>
+<span class="sd">    the pure delay after that instance (:func:`convert`). It is also refused</span>
+<span class="sd">    where a digital output keeps the playout busy past the end of its</span>
+<span class="sd">    instance's blocks.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -689,9 +692,9 @@
 <span class="sd">        Shortest wait a pure delay plays, in µs.</span>
 <span class="sd">    raster_us</span>
 <span class="sd">        Raster a wait is played on, in µs.</span>
-<span class="sd">    rf_tail_us, adc_tail_us</span>
-<span class="sd">        Time the playout keeps busy after an RF pulse and after a readout, in</span>
-<span class="sd">        µs.</span>
+<span class="sd">    rf_tail_us, adc_tail_us, trigger_tail_us</span>
+<span class="sd">        Time the playout keeps busy after an RF pulse, after a readout and</span>
+<span class="sd">        after a digital output, in µs.</span>
 <span class="sd">    quiet_margin_us</span>
 <span class="sd">        Quiet tail an instance keeps when it ends early, in µs; negative, the</span>
 <span class="sd">        default, when instances are not ended early.</span>
@@ -710,6 +713,7 @@
     <span class="n">rf_tail_us</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">adc_tail_us</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">quiet_margin_us</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+    <span class="n">trigger_tail_us</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">ends_early</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -721,9 +725,10 @@
 <span class="w">        </span><span class="sd">"""Silence an instance that another follows at once must end on, in µs.</span>
 
 <span class="sd">        ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us``, counted as the</span>
-<span class="sd">        quiet tail is: from its last gradient, and from its last RF pulse and</span>
-<span class="sd">        readout plus ``rf_tail_us`` and ``adc_tail_us``. Only a sequencer that</span>
-<span class="sd">        ends instances early gives the gap back from it.</span>
+<span class="sd">        quiet tail is: from its last gradient, and from its last RF pulse,</span>
+<span class="sd">        readout and digital output plus ``rf_tail_us``, ``adc_tail_us`` and</span>
+<span class="sd">        ``trigger_tail_us``. Only a sequencer that ends instances early gives</span>
+<span class="sd">        the gap back from it.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">gap_us</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">tail_us</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">quiet_margin_us</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
 
@@ -749,6 +754,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">rf_tail_us</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">adc_tail_us</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">quiet_margin_us</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">trigger_tail_us</span><span class="p">,</span>
         <span class="p">]</span></div>
 
 
@@ -760,6 +766,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">min_wait_us</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">rf_tail_us</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">adc_tail_us</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">trigger_tail_us</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="o">&lt;</span> <span class="mi">0</span>
             <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">raster_us</span> <span class="o">&lt;=</span> <span class="mi">0</span>
@@ -857,8 +864,8 @@
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If a file of the chain cannot be read or segmented, or a segment</span>
-<span class="sd">        instance cannot keep its time under ``timing``, as :func:`convert`</span>
-<span class="sd">        refuses it.</span>
+<span class="sd">        instance cannot keep its time or finish its digital outputs under</span>
+<span class="sd">        ``timing``, as :func:`convert` refuses it.</span>
 <span class="sd">    """</span>
     <span class="n">payload</span> <span class="o">=</span> <span class="n">_payload</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">),</span> <span class="n">system</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">designed</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_played_time</span><span class="p">(</span>
@@ -1024,9 +1031,11 @@
 <span class="sd">        refused unless every segment instance keeps its time: the gap after</span>
 <span class="sd">        an instance that is not a pure delay falls in the silence it ends on,</span>
 <span class="sd">        at least ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us`` after</span>
-<span class="sd">        its last gradient, RF pulse and readout and the time the playout keeps</span>
-<span class="sd">        busy after those, or the pure delay after it gives the rest back and</span>
-<span class="sd">        still waits ``min_wait_us``. Left out, nothing is refused.</span>
+<span class="sd">        its last gradient, RF pulse, readout and digital output and the time</span>
+<span class="sd">        the playout keeps busy after those, or the pure delay after it gives</span>
+<span class="sd">        the rest back and still waits ``min_wait_us``. It is refused too where</span>
+<span class="sd">        a digital output keeps the playout busy past the end of its instance's</span>
+<span class="sd">        blocks. Left out, nothing is refused.</span>
 <span class="sd">    wave_budget : WaveBudget, default=None</span>
 <span class="sd">        The waveform memory of the playout the cache is for, which the cache</span>
 <span class="sd">        lays the waves out in (:func:`plan_waves`); None holds every wave at</span>
@@ -1051,7 +1060,9 @@
 <span class="sd">        waves fit neither layout of ``wave_budget`` or cannot be loaded in</span>
 <span class="sd">        time, or a segment instance cannot keep its time under ``timing``: the</span>
 <span class="sd">        message names the segment, the file block it ends on, what its silence</span>
-<span class="sd">        counts from and how much is missing.</span>
+<span class="sd">        counts from and how much is missing; or a digital output keeps the</span>
+<span class="sd">        playout busy past the end of its instance: the message names the</span>
+<span class="sd">        output's file block and the segment.</span>
 <span class="sd">    OSError</span>
 <span class="sd">        If no cache was written.</span>
 <span class="sd">    """</span>

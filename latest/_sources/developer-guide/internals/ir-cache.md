@@ -86,7 +86,10 @@ navigator split can, is refused (`check_packed_cuts`,
 the scan plays it (`pulseg_check_segment_joins`): every active instance's gap
 must fall in its quiet tail or in the wait after it, the quiet tail of an
 instance that ends on shorter dynamic delays than its definition's being the
-shorter one; a section's end is such a join. `pulseg_wait_segment_us` is the
+shorter one; a section's end is such a join. Every active instance, a
+prescan-only subsequence's too, must also end its blocks no earlier than its
+digital outputs end plus `trigger_tail_us`, the instance's own shorter delays
+counted (`PULSEG_ERR_SEG_OUTPUT_PAST_END`). `pulseg_wait_segment_us` is the
 least wait plus two gaps and a tail: the wait gives back its own gap, since
 the sequencer takes one after every instance, waits included, and the gap and
 tail of an active instance before it that ends on no silence. A virtual segment is prepared from the RF
@@ -251,7 +254,9 @@ layout holds.
 
 The second stage walks the execution stream one segment instance at a time.
 It sets the instance's rotation, the prescription's or none under `NOROT`, and
-whether it waits for a physiological trigger. Both follow the instance's own
+whether it waits for a physiological trigger, and on which input
+(`pulseg_get_instance_trigger_channel`, which a playout that walks the stream
+itself calls at each instance's first block). Both follow the instance's own
 blocks: a virtual segment is shared by instances that differ in either, a
 trigger delay and a plain delay for one, so the definition cannot say. For
 each block it loads the

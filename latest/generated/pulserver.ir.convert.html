@@ -553,9 +553,11 @@ wait of its own where it is at least
 refused unless every segment instance keeps its time: the gap after
 an instance that is not a pure delay falls in the silence it ends on,
 at least <code class="docutils literal notranslate"><span class="pre">gap_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">tail_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code> after
-its last gradient, RF pulse and readout and the time the playout keeps
-busy after those, or the pure delay after it gives the rest back and
-still waits <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>. Left out, nothing is refused.</p></li>
+its last gradient, RF pulse, readout and digital output and the time
+the playout keeps busy after those, or the pure delay after it gives
+the rest back and still waits <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>. It is refused too where
+a digital output keeps the playout busy past the end of its instance’s
+blocks. Left out, nothing is refused.</p></li>
 <li><p><strong>wave_budget</strong> (<a class="reference internal" href="pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><em>WaveBudget</em></a><em>, </em><em>default=None</em>) – The waveform memory of the playout the cache is for, which the cache
 lays the waves out in (<a class="reference internal" href="pulserver.ir.plan_waves.html#pulserver.ir.plan_waves" title="pulserver.ir.plan_waves"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_waves()</span></code></a>); None holds every wave at
 once on the gradient raster of <code class="docutils literal notranslate"><span class="pre">system</span></code>.</p></li>
@@ -579,7 +581,9 @@ and moved to <code class="docutils literal notranslate"><span class="pre">fov_of
     waves fit neither layout of <code class="docutils literal notranslate"><span class="pre">wave_budget</span></code> or cannot be loaded in
     time, or a segment instance cannot keep its time under <code class="docutils literal notranslate"><span class="pre">timing</span></code>: the
     message names the segment, the file block it ends on, what its silence
-    counts from and how much is missing.</p></li>
+    counts from and how much is missing; or a digital output keeps the
+    playout busy past the end of its instance: the message names the
+    output’s file block and the segment.</p></li>
 <li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If no cache was written.</p></li>
 </ul>
 </dd>

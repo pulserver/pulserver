@@ -511,14 +511,17 @@ delay <code class="docutils literal notranslate"><span class="pre">tail_us</span
 it ends such an instance early, inside its quiet tail, the time from its
 last event to its end: by that tail less <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code>, on the
 raster, at most <code class="docutils literal notranslate"><span class="pre">gap_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">tail_us</span></code>. An RF pulse counts as an
-event until <code class="docutils literal notranslate"><span class="pre">rf_tail_us</span></code> after it ends and a readout until
-<code class="docutils literal notranslate"><span class="pre">adc_tail_us</span></code> after its last sample, the time the playout keeps busy
-after either. A pure delay that waits for no trigger gives back its own
-gap and what the instance before it did not, playing a shorter wait, but
-never one under <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>.</p>
+event until <code class="docutils literal notranslate"><span class="pre">rf_tail_us</span></code> after it ends, a readout until
+<code class="docutils literal notranslate"><span class="pre">adc_tail_us</span></code> after its last sample and a digital output until
+<code class="docutils literal notranslate"><span class="pre">trigger_tail_us</span></code> after it ends, the time the playout keeps busy after
+each. A pure delay that waits for no trigger gives back its own gap and
+what the instance before it did not, playing a shorter wait, but never
+one under <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>.</p>
 <p>A conversion under a timing keeps the time its file states or is refused:
 every gap is given back by the quiet tail of the instance it follows or by
-the pure delay after that instance (<a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>).</p>
+the pure delay after that instance (<a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>). It is also refused
+where a digital output keeps the playout busy past the end of its
+instance’s blocks.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Attributes<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -526,8 +529,8 @@ the pure delay after that instance (<a class="reference internal" href="pulserve
 <li><p><strong>tail_us</strong> (<em>int</em>) – Time an instance that is not a pure delay plays past its blocks, in µs.</p></li>
 <li><p><strong>min_wait_us</strong> (<em>int</em>) – Shortest wait a pure delay plays, in µs.</p></li>
 <li><p><strong>raster_us</strong> (<em>int</em>) – Raster a wait is played on, in µs.</p></li>
-<li><p><strong>rf_tail_us, adc_tail_us</strong> – Time the playout keeps busy after an RF pulse and after a readout, in
-µs.</p></li>
+<li><p><strong>rf_tail_us, adc_tail_us, trigger_tail_us</strong> – Time the playout keeps busy after an RF pulse, after a readout and
+after a digital output, in µs.</p></li>
 <li><p><strong>quiet_margin_us</strong> (<em>int</em>) – Quiet tail an instance keeps when it ends early, in µs; negative, the
 default, when instances are not ended early.</p></li>
 </ul>
@@ -578,7 +581,10 @@ default, when instances are not ended early.</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.tail_us.html#pulserver.ir.SequencerTiming.tail_us" title="pulserver.ir.SequencerTiming.tail_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tail_us</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.gap_us.html#pulserver.ir.SequencerTiming.gap_us" title="pulserver.ir.SequencerTiming.gap_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gap_us</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.trigger_tail_us.html#pulserver.ir.SequencerTiming.trigger_tail_us" title="pulserver.ir.SequencerTiming.trigger_tail_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trigger_tail_us</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.gap_us.html#pulserver.ir.SequencerTiming.gap_us" title="pulserver.ir.SequencerTiming.gap_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gap_us</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>

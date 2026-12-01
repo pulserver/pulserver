@@ -241,7 +241,7 @@ gradient heating from it.
 | `acoustic_file` | HDF5 file of the gradient coil's acoustic transfer function, at a path the design calls can read; the peak and A-weighted average sound pressure levels are held to the limits of IEC 60601-2-33 and written into the cache |
 | `acoustic_interval_us` | Sampling interval in µs that the bins of `acoustic_file` refer to; given with it |
 | `segment_gap_us`, `segment_tail_us`, `segment_min_wait_us`, `segment_raster_us` | How the scanner's sequencer plays segments ({class}`~pulserver.ir.SequencerTiming`), in µs: the time it takes after every segment, how far an active segment plays past its blocks, the shortest wait a pure delay plays, and the raster a wait is played on, which the gap and the tail lie on. `segment_gap_us` is given with any of them |
-| `segment_quiet_margin_us`, `segment_rf_tail_us`, `segment_adc_tail_us` | Whether and how the sequencer ends an active segment early, inside the silence it ends on, in µs: the silence it keeps, negative or left out for a sequencer that does not; and how long the playout stays busy after an RF pulse and after a readout, which counts as part of them |
+| `segment_quiet_margin_us`, `segment_rf_tail_us`, `segment_adc_tail_us`, `segment_trigger_tail_us` | Whether and how the sequencer ends an active segment early, inside the silence it ends on, in µs: the silence it keeps, negative or left out for a sequencer that does not; and how long the playout stays busy after an RF pulse, after a readout and after a digital output, which counts as part of them, 0 where left out |
 
 With the sequencer's timing, a design plays the time its file states or is
 refused, and its manifest records the time the scan plays, `played_time_s`,
@@ -249,15 +249,16 @@ beside the time its blocks take, `blocks_time_s`
 ({func}`~pulserver.ir.played_time`); the two differ only by the gaps of delays
 that wait for a trigger and the gap after the scan's last segment. The gap after a segment falls in the silence the
 segment ends on, where it leaves at least the gap, the tail and the margin
-after its last gradient, RF pulse or readout and the time the playout stays
-busy after them, or in the pure delay after it: a pure delay at least the
-least wait plus two gaps and a tail long is a wait of its own and gives the
-gap back. A shorter delay stays in its segment. A segment followed at once by
-the next with too little silence at its end refuses the validation and the
-design, naming the segment, the file block it ends on and the silence
-missing. Under a sequencer that ends segments early, a design ends each
+after its last gradient, RF pulse, readout or digital output and the time the
+playout stays busy after them, or in the pure delay after it: a pure delay at
+least the least wait plus two gaps and a tail long is a wait of its own and
+gives the gap back. A shorter delay stays in its segment. A segment followed
+at once by the next with too little silence at its end refuses the validation
+and the design, naming the segment, the file block it ends on and the silence
+missing, and so does a digital output whose busy time runs past the end of
+its segment, naming the output's file block. Under a sequencer that ends segments early, a design ends each
 repetition its readout builds on that silence, the gap, the tail and the
-margin after the busy times, and its shortest TR includes it
+margin after the RF and readout busy times, and its shortest TR includes it
 (`pypulseqpp.Opts.quiet_time`, set from these limits). A train marked with the `PACK_START` and `PACK_END` labels plays as one
 segment, so only its end needs the silence or the delay
 ({doc}`../explanations/scanner-representation`).
