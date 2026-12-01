@@ -298,6 +298,7 @@ void put_registers(
     c.put("slot", segment.slot);
     c.put("rotate", segment.rotate);
     c.put("await_trigger", segment.await_trigger);
+    c.put("trigger_channel", segment.trigger_channel);
     c.put("first_position", segment.first_position);
     c.put("duration_us", b.duration_us);
     c.put("rf_amp_hz", b.rf_amp_hz);

@@ -18,6 +18,7 @@ import pypulseqpp as pp
 from pypulseqpp import safety
 
 from ..mrd._sequence import read_chain
+from ._source import off_raster_problems
 
 #: Timing problems listed per file; the report counts the rest.
 _LISTED = 5
@@ -103,9 +104,10 @@ class CheckLimits:
         rate summed over the three axes are held to the per-axis limits: any
         rotation can put the whole vector on one axis.
     sequencer_timing
-        How the playout's sequencer plays segment instances, from which
-        :func:`pulserver.ir.played_time` tells whether the scan keeps the time
-        its file states; ``None`` where the scanner states none.
+        How the playout's sequencer plays segment instances, under which a
+        conversion keeps the time its file states or is refused
+        (:func:`pulserver.ir.convert`); ``None`` where the scanner states
+        none.
 
     Raises
     ------
@@ -217,8 +219,13 @@ def check(
     the gradient spectrum is read over windows of ``RESONANCE_WINDOW``, a
     band stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated
     amplitude limits the axis's gradient while the band holds a line.
-    The waveforms are timed by the file's own rasters. VOPs are not checked
-    here: see :func:`sar_ratios`.
+    The waveforms are timed by the file's own rasters; a time the scanner's
+    rasters cannot play (an event's delay, a trapezoid's times, an extended
+    trapezoid's corners, the span of an arbitrary gradient or RF pulse, a
+    block's duration, a trigger's delay and duration), or a raster that is
+    neither a whole multiple nor a whole fraction of the scanner's, is a
+    problem naming its block, which :func:`convert` refuses. VOPs are not
+    checked here: see :func:`sar_ratios`.
 
     Parameters
     ----------
@@ -305,13 +312,13 @@ def _problems(
     largest: _Largest | None = None,
 ) -> list[str]:
     largest = _Largest(None) if largest is None else largest
+    problems = off_raster_problems(sequence, system)
     opts = copy.copy(system)
     for name in _RASTERS:
         setattr(opts, name, getattr(sequence, name))
     sequence.system = opts
     if rotation is not None:
         pp.TransformFOV(rotation=rotation).apply_to_sequence(sequence, in_place=True)
-    problems = []
     is_ok, report = pp.check_timing(sequence)
     if not is_ok:
         problems.append(_timing(sequence, report))

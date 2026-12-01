@@ -98,7 +98,9 @@ def playout(
           ``segment``, ``position``, ``instance`` (instances of its segment
           played before its own), ``slot`` (of its position's ring, -1 unless
           the waves are streamed), ``rotate`` (0 where NOROT keeps the prescription
-          rotation out), ``await_trigger``, ``first_position`` (the
+          rotation out), ``await_trigger``, ``trigger_channel`` (the Pulseq
+          channel code of the input its instance waits for, 1 ``physio1``,
+          2 ``physio2``; -1 where it waits for none), ``first_position`` (the
           execution-stream position of its instance's first block) and
           ``duration_us``; the registers ``rf_amp_hz``, ``rf_phase_rad``,
           ``rf_freq_hz``, ``rf_shim``, ``rf_use``, ``gradient_hz_per_m``

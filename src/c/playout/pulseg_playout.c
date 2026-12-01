@@ -434,7 +434,7 @@ static int instance_ends(const pulseg_sequence_descriptor *desc, int n, int posi
  * waits for a physiological trigger input.  The segment's own trigger_id
  * says only that one of its instances does: a trigger delay and a plain
  * delay share a definition. */
-static int instance_awaits_trigger(const pulseg_sequence_descriptor *desc, int n, int local)
+static int instance_trigger_channel(const pulseg_sequence_descriptor *desc, int n, int local)
 {
     const int blocks = desc->segment_definitions[local].num_blocks;
     int k;
@@ -449,9 +449,9 @@ static int instance_awaits_trigger(const pulseg_sequence_descriptor *desc, int n
             break;
         if (t >= 0 && t < desc->num_triggers &&
             desc->trigger_events[t].trigger_type == PULSEG_TRIGGER_TYPE_INPUT)
-            return 1;
+            return desc->trigger_events[t].trigger_channel;
     }
-    return 0;
+    return -1;
 }
 
 /* 1 where the prescription rotation turns the instance from entry @p n: its
@@ -479,7 +479,8 @@ static int begin_instance(scan_walk *w, const pulseg_collection *coll, int s, in
     p->first_position = n;
     p->num_blocks = seg->num_blocks;
     p->rotate = instance_rotates(desc, n);
-    p->await_trigger = w->prescan < 0 && instance_awaits_trigger(desc, n, w->local);
+    p->trigger_channel = (w->prescan < 0) ? instance_trigger_channel(desc, n, w->local) : -1;
+    p->await_trigger = p->trigger_channel >= 0;
     p->slot = (w->plan->mode == PULSEG_WAVES_STREAMED) ? p->instance % w->plan->budget.slots : -1;
     return backend->begin_instance ? backend->begin_instance(backend->ctx, p) : PULSEG_SUCCESS;
 }

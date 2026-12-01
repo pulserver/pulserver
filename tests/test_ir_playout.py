@@ -33,11 +33,17 @@ WAVED = [SWEPT, "mprage_stack_of_spirals_3d.seq"]
 NAMES = ["gre_2d_3sl.seq", "epi_2d_main.seq", "zte_3d.seq", *WAVED]
 
 
+#: A sequencer that takes no gap between segments and plays a pure delay of
+#: at least 1 ms as a wait of its own: the inversion time of the MPRAGE is
+#: one, so the first readout of its train plays the segment of the others.
+WAITS = ir.SequencerTiming(gap_us=0, min_wait_us=1000)
+
+
 def _converted(name, directory):
     shutil.copytree(FIXTURES, directory, dirs_exist_ok=True)
     if name == SWEPT:
         write_swept_spokes(directory / name, SYSTEM)
-    ir.convert(directory / name, SYSTEM)
+    ir.convert(directory / name, SYSTEM, timing=WAITS)
     return directory / name
 
 
@@ -158,15 +164,20 @@ def test_without_a_budget_every_wave_is_held_on_the_files_gradient_raster(
     assert record["unloaded"] == 0
 
 
-def test_the_summary_states_the_gradient_raster_of_each_file(tmp_path):
+def test_the_summary_states_the_system_gradient_raster_each_file_is_resampled_onto(
+    tmp_path,
+):
     seq = _converted("zte_3d.seq", tmp_path)
     (declared,) = {1e6 * s.grad_raster_time for _, s in pp.io.read_chain(seq)}
+    assert declared != pytest.approx(1e6 * SYSTEM.grad_raster_time)
     for summary in (
         ir.summary(seq, SYSTEM),
         ir.summary(seq, SYSTEM, cache_ext=".pseg"),
     ):
         (subsequence,) = summary["subsequences"]
-        assert subsequence["grad_raster_us"] == pytest.approx(declared)
+        assert subsequence["grad_raster_us"] == pytest.approx(
+            1e6 * SYSTEM.grad_raster_time
+        )
 
 
 def _cursor_axis(cursor, block, axis):
@@ -323,9 +334,9 @@ def test_the_prescan_plays_no_gradient_whose_amplitude_varies(tmp_path):
     )
 
 
-def _gated(path):
-    """A repetition that waits for a cardiac trigger, pulses an output and reads
-    out without the prescription rotation."""
+def _gated(path, channel="physio1"):
+    """A repetition that waits for a trigger from ``channel``, pulses an output
+    and reads out without the prescription rotation."""
     rf = pp.make_block_pulse(0.2, duration=5e-4, use="excitation", system=SYSTEM)
     gx = pp.make_trapezoid("x", flat_area=2e3, flat_time=2e-3, system=SYSTEM)
     adc = pp.make_adc(64, duration=2e-3, delay=gx.rise_time, system=SYSTEM)
@@ -333,7 +344,7 @@ def _gated(path):
     for _ in range(3):
         seq.add_block(
             pp.make_delay(1e-3),
-            pp.make_trigger("physio1", duration=5e-4),
+            pp.make_trigger(channel, duration=5e-4),
             pp.make_label(label="NOROT", type="SET", value=0),
         )
         seq.add_block(rf, pp.make_digital_output_pulse("osc0", duration=2e-4))
@@ -352,6 +363,19 @@ def test_the_scan_waits_for_a_cardiac_trigger_without_driving_an_output(tmp_path
     trigger = (blocks["await_trigger"] != 0) & (blocks["position"] == 0)
     assert trigger.sum() == 3
     assert not blocks["digitalout"][trigger].any()
+
+
+@pytest.mark.parametrize(("channel", "code"), [("physio1", 1), ("physio2", 2)])
+def test_each_instance_names_the_input_its_trigger_comes_from(channel, code, tmp_path):
+    path = _gated(tmp_path / "gated.seq", channel)
+    blocks = ir.playout(path, WaveBudget(LOTS, RASTER_US))["blocks"]
+    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+
+    waiting = blocks["await_trigger"] != 0
+    assert (blocks["trigger_channel"][waiting] == code).all()
+    assert (blocks["trigger_channel"][~waiting] == -1).all()
+    assert sorted(s["trigger_channel"] for s in segments if s["has_trigger"]) == [code]
+    assert all(s["trigger_channel"] == -1 for s in segments if not s["has_trigger"])
 
 
 def test_the_scan_pulses_each_output_and_leaves_norot_blocks_unrotated(tmp_path):

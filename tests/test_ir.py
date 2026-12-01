@@ -955,7 +955,7 @@ def test_a_file_raster_converts_only_as_an_integer_multiple_of_the_scanners(
     if converts:
         convert(tmp_path / "raster.seq", SYSTEM)
     else:
-        with pytest.raises(ValueError, match="not integer multiples"):
+        with pytest.raises(ValueError, match="neither a whole multiple nor a whole"):
             convert(tmp_path / "raster.seq", SYSTEM)
 
 

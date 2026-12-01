@@ -50,9 +50,9 @@ SYSTEM = pp.Opts(
     slew_unit="T/m/s",
     B0=3.0,
     rf_raster_time=1e-6,
-    grad_raster_time=1e-5,
+    grad_raster_time=2e-5,
     adc_raster_time=1e-7,
-    block_duration_raster=1e-5,
+    block_duration_raster=2e-5,
 )
 # A small fraction of the k-space spacing of every fixture.
 K_TOLERANCE = 1e-3

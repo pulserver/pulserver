@@ -210,3 +210,261 @@ def test_more_pulses_at_one_position_than_a_segment_holds_prepared_are_refused(
 
     with pytest.raises(ValueError, match="too many distinct pulse patterns"):
         ir.convert(path, SYSTEM)
+
+
+def _crusher():
+    return pp.make_trapezoid("z", area=1e3, duration=2e-3, system=SYSTEM)
+
+
+def _segment_of_each_block(tmp_path, repetition):
+    """The segment each block of the first repetition plays, as listed by ``repetition(0)``."""
+    played = _played(tmp_path, _sequence(repetition))
+    return played["segment"][: len(repetition(0))].tolist()
+
+
+def test_a_spin_echo_plays_its_excitation_refocusing_and_readout_in_one_segment(
+    tmp_path,
+):
+    rewinder, gx = _readout()
+    refocusing = pp.make_block_pulse(
+        math.pi,
+        duration=2e-3,
+        phase_offset=math.pi / 2,
+        use="refocusing",
+        system=SYSTEM,
+    )
+    segments = _segment_of_each_block(
+        tmp_path,
+        lambda index: (
+            (_excitation(),),
+            (rewinder,),
+            (_crusher(),),
+            (refocusing,),
+            (_crusher(),),
+            (gx, _adc(64, gx)),
+            (_crusher(),),
+            (pp.make_delay(5e-3),),
+        ),
+    )
+
+    assert len(set(segments[:7])) == 1
+
+
+def test_a_fat_saturation_plays_in_the_segment_of_the_excitation_it_leads(tmp_path):
+    rewinder, gx = _readout()
+    saturation = pp.make_gauss_pulse(
+        math.pi / 2,
+        duration=4e-3,
+        freq_offset=-440.0,
+        use="saturation",
+        system=SYSTEM,
+    )
+    segments = _segment_of_each_block(
+        tmp_path,
+        lambda index: (
+            (saturation,),
+            (_crusher(),),
+            (_excitation(),),
+            (rewinder,),
+            (gx, _adc(64, gx)),
+            (_crusher(),),
+            (pp.make_delay(5e-3),),
+        ),
+    )
+
+    assert len(set(segments[:6])) == 1
+
+
+def test_a_t2_preparation_is_not_cut_between_its_pulses(tmp_path):
+    rewinder, gx = _readout()
+
+    def pulse(flip, phase):
+        return pp.make_block_pulse(
+            flip, duration=1e-3, phase_offset=phase, use="preparation", system=SYSTEM
+        )
+
+    segments = _segment_of_each_block(
+        tmp_path,
+        lambda index: (
+            (pulse(math.pi / 2, 0.0),),
+            (pp.make_delay(10e-3),),
+            (pulse(math.pi, math.pi / 2),),
+            (pp.make_delay(20e-3),),
+            (pulse(math.pi, math.pi / 2),),
+            (pp.make_delay(10e-3),),
+            (pulse(math.pi / 2, math.pi),),
+            (_crusher(),),
+            (_excitation(),),
+            (rewinder,),
+            (gx, _adc(64, gx)),
+            (_crusher(),),
+            (pp.make_delay(5e-3),),
+        ),
+    )
+
+    assert len(set(segments[:12])) == 1
+
+
+def test_a_readout_ends_its_segment_at_the_last_join_at_rest_before_the_next_pulse(
+    tmp_path,
+):
+    """The spoiler after a readout plays in its segment; the next excitation opens one."""
+    rewinder, gx = _readout()
+    path = tmp_path / "scan.seq"
+    _sequence(
+        lambda index: (
+            (_excitation(),),
+            (rewinder,),
+            (gx, _adc(64, gx)),
+            (_crusher(),),
+        )
+    ).write(str(path))
+    ir.convert(path, SYSTEM)
+
+    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+
+    assert [(s["start_block"], s["num_blocks"]) for s in segments] == [(0, 4)]
+
+
+needs_pack_sections = pytest.mark.skipif(
+    not hasattr(pp.Sequence, "pack_sections"),
+    reason="this pypulseqpp reads no PACK_START and PACK_END labels",
+)
+
+#: A sequencer that takes 100 us between segment instances, as
+#: ``tests/test_played_time.py`` states it.
+TIMING = ir.SequencerTiming(
+    gap_us=100,
+    tail_us=4,
+    min_wait_us=500,
+    raster_us=4,
+    rf_tail_us=248,
+    adc_tail_us=250,
+    quiet_margin_us=4,
+)
+
+
+def _packed(blocks, starts, ends):
+    """``REPETITIONS`` repetitions of ``blocks``, ``PACK_START`` and ``PACK_END`` at the given 0-based blocks."""
+    start = pp.make_label("PACK_START", "SET", 1)
+    end = pp.make_label("PACK_END", "SET", 1)
+    seq = pp.Sequence(SYSTEM)
+    for index in range(REPETITIONS):
+        for position, events in enumerate(blocks):
+            block = index * len(blocks) + position
+            labels = [start] * (block in starts) + [end] * (block in ends)
+            seq.add_block(*events, *labels)
+    return seq
+
+
+def _spoiled_repetition():
+    rewinder, gx = _readout()
+    return ((_excitation(),), (rewinder,), (gx, _adc(64, gx)), (_crusher(),))
+
+
+def _segment_spans(tmp_path, seq, **options):
+    path = tmp_path / "scan.seq"
+    seq.write(str(path))
+    ir.convert(path, SYSTEM, **options)
+    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+    return [(s["start_block"], s["num_blocks"]) for s in segments]
+
+
+@needs_pack_sections
+def test_a_packed_section_keeps_the_join_before_each_excitation_inside_one_segment(
+    tmp_path,
+):
+    seq = _packed(_spoiled_repetition(), starts={0}, ends={4 * REPETITIONS - 1})
+
+    assert _segment_spans(tmp_path, seq) == [(0, 4 * REPETITIONS)]
+
+
+@needs_pack_sections
+def test_contiguous_packed_sections_are_cut_exactly_where_one_ends_and_the_next_starts(
+    tmp_path,
+):
+    seq = _packed(_spoiled_repetition(), starts={0, 8}, ends={7, 4 * REPETITIONS - 1})
+
+    spans = _segment_spans(tmp_path, seq)
+    played = ir.play(tmp_path / "scan.seq")["segment"]
+
+    assert spans == [(0, 8), (8, 4 * REPETITIONS - 8)]
+    assert played.tolist() == [0] * 8 + [1] * (4 * REPETITIONS - 8)
+
+
+@needs_pack_sections
+def test_packed_sections_repeated_every_two_repetitions_play_one_segment_twice_over(
+    tmp_path,
+):
+    seq = _packed(
+        _spoiled_repetition(),
+        starts=set(range(0, 4 * REPETITIONS, 8)),
+        ends=set(range(7, 4 * REPETITIONS, 8)),
+    )
+
+    assert _segment_spans(tmp_path, seq) == [(0, 8)]
+
+
+@needs_pack_sections
+def test_a_packed_section_starting_under_a_gradient_is_refused(tmp_path):
+    """The readout's gradient is ramped up in the block before it."""
+    ramp = pp.make_extended_trapezoid(
+        "x", times=np.array([0.0, 2e-4]), amplitudes=np.array([0.0, 2e4]), system=SYSTEM
+    )
+    flat = pp.make_extended_trapezoid(
+        "x",
+        times=np.array([0.0, 3.2e-3, 3.4e-3]),
+        amplitudes=np.array([2e4, 2e4, 0.0]),
+        system=SYSTEM,
+    )
+    adc = pp.make_adc(64, duration=3.2e-3, system=SYSTEM)
+    blocks = ((_excitation(),), (ramp,), (flat, adc), (_crusher(),))
+    seq = _packed(blocks, starts={2}, ends={4 * REPETITIONS - 1})
+    path = tmp_path / "scan.seq"
+    seq.write(str(path))
+
+    with pytest.raises(ValueError, match="packed section starts or ends") as refused:
+        ir.convert(path, SYSTEM)
+    assert "section starting at block 3" in str(refused.value)
+
+
+@needs_pack_sections
+def test_a_rotation_change_inside_a_packed_section_is_refused(tmp_path):
+    rewinder, gx = _readout()
+    blocks = (
+        (_excitation(), pp.make_label("NOROT", "SET", 0)),
+        (rewinder,),
+        (gx, _adc(64, gx), pp.make_label("NOROT", "SET", 1)),
+        (_crusher(),),
+    )
+    seq = _packed(blocks, starts={0}, ends={4 * REPETITIONS - 1})
+    path = tmp_path / "scan.seq"
+    seq.write(str(path))
+
+    with pytest.raises(ValueError, match="changes inside a packed section"):
+        ir.convert(path, SYSTEM)
+
+
+@needs_pack_sections
+def test_a_long_pure_delay_inside_a_packed_section_stays_one_of_its_blocks(tmp_path):
+    blocks = (*_spoiled_repetition(), (pp.make_delay(5e-3),))
+    last = len(blocks) * REPETITIONS - 1
+    unpacked = _segment_spans(tmp_path, _packed(blocks, set(), set()), timing=TIMING)
+
+    packed = _segment_spans(tmp_path, _packed(blocks, {0}, {last}), timing=TIMING)
+
+    assert unpacked == [(0, 4), (4, 1)]
+    assert packed == [(0, last + 1)]
+
+
+@needs_pack_sections
+def test_a_packed_section_followed_at_once_by_another_is_refused_under_a_sequencer_gap(
+    tmp_path,
+):
+    """Its crusher plays to the end of its last block, leaving the gap no silence."""
+    seq = _packed(_spoiled_repetition(), starts={0, 8}, ends={7, 4 * REPETITIONS - 1})
+    path = tmp_path / "scan.seq"
+    seq.write(str(path))
+
+    with pytest.raises(ValueError, match="ends at block 8"):
+        ir.convert(path, SYSTEM, timing=TIMING)

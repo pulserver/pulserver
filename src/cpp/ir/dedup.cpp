@@ -1269,20 +1269,20 @@ static int copy_shapes_library(
 /* ================================================================== */
 
 /*
- * Verify that two raster times are integer-multiples of each other.
- * If *either* value is <= 0 the check is skipped (value not set).
- * Returns 1 on success, 0 on failure.
+ * Whether one raster is a whole multiple of the other, whichever is the
+ * larger.  The host resamples a sequence onto the system's rasters before it
+ * gets here, so the two are normally equal.  A value <= 0 is not set and
+ * passes.
  */
 static int rasters_compatible(float a, float b)
 {
-    float big, small, ratio, rounded;
+    double big, small, ratio;
     if (a <= 0.0f || b <= 0.0f)
         return 1;
     big = (a > b) ? a : b;
     small = (a > b) ? b : a;
     ratio = big / small;
-    rounded = (float)((int)(ratio));
-    return ((float)fabs(ratio - rounded) < 1e-4f * ratio);
+    return fabs(ratio - floor(ratio + 0.5)) < 1e-4 * ratio;
 }
 
 /*
