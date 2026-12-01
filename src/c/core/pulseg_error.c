@@ -106,6 +106,8 @@ const char *pulseg_get_error_message(int code)
     case PULSEG_ERR_SEG_PACK_CUT:
         return "A segment boundary falls inside a packed section, or a segment runs across "
                "a section's start or end";
+    case PULSEG_ERR_SEG_OUTPUT_PAST_END:
+        return "A digital output keeps the playout busy past the end of its segment instance";
     case PULSEG_ERR_MECH_RESONANCES_NO_WAVEFORM:
         return "No waveform data for mechanical resonance analysis";
     case PULSEG_ERR_MECH_RESONANCES_VIOLATION:
@@ -182,6 +184,9 @@ const char *pulseg_get_error_hint(int code)
     case PULSEG_ERR_SEG_PACK_CUT:
         return "In a motion-corrected sequence a navigator plays as a segment of its own: "
                "keep navigator blocks out of packed sections, or pack a navigator alone.";
+    case PULSEG_ERR_SEG_OUTPUT_PAST_END:
+        return "End the output trigger earlier, or follow it with enough blocks in its "
+               "segment to cover the time the playout keeps busy after it.";
     case PULSEG_ERR_TOO_MANY_GRAD_SHOTS:
         return "The sequence contains a waveform with more than 16 distinct waveform shapes.";
     case PULSEG_ERR_SEG_TOO_MANY_ADC_VARIANTS:

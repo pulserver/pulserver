@@ -36,6 +36,7 @@ int main(void)
     pulseg_segment_plays plays = PULSEG_SEGMENT_PLAYS_INIT;
     pulseg_segment_layout layout = PULSEG_SEGMENT_LAYOUT_INIT;
     pulseg_sequence_flags flags = PULSEG_SEQUENCE_FLAGS_INIT;
+    pulseg_sequencer_timing timing = PULSEG_SEQUENCER_TIMING_INIT;
     pulseg_subseq_info subsequence = PULSEG_SUBSEQ_INFO_INIT;
     pulseg_text_buffer text = PULSEG_TEXT_BUFFER_INIT;
     pulseg_wave_budget budget = PULSEG_WAVE_BUDGET_INIT;
@@ -44,7 +45,7 @@ int main(void)
 
     /* Read one field of each, so none is optimised away unexamined. */
     printf(
-        "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n",
+        "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n",
         adc.num_samples, block.duration_us, instance.duration_us,
         collection.num_subsequences, corners.num_points, cursor.scan_pos,
         diagnostic.code, opts.vendor, playout.prescan_subsequence,
@@ -52,6 +53,6 @@ int main(void)
         segment.num_blocks, layout.num_blocks, flags.enable_sar_burst_mode,
         subsequence.num_trs, text.capacity, (int)budget.max_samples,
         plan.mode, shape.num_samples, grouping.split_by_pulses,
-        plays.segment_instances);
+        plays.segment_instances, timing.trigger_tail_us);
     return 0;
 }

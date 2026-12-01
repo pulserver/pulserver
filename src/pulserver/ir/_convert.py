@@ -220,15 +220,18 @@ class SequencerTiming:
     it ends such an instance early, inside its quiet tail, the time from its
     last event to its end: by that tail less ``quiet_margin_us``, on the
     raster, at most ``gap_us`` plus ``tail_us``. An RF pulse counts as an
-    event until ``rf_tail_us`` after it ends and a readout until
-    ``adc_tail_us`` after its last sample, the time the playout keeps busy
-    after either. A pure delay that waits for no trigger gives back its own
-    gap and what the instance before it did not, playing a shorter wait, but
-    never one under ``min_wait_us``.
+    event until ``rf_tail_us`` after it ends, a readout until
+    ``adc_tail_us`` after its last sample and a digital output until
+    ``trigger_tail_us`` after it ends, the time the playout keeps busy after
+    each. A pure delay that waits for no trigger gives back its own gap and
+    what the instance before it did not, playing a shorter wait, but never
+    one under ``min_wait_us``.
 
     A conversion under a timing keeps the time its file states or is refused:
     every gap is given back by the quiet tail of the instance it follows or by
-    the pure delay after that instance (:func:`convert`).
+    the pure delay after that instance (:func:`convert`). It is also refused
+    where a digital output keeps the playout busy past the end of its
+    instance's blocks.
 
     Attributes
     ----------
@@ -240,9 +243,9 @@ class SequencerTiming:
         Shortest wait a pure delay plays, in µs.
     raster_us
         Raster a wait is played on, in µs.
-    rf_tail_us, adc_tail_us
-        Time the playout keeps busy after an RF pulse and after a readout, in
-        µs.
+    rf_tail_us, adc_tail_us, trigger_tail_us
+        Time the playout keeps busy after an RF pulse, after a readout and
+        after a digital output, in µs.
     quiet_margin_us
         Quiet tail an instance keeps when it ends early, in µs; negative, the
         default, when instances are not ended early.
@@ -261,6 +264,7 @@ class SequencerTiming:
     rf_tail_us: int = 0
     adc_tail_us: int = 0
     quiet_margin_us: int = -1
+    trigger_tail_us: int = 0
 
     @property
     def ends_early(self) -> bool:
@@ -272,9 +276,10 @@ class SequencerTiming:
         """Silence an instance that another follows at once must end on, in µs.
 
         ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us``, counted as the
-        quiet tail is: from its last gradient, and from its last RF pulse and
-        readout plus ``rf_tail_us`` and ``adc_tail_us``. Only a sequencer that
-        ends instances early gives the gap back from it.
+        quiet tail is: from its last gradient, and from its last RF pulse,
+        readout and digital output plus ``rf_tail_us``, ``adc_tail_us`` and
+        ``trigger_tail_us``. Only a sequencer that ends instances early gives
+        the gap back from it.
         """
         return self.gap_us + self.tail_us + max(self.quiet_margin_us, 0)
 
@@ -298,6 +303,7 @@ class SequencerTiming:
             self.rf_tail_us,
             self.adc_tail_us,
             self.quiet_margin_us,
+            self.trigger_tail_us,
         ]
 
     def __post_init__(self) -> None:
@@ -308,6 +314,7 @@ class SequencerTiming:
                 self.min_wait_us,
                 self.rf_tail_us,
                 self.adc_tail_us,
+                self.trigger_tail_us,
             )
             < 0
             or self.raster_us <= 0
@@ -399,8 +406,8 @@ def played_time(
     ------
     ValueError
         If a file of the chain cannot be read or segmented, or a segment
-        instance cannot keep its time under ``timing``, as :func:`convert`
-        refuses it.
+        instance cannot keep its time or finish its digital outputs under
+        ``timing``, as :func:`convert` refuses it.
     """
     payload = _payload(Path(seq_path), system, False, None, designed)
     return _played_time(
@@ -557,9 +564,11 @@ def convert(
         refused unless every segment instance keeps its time: the gap after
         an instance that is not a pure delay falls in the silence it ends on,
         at least ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us`` after
-        its last gradient, RF pulse and readout and the time the playout keeps
-        busy after those, or the pure delay after it gives the rest back and
-        still waits ``min_wait_us``. Left out, nothing is refused.
+        its last gradient, RF pulse, readout and digital output and the time
+        the playout keeps busy after those, or the pure delay after it gives
+        the rest back and still waits ``min_wait_us``. It is refused too where
+        a digital output keeps the playout busy past the end of its instance's
+        blocks. Left out, nothing is refused.
     wave_budget : WaveBudget, default=None
         The waveform memory of the playout the cache is for, which the cache
         lays the waves out in (:func:`plan_waves`); None holds every wave at
@@ -584,7 +593,9 @@ def convert(
         waves fit neither layout of ``wave_budget`` or cannot be loaded in
         time, or a segment instance cannot keep its time under ``timing``: the
         message names the segment, the file block it ends on, what its silence
-        counts from and how much is missing.
+        counts from and how much is missing; or a digital output keeps the
+        playout busy past the end of its instance: the message names the
+        output's file block and the segment.
     OSError
         If no cache was written.
     """

@@ -701,8 +701,11 @@ typedef struct pulseg_segment_plays
  * shorter wait, never under @c min_wait_us. A scan keeps the time its file
  * states when every gap is given back one way or the other
  * (pulseg_check_segment_joins()), which needs @c gap_us and @c tail_us on
- * @c raster_us. Used by pulseg_delay_wait_us(), pulseg_wait_segment_us() and
- * pulseg_get_played_time().
+ * @c raster_us. An RF pulse, a readout and a digital output keep the playout
+ * busy @c rf_tail_us, @c adc_tail_us and @c trigger_tail_us past their ends:
+ * the quiet tail counts from there, and a digital output's busy time ends
+ * within its instance's blocks. Used by pulseg_delay_wait_us(),
+ * pulseg_wait_segment_us() and pulseg_get_played_time().
  */
 typedef struct pulseg_sequencer_timing
 {
@@ -714,10 +717,11 @@ typedef struct pulseg_sequencer_timing
     int adc_tail_us;     /**< time the playout keeps busy after a readout ends (us) */
     int quiet_margin_us; /**< quiet tail an instance keeps when it ends early (us);
                               negative: instances are not ended early */
+    int trigger_tail_us; /**< time the playout keeps busy after a digital output ends (us) */
 } pulseg_sequencer_timing;
 
 /* clang-format off */
-#define PULSEG_SEQUENCER_TIMING_INIT {0, 0, 0, 1, 0, 0, -1}
+#define PULSEG_SEQUENCER_TIMING_INIT {0, 0, 0, 1, 0, 0, -1, 0}
 /* clang-format on */
 
 /**

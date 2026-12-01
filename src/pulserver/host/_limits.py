@@ -73,6 +73,7 @@ _SEGMENT = {
     "segment_rf_tail_us": "rf_tail_us",
     "segment_adc_tail_us": "adc_tail_us",
     "segment_quiet_margin_us": "quiet_margin_us",
+    "segment_trigger_tail_us": "trigger_tail_us",
 }
 
 
@@ -331,11 +332,12 @@ def check_limits(limits: Mapping[str, Any]) -> ir.CheckLimits:
     - ``pmc_enable``, a site setting, says whether a scan follows the poses
       its reconstruction publishes (:func:`follows_poses`).
     - ``segment_gap_us``, ``segment_tail_us``, ``segment_min_wait_us``,
-      ``segment_raster_us``, ``segment_rf_tail_us``, ``segment_adc_tail_us``
-      and ``segment_quiet_margin_us`` are the sequencer's segment timing in µs
-      (:class:`pulserver.ir.SequencerTiming`); ``segment_gap_us`` is required
-      with any of them. :func:`split_limits` also passes the timing to the
-      conversion, which then keeps the time the file states or refuses it.
+      ``segment_raster_us``, ``segment_rf_tail_us``, ``segment_adc_tail_us``,
+      ``segment_trigger_tail_us`` and ``segment_quiet_margin_us`` are the
+      sequencer's segment timing in µs (:class:`pulserver.ir.SequencerTiming`);
+      ``segment_gap_us`` is required with any of them. :func:`split_limits`
+      also passes the timing to the conversion, which then keeps the time the
+      file states or refuses it.
     - ``adc_gap_us`` is the least time in µs from the end of one ADC to the
       start of the next that the scanner's receiver can start a readout in.
     - ``ir_wave_max_samples`` and ``ir_wave_raster_us``, the waveform memory
