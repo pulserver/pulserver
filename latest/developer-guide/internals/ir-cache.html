@@ -492,6 +492,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prescription">Prescription</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#conversion-passes">Conversion passes</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#segmentation-rules">Segmentation rules</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rasters">Rasters</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-statistics">RF statistics</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#offsets-labels-and-rotations">Offsets, labels and rotations</a></li>
 </ul>
@@ -593,10 +594,38 @@ and two designs (<a class="reference internal" href="../../explanations/architec
 <section id="segmentation-rules">
 <h3>Segmentation rules<a class="headerlink" href="#segmentation-rules" title="Link to this heading">#</a></h3>
 <p>The scan is segmented under the limits and rasters of the scanner
-(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code>). A segment boundary falls where every gradient is
+(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code>). A segment boundary may fall where every gradient is
 within the grouping’s tolerance of zero, judged by the first and last values
 each arbitrary gradient’s library row stores for the event’s edges; a
-trapezoid starts and ends at zero. A virtual segment is prepared from the RF
+trapezoid starts and ends at zero. Within the repetition, a boundary falls at
+the last such join between a readout and the next RF pulse, and nowhere else
+but where the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes (<code class="docutils literal notranslate"><span class="pre">find_segments_on_exec_stream</span></code>,
+<code class="docutils literal notranslate"><span class="pre">src/cpp/ir/structure.cpp</span></code>); a readout is any block whose definition
+acquires. The sections pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.pack_sections</span></code> reads from the
+<code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels reach the pass as each block’s section
+(<code class="docutils literal notranslate"><span class="pre">pulseq_file::block_pack_section</span></code>): a section is cut at its start and at its
+end, each refused unless every gradient is at rest there
+(<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_GRADIENT</span></code>), and nowhere inside, where a <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code>
+change is refused (<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_ROTATION</span></code>); the blocks after a
+section are cut as from the repetition’s start. The segments of the first repetitions are tiled over the
+stream only with a period the sections repeat with, without one straddling a
+multiple of it (<code class="docutils literal notranslate"><span class="pre">packed_sections_tile</span></code>); otherwise the whole stream is
+segmented at once. The pure delays are then separated: under a sequencer
+timing, every pure-delay block at least <code class="docutils literal notranslate"><span class="pre">pulseg_wait_segment_us</span></code> long, and
+every one that waits for an input trigger, becomes a one-block segment
+wherever it falls (<code class="docutils literal notranslate"><span class="pre">split_waits_scan</span></code>); without one, the pure delays at the
+edges of each segment do (<code class="docutils literal notranslate"><span class="pre">strip_pure_delays_scan</span></code>). A packed section’s pure
+delays stay in it (<code class="docutils literal notranslate"><span class="pre">grouped_segments</span></code>). A segmentation that starts an
+instance inside a section or runs one across a section’s start or end, as a
+navigator split can, is refused (<code class="docutils literal notranslate"><span class="pre">check_packed_cuts</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_CUT</span></code>). Under the timing the collection is then walked as
+the scan plays it (<code class="docutils literal notranslate"><span class="pre">pulseg_check_segment_joins</span></code>): every active instance’s gap
+must fall in its quiet tail or in the wait after it, the quiet tail of an
+instance that ends on shorter dynamic delays than its definition’s being the
+shorter one; a section’s end is such a join. <code class="docutils literal notranslate"><span class="pre">pulseg_wait_segment_us</span></code> is the
+least wait plus two gaps and a tail: the wait gives back its own gap, since
+the sequencer takes one after every instance, waits included, and the gap and
+tail of an active instance before it that ends on no silence. A virtual segment is prepared from the RF
 and gradient definitions of the blocks of one repetition; a block instance
 sets only their amplitudes, frequency and phase offsets and gradient shape,
 or, where the blocks carry a rotation, the rotated wave it plays. Every
@@ -606,6 +635,31 @@ definitions, such as a pulse of its own per shot in a repetition pypulseqpp
 finds by block duration and the channels played, or that digitises with other
 ADC events, plays a virtual segment of its own; a virtual segment with more
 than 64 such variants of either kind is refused.</p>
+</section>
+<section id="rasters">
+<h3>Rasters<a class="headerlink" href="#rasters" title="Link to this heading">#</a></h3>
+<p>The cache is laid out on the scanner’s rasters, whatever the file’s. Before
+the libraries reach the conversion (<code class="docutils literal notranslate"><span class="pre">conversion_payload</span></code>,
+<code class="docutils literal notranslate"><span class="pre">src/pulserver/ir/_source.py</span></code>), each file raster is checked to be a whole
+multiple or a whole fraction of the scanner’s, and every time that places an
+event or ends a block, which no resampling can move, to lie on the scanner’s
+raster: an event’s delay, a trapezoid’s rise, flat and fall times, an
+extended trapezoid’s corners, the span of an arbitrary gradient or an RF
+pulse (an RF pulse given at time points lasting up to its last point rounded
+up onto the file’s raster, as pypulseqpp counts it), a block’s duration and a
+trigger’s delay and duration; the first of each kind is refused naming its
+block. Every RF pulse off the scanner’s RF raster, and every one given at time
+points, is then evaluated at the centres of the scanner’s raster intervals on
+its complex samples joined by straight lines, each pTx channel over the
+shared time base; every arbitrary gradient off the scanner’s gradient raster
+on its raster-centre samples joined by straight lines from its first value at
+its start to its last at its end, the line pypulseqpp’s gradient models
+integrate. An extended trapezoid keeps its corners, counted in the scanner’s
+rasters. Each row keeps the design’s amplitude, which bounds the resampled
+samples, and the payload states the scanner’s rasters, which the cache
+stores. A wave starts at its first event’s start rounded up onto the
+playout’s raster, as a gradient that is not a wave is placed
+(<code class="docutils literal notranslate"><span class="pre">pulseg__wave_cover</span></code>); after the checks above both are on it.</p>
 </section>
 <section id="rf-statistics">
 <h3>RF statistics<a class="headerlink" href="#rf-statistics" title="Link to this heading">#</a></h3>
@@ -990,6 +1044,7 @@ back a cache written on the host.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prescription">Prescription</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#conversion-passes">Conversion passes</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#segmentation-rules">Segmentation rules</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rasters">Rasters</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-statistics">RF statistics</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#offsets-labels-and-rotations">Offsets, labels and rotations</a></li>
 </ul>

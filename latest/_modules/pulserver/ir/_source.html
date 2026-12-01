@@ -727,6 +727,10 @@
 <span class="sd">        inside a repetition.</span>
 <span class="sd">    """</span>
     <span class="n">tables</span> <span class="o">=</span> <span class="n">_tables</span><span class="p">(</span><span class="n">sequence</span><span class="p">)</span>
+    <span class="n">rasters</span> <span class="o">=</span> <span class="n">_system_rasters</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">system</span><span class="p">)</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="n">_off_raster</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">rasters</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">problems</span><span class="p">))</span>
     <span class="n">events</span> <span class="o">=</span> <span class="n">tables</span><span class="o">.</span><span class="n">blocks</span>
     <span class="n">played_rf</span><span class="p">,</span> <span class="n">rf_map</span> <span class="o">=</span> <span class="n">_played</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,))</span>
     <span class="n">played_grad</span><span class="p">,</span> <span class="n">grad_map</span> <span class="o">=</span> <span class="n">_played</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
@@ -737,6 +741,7 @@
     <span class="n">rf</span><span class="p">[:,</span> <span class="mi">8</span><span class="p">:</span><span class="mi">10</span><span class="p">]</span> <span class="o">=</span> <span class="n">rf_offsets</span>
     <span class="n">rf</span><span class="p">[:,</span> <span class="mi">6</span><span class="p">:</span><span class="mi">8</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
     <span class="n">grad</span> <span class="o">=</span> <span class="n">_grad_library</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">shapes</span><span class="p">)</span>
+    <span class="n">_resample</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">shapes</span><span class="p">,</span> <span class="n">rasters</span><span class="p">,</span> <span class="n">rf</span><span class="p">,</span> <span class="n">played_rf</span><span class="p">,</span> <span class="n">grad</span><span class="p">,</span> <span class="n">played_grad</span><span class="p">)</span>
     <span class="n">shapes</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">_receiver_only</span><span class="p">(</span><span class="n">tables</span><span class="p">))</span>
     <span class="n">interned</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">event_definitions</span><span class="p">()</span>
     <span class="n">specifications</span> <span class="o">=</span> <span class="n">_specification_libraries</span><span class="p">(</span><span class="n">tables</span><span class="p">)</span>
@@ -755,12 +760,7 @@
             <span class="n">sequence</span><span class="o">.</span><span class="n">version_minor</span><span class="p">,</span>
             <span class="n">sequence</span><span class="o">.</span><span class="n">version_revision</span><span class="p">,</span>
         <span class="p">],</span>
-        <span class="s2">"rasters"</span><span class="p">:</span> <span class="p">[</span>
-            <span class="mf">1e6</span> <span class="o">*</span> <span class="n">sequence</span><span class="o">.</span><span class="n">rf_raster_time</span><span class="p">,</span>
-            <span class="mf">1e6</span> <span class="o">*</span> <span class="n">sequence</span><span class="o">.</span><span class="n">grad_raster_time</span><span class="p">,</span>
-            <span class="mf">1e6</span> <span class="o">*</span> <span class="n">sequence</span><span class="o">.</span><span class="n">adc_raster_time</span><span class="p">,</span>
-            <span class="mf">1e6</span> <span class="o">*</span> <span class="n">sequence</span><span class="o">.</span><span class="n">block_duration_raster</span><span class="p">,</span>
-        <span class="p">],</span>
+        <span class="s2">"rasters"</span><span class="p">:</span> <span class="p">[</span><span class="mf">1e6</span> <span class="o">*</span> <span class="n">raster</span> <span class="k">for</span> <span class="n">raster</span> <span class="ow">in</span> <span class="n">rasters</span><span class="p">],</span>
         <span class="s2">"reserved"</span><span class="p">:</span> <span class="p">{</span>
             <span class="s2">"fov"</span><span class="p">:</span> <span class="p">[</span><span class="mf">100.0</span> <span class="o">*</span> <span class="n">value</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_numbers</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="s2">"FOV"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)],</span>
             <span class="s2">"matrix"</span><span class="p">:</span> <span class="n">_numbers</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="s2">"Matrix"</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
@@ -786,7 +786,7 @@
         <span class="s2">"definitions"</span><span class="p">:</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">_texts</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">declared</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
         <span class="s2">"block_events"</span><span class="p">:</span> <span class="n">events</span><span class="p">,</span>
         <span class="s2">"block_durations"</span><span class="p">:</span> <span class="n">tables</span><span class="o">.</span><span class="n">block_durations</span><span class="p">,</span>
-        <span class="s2">"block_duration_raster"</span><span class="p">:</span> <span class="n">sequence</span><span class="o">.</span><span class="n">block_duration_raster</span><span class="p">,</span>
+        <span class="s2">"block_duration_raster"</span><span class="p">:</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span>
         <span class="s2">"rf_map"</span><span class="p">:</span> <span class="n">rf_map</span><span class="p">,</span>
         <span class="s2">"grad_map"</span><span class="p">:</span> <span class="n">grad_map</span><span class="p">,</span>
         <span class="s2">"adc_map"</span><span class="p">:</span> <span class="n">adc_map</span><span class="p">,</span>
@@ -877,11 +877,26 @@
 <span class="w">    </span><span class="sd">"""pypulseqpp's shapes under its own ids, then the decimated shapes appended after them."""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exported</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_exported</span> <span class="o">=</span> <span class="n">exported</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">Shape</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">num_samples</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
             <span class="k">for</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">exported</span>
         <span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_decimated</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">samples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return shape ``identifier``'s samples, decompressed."""</span>
+        <span class="k">if</span> <span class="n">identifier</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_exported</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_exported</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">decompressed</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">samples</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Append a shape of ``samples`` and return its id."""</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Shape</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">values</span><span class="p">))</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">raster_centres</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">exported</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the id of shape ``identifier``'s samples at the raster centres.</span>
@@ -1119,7 +1134,9 @@
 <span class="sd">    ``pypulseqpp.Sequence.rf_gradients``: per RF block, whether the gradient</span>
 <span class="sd">    holds one value along each channel axis and its value at the pulse's</span>
 <span class="sd">    centre, in Hz/m. ``block_rotations`` and ``block_shims`` count from 1, 0</span>
-<span class="sd">    for none.</span>
+<span class="sd">    for none. ``pack_sections`` are ``pypulseqpp.Sequence.pack_sections``: the</span>
+<span class="sd">    first and last 1-based block of each section the ``PACK_START`` and</span>
+<span class="sd">    ``PACK_END`` labels mark, none with a pypulseqpp that does not read them.</span>
 <span class="sd">    """</span>
     <span class="n">start</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="o">*</span><span class="n">_BLOCK_FLAGS</span><span class="p">,</span> <span class="o">*</span><span class="n">_READOUT_LABELS</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
     <span class="n">start</span><span class="p">[</span><span class="s2">"PMC"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
@@ -1134,7 +1151,15 @@
         <span class="s2">"rf_gradient"</span><span class="p">:</span> <span class="n">under</span><span class="o">.</span><span class="n">gradient</span><span class="p">,</span>
         <span class="s2">"block_rotations"</span><span class="p">:</span> <span class="n">sequence</span><span class="o">.</span><span class="n">block_rotations</span><span class="p">(),</span>
         <span class="s2">"block_shims"</span><span class="p">:</span> <span class="n">sequence</span><span class="o">.</span><span class="n">block_shims</span><span class="p">(),</span>
+        <span class="s2">"pack_sections"</span><span class="p">:</span> <span class="n">_pack_sections</span><span class="p">(</span><span class="n">sequence</span><span class="p">),</span>
     <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_pack_sections</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">]:</span>
+    <span class="n">sections</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="s2">"pack_sections"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">sections</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sections</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="played_rf">
@@ -1279,6 +1304,357 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">value</span><span class="p">]</span>
     <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">))</span> <span class="k">else</span> <span class="p">[</span><span class="n">value</span><span class="p">]</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">item</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">item</span><span class="p">))</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">values</span><span class="p">]</span>
+
+
+<span class="c1">#: The rasters a cache is laid out on: the attribute both a sequence and the</span>
+<span class="c1">#: system state it under, and the name a refusal gives it.</span>
+<span class="n">_RASTER_NAMES</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"rf_raster_time"</span><span class="p">,</span> <span class="s2">"RF"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"grad_raster_time"</span><span class="p">,</span> <span class="s2">"gradient"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"adc_raster_time"</span><span class="p">,</span> <span class="s2">"ADC"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"block_duration_raster"</span><span class="p">,</span> <span class="s2">"block duration"</span><span class="p">),</span>
+<span class="p">)</span>
+
+<span class="c1">#: How far, in rasters, a time may lie from a raster edge and be on it.</span>
+<span class="n">_ON_RASTER</span> <span class="o">=</span> <span class="mf">1e-6</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_system_rasters</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the system's RF, gradient, ADC and block rasters, in s, the sequence's checked against them.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If a raster of the sequence is neither a whole multiple nor a whole</span>
+<span class="sd">        fraction of the system's.</span>
+<span class="sd">    """</span>
+    <span class="n">rasters</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">attribute</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_RASTER_NAMES</span><span class="p">:</span>
+        <span class="n">design</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">attribute</span><span class="p">))</span>
+        <span class="n">target</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="n">attribute</span><span class="p">))</span>
+        <span class="n">ratio</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span> <span class="o">/</span> <span class="nb">min</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">ratio</span> <span class="o">-</span> <span class="nb">round</span><span class="p">(</span><span class="n">ratio</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">_ON_RASTER</span> <span class="o">*</span> <span class="n">ratio</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"the sequence's </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> raster of </span><span class="si">{</span><span class="n">design</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> us is neither a "</span>
+                <span class="sa">f</span><span class="s2">"whole multiple nor a whole fraction of the system's "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">target</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> us"</span>
+            <span class="p">)</span>
+        <span class="n">rasters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">rasters</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">off_raster_problems</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the times of a sequence the system's rasters cannot play, each naming its block.</span>
+
+<span class="sd">    A shape sampled on a raster is resampled onto the system's; a time that</span>
+<span class="sd">    places an event or ends a block is not. A trapezoid's times, an extended</span>
+<span class="sd">    trapezoid's corners, every event's delay, the span of an arbitrary</span>
+<span class="sd">    gradient or RF pulse, a block's duration and a trigger's delay and</span>
+<span class="sd">    duration must lie on the system raster they are played on. A raster of</span>
+<span class="sd">    the sequence that is neither a whole multiple nor a whole fraction of the</span>
+<span class="sd">    system's is the one problem returned.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">rasters</span> <span class="o">=</span> <span class="n">_system_rasters</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">system</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">problem</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">problem</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">_off_raster</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">_tables</span><span class="p">(</span><span class="n">sequence</span><span class="p">),</span> <span class="n">rasters</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_off</span><span class="p">(</span><span class="n">seconds</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">raster</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">]:</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">seconds</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="o">/</span> <span class="n">raster</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">steps</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span><span class="n">steps</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">_ON_RASTER</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_off_raster</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">rasters</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the problems of :func:`off_raster_problems`, one per kind, at the first block showing it."""</span>
+    <span class="n">rf_raster</span><span class="p">,</span> <span class="n">grad_raster</span><span class="p">,</span> <span class="n">adc_raster</span><span class="p">,</span> <span class="n">block_raster</span> <span class="o">=</span> <span class="n">rasters</span>
+    <span class="n">events</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">blocks</span><span class="p">)</span>
+    <span class="n">problems</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">first_block</span><span class="p">(</span><span class="n">columns</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">identifier</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">((</span><span class="n">events</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span> <span class="o">==</span> <span class="n">identifier</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)))</span> <span class="o">+</span> <span class="mi">1</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">refuse</span><span class="p">(</span><span class="n">block</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">seconds</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">raster</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"block </span><span class="si">{</span><span class="n">block</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">seconds</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> us, off the system's "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">raster</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> us </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2"> raster"</span>
+        <span class="p">)</span>
+
+    <span class="n">durations</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">block_durations</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">wrong</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">_off</span><span class="p">(</span><span class="n">durations</span><span class="p">,</span> <span class="n">block_raster</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">wrong</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="n">refuse</span><span class="p">(</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+            <span class="s2">"its duration is"</span><span class="p">,</span>
+            <span class="n">durations</span><span class="p">[</span><span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span>
+            <span class="n">block_raster</span><span class="p">,</span>
+            <span class="s2">"block duration"</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="n">rf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">rf</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+    <span class="n">channels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">rf_channels</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">played</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">][</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">])</span>
+    <span class="n">spans</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">played</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">identifier</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">played</span><span class="o">.</span><span class="n">tolist</span><span class="p">()):</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">rf</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">channels</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">spans</span><span class="p">:</span>
+            <span class="n">spans</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_rf_span</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">key</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+        <span class="n">times</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">spans</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+    <span class="n">wrong</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argwhere</span><span class="p">(</span><span class="n">_off</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">rf_raster</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">wrong</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="n">k</span><span class="p">,</span> <span class="n">which</span> <span class="o">=</span> <span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">identifier</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">played</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
+        <span class="n">refuse</span><span class="p">(</span>
+            <span class="n">first_block</span><span class="p">([</span><span class="mi">0</span><span class="p">],</span> <span class="n">identifier</span><span class="p">),</span>
+            <span class="sa">f</span><span class="s2">"RF event </span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="p">(</span><span class="s1">'starts at'</span><span class="p">,</span><span class="w"> </span><span class="s1">'lasts'</span><span class="p">)[</span><span class="n">which</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">times</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">which</span><span class="p">],</span>
+            <span class="n">rf_raster</span><span class="p">,</span>
+            <span class="s2">"RF"</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="n">trapezoid_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">trapezoids</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+    <span class="n">wrong</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argwhere</span><span class="p">(</span><span class="n">_off</span><span class="p">(</span><span class="n">trapezoid_rows</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:</span><span class="mi">5</span><span class="p">],</span> <span class="n">grad_raster</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">wrong</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="n">row</span><span class="p">,</span> <span class="n">column</span> <span class="o">=</span> <span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">identifier</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">trapezoid_ids</span><span class="p">[</span><span class="n">row</span><span class="p">])</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="n">identifier</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="n">what</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s2">"its rise time is"</span><span class="p">,</span>
+                <span class="s2">"its flat time is"</span><span class="p">,</span>
+                <span class="s2">"its fall time is"</span><span class="p">,</span>
+                <span class="s2">"it starts at"</span><span class="p">,</span>
+            <span class="p">)[</span><span class="n">column</span><span class="p">]</span>
+            <span class="n">refuse</span><span class="p">(</span>
+                <span class="n">first_block</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="n">identifier</span><span class="p">),</span>
+                <span class="sa">f</span><span class="s2">"gradient event </span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">trapezoid_rows</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">column</span><span class="p">],</span>
+                <span class="n">grad_raster</span><span class="p">,</span>
+                <span class="s2">"gradient"</span><span class="p">,</span>
+            <span class="p">)</span>
+    <span class="n">placed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">played_grad</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">][</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+    <span class="k">for</span> <span class="n">identifier</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+        <span class="n">tables</span><span class="o">.</span><span class="n">arbitrary_gradient_ids</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">tables</span><span class="o">.</span><span class="n">arbitrary_gradients</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">):</span>
+        <span class="k">if</span> <span class="n">identifier</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">played_grad</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">placed</span><span class="p">:</span>
+            <span class="n">placed</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_arbitrary_times</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">row</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">what</span><span class="p">,</span> <span class="n">seconds</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"it starts at"</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">]),</span> <span class="o">*</span><span class="n">placed</span><span class="p">[</span><span class="n">key</span><span class="p">]]:</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">seconds</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
+            <span class="n">wrong</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">_off</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">grad_raster</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">wrong</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+                <span class="n">refuse</span><span class="p">(</span>
+                    <span class="n">first_block</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="n">identifier</span><span class="p">),</span>
+                    <span class="sa">f</span><span class="s2">"gradient event </span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">values</span><span class="p">[</span><span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span>
+                    <span class="n">grad_raster</span><span class="p">,</span>
+                    <span class="s2">"gradient"</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">break</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">break</span>
+
+    <span class="n">adc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">adc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">identifier</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">4</span><span class="p">][</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">4</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">_off</span><span class="p">(</span><span class="n">adc</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">adc_raster</span><span class="p">):</span>
+            <span class="n">refuse</span><span class="p">(</span>
+                <span class="n">first_block</span><span class="p">([</span><span class="mi">4</span><span class="p">],</span> <span class="n">identifier</span><span class="p">),</span>
+                <span class="sa">f</span><span class="s2">"ADC event </span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2"> starts at"</span><span class="p">,</span>
+                <span class="n">adc</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
+                <span class="n">adc_raster</span><span class="p">,</span>
+                <span class="s2">"ADC"</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">break</span>
+
+    <span class="n">triggers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">triggers</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">triggers</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">what</span><span class="p">,</span> <span class="n">seconds</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"starts at"</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span> <span class="p">(</span><span class="s2">"lasts"</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">])):</span>
+            <span class="k">if</span> <span class="n">_off</span><span class="p">(</span><span class="n">seconds</span><span class="p">,</span> <span class="n">block_raster</span><span class="p">):</span>
+                <span class="n">refuse</span><span class="p">(</span>
+                    <span class="n">_trigger_block</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span>
+                    <span class="sa">f</span><span class="s2">"trigger </span><span class="si">{</span><span class="n">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">seconds</span><span class="p">,</span>
+                    <span class="n">block_raster</span><span class="p">,</span>
+                    <span class="s2">"block duration"</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">break</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">break</span>
+    <span class="k">return</span> <span class="n">problems</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_arbitrary_times</span><span class="p">(</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Return the times of an arbitrary gradient's shape that place it, each with its name, in s."""</span>
+    <span class="n">raster</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">grad_raster_time</span>
+    <span class="n">time_shape</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">time_shape</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[(</span><span class="s2">"it has a corner at"</span><span class="p">,</span> <span class="n">_decompressed</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">time_shape</span><span class="p">)</span> <span class="o">*</span> <span class="n">raster</span><span class="p">)]</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">tables</span><span class="o">.</span><span class="n">shapes</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">num_samples</span>
+    <span class="n">span</span> <span class="o">=</span> <span class="n">count</span> <span class="k">if</span> <span class="n">time_shape</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[(</span><span class="s2">"it lasts"</span><span class="p">,</span> <span class="n">span</span> <span class="o">*</span> <span class="n">raster</span><span class="p">)]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_decompressed</span><span class="p">(</span><span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">shapes</span><span class="p">[</span><span class="n">identifier</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">decompressed</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_rf_span</span><span class="p">(</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">channels</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return how long an RF row's waveform lasts, in s, as pypulseqpp counts it.</span>
+
+<span class="sd">    Its samples on the RF raster, or its last time point rounded up onto it.</span>
+<span class="sd">    """</span>
+    <span class="n">raster</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">rf_raster_time</span>
+    <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">last</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">_decompressed</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]))[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">last</span> <span class="o">-</span> <span class="n">_ON_RASTER</span><span class="p">))</span> <span class="o">*</span> <span class="n">raster</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">tables</span><span class="o">.</span><span class="n">shapes</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">num_samples</span> <span class="o">//</span> <span class="nb">max</span><span class="p">(</span><span class="n">channels</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">count</span> <span class="o">*</span> <span class="n">raster</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_trigger_block</span><span class="p">(</span><span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">events</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">],</span> <span class="n">trigger</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the first block whose extension chain plays trigger row ``trigger``; 0 for none."""</span>
+    <span class="n">number</span> <span class="o">=</span> <span class="n">tables</span><span class="o">.</span><span class="n">extension_types</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"TRIGGERS"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">extensions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">extensions</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">block</span><span class="p">,</span> <span class="n">head</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">events</span><span class="p">[:,</span> <span class="mi">5</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">head</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="p">(</span><span class="n">number</span><span class="p">,</span> <span class="n">trigger</span><span class="p">)</span> <span class="ow">in</span> <span class="n">_links</span><span class="p">(</span><span class="n">extensions</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">head</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="n">block</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="mi">0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_on_raster_centres</span><span class="p">(</span>
+    <span class="n">times</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">values</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">span</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">raster</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">edges</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the line through ``(times, values)`` at the centres of the raster intervals of ``span``.</span>
+
+<span class="sd">    With ``edges``, the line starts at the first at 0 and ends at the second</span>
+<span class="sd">    at ``span``; otherwise it holds its first and last values.</span>
+<span class="sd">    """</span>
+    <span class="n">centres</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">span</span> <span class="o">/</span> <span class="n">raster</span><span class="p">))</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">raster</span>
+    <span class="k">if</span> <span class="n">edges</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(([</span><span class="mf">0.0</span><span class="p">],</span> <span class="n">times</span><span class="p">,</span> <span class="p">[</span><span class="n">span</span><span class="p">]))</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(([</span><span class="n">edges</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span> <span class="n">values</span><span class="p">,</span> <span class="p">[</span><span class="n">edges</span><span class="p">[</span><span class="mi">1</span><span class="p">]]))</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">centres</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_resample</span><span class="p">(</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">shapes</span><span class="p">:</span> <span class="n">_ShapeTable</span><span class="p">,</span>
+    <span class="n">rasters</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+    <span class="n">rf</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">played_rf</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">],</span>
+    <span class="n">grad</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">played_grad</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Resample the played RF and arbitrary gradient rows in place onto the system's rasters.</span>
+
+<span class="sd">    Each is evaluated on the line its design plays, at the centres of the</span>
+<span class="sd">    system's raster intervals: an RF pulse's complex samples joined by</span>
+<span class="sd">    straight lines, a gradient's raster-centre samples joined by straight</span>
+<span class="sd">    lines from its first value at its start to its last at its end. An RF</span>
+<span class="sd">    pulse given at time points becomes one on the system's raster too; an</span>
+<span class="sd">    extended trapezoid's corners, already on it, are counted in its rasters.</span>
+<span class="sd">    A row keeps the design's amplitude, which bounds the resampled samples.</span>
+<span class="sd">    Rows on the system's rasters stay as they are.</span>
+<span class="sd">    """</span>
+    <span class="n">rf_raster</span><span class="p">,</span> <span class="n">grad_raster</span> <span class="o">=</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">same_rf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">rf_raster_time</span><span class="p">,</span> <span class="n">rf_raster</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">_ON_RASTER</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">channels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">rf_channels</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">done</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">played_rf</span><span class="o">.</span><span class="n">tolist</span><span class="p">():</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">rf</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="n">magnitude</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="n">time_shape</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">time_shape</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">same_rf</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="n">time_shape</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channels</span><span class="p">[</span><span class="n">index</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">done</span><span class="p">:</span>
+            <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_resampled_rf</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">shapes</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">key</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">rf_raster</span><span class="p">)</span>
+        <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+
+    <span class="n">ratio</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">grad_raster_time</span> <span class="o">/</span> <span class="n">grad_raster</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">ratio</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">_ON_RASTER</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+        <span class="k">return</span>
+    <span class="n">done</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">played_grad</span><span class="o">.</span><span class="n">tolist</span><span class="p">():</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">grad</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">_ARBITRARY</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">shape</span><span class="p">,</span> <span class="n">time_shape</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">time_shape</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">time_shape</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">done</span><span class="p">:</span>
+                <span class="n">corners</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span><span class="n">shapes</span><span class="o">.</span><span class="n">samples</span><span class="p">(</span><span class="n">time_shape</span><span class="p">)</span> <span class="o">*</span> <span class="n">ratio</span><span class="p">)</span>
+                <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">shapes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">corners</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">edges</span> <span class="o">=</span> <span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">/</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">else</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">edges</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">9</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">edges</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">9</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">done</span><span class="p">:</span>
+                <span class="n">samples</span> <span class="o">=</span> <span class="n">shapes</span><span class="o">.</span><span class="n">samples</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+                <span class="n">design</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">grad_raster_time</span>
+                <span class="n">line</span> <span class="o">=</span> <span class="n">_on_raster_centres</span><span class="p">(</span>
+                    <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">samples</span><span class="o">.</span><span class="n">size</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">design</span><span class="p">,</span>
+                    <span class="n">samples</span><span class="p">,</span>
+                    <span class="n">samples</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="n">design</span><span class="p">,</span>
+                    <span class="n">grad_raster</span><span class="p">,</span>
+                    <span class="n">edges</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">shapes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">line</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_resampled_rf</span><span class="p">(</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">shapes</span><span class="p">:</span> <span class="n">_ShapeTable</span><span class="p">,</span>
+    <span class="n">row</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">channels</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">raster</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the magnitude, phase and time shape ids of an RF row resampled onto ``raster``."""</span>
+    <span class="n">magnitude</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="n">time_shape</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">])</span>
+    <span class="n">design</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">rf_raster_time</span>
+    <span class="n">span</span> <span class="o">=</span> <span class="n">_rf_span</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">channels</span><span class="p">)</span>
+    <span class="n">per_channel</span> <span class="o">=</span> <span class="n">shapes</span><span class="o">.</span><span class="n">samples</span><span class="p">(</span><span class="n">magnitude</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">channels</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">cycles</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">shapes</span><span class="o">.</span><span class="n">samples</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">per_channel</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">phase</span> <span class="o">&gt;</span> <span class="mi">0</span>
+        <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">per_channel</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">signal</span> <span class="o">=</span> <span class="n">per_channel</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">2</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">cycles</span><span class="p">)</span>
+    <span class="c1"># The channels of a pTx pulse share one time base, which its time shape</span>
+    <span class="c1"># repeats for each.</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">shapes</span><span class="o">.</span><span class="n">samples</span><span class="p">(</span><span class="n">time_shape</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">per_channel</span><span class="o">.</span><span class="n">shape</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">design</span>
+        <span class="k">if</span> <span class="n">time_shape</span> <span class="o">&gt;</span> <span class="mi">0</span>
+        <span class="k">else</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">per_channel</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">design</span>
+    <span class="p">)</span>
+    <span class="n">resampled</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="n">_on_raster_centres</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="n">span</span><span class="p">,</span> <span class="n">raster</span><span class="p">)</span>
+            <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">_on_raster_centres</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">channel</span><span class="o">.</span><span class="n">imag</span><span class="p">,</span> <span class="n">span</span><span class="p">,</span> <span class="n">raster</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">channel</span> <span class="ow">in</span> <span class="n">signal</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">shapes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">resampled</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()),</span>
+        <span class="n">shapes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">resampled</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span>
+        <span class="mi">0</span><span class="p">,</span>
+    <span class="p">)</span>
 </pre></div>
 
                 </article>

@@ -507,6 +507,12 @@
 subsequences of one scan. An existing cache at the destination is
 replaced. RF vendor statistics are left at zero: <code class="docutils literal notranslate"><span class="pre">vendor</span></code> only tags the
 cache for the reader that loads it, which must be built for that vendor.</p>
+<p>Each file’s RF pulses and arbitrary gradients are resampled onto the
+rasters of <code class="docutils literal notranslate"><span class="pre">system</span></code>, evaluated on the line their design plays at the
+centres of its raster intervals, and the cache holds those rasters. A
+file raster must be a whole multiple or a whole fraction of the
+system’s, and every time that places an event or ends a block on the
+system’s raster.</p>
 <p>The files are expected in the logical frame, and each is moved to
 <code class="docutils literal notranslate"><span class="pre">fov_offset</span></code> with <a class="reference internal" href="pulserver.ir.prescribe.html#pulserver.ir.prescribe" title="pulserver.ir.prescribe"><code class="xref py py-func docutils literal notranslate"><span class="pre">prescribe()</span></code></a> before it is segmented. The
 prescription’s rotation is not applied here: the scanner plays the cache
@@ -539,10 +545,20 @@ unit when left out.</p></li>
 <li><p><strong>grouping</strong> (<a class="reference internal" href="pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><em>Grouping</em></a><em>, </em><em>default=None</em>) – How the blocks of a repetition are grouped into virtual segments.
 Left out, <code class="docutils literal notranslate"><span class="pre">Grouping()</span></code>: a boundary falls only where every gradient
 is within 100 Hz/m of zero, and must fall where the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or
-<code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes.</p></li>
+<code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes and where a section the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and
+<code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels mark starts or ends.</p></li>
+<li><p><strong>timing</strong> (<a class="reference internal" href="pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><em>SequencerTiming</em></a><em>, </em><em>default=None</em>) – The sequencer of the playout the cache is for. A pure delay is then a
+wait of its own where it is at least
+<a class="reference internal" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencerTiming.shortest_wait_segment_us</span></code></a> long, and the chain is
+refused unless every segment instance keeps its time: the gap after
+an instance that is not a pure delay falls in the silence it ends on,
+at least <code class="docutils literal notranslate"><span class="pre">gap_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">tail_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code> after
+its last gradient, RF pulse and readout and the time the playout keeps
+busy after those, or the pure delay after it gives the rest back and
+still waits <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>. Left out, nothing is refused.</p></li>
 <li><p><strong>wave_budget</strong> (<a class="reference internal" href="pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><em>WaveBudget</em></a><em>, </em><em>default=None</em>) – The waveform memory of the playout the cache is for, which the cache
 lays the waves out in (<a class="reference internal" href="pulserver.ir.plan_waves.html#pulserver.ir.plan_waves" title="pulserver.ir.plan_waves"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_waves()</span></code></a>); None holds every wave at
-once on the gradient raster of the chain’s first file.</p></li>
+once on the gradient raster of <code class="docutils literal notranslate"><span class="pre">system</span></code>.</p></li>
 <li><p><strong>designed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><em>Path</em><em>, </em><a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a><em>]</em><em>]</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(path,</span> <span class="pre">sequence)</span></code> pairs of the chain as <code class="docutils literal notranslate"><span class="pre">mrd._sequence.designed_chain</span></code>
 returns them, segmented in place of reading and verifying the files
 and moved to <code class="docutils literal notranslate"><span class="pre">fov_offset</span></code> in place.</p></li>
@@ -556,10 +572,14 @@ and moved to <code class="docutils literal notranslate"><span class="pre">fov_of
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a file of the chain cannot be read, verified or segmented,
-    <code class="docutils literal notranslate"><span class="pre">sar_ratios</span></code> or <code class="docutils literal notranslate"><span class="pre">spl_levels</span></code> does not give one per file, or the
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a file of the chain cannot be read, verified or segmented, a raster
+    or a time of it does not fit the rasters of <code class="docutils literal notranslate"><span class="pre">system</span></code> (the message
+    names the block), <code class="docutils literal notranslate"><span class="pre">sar_ratios</span></code> or <code class="docutils literal notranslate"><span class="pre">spl_levels</span></code> does not give one
+    per file, the
     waves fit neither layout of <code class="docutils literal notranslate"><span class="pre">wave_budget</span></code> or cannot be loaded in
-    time.</p></li>
+    time, or a segment instance cannot keep its time under <code class="docutils literal notranslate"><span class="pre">timing</span></code>: the
+    message names the segment, the file block it ends on, what its silence
+    counts from and how much is missing.</p></li>
 <li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If no cache was written.</p></li>
 </ul>
 </dd>

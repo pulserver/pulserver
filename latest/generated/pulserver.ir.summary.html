@@ -521,9 +521,13 @@ labels <code class="docutils literal notranslate"><span class="pre">label_column
 <li><p><code class="docutils literal notranslate"><span class="pre">waves</span></code>: the subsequence’s waves, indexed as <a class="reference internal" href="pulserver.ir.play.html#pulserver.ir.play" title="pulserver.ir.play"><code class="xref py py-func docutils literal notranslate"><span class="pre">play()</span></code></a> indexes them,
 each with its point count and its largest magnitude along x, y and z over
 that of the largest gradient event it combines.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">grad_raster_us</span></code>: the raster the file’s gradient shapes are sampled on,
-in µs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">grad_raster_us</span></code>: the system’s gradient raster, which the file’s
+gradient shapes are resampled onto, in µs.</p></li>
 </ul>
+<p>Each segment reports its duration, blocks and first block, whether it is a
+pure delay or a navigator, and <code class="docutils literal notranslate"><span class="pre">has_trigger</span></code> and <code class="docutils literal notranslate"><span class="pre">trigger_channel</span></code>:
+whether an instance waits for an input trigger, and the Pulseq channel
+code of that input (1 <code class="docutils literal notranslate"><span class="pre">physio1</span></code>, 2 <code class="docutils literal notranslate"><span class="pre">physio2</span></code>), -1 where none does.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

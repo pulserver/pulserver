@@ -504,7 +504,10 @@
 <span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">played_time</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/ir/_convert.html#played_time"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.played_time" title="Link to this definition">#</a></dt>
 <dd><p>Return the time a chain plays under a sequencer’s segment timing.</p>
 <p>The chain is segmented as <a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a> segments it under the same
-options, without writing a cache, and walked as the scan plays it.
+options and timing, without writing a cache, and walked as the scan plays
+it. Every gap but the one after the scan’s last instance is given back,
+so the scan plays its blocks’ time but for that one and the gaps of the
+pure delays that wait for an input trigger.
 Conversion options this does not need (<code class="docutils literal notranslate"><span class="pre">cache_ext</span></code>, <code class="docutils literal notranslate"><span class="pre">wave_budget</span></code>)
 are accepted and ignored, so the options <a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a> takes can be
 passed whole.</p>
@@ -525,7 +528,9 @@ for <a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.c
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a file of the chain cannot be read or segmented.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a file of the chain cannot be read or segmented, or a segment
+    instance cannot keep its time under <code class="docutils literal notranslate"><span class="pre">timing</span></code>, as <a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>
+    refuses it.</p>
 </dd>
 </dl>
 </dd></dl>

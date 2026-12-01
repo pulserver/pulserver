@@ -507,18 +507,18 @@
 <p>A property of the playout, not of the sequence: the C library’s
 <code class="docutils literal notranslate"><span class="pre">pulseg_sequencer_timing</span></code>. The sequencer takes <code class="docutils literal notranslate"><span class="pre">gap_us</span></code> after every
 segment instance, in no block, and plays an instance that is not a pure
-delay <code class="docutils literal notranslate"><span class="pre">tail_us</span></code> past its blocks. A pure delay that waits for no trigger
-gives that time back, playing a shorter wait but never one under
-<code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>, so the scan keeps the time its file states wherever such
-a delay follows; <a class="reference internal" href="pulserver.ir.played_time.html#pulserver.ir.played_time" title="pulserver.ir.played_time"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_time()</span></code></a> gives what a scan plays.</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code> at 0 or more the sequencer also ends an instance
-that is not a pure delay inside its quiet tail, the time from its last
-event to its end: earlier by that tail less <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code>, on the
-raster, by at most <code class="docutils literal notranslate"><span class="pre">gap_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">tail_us</span></code>. A segment that ends on at
-least that much silence then plays exactly its blocks. An RF pulse counts
-as an event until <code class="docutils literal notranslate"><span class="pre">rf_tail_us</span></code> after it ends and a readout until
+delay <code class="docutils literal notranslate"><span class="pre">tail_us</span></code> past its blocks. With <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code> at 0 or more
+it ends such an instance early, inside its quiet tail, the time from its
+last event to its end: by that tail less <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code>, on the
+raster, at most <code class="docutils literal notranslate"><span class="pre">gap_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">tail_us</span></code>. An RF pulse counts as an
+event until <code class="docutils literal notranslate"><span class="pre">rf_tail_us</span></code> after it ends and a readout until
 <code class="docutils literal notranslate"><span class="pre">adc_tail_us</span></code> after its last sample, the time the playout keeps busy
-after either.</p>
+after either. A pure delay that waits for no trigger gives back its own
+gap and what the instance before it did not, playing a shorter wait, but
+never one under <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>.</p>
+<p>A conversion under a timing keeps the time its file states or is refused:
+every gap is given back by the quiet tail of the instance it follows or by
+the pure delay after that instance (<a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Attributes<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -533,7 +533,8 @@ default, when instances are not ended early.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a time is negative or the raster is not positive.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a time is negative, the raster is not positive, or the gap or the
+    tail is off the raster, where no segment can end on its file’s time.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -562,11 +563,17 @@ default, when instances are not ended early.</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.quiet_margin_us.html#pulserver.ir.SequencerTiming.quiet_margin_us" title="pulserver.ir.SequencerTiming.quiet_margin_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quiet_margin_us</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.raster_us.html#pulserver.ir.SequencerTiming.raster_us" title="pulserver.ir.SequencerTiming.raster_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">raster_us</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.quiet_tail_us.html#pulserver.ir.SequencerTiming.quiet_tail_us" title="pulserver.ir.SequencerTiming.quiet_tail_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quiet_tail_us</span></code></a></p></td>
+<td><p>Silence an instance that another follows at once must end on, in µs.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.raster_us.html#pulserver.ir.SequencerTiming.raster_us" title="pulserver.ir.SequencerTiming.raster_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">raster_us</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.rf_tail_us.html#pulserver.ir.SequencerTiming.rf_tail_us" title="pulserver.ir.SequencerTiming.rf_tail_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rf_tail_us</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.rf_tail_us.html#pulserver.ir.SequencerTiming.rf_tail_us" title="pulserver.ir.SequencerTiming.rf_tail_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rf_tail_us</span></code></a></p></td>
 <td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shortest_wait_segment_us</span></code></a></p></td>
+<td><p>Shortest pure delay a conversion makes a wait of its own, in µs.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.SequencerTiming.tail_us.html#pulserver.ir.SequencerTiming.tail_us" title="pulserver.ir.SequencerTiming.tail_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tail_us</span></code></a></p></td>
 <td><p></p></td>

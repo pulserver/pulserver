@@ -101,22 +101,22 @@ write it to a file and convert it under the scanner limits.
 
     810 blocks in the file; cache se2d.pseg
     repetition: 9 blocks, TR 17.56 ms, played 90 times
-    virtual segment 0: blocks 1-2, 3.56 ms, events
-    virtual segment 1: blocks 3-3, 0.02 ms, pure delay
-    virtual segment 2: blocks 4-8, 11.58 ms, events
+    virtual segment 0: blocks 1-8, 16.52 ms, events
+    virtual segment 1: blocks 9-9, 0.02 ms, pure delay
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 67-72
+.. GENERATED FROM PYTHON SOURCE LINES 67-73
 
-The repetition is cut only at block boundaries where every gradient is at
-rest. Blocks joined by a gradient that does not rest stay in one virtual
-segment. A pure delay has no events, so every pure delay of the repetition
-plays the one pure-delay virtual segment, each with its own duration. The
-execution stream gives the virtual segment of each block:
+The repetition is cut only between a readout and the next RF pulse, at a
+block boundary where every gradient is at rest, so the excitation, the
+refocusing pulse and the readout of the spin echo play in one virtual
+segment. A pure delay at the edge of a segment has no events, so every such
+delay plays the one pure-delay virtual segment, each with its own duration.
+The execution stream gives the virtual segment of each block:
 
-.. GENERATED FROM PYTHON SOURCE LINES 72-109
+.. GENERATED FROM PYTHON SOURCE LINES 73-110
 
 .. code-block:: Python
 
@@ -137,12 +137,12 @@ execution stream gives the virtual segment of each block:
 
  .. code-block:: none
 
-    virtual segment of each block of the repetition: [0, 0, 1, 2, 2, 2, 2, 2, 1]
+    virtual segment of each block of the repetition: [0, 0, 0, 0, 0, 0, 0, 0, 1]
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 110-118
+.. GENERATED FROM PYTHON SOURCE LINES 111-119
 
 Scan length
 -----------
@@ -153,7 +153,7 @@ repetitions grow with the scan. The number of virtual segments does not,
 because every repetition plays the same base blocks with a different
 phase-encoding amplitude.
 
-.. GENERATED FROM PYTHON SOURCE LINES 118-138
+.. GENERATED FROM PYTHON SOURCE LINES 119-139
 
 .. code-block:: Python
 
@@ -186,7 +186,7 @@ phase-encoding amplitude.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 139-147
+.. GENERATED FROM PYTHON SOURCE LINES 140-148
 
 Subsequences
 ------------
@@ -197,7 +197,7 @@ and the imaging sequence. :func:`pypulseqpp.sequences.write` writes them as
 separate files linked by the ``NextSequence`` definition. The conversion
 reads the chain as the subsequences of one scan.
 
-.. GENERATED FROM PYTHON SOURCE LINES 147-162
+.. GENERATED FROM PYTHON SOURCE LINES 148-163
 
 .. code-block:: Python
 
@@ -234,7 +234,7 @@ reads the chain as the subsequences of one scan.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 163-167
+.. GENERATED FROM PYTHON SOURCE LINES 164-168
 
 Virtual segments are deduplicated across subsequences as well as within
 one. The reference prescan reverses the sign of the phase-encoding
@@ -244,7 +244,7 @@ base block, so both subsequences play the virtual segments printed above.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.451 seconds)
+   **Total running time of the script:** (0 minutes 0.433 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_02_segmentation.py:

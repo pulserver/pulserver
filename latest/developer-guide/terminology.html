@@ -639,7 +639,9 @@ every block. The <em>repetition</em> of a subsequence is the period
 does not repeat; the conversion finds virtual segments within it. Do not write
 “repeating unit”, which implies that every sequence is periodic, nor “segment
 definition” for a virtual segment. A <code class="docutils literal notranslate"><span class="pre">TRID</span></code> label is carried with each block
-and places no segment boundary. The <em>IR cache</em> is the file; the <em>collection</em> is what a
+and places no segment boundary. A <em>packed section</em> is the run of blocks from
+one setting <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> to one setting <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code>, both included, which plays
+from one segment instance. The <em>IR cache</em> is the file; the <em>collection</em> is what a
 reader loads from it.</p>
 <p><strong>Virtual scanner.</strong> The stand-ins for the scanner in tests: the <em>virtual
 interpreter</em>, which plays a cache with the C library’s cursor, the <em>phantom</em>

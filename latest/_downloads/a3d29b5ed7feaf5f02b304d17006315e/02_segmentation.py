@@ -64,11 +64,12 @@ for index, segment in enumerate(report["segments"]):
     )
 
 # %%
-# The repetition is cut only at block boundaries where every gradient is at
-# rest. Blocks joined by a gradient that does not rest stay in one virtual
-# segment. A pure delay has no events, so every pure delay of the repetition
-# plays the one pure-delay virtual segment, each with its own duration. The
-# execution stream gives the virtual segment of each block:
+# The repetition is cut only between a readout and the next RF pulse, at a
+# block boundary where every gradient is at rest, so the excitation, the
+# refocusing pulse and the readout of the spin echo play in one virtual
+# segment. A pure delay at the edge of a segment has no events, so every such
+# delay plays the one pure-delay virtual segment, each with its own duration.
+# The execution stream gives the virtual segment of each block:
 owner = ir.play(work / "se2d.seq")["segment"][: unit["tr_size"]]
 print("virtual segment of each block of the repetition:", owner.tolist())
 

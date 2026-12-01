@@ -508,7 +508,9 @@
 <dt class="field-odd">Attributes<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>blocks</strong> (<em>float</em>) – The blocks of the scan, prescan-only subsequences left out.</p></li>
-<li><p><strong>played</strong> (<em>float</em>) – What the scan plays under a <a class="reference internal" href="pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>.</p></li>
+<li><p><strong>played</strong> (<em>float</em>) – What the scan plays under a <a class="reference internal" href="pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>: the blocks’ time,
+the gap of every pure delay that waits for an input trigger, and the
+gap and tail after the last instance where its silence leaves them.</p></li>
 <li><p><strong>segment_starts</strong> (<em>int</em>) – Segment instances the scan plays, pure delays that play a wait among
 them.</p></li>
 </ul>

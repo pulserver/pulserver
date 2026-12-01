@@ -1063,10 +1063,10 @@ catalyst, its first dummies ramping the flip angle linearly up to the one
 prescribed, and its default dummies bring the steady state within 5 %.
 Ungated, each slice is two files of the chain, its catalyst and dummies and
 then its frames, and every repetition rests at its ends: the scanner plays one
-repetition per segment, the same segment for every line of every frame, and
-adds its segment start time to every repetition time alike, so the played TR,
-which validation reports, is longer than the designed one but the same
-throughout and the steady state is undisturbed.</p>
+repetition per segment, the same segment for every line of every frame. A
+sequencer that takes a gap between segments needs room for it at the end of
+each repetition, which this design does not leave, so a conversion under its
+timing refuses it (<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).</p>
 <p>The cine has three timings, which the trigger type, the <code class="docutils literal notranslate"><span class="pre">retrospective</span></code> option
 and the trigger window select:</p>
 <div class="pst-scrollable-table-container"><table class="table">

@@ -545,9 +545,10 @@ chain that sets <code class="docutils literal notranslate"><span class="pre">Ena
 rotations the check never sees, so its gradient amplitude and slew
 rate summed over the three axes are held to the per-axis limits: any
 rotation can put the whole vector on one axis.</p></li>
-<li><p><strong>sequencer_timing</strong> (<em>Any</em>) – How the playout’s sequencer plays segment instances, from which
-<a class="reference internal" href="pulserver.ir.played_time.html#pulserver.ir.played_time" title="pulserver.ir.played_time"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.ir.played_time()</span></code></a> tells whether the scan keeps the time
-its file states; <code class="docutils literal notranslate"><span class="pre">None</span></code> where the scanner states none.</p></li>
+<li><p><strong>sequencer_timing</strong> (<em>Any</em>) – How the playout’s sequencer plays segment instances, under which a
+conversion keeps the time its file states or is refused
+(<a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.ir.convert()</span></code></a>); <code class="docutils literal notranslate"><span class="pre">None</span></code> where the scanner states
+none.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>

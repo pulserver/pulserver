@@ -36,9 +36,9 @@ patient safety.
 - **Designs a scan that follows motion-correction poses for every rotation, and checks it so.**
 
   Code: `design_max_grad_any_rotation`, `design_max_slew_any_rotation` and `pmc_enable` in the call's limits; `CheckLimits.follows_poses`. Tests: *a navigated scan at a site following poses is designed for every rotation*; *the vector is held to the axis limit only where poses may turn the scan*; *a sequence setting EnablePmc unannounced is refused where poses could turn it* (`test_any_rotation.py`).
-- **Checks that the file's rasters and the scanner's are integer multiples of each other.**
+- **Resamples RF pulses and arbitrary gradients onto the scanner's rasters, and refuses the times its rasters cannot play.**
 
-  Code: `check_raster_times` in `src/cpp/ir/dedup.cpp`, run by {func}`~pulserver.ir.convert`. Test: *a file raster converts only as an integer multiple of the scanner's* (`test_ir.py`).
+  Each raster of the file must be a whole multiple or a whole fraction of the scanner's. A shape is evaluated on the line its design plays at the centres of the scanner's raster intervals; an event's delay, a trapezoid's times, an extended trapezoid's corners, a shape's span, a block's duration and a trigger's delay and duration must lie on the scanner's raster, and a refusal names the block. Code: `off_raster_problems` and `_resample` in `src/pulserver/ir/_source.py`, run by {func}`~pulserver.ir.convert` and {func}`~pulserver.ir.check`. Tests: *a file raster converts only as an integer multiple of the scanner's* (`test_ir.py`); *an rf pulse on a finer raster plays as its twin on the system raster*; *a gradient on any whole ratio raster plays as its twin on the system raster*; *a time off the system raster is refused naming its block* (`test_ir_rasters.py`).
 - **Checks timing: gradient continuity, dead times and ringdown.**
 
   Code: `pypulseqpp.check_timing`. Test: *a dead time the file does not leave is a timing problem* (`test_ir.py`).
@@ -89,8 +89,6 @@ patient safety.
 - **SAR, RF coil heating and gradient heating**, in the vendor's routines,
   from the RF pulses and gradients the interpreter passes on, as for a product
   sequence.
-- **Resampling onto the scanner's rasters**, by decimation or
-  piecewise-constant hold, in the vendor's instruction generation.
 
 ## Method
 

@@ -58,10 +58,38 @@ and two designs ({doc}`../../explanations/architecture`).
 ### Segmentation rules
 
 The scan is segmented under the limits and rasters of the scanner
-(`pypulseqpp.Opts`). A segment boundary falls where every gradient is
+(`pypulseqpp.Opts`). A segment boundary may fall where every gradient is
 within the grouping's tolerance of zero, judged by the first and last values
 each arbitrary gradient's library row stores for the event's edges; a
-trapezoid starts and ends at zero. A virtual segment is prepared from the RF
+trapezoid starts and ends at zero. Within the repetition, a boundary falls at
+the last such join between a readout and the next RF pulse, and nowhere else
+but where the `NOROT` or `PMC` label changes (`find_segments_on_exec_stream`,
+`src/cpp/ir/structure.cpp`); a readout is any block whose definition
+acquires. The sections pypulseqpp's `Sequence.pack_sections` reads from the
+`PACK_START` and `PACK_END` labels reach the pass as each block's section
+(`pulseq_file::block_pack_section`): a section is cut at its start and at its
+end, each refused unless every gradient is at rest there
+(`PULSEG_ERR_SEG_PACK_GRADIENT`), and nowhere inside, where a `NOROT` or `PMC`
+change is refused (`PULSEG_ERR_SEG_PACK_ROTATION`); the blocks after a
+section are cut as from the repetition's start. The segments of the first repetitions are tiled over the
+stream only with a period the sections repeat with, without one straddling a
+multiple of it (`packed_sections_tile`); otherwise the whole stream is
+segmented at once. The pure delays are then separated: under a sequencer
+timing, every pure-delay block at least `pulseg_wait_segment_us` long, and
+every one that waits for an input trigger, becomes a one-block segment
+wherever it falls (`split_waits_scan`); without one, the pure delays at the
+edges of each segment do (`strip_pure_delays_scan`). A packed section's pure
+delays stay in it (`grouped_segments`). A segmentation that starts an
+instance inside a section or runs one across a section's start or end, as a
+navigator split can, is refused (`check_packed_cuts`,
+`PULSEG_ERR_SEG_PACK_CUT`). Under the timing the collection is then walked as
+the scan plays it (`pulseg_check_segment_joins`): every active instance's gap
+must fall in its quiet tail or in the wait after it, the quiet tail of an
+instance that ends on shorter dynamic delays than its definition's being the
+shorter one; a section's end is such a join. `pulseg_wait_segment_us` is the
+least wait plus two gaps and a tail: the wait gives back its own gap, since
+the sequencer takes one after every instance, waits included, and the gap and
+tail of an active instance before it that ends on no silence. A virtual segment is prepared from the RF
 and gradient definitions of the blocks of one repetition; a block instance
 sets only their amplitudes, frequency and phase offsets and gradient shape,
 or, where the blocks carry a rotation, the rotated wave it plays. Every
@@ -71,6 +99,31 @@ definitions, such as a pulse of its own per shot in a repetition pypulseqpp
 finds by block duration and the channels played, or that digitises with other
 ADC events, plays a virtual segment of its own; a virtual segment with more
 than 64 such variants of either kind is refused.
+
+### Rasters
+
+The cache is laid out on the scanner's rasters, whatever the file's. Before
+the libraries reach the conversion (`conversion_payload`,
+`src/pulserver/ir/_source.py`), each file raster is checked to be a whole
+multiple or a whole fraction of the scanner's, and every time that places an
+event or ends a block, which no resampling can move, to lie on the scanner's
+raster: an event's delay, a trapezoid's rise, flat and fall times, an
+extended trapezoid's corners, the span of an arbitrary gradient or an RF
+pulse (an RF pulse given at time points lasting up to its last point rounded
+up onto the file's raster, as pypulseqpp counts it), a block's duration and a
+trigger's delay and duration; the first of each kind is refused naming its
+block. Every RF pulse off the scanner's RF raster, and every one given at time
+points, is then evaluated at the centres of the scanner's raster intervals on
+its complex samples joined by straight lines, each pTx channel over the
+shared time base; every arbitrary gradient off the scanner's gradient raster
+on its raster-centre samples joined by straight lines from its first value at
+its start to its last at its end, the line pypulseqpp's gradient models
+integrate. An extended trapezoid keeps its corners, counted in the scanner's
+rasters. Each row keeps the design's amplitude, which bounds the resampled
+samples, and the payload states the scanner's rasters, which the cache
+stores. A wave starts at its first event's start rounded up onto the
+playout's raster, as a gradient that is not a wave is placed
+(`pulseg__wave_cover`); after the checks above both are on it.
 
 ### RF statistics
 

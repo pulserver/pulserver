@@ -444,6 +444,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="kn">import</span> <span class="n">safety</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..mrd._sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_chain</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._source</span><span class="w"> </span><span class="kn">import</span> <span class="n">off_raster_problems</span>
 
 <span class="c1">#: Timing problems listed per file; the report counts the rest.</span>
 <span class="n">_LISTED</span> <span class="o">=</span> <span class="mi">5</span>
@@ -531,9 +532,10 @@
 <span class="sd">        rate summed over the three axes are held to the per-axis limits: any</span>
 <span class="sd">        rotation can put the whole vector on one axis.</span>
 <span class="sd">    sequencer_timing</span>
-<span class="sd">        How the playout's sequencer plays segment instances, from which</span>
-<span class="sd">        :func:`pulserver.ir.played_time` tells whether the scan keeps the time</span>
-<span class="sd">        its file states; ``None`` where the scanner states none.</span>
+<span class="sd">        How the playout's sequencer plays segment instances, under which a</span>
+<span class="sd">        conversion keeps the time its file states or is refused</span>
+<span class="sd">        (:func:`pulserver.ir.convert`); ``None`` where the scanner states</span>
+<span class="sd">        none.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -657,8 +659,13 @@
 <span class="sd">    the gradient spectrum is read over windows of ``RESONANCE_WINDOW``, a</span>
 <span class="sd">    band stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated</span>
 <span class="sd">    amplitude limits the axis's gradient while the band holds a line.</span>
-<span class="sd">    The waveforms are timed by the file's own rasters. VOPs are not checked</span>
-<span class="sd">    here: see :func:`sar_ratios`.</span>
+<span class="sd">    The waveforms are timed by the file's own rasters; a time the scanner's</span>
+<span class="sd">    rasters cannot play (an event's delay, a trapezoid's times, an extended</span>
+<span class="sd">    trapezoid's corners, the span of an arbitrary gradient or RF pulse, a</span>
+<span class="sd">    block's duration, a trigger's delay and duration), or a raster that is</span>
+<span class="sd">    neither a whole multiple nor a whole fraction of the scanner's, is a</span>
+<span class="sd">    problem naming its block, which :func:`convert` refuses. VOPs are not</span>
+<span class="sd">    checked here: see :func:`sar_ratios`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -746,13 +753,13 @@
     <span class="n">largest</span><span class="p">:</span> <span class="n">_Largest</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
     <span class="n">largest</span> <span class="o">=</span> <span class="n">_Largest</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span> <span class="k">if</span> <span class="n">largest</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">largest</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="n">off_raster_problems</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">system</span><span class="p">)</span>
     <span class="n">opts</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">system</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_RASTERS</span><span class="p">:</span>
         <span class="nb">setattr</span><span class="p">(</span><span class="n">opts</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
     <span class="n">sequence</span><span class="o">.</span><span class="n">system</span> <span class="o">=</span> <span class="n">opts</span>
     <span class="k">if</span> <span class="n">rotation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">pp</span><span class="o">.</span><span class="n">TransformFOV</span><span class="p">(</span><span class="n">rotation</span><span class="o">=</span><span class="n">rotation</span><span class="p">)</span><span class="o">.</span><span class="n">apply_to_sequence</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">in_place</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">is_ok</span><span class="p">,</span> <span class="n">report</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">check_timing</span><span class="p">(</span><span class="n">sequence</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">is_ok</span><span class="p">:</span>
         <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_timing</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">report</span><span class="p">))</span>

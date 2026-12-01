@@ -519,7 +519,7 @@
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
 <li><p>Each Pulseq file becomes an IR cache in PulSeg’s terms: base blocks, virtual segments prepared once, and a stream of segment instances.</p></li>
-<li><p>The repetition is pypulseqpp’s period of the block table; segments are cut within it where the gradients are near zero, under a grouping each vendor can set.</p></li>
+<li><p>The repetition is pypulseqpp’s period of the block table; segments are cut within it between a readout and the next RF pulse where the gradients are near zero, or at the sections <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> mark.</p></li>
 <li><p>The interpreter reads the cache through a C89 library pulserver ships.</p></li>
 </ul>
 </div>
@@ -542,8 +542,14 @@ its segments.</p>
 <li><p><strong>Treats a sequence that does not repeat as one repetition, however long it plays.</strong></p>
 <p>Code: <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/structure.cpp</span></code>. Tests: <em>a sequence that does not repeat is one repetition</em>; <em>a sequence that does not repeat is one repetition however long it plays</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_repetition.py</span></code>); <em>a repetition past a 32 bit count of microseconds reads the same in the scanner reader</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
 </li>
-<li><p><strong>Cuts virtual segments only where every gradient is near zero, under a tunable grouping.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grouping</span></code></a>. Tests: <em>the default grouping is what a conversion does unasked</em>; <em>a grouping moves the boundaries and not the gradient</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_grouping.py</span></code>); <em>a gradient its file ends live may not end the repetition</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
+<li><p><strong>Cuts virtual segments only where every gradient is near zero, between a readout and the next RF pulse, under a tunable grouping.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grouping</span></code></a>. Tests: <em>the default grouping is what a conversion does unasked</em>; <em>a grouping moves the boundaries and not the gradient</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_grouping.py</span></code>); <em>a gradient its file ends live may not end the repetition</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>); <em>a spin echo plays its excitation refocusing and readout in one segment</em>; <em>a t2 preparation is not cut between its pulses</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_segments.py</span></code>).</p>
+</li>
+<li><p><strong>Plays a section marked with <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> as one segment, cut at its start and end only.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/structure.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.pack_sections</span></code>. Tests: <em>a packed section keeps the join before each excitation inside one segment</em>; <em>contiguous packed sections are cut exactly where one ends and the next starts</em>; <em>a packed section starting under a gradient is refused</em>; <em>a rotation change inside a packed section is refused</em>; <em>a long pure delay inside a packed section stays one of its blocks</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_segments.py</span></code>).</p>
+</li>
+<li><p><strong>Keeps the time the file states under a sequencer’s timing, or refuses the conversion.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>, <a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>. Tests: <em>a long delay is a wait of its own that gives the gap back exactly</em>; <em>a short delay after a spoiler stays in its segment as its quiet tail</em>; <em>back to back segments are refused naming the segment and what ends it</em> (<code class="docutils literal notranslate"><span class="pre">test_played_time.py</span></code>).</p>
 </li>
 <li><p><strong>Converts under the grouping and number formats a vendor file states.</strong></p>
 <p>Code: <a class="reference internal" href="../generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor" title="pulserver.ir.read_vendor"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_vendor()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">ir_vendor_file</span></code>. Tests: <em>a design is converted under the vendor file its limits name</em>; <em>an unreadable vendor file is refused and stores nothing</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>); <em>a vendor file stating anything else is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_vendor.py</span></code>).</p>
@@ -573,7 +579,7 @@ its segments.</p>
 <h2>Division of responsibility<a class="headerlink" href="#division-of-responsibility" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Prepares each virtual segment once and plays its instances</strong>, loading waves into waveform memory on the cache’s schedule.</p></li>
-<li><p><strong>Generates the scanner’s instructions</strong>, resampling waveforms onto the scanner’s rasters (<a class="reference internal" href="safety-checks.html"><span class="doc">Safety checks</span></a>).</p></li>
+<li><p><strong>Generates the scanner’s instructions</strong> from waves already on its rasters (<a class="reference internal" href="safety-checks.html"><span class="doc">Safety checks</span></a>).</p></li>
 <li><p><strong>Applies the prescription’s rotation</strong>, after each block’s own.</p></li>
 </ul>
 </section>
@@ -647,37 +653,60 @@ virtual segment ends and the next begins:</p>
 <ul class="simple">
 <li><p>a boundary <strong>may</strong> fall between two blocks only where every gradient is
 within <code class="docutils literal notranslate"><span class="pre">boundary_gradient_hz_per_m</span></code> of zero at the join (100 Hz/m);</p></li>
+<li><p>a boundary falls only between a readout and the next RF pulse, at the
+last such join before that pulse. The pulses from the repetition’s start,
+or from the first RF pulse after a readout, up to the next readout
+(preparation, excitation, refocusing) play in one segment with it, and a
+spoiler after a readout plays in the readout’s segment; a readout and an RF
+pulse with no join at rest between them play in one segment;</p></li>
 <li><p>a boundary <strong>must</strong> fall where the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes, since the
 scanner sets one prescription rotation per segment instance; a change under
 a gradient is refused;</p></li>
+<li><p>a <strong>packed section</strong>, the blocks from one marked <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> to one marked
+<code class="docutils literal notranslate"><span class="pre">PACK_END</span></code>, both included, is cut at its start and at its end and nowhere
+inside, so a train of repetitions plays from one segment. Both joins must
+be at rest, the rotation must not change inside, and its pure delays,
+however long, stay blocks of it; the blocks after a section are cut as
+from the repetition’s start. <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> on one block and <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> on the next make two
+sections back to back, and a block carrying both is a section of its own;</p></li>
 <li><p>a boundary is <strong>added</strong> around navigator readouts (<code class="docutils literal notranslate"><span class="pre">split_navigators</span></code>),
-around pure delays at a segment’s edge (<code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code>), and between
-runs that play other RF or ADC events (<code class="docutils literal notranslate"><span class="pre">split_by_pulses</span></code>,
-<code class="docutils literal notranslate"><span class="pre">split_by_readouts</span></code>);</p></li>
-<li><p>a single pure delay a segment ends on, shorter than
-<code class="docutils literal notranslate"><span class="pre">join_trailing_delay_us</span></code>, is <strong>kept</strong> in that segment as its quiet tail, and
-lasts the same in every instance of the segment.</p></li>
+around pure delays that are waits of their own (<code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code>), and
+between runs that play other RF or ADC events (<code class="docutils literal notranslate"><span class="pre">split_by_pulses</span></code>,
+<code class="docutils literal notranslate"><span class="pre">split_by_readouts</span></code>).</p></li>
 </ul>
+<p>A pure delay is a wait of its own where the sequencer’s timing allows it
+(below): one at least the shortest wait segment long, wherever it falls. A
+shorter one stays an ordinary block of the segment around it: the quiet tail
+of the segment it ends, the start of the segment it leads, or a pause between
+active blocks. Without a sequencer timing, every pure delay at a segment’s
+edge is a wait of its own.</p>
 </section>
 <section id="segment-timing">
 <h3>Segment timing<a class="headerlink" href="#segment-timing" title="Link to this heading">#</a></h3>
 <p>A scanner’s sequencer takes a gap after every segment instance and plays an
 active one a short tail past its blocks
-(<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>). A pure delay gives that time back by
-playing a shorter wait, but never one under the sequencer’s least wait, so a
-delay shorter than the gap plus the least wait costs time of its own. A
-sequencer that ends an active segment early ends it inside its <strong>quiet tail</strong>,
-the silence from its last event to its end: an RF pulse counts until its
-ringdown, a readout until the receiver’s dead time after its last sample, a
-gradient until its last non-zero corner. It ends the segment by the quiet tail
-less a margin of at least one gradient raster, on the raster, and by no more
-than the gap and tail. A segment that ends on enough silence then plays its
-blocks, short of them by nothing and long by only the part of the gap and
-tail off the raster. Such a sequencer states the gap plus the least wait as
-<code class="docutils literal notranslate"><span class="pre">join_trailing_delay_us</span></code>, so a short wait at the end of a segment becomes that
-segment’s quiet tail instead of a wait of its own. The conversion and the
-sequencer evaluate the same quiet tail, so the time
-<a class="reference internal" href="../generated/pulserver.ir.played_time.html#pulserver.ir.played_time" title="pulserver.ir.played_time"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_time()</span></code></a> predicts is the time the scanner plays.</p>
+(<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>). Converted under that timing, a scan
+plays the time its file states, or the conversion is refused. The sequencer
+ends an active instance early inside its <strong>quiet tail</strong>, the silence from its
+last event to its end: an RF pulse counts until the time the playout keeps
+busy after it, a readout likewise after its last sample, a gradient until it
+returns to zero. A segment that ends on at least the gap, the tail and the
+sequencer’s margin of quiet tail gives the gap back itself. Where
+it does not, the pure delay after it gives back the rest together with its
+own gap, and still waits the sequencer’s least wait; a pure delay is a wait
+of its own only where it is long enough to do so whatever ends before it, the
+least wait plus two gaps and a tail
+(<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">shortest_wait_segment_us</span></code></a>). A segment
+followed at once by the next, with too little silence at its end, is refused,
+naming the segment, the file block it ends on, what its silence counts from
+and how much is missing. Such a train plays as one segment where its joins
+are under a gradient or it is a packed section, or ends each segment on
+enough silence, as every design made under the sequencer’s limits does at the
+end of each repetition, its shortest TR included. The end of a packed section is a boundary like any other:
+the section ends on enough silence or the pure delay after it gives the gap
+back. A delay that
+waits for a trigger keeps its time, which is the trigger’s.
+<a class="reference internal" href="../generated/pulserver.ir.played_time.html#pulserver.ir.played_time" title="pulserver.ir.played_time"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_time()</span></code></a> walks the scan the same way.</p>
 <p>A repetition whose pulses, timing or arbitrary gradients differ from the
 first plays its own variant of a segment, up to 64 per segment.</p>
 </section>
@@ -706,8 +735,8 @@ boundary sets <code class="docutils literal notranslate"><span class="pre">split
 <code class="docutils literal notranslate"><span class="pre">[VendorProfile]</span></code> block gives each waveform and amplitude as a float or as an
 integer with its step, so a sequencer that plays integers converts nothing
 while it plays. The <code class="docutils literal notranslate"><span class="pre">ir_wave_</span></code> limits state the waveform memory the waves are
-laid out for (<a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>). Every field but
-<code class="docutils literal notranslate"><span class="pre">join_trailing_delay_us</span></code>, 0 when left out, must be stated, and
+laid out for (<a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>), and the <code class="docutils literal notranslate"><span class="pre">segment_</span></code> limits
+the sequencer’s timing. Every field must be stated, and
 <a class="reference internal" href="../generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor" title="pulserver.ir.read_vendor"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_vendor()</span></code></a> refuses a file that leaves one out.</p>
 </section>
 <section id="field-of-view-offset">
@@ -729,7 +758,7 @@ Two offsets give two caches, and two designs.</p>
 <tbody>
 <tr class="row-even"><td><p>Segment-instance boundaries</p></td>
 <td><p>Marked by the sequence designer with <code class="docutils literal notranslate"><span class="pre">TRID</span></code> labels (§4.2)</p></td>
-<td><p>Found within the repetition under the <a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grouping</span></code></a></p></td>
+<td><p>Found within the repetition under the <a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grouping</span></code></a>, and at the start and end of each section the designer packs with <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TRID</span></code></p></td>
 <td><p>Identifies the virtual segment an instance plays</p></td>
