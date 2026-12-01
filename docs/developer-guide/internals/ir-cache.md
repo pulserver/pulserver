@@ -110,23 +110,30 @@ the libraries reach the conversion (`conversion_payload`,
 `src/pulserver/ir/_source.py`), each file raster is checked to be a whole
 multiple or a whole fraction of the scanner's, and every time that places an
 event or ends a block, which no resampling can move, to lie on the scanner's
-raster: an event's delay, a trapezoid's rise, flat and fall times, an
-extended trapezoid's corners, the span of an arbitrary gradient or an RF
-pulse (an RF pulse given at time points lasting up to its last point rounded
-up onto the file's raster, as pypulseqpp counts it), a block's duration and a
-trigger's delay and duration; the first of each kind is refused naming its
-block. Every RF pulse off the scanner's RF raster, and every one given at time
-points, is then evaluated at the centres of the scanner's raster intervals on
-its complex samples joined by straight lines, each pTx channel over the
-shared time base; every arbitrary gradient off the scanner's gradient raster
-on its raster-centre samples joined by straight lines from its first value at
-its start to its last at its end, the line pypulseqpp's gradient models
-integrate. An extended trapezoid keeps its corners, counted in the scanner's
-rasters. Each row keeps the design's amplitude, which bounds the resampled
-samples, and the payload states the scanner's rasters, which the cache
-stores. A wave starts at its first event's start rounded up onto the
-playout's raster, as a gradient that is not a wave is placed
-(`pulseg__wave_cover`); after the checks above both are on it.
+raster: an event's delay, a trapezoid's rise, flat and fall times, the corners
+of an extended trapezoid and of an RF pulse given at time points, the span of
+an arbitrary gradient or a sampled RF pulse (for one whose time shape states
+its dwell, up to its last point rounded up onto the file's raster, as
+pypulseqpp counts it), a block's duration and a trigger's delay and duration;
+the first of each kind is refused naming its block. An RF time shape that
+places one point at the centre of each dwell interval from the pulse's start
+states a sampled pulse; any other gives corners joined by straight lines.
+
+Every sampled RF pulse off the scanner's RF raster, by the file's raster or by
+its time shape's dwell, is then evaluated at the centres of the scanner's
+raster intervals on its complex samples joined by straight lines, each pTx
+channel over the shared time base; every arbitrary gradient off the scanner's
+gradient raster on its raster-centre samples joined by straight lines from its
+first value at its start to its last at its end, the line pypulseqpp's
+gradient models integrate. An RF pulse given at time points and an extended
+trapezoid keep their corners, counted in the scanner's rasters: a reader gets
+the pulse's corners from `pulseg_get_rf_time_us`, with the block's
+`rf_uniform_raster` 0, and a pTx pulse's time shape repeats them per channel.
+Each row keeps the design's amplitude, which bounds the resampled samples, and
+the payload states the scanner's rasters, which the cache stores. A wave
+starts at its first event's start rounded up onto the playout's raster, as a
+gradient that is not a wave is placed (`pulseg__wave_cover`); after the checks
+above both are on it.
 
 ### RF statistics
 

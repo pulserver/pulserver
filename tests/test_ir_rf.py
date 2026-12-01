@@ -250,11 +250,12 @@ def test_the_definitions_a_design_states_are_the_ones_a_scanner_reads(
 def test_a_ptx_pulse_reads_as_uniform_on_the_rf_raster_whatever_its_dwell(
     dwell_rasters, samples, tmp_path, scanner_build
 ):
-    """A scanner plays a uniform RF as one waveform, so every pulse is resampled onto its raster.
+    """A scanner plays a uniform RF as one waveform, so a sampled pulse is resampled onto its raster.
 
-    A pTx pulse states its sample times, centres of its dwell periods. It is
-    cached on the RF raster over the span pypulseqpp counts for it: its last
-    sample time rounded up onto the raster.
+    A pTx pulse states its sample times, the centres of its dwell periods,
+    which make it a sampled pulse and not one given by corners. It is cached
+    on the RF raster over the span pypulseqpp counts for it: its last sample
+    time rounded up onto the raster.
     """
     dwell = dwell_rasters * SYSTEM.rf_raster_time
     envelope = np.hanning(100) * 200.0
