@@ -27,6 +27,10 @@ from.
    RECON_PARAMETERS
    RfLayout
    RfControl
+   GradLayout
+   GradRepetition
+   GradShape
+   GradControl
    TimeParam
    FloatParam
    IntParam
@@ -83,6 +87,7 @@ from.
    receive_calibration
    receive_calibration_sequence
    gradient_stretch
+   heaviest_repetitions
    chain
    cache_path
 
@@ -159,6 +164,13 @@ from.
    RfLayoutRecord
    format_rf_layout
    parse_rf_layout
+   GradLayoutRecord
+   GradShapeRecord
+   GradRepetitionRecord
+   format_grad_layout
+   parse_grad_layout
+   format_tr_padding
+   parse_tr_padding
 
 .. autosummary::
    :toctree: generated

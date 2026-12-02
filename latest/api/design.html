@@ -491,6 +491,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#options">Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#recon-parameters">Recon parameters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-layout">RF layout</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-layout">Gradient layout</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ui-entries">UI entries</a></li>
 </ul>
             </nav>
@@ -614,6 +615,35 @@ one TR in play order and the protocol entry each instance’s amplitude follows
 </table>
 </div>
 </section>
+<section id="gradient-layout">
+<h2>Gradient layout<a class="headerlink" href="#gradient-layout" title="Link to this heading">#</a></h2>
+<p>The gradients an evaluation states: per subsequence a scanner costs the
+heating of, its repetition of most gradient energy, the copies a period plays
+and the period, the TR or the design’s own
+(<a class="reference internal" href="../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>).</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradLayout</span></code></a></p></td>
+<td><p>The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></p></td>
+<td><p>A subsequence’s heaviest repetition and the period it repeats at.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.design.GradShape.html#pulserver.design.GradShape" title="pulserver.design.GradShape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradShape</span></code></a></p></td>
+<td><p>The gradients of one repetition, as corner points along the logical axes.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.design.GradControl.html#pulserver.design.GradControl" title="pulserver.design.GradControl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradControl</span></code></a></p></td>
+<td><p>What a period follows: the protocol’s TR, or nothing the console sets.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="ui-entries">
 <h2>UI entries<a class="headerlink" href="#ui-entries" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -710,6 +740,7 @@ one TR in play order and the protocol entry each instance’s amplitude follows
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#options">Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#recon-parameters">Recon parameters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-layout">RF layout</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-layout">Gradient layout</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ui-entries">UI entries</a></li>
 </ul>
   </nav></div>

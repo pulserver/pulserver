@@ -431,10 +431,10 @@
 <span class="sd">and values are typed everywhere else: this module is where they become text,</span>
 <span class="sd">and where text becomes them.</span>
 
-<span class="sd">The RF blocks, ``[RfDefinitions]`` and ``[RfLayout]``, hold lists of numbers</span>
-<span class="sd">rather than entries. A number is ASCII decimal with nine significant digits,</span>
-<span class="sd">numbers are separated by single spaces, and each list is one line, so a reader</span>
-<span class="sd">takes tokens and not lines of a fixed size.</span>
+<span class="sd">The RF blocks, ``[RfDefinitions]`` and ``[RfLayout]``, and the</span>
+<span class="sd">``[GradLayout]`` block hold lists of numbers rather than entries. A number is</span>
+<span class="sd">ASCII decimal, numbers are separated by single spaces, and each list is one</span>
+<span class="sd">line, so a reader takes tokens and not lines of a fixed size.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -455,7 +455,7 @@
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
 
-    <span class="kn">from</span><span class="w"> </span><span class="nn">..design</span><span class="w"> </span><span class="kn">import</span> <span class="n">RfLayout</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..design</span><span class="w"> </span><span class="kn">import</span> <span class="n">GradLayout</span><span class="p">,</span> <span class="n">RfLayout</span>
 
 <span class="c1">#: First and last lines of every protocol block, listing or values.</span>
 <span class="n">PROTOCOL_BEGIN</span> <span class="o">=</span> <span class="s2">"[Protocol]"</span>
@@ -531,6 +531,10 @@
 <span class="sd">    display</span>
 <span class="sd">        The figures the evaluation states for a console to show; none for an</span>
 <span class="sd">        invalid request.</span>
+<span class="sd">    grad_layout</span>
+<span class="sd">        The gradient layout of a valid evaluation; ``None`` where the plugin</span>
+<span class="sd">        states none, for an invalid request, and for a reply read from text.</span>
+<span class="sd">        Excluded from equality and from the representation.</span>
 <span class="sd">    """</span>
 
     <span class="n">valid</span><span class="p">:</span> <span class="nb">bool</span>
@@ -538,7 +542,8 @@
     <span class="n">info</span><span class="p">:</span> <span class="nb">str</span>
     <span class="n">values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">]</span>
     <span class="n">rf_layout</span><span class="p">:</span> <span class="n">RfLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">display</span><span class="p">:</span> <span class="n">Display</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">Display</span><span class="p">)</span></div>
+    <span class="n">display</span><span class="p">:</span> <span class="n">Display</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">Display</span><span class="p">)</span>
+    <span class="n">grad_layout</span><span class="p">:</span> <span class="n">GradLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></div>
 
 
 
@@ -751,13 +756,19 @@
     <span class="o">*</span><span class="p">,</span>
     <span class="n">rf_layout</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">listed_peak_hz</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+    <span class="n">grad_layout</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">tr_padding</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Format a ``validate`` reply: status line, info line, value block.</span>
 
 <span class="sd">    Whitespace in the info text, newlines included, is folded to single spaces.</span>
 <span class="sd">    With ``rf_layout``, a valid reply that holds an RF layout continues with</span>
 <span class="sd">    its ``[RfLayout]`` block, as :func:`format_rf_layout` formats it over</span>
-<span class="sd">    ``listed_peak_hz``. A valid reply whose evaluation states a figure for</span>
+<span class="sd">    ``listed_peak_hz``. With ``grad_layout``, a valid reply that holds a</span>
+<span class="sd">    gradient layout continues with its ``[GradLayout]`` block, as</span>
+<span class="sd">    :func:`format_grad_layout` formats it. With ``tr_padding`` not ``None``,</span>
+<span class="sd">    a valid reply continues with the ``[Padding]`` block</span>
+<span class="sd">    (:func:`format_tr_padding`). A valid reply whose evaluation states a figure for</span>
 <span class="sd">    display ends with a ``[Display]`` block of ``Name: value`` lines, one per</span>
 <span class="sd">    figure stated: ``EchoSpacing`` and ``FrameTime`` in seconds,</span>
 <span class="sd">    ``PixelBandwidth`` in Hz.</span>
@@ -771,6 +782,10 @@
     <span class="n">text</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="se">\n</span><span class="s2">INFO </span><span class="si">{</span><span class="n">info</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">format_values</span><span class="p">(</span><span class="n">validation</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">listing</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">rf_layout</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">rf_layout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">text</span> <span class="o">+=</span> <span class="n">format_rf_layout</span><span class="p">(</span><span class="n">validation</span><span class="o">.</span><span class="n">rf_layout</span><span class="p">,</span> <span class="n">listed_peak_hz</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">grad_layout</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">grad_layout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">+=</span> <span class="n">format_grad_layout</span><span class="p">(</span><span class="n">validation</span><span class="o">.</span><span class="n">grad_layout</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tr_padding</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">+=</span> <span class="n">format_tr_padding</span><span class="p">(</span><span class="n">tr_padding</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
         <span class="n">text</span> <span class="o">+=</span> <span class="n">_format_display</span><span class="p">(</span><span class="n">validation</span><span class="o">.</span><span class="n">display</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">text</span></div>
@@ -815,8 +830,10 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_validation</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">listing</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Validation</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read a ``validate`` reply.</span>
 
-<span class="sd">    The ``[RfLayout]`` block is left to :func:`parse_rf_layout`; the</span>
-<span class="sd">    ``[Display]`` block is read into :attr:`Validation.display`.</span>
+<span class="sd">    The ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]`` blocks are left</span>
+<span class="sd">    to :func:`parse_rf_layout`, :func:`parse_grad_layout` and</span>
+<span class="sd">    :func:`parse_tr_padding`; the ``[Display]`` block is read into</span>
+<span class="sd">    :attr:`Validation.display`.</span>
 <span class="sd">    """</span>
     <span class="n">status</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">block</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
     <span class="n">word</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">duration</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">" "</span><span class="p">)</span>
@@ -1144,6 +1161,274 @@
     <span class="k">if</span> <span class="n">period</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"an RF layout states its period"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">RfLayoutRecord</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">definition</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">amplitude</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">control</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="GradShapeRecord">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.GradShapeRecord.html#pulserver.protocol.GradShapeRecord">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GradShapeRecord</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One shape of a ``[GradLayout]`` block: the corner points of one repetition at unit peak.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    duration_us</span>
+<span class="sd">        The repetition's duration, in µs; no gradient plays after the last</span>
+<span class="sd">        corner.</span>
+<span class="sd">    time_us</span>
+<span class="sd">        ``(points,)``: the corner times, in µs from the repetition's start.</span>
+<span class="sd">    gradient</span>
+<span class="sd">        ``(points, 3)``: the gradient at each corner along the logical x, y</span>
+<span class="sd">        and z, linear in between, over the largest magnitude of the shape on</span>
+<span class="sd">        any axis; all zero for a repetition that plays no gradient.</span>
+<span class="sd">    """</span>
+
+    <span class="n">duration_us</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">time_us</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">gradient</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></div>
+
+
+
+<div class="viewcode-block" id="GradRepetitionRecord">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.GradRepetitionRecord.html#pulserver.protocol.GradRepetitionRecord">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GradRepetitionRecord</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One repetition of a ``[GradLayout]`` block.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    name</span>
+<span class="sd">        The subsequence it stands for.</span>
+<span class="sd">    control</span>
+<span class="sd">        The key of the protocol entry the period is, the TR; ``None`` for a</span>
+<span class="sd">        period the design sets.</span>
+<span class="sd">    period_us</span>
+<span class="sd">        The period, in µs.</span>
+<span class="sd">    shape</span>
+<span class="sd">        The number of the shape it plays, from 0.</span>
+<span class="sd">    amplitude_hz_per_m</span>
+<span class="sd">        The largest gradient magnitude it plays, in Hz/m: what the shape's</span>
+<span class="sd">        unit peak stands for.</span>
+<span class="sd">    copies</span>
+<span class="sd">        How many times it plays back to back in a group.</span>
+<span class="sd">    groups</span>
+<span class="sd">        The groups a period plays, each its copies and then no gradient</span>
+<span class="sd">        until its share of the period ends.</span>
+<span class="sd">    """</span>
+
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">control</span><span class="p">:</span> <span class="n">ProtocolKey</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">period_us</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">shape</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">amplitude_hz_per_m</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">copies</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span></div>
+
+
+
+<div class="viewcode-block" id="GradLayoutRecord">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.GradLayoutRecord.html#pulserver.protocol.GradLayoutRecord">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GradLayoutRecord</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The contents of a ``[GradLayout]`` block.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    shapes</span>
+<span class="sd">        The distinct shapes, numbered from 0.</span>
+<span class="sd">    repetitions</span>
+<span class="sd">        One per subsequence costed.</span>
+<span class="sd">    """</span>
+
+    <span class="n">shapes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">GradShapeRecord</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="n">repetitions</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">GradRepetitionRecord</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+
+<div class="viewcode-block" id="GradLayoutRecord.corner_points">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.GradLayoutRecord.corner_points.html#pulserver.protocol.GradLayoutRecord.corner_points">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">corner_points</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">period_us</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return the corner points a scanner costs for repetition ``index``: one group, over its share of a period.</span>
+
+<span class="sd">        The copies of its shape play back to back at its amplitude, then no</span>
+<span class="sd">        gradient until ``period_us`` over the groups, ``period_us`` being its</span>
+<span class="sd">        own period where omitted.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        time_us : ndarray</span>
+<span class="sd">            ``(points,)``, in µs from the group's start.</span>
+<span class="sd">        gradient : ndarray</span>
+<span class="sd">            ``(points, 3)``, in Hz/m along the logical axes.</span>
+<span class="sd">        """</span>
+        <span class="n">repetition</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">repetitions</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shapes</span><span class="p">[</span><span class="n">repetition</span><span class="o">.</span><span class="n">shape</span><span class="p">]</span>
+        <span class="n">period</span> <span class="o">=</span> <span class="n">repetition</span><span class="o">.</span><span class="n">period_us</span> <span class="k">if</span> <span class="n">period_us</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">period_us</span>
+        <span class="n">period</span> <span class="o">/=</span> <span class="n">repetition</span><span class="o">.</span><span class="n">groups</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">shape</span><span class="o">.</span><span class="n">time_us</span> <span class="o">+</span> <span class="n">copy</span> <span class="o">*</span> <span class="n">shape</span><span class="o">.</span><span class="n">duration_us</span>
+            <span class="k">for</span> <span class="n">copy</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">repetition</span><span class="o">.</span><span class="n">copies</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="n">gradients</span> <span class="o">=</span> <span class="p">[</span><span class="n">shape</span><span class="o">.</span><span class="n">gradient</span> <span class="o">*</span> <span class="n">repetition</span><span class="o">.</span><span class="n">amplitude_hz_per_m</span><span class="p">]</span> <span class="o">*</span> <span class="n">repetition</span><span class="o">.</span><span class="n">copies</span>
+        <span class="n">end</span> <span class="o">=</span> <span class="n">repetition</span><span class="o">.</span><span class="n">copies</span> <span class="o">*</span> <span class="n">shape</span><span class="o">.</span><span class="n">duration_us</span>
+        <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">end</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="n">end</span><span class="p">)]))</span>
+        <span class="n">gradients</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)))</span>
+        <span class="n">time</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
+        <span class="n">gradient</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">gradients</span><span class="p">)</span>
+        <span class="c1"># Where one copy's last corner meets the next copy's first, the later</span>
+        <span class="c1"># one stands, as a scanner joins blocks.</span>
+        <span class="n">later</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">time</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-6</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">time</span><span class="p">[</span><span class="n">later</span><span class="p">],</span> <span class="n">gradient</span><span class="p">[</span><span class="n">later</span><span class="p">]</span></div>
+</div>
+
+
+
+<span class="n">_GRAD_LAYOUT</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"[GradLayout]"</span><span class="p">,</span> <span class="s2">"[GradLayout End]"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_unit</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a list of a shape's values at unit peak: seven significant digits, a float32's."""</span>
+    <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.0</span><span class="si">:</span><span class="s2">.7g</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="format_grad_layout">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_grad_layout.html#pulserver.protocol.format_grad_layout">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">format_grad_layout</span><span class="p">(</span><span class="n">layout</span><span class="p">:</span> <span class="n">GradLayout</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Format the gradient layout of a validation, as the ``validate`` design call replies it.</span>
+
+<span class="sd">    Each distinct repetition is one ``shape``: its duration and the corner</span>
+<span class="sd">    times in µs, then the gradient along x, y and z at each corner over its</span>
+<span class="sd">    largest magnitude on any axis, one line each. Repetitions whose shapes</span>
+<span class="sd">    print alike share one. A ``repetition`` line per subsequence names its</span>
+<span class="sd">    shape and gives its name, control, period in µs, amplitude in Hz/m,</span>
+<span class="sd">    copies and groups. Returns an empty string for a layout without</span>
+<span class="sd">    repetitions.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">layout</span><span class="o">.</span><span class="n">repetitions</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">""</span>
+    <span class="n">shapes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">played</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">repetition</span> <span class="ow">in</span> <span class="n">layout</span><span class="o">.</span><span class="n">repetitions</span><span class="p">:</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">repetition</span><span class="o">.</span><span class="n">shape</span>
+        <span class="n">peak</span> <span class="o">=</span> <span class="n">shape</span><span class="o">.</span><span class="n">peak</span>
+        <span class="n">unit</span> <span class="o">=</span> <span class="n">shape</span><span class="o">.</span><span class="n">gradient</span> <span class="o">/</span> <span class="n">peak</span> <span class="k">if</span> <span class="n">peak</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">shape</span><span class="o">.</span><span class="n">gradient</span> <span class="o">*</span> <span class="mf">0.0</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="n">_numbers</span><span class="p">(</span><span class="mf">1e6</span> <span class="o">*</span> <span class="n">shape</span><span class="o">.</span><span class="n">time</span><span class="p">),</span>
+                <span class="o">*</span><span class="p">(</span><span class="n">_unit</span><span class="p">(</span><span class="n">unit</span><span class="p">[:,</span> <span class="n">axis</span><span class="p">])</span> <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">head</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">time</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_g</span><span class="p">(</span><span class="mf">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">shape</span><span class="o">.</span><span class="n">duration</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">number</span> <span class="o">=</span> <span class="n">shapes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">head</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">body</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">shapes</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">number</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"shape </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">head</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">body</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">control</span> <span class="o">=</span> <span class="s2">"-"</span> <span class="k">if</span> <span class="n">repetition</span><span class="o">.</span><span class="n">control</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">repetition</span><span class="o">.</span><span class="n">control</span><span class="o">.</span><span class="n">value</span>
+        <span class="n">played</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"repetition </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">control</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_g</span><span class="p">(</span><span class="mf">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">repetition</span><span class="o">.</span><span class="n">period</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_g</span><span class="p">(</span><span class="n">peak</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">copies</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">groups</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">begin</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">_GRAD_LAYOUT</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">begin</span><span class="p">,</span> <span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="o">*</span><span class="n">played</span><span class="p">,</span> <span class="n">end</span><span class="p">])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span></div>
+
+
+
+<div class="viewcode-block" id="parse_grad_layout">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_grad_layout.html#pulserver.protocol.parse_grad_layout">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_grad_layout</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradLayoutRecord</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read the ``[GradLayout]`` block of a ``validate`` reply.</span>
+
+<span class="sd">    Blocks other than the one it reads are ignored. Returns ``None`` where</span>
+<span class="sd">    the text holds none.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the block is not closed, a shape is cut short or does not hold the</span>
+<span class="sd">        corners its line states, or a line is neither a shape, a list of a</span>
+<span class="sd">        shape nor a repetition of seven values naming a shape stated before it.</span>
+<span class="sd">    """</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">_block</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="n">_GRAD_LAYOUT</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">lines</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span> <span class="k">if</span> <span class="n">line</span><span class="p">]</span>
+    <span class="n">shapes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">GradShapeRecord</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">repetitions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">GradRepetitionRecord</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">at</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">at</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+        <span class="n">word</span><span class="p">,</span> <span class="o">*</span><span class="n">fields</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">at</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">word</span> <span class="o">==</span> <span class="s2">"shape"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">shapes</span><span class="p">):</span>
+            <span class="n">points</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">at</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">at</span> <span class="o">+</span> <span class="mi">5</span><span class="p">]</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">split</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">4</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="n">points</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"shape </span><span class="si">{</span><span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> does not hold </span><span class="si">{</span><span class="n">points</span><span class="si">}</span><span class="s2"> corners"</span><span class="p">)</span>
+            <span class="n">shapes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">GradShapeRecord</span><span class="p">(</span>
+                    <span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span> <span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">at</span> <span class="o">+=</span> <span class="mi">5</span>
+        <span class="k">elif</span> <span class="n">word</span> <span class="o">==</span> <span class="s2">"repetition"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">==</span> <span class="mi">7</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">shapes</span><span class="p">):</span>
+            <span class="n">repetitions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">GradRepetitionRecord</span><span class="p">(</span>
+                    <span class="n">name</span><span class="o">=</span><span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                    <span class="n">control</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"-"</span> <span class="k">else</span> <span class="n">_key</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                    <span class="n">period_us</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+                    <span class="n">shape</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">]),</span>
+                    <span class="n">amplitude_hz_per_m</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">4</span><span class="p">]),</span>
+                    <span class="n">copies</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">5</span><span class="p">]),</span>
+                    <span class="n">groups</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">6</span><span class="p">]),</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">at</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a line of a gradient layout: </span><span class="si">{</span><span class="n">lines</span><span class="p">[</span><span class="n">at</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">GradLayoutRecord</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">shapes</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">repetitions</span><span class="p">))</span></div>
+
+
+
+<span class="n">_PADDING</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"[Padding]"</span><span class="p">,</span> <span class="s2">"[Padding End]"</span><span class="p">)</span>
+<span class="n">_TR_PADDING</span> <span class="o">=</span> <span class="p">{</span><span class="kc">True</span><span class="p">:</span> <span class="s2">"allowed"</span><span class="p">,</span> <span class="kc">False</span><span class="p">:</span> <span class="s2">"none"</span><span class="p">}</span>
+
+
+<div class="viewcode-block" id="format_tr_padding">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_tr_padding.html#pulserver.protocol.format_tr_padding">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">format_tr_padding</span><span class="p">(</span><span class="n">allowed</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Format the ``[Padding]`` block of a ``validate`` reply: one line, ``tr_padding: allowed`` or ``tr_padding: none``.</span>
+
+<span class="sd">    ``allowed`` where a longer TR lengthens only the pure delay that closes</span>
+<span class="sd">    each repetition of the plugin's design, so a scanner may pad the TR</span>
+<span class="sd">    without moving another timing.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">_PADDING</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"tr_padding: </span><span class="si">{</span><span class="n">_TR_PADDING</span><span class="p">[</span><span class="n">allowed</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">_PADDING</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
+        <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="parse_tr_padding">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_tr_padding.html#pulserver.protocol.parse_tr_padding">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_tr_padding</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read the ``[Padding]`` block of a ``validate`` reply: whether the TR may be padded, ``None`` where the text holds no block.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the block is not closed or its line is not ``tr_padding: allowed``</span>
+<span class="sd">        or ``tr_padding: none``.</span>
+<span class="sd">    """</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">_block</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="n">_PADDING</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">lines</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">entries</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span> <span class="k">if</span> <span class="n">line</span><span class="p">]</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="p">{</span><span class="n">value</span><span class="p">:</span> <span class="n">allowed</span> <span class="k">for</span> <span class="n">allowed</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_TR_PADDING</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">entries</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">entries</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">": "</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"tr_padding"</span> <span class="ow">and</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">words</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">words</span><span class="p">[</span><span class="n">value</span><span class="p">]</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a padding block: </span><span class="si">{</span><span class="n">entries</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span></div>
 
 </pre></div>
 

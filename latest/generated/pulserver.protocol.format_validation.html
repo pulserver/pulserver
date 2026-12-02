@@ -506,7 +506,11 @@
 <p>Whitespace in the info text, newlines included, is folded to single spaces.
 With <code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>, a valid reply that holds an RF layout continues with
 its <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block, as <a class="reference internal" href="pulserver.protocol.format_rf_layout.html#pulserver.protocol.format_rf_layout" title="pulserver.protocol.format_rf_layout"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_rf_layout()</span></code></a> formats it over
-<code class="docutils literal notranslate"><span class="pre">listed_peak_hz</span></code>. A valid reply whose evaluation states a figure for
+<code class="docutils literal notranslate"><span class="pre">listed_peak_hz</span></code>. With <code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>, a valid reply that holds a
+gradient layout continues with its <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block, as
+<a class="reference internal" href="pulserver.protocol.format_grad_layout.html#pulserver.protocol.format_grad_layout" title="pulserver.protocol.format_grad_layout"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_grad_layout()</span></code></a> formats it. With <code class="docutils literal notranslate"><span class="pre">tr_padding</span></code> not <code class="docutils literal notranslate"><span class="pre">None</span></code>,
+a valid reply continues with the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block
+(<a class="reference internal" href="pulserver.protocol.format_tr_padding.html#pulserver.protocol.format_tr_padding" title="pulserver.protocol.format_tr_padding"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_tr_padding()</span></code></a>). A valid reply whose evaluation states a figure for
 display ends with a <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block of <code class="docutils literal notranslate"><span class="pre">Name:</span> <span class="pre">value</span></code> lines, one per
 figure stated: <code class="docutils literal notranslate"><span class="pre">EchoSpacing</span></code> and <code class="docutils literal notranslate"><span class="pre">FrameTime</span></code> in seconds,
 <code class="docutils literal notranslate"><span class="pre">PixelBandwidth</span></code> in Hz.</p>

@@ -495,6 +495,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluating-a-protocol">Protocol evaluation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exam-cache">Exam cache</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stating-the-rf-layout">RF layout</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stating-the-gradient-layout">Gradient layout</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transmit-phase-convention">RF phase convention</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shipped-sequences">Shipped sequences</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-user-entries">Shared user entries</a></li>
@@ -884,6 +885,47 @@ estimate; one whose control is not an entry of <code class="docutils literal not
 value in the evaluated protocol, is invalid. What the scanner checks before the
 scan is the stored design, not the layout. The blocks that carry the layout are
 described in <a class="reference internal" href="../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>.</p>
+</section>
+<section id="stating-the-gradient-layout">
+<span id="gradient-layout"></span><h2>Gradient layout<a class="headerlink" href="#stating-the-gradient-layout" title="Link to this heading">#</a></h2>
+<p>An evaluation may also state the gradients its protocol plays, from which a
+scanner estimates their heating before the design is generated and lengthens
+what does not fit. A <a class="reference internal" href="../generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradLayout</span></code></a> holds, per
+subsequence the scanner costs, one <a class="reference internal" href="../generated/pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradRepetition</span></code></a>:
+the repetition of most gradient energy, as the scanner’s check of the stored
+design chooses it, how many times a period plays it, and the period. A period
+of <code class="docutils literal notranslate"><span class="pre">groups</span></code> alike groups, each <code class="docutils literal notranslate"><span class="pre">copies</span></code> repetitions closed by a wait, such as
+the shots of a 3D EPI volume, is costed one group at a time.
+<a class="reference internal" href="../generated/pulserver.design.GradRepetition.of.html#pulserver.design.GradRepetition.of" title="pulserver.design.GradRepetition.of"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.of</span></code></a> finds that
+repetition in a designed sequence (<a class="reference internal" href="../generated/pulserver.ir.heaviest_repetitions.html#pulserver.ir.heaviest_repetitions" title="pulserver.ir.heaviest_repetitions"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_repetitions()</span></code></a>).
+A period is the protocol’s TR, <code class="docutils literal notranslate"><span class="pre">control=UIParam.TR</span></code>, which must then be the
+evaluated TR, or the design’s own, <code class="docutils literal notranslate"><span class="pre">control=None</span></code>, such as a prescan’s:</p>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">GradLayout</span><span class="p">,</span> <span class="n">GradRepetition</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_grad_layout</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">Heated</span><span class="p">(</span><span class="n">Gre2D</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">protocol</span><span class="p">):</span>
+<span class="gp">... </span>        <span class="n">seq</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="n">protocol</span><span class="o">.</span><span class="n">arguments</span><span class="p">)</span>
+<span class="gp">... </span>        <span class="n">tr</span> <span class="o">=</span> <span class="n">seq</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TR"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="gp">... </span>        <span class="n">main</span> <span class="o">=</span> <span class="n">GradRepetition</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="s2">"main"</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="n">tr</span><span class="p">,</span> <span class="n">control</span><span class="o">=</span><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span><span class="p">)</span>
+<span class="gp">... </span>        <span class="k">return</span> <span class="n">Evaluation</span><span class="p">(</span><span class="n">protocol</span><span class="o">.</span><span class="n">replace</span><span class="p">({</span><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span><span class="p">:</span> <span class="n">tr</span><span class="p">}),</span>
+<span class="gp">... </span>                          <span class="n">sequences</span><span class="o">.</span><span class="n">duration</span><span class="p">(</span><span class="n">seq</span><span class="p">),</span> <span class="n">grad_layout</span><span class="o">=</span><span class="n">GradLayout</span><span class="p">((</span><span class="n">main</span><span class="p">,)))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">reply</span> <span class="o">=</span> <span class="n">Heated</span><span class="p">()</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="p">{</span><span class="s2">"nx"</span><span class="p">:</span> <span class="mi">96</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">block</span> <span class="o">=</span> <span class="n">format_grad_layout</span><span class="p">(</span><span class="n">reply</span><span class="o">.</span><span class="n">grad_layout</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">block</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">block</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">],</span> <span class="n">sep</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="go">shape 0 19 250000</span>
+<span class="go">repetition main TR 250000 0 1666666.62 1 1</span>
+
+</pre></div>
+</div>
+<p>A scanner in server mode that costs the layout and finds the TR too short
+for the heating raises the minimum TR the console shows. Where a period
+without a control is too short, it lowers the gradient amplitude the plugin
+is designed under instead, <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code>, which reaches the hooks with
+the scanner limits, so a plugin needs nothing of its own for it
+(<a class="reference internal" href="running.html#scanner-limits"><span class="std std-ref">Scanner limits</span></a>).</p>
+<p>The layout is optional. An evaluation that states none, or none for a
+subsequence, leaves the heating of what it leaves out to the scanner’s check
+of the stored design, which refuses a scan that does not fit.</p>
 </section>
 <section id="transmit-phase-convention">
 <span id="rf-phase-convention"></span><h2>RF phase convention<a class="headerlink" href="#transmit-phase-convention" title="Link to this heading">#</a></h2>
@@ -1534,6 +1576,26 @@ the excitation’s waveform at <code class="docutils literal notranslate"><span 
 function, 10 degrees, and the fat saturation of <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> is numbered after
 the excitation, so the excitation keeps the number the listing gives it
 with the fat saturation on or off.</p></li>
+<li><p><strong>Gradient layout.</strong> The heaviest repetition of the representative design,
+repeated as the TR plays it, over the TR: once, or once per shot of the
+largest packet, for the plugins whose evaluation designs a few
+repetitions, <code class="docutils literal notranslate"><span class="pre">bssfp3d</span></code> among them; for <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> the shots of a packet in
+one group per shot of a slice, each cycle closed by its wait, and for
+<code class="docutils literal notranslate"><span class="pre">epi3d</span></code> one group per shot of a volume, a shot built from its modules with
+every encode at the edge of k-space, which bounds every shot’s gradients.
+Those two also state their calibration’s shot, FLEET or gradient echo, at
+its shortest, over the period the calibration plays, named <code class="docutils literal notranslate"><span class="pre">calibration</span></code>
+without a control: <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> the heaviest shot of the calibration it
+designs for one slice group, <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> that of the calibration as it plays,
+or its edge shot where a shot is not one repetition, as where a reversed
+shot leaves line 0 unsampled. And they state the field pair’s shots over
+its own TR, named <code class="docutils literal notranslate"><span class="pre">field_pair</span></code> without a control, where <code class="docutils literal notranslate"><span class="pre">epi3d</span></code>’s pair
+reads the scan’s lines, without partial Fourier. Each is stated at its
+shortest, at the slew rate the evaluation is made at. The
+balanced SSFP cine and the
+segmented and gated plugins, the fast spin echoes, the MPRAGEs, whose shot
+is a train the evaluation designs one excitation of, <code class="docutils literal notranslate"><span class="pre">se_epi_propeller2d</span></code>
+and <code class="docutils literal notranslate"><span class="pre">zte3d</span></code> state none, and neither does the full-k phase reference.</p></li>
 </ul>
 </section>
 </section>
@@ -1609,6 +1671,7 @@ design writes and the services read.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluating-a-protocol">Protocol evaluation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exam-cache">Exam cache</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stating-the-rf-layout">RF layout</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stating-the-gradient-layout">Gradient layout</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transmit-phase-convention">RF phase convention</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shipped-sequences">Shipped sequences</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-user-entries">Shared user entries</a></li>

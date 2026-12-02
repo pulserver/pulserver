@@ -643,8 +643,9 @@ names they read, and a value block parsed against a listing returns each
 string list as one of the listing’s options.</p>
 <p>The RF blocks follow a reply when the call asks for them: <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code>
 after the listing and <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> after the value block of a valid
-validation. Their readers ignore every other block, and the readers of the
-listing and the value block ignore these.</p>
+validation, and so do the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> and <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> blocks, after them. Their readers
+ignore every other block, and the readers of the listing and the value block
+ignore these.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>
@@ -677,7 +678,7 @@ listing and the value block ignore these.</p>
 <td><p>Read the prescription entries out of the <code class="docutils literal notranslate"><span class="pre">name:</span> <span class="pre">value</span></code> lines of a block.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.Validation.html#pulserver.protocol.Validation" title="pulserver.protocol.Validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Validation</span></code></a></p></td>
-<td><p>Reply to <code class="docutils literal notranslate"><span class="pre">VALIDATE</span></code>: validity, scan time, information line, values, and the RF layout and display figures of a valid evaluation.</p></td>
+<td><p>Reply to <code class="docutils literal notranslate"><span class="pre">VALIDATE</span></code>: validity, scan time, information line, values, and the RF and gradient layouts and display figures of a valid evaluation.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.Display.html#pulserver.protocol.Display" title="pulserver.protocol.Display"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Display</span></code></a></p></td>
 <td><p>The figures of a design a console shows and nobody sets: echo spacing, pixel bandwidth, frame time.</p></td>
@@ -708,6 +709,27 @@ listing and the value block ignore these.</p>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_rf_layout.html#pulserver.protocol.parse_rf_layout" title="pulserver.protocol.parse_rf_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_rf_layout</span></code></a></p></td>
 <td><p>Read the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.GradLayoutRecord.html#pulserver.protocol.GradLayoutRecord" title="pulserver.protocol.GradLayoutRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradLayoutRecord</span></code></a></p></td>
+<td><p>The contents of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block, and the corner points a scanner costs for each of its repetitions.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.GradShapeRecord.html#pulserver.protocol.GradShapeRecord" title="pulserver.protocol.GradShapeRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradShapeRecord</span></code></a></p></td>
+<td><p>One shape of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block: the corner points of one repetition at unit peak.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.GradRepetitionRecord.html#pulserver.protocol.GradRepetitionRecord" title="pulserver.protocol.GradRepetitionRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradRepetitionRecord</span></code></a></p></td>
+<td><p>One repetition of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block: its name, control, period, shape, amplitude and copies.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_grad_layout.html#pulserver.protocol.format_grad_layout" title="pulserver.protocol.format_grad_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_grad_layout</span></code></a></p></td>
+<td><p>Format the gradient layout of a validation, as the <code class="docutils literal notranslate"><span class="pre">validate</span></code> design call replies it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_grad_layout.html#pulserver.protocol.parse_grad_layout" title="pulserver.protocol.parse_grad_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_grad_layout</span></code></a></p></td>
+<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_tr_padding.html#pulserver.protocol.format_tr_padding" title="pulserver.protocol.format_tr_padding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_tr_padding</span></code></a></p></td>
+<td><p>Format the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply: whether the plugin’s TR may be padded.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_tr_padding.html#pulserver.protocol.parse_tr_padding" title="pulserver.protocol.parse_tr_padding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_tr_padding</span></code></a></p></td>
+<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
 </tr>
 </tbody>
 </table>

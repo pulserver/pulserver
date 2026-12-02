@@ -492,6 +492,8 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#resolution">Resolution</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-layout">RF layout</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-layout">Gradient layout</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tr-padding">TR padding</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#presets-and-precision">Presets and precision</a></li>
 </ul>
 </li>
@@ -553,6 +555,12 @@ writes such a plugin.</p>
 <li><p><strong>Replies, when asked, with the RF layout of one TR.</strong></p>
 <p>Code: <a class="reference internal" href="../generated/pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">RfLayout</span></code></a>. Tests: <em>a gre layout is one excitation and lists one definition whatever the matrix</em>; <em>a validated amplitude times the listed peak is the peak the instance plays</em>; <em>the rf layout is sent only when asked</em> (<code class="docutils literal notranslate"><span class="pre">test_rf_layout.py</span></code>); <em>an epi layout plays the rf power of its calibration</em>; <em>the 2d epi states its excitation by the number the listing gives it</em> (<code class="docutils literal notranslate"><span class="pre">test_zoo_evaluation.py</span></code>).</p>
 </li>
+<li><p><strong>Replies, when asked, with the gradient layout a scanner costs the heating from.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradLayout</span></code></a>, <a class="reference internal" href="../generated/pulserver.ir.heaviest_repetitions.html#pulserver.ir.heaviest_repetitions" title="pulserver.ir.heaviest_repetitions"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_repetitions()</span></code></a>. Tests: <em>the gradient layout is sent only when asked</em>; <em>a plugin stating no gradient layout replies as without the flag</em>; <em>the gradient layout round trips its corner points copies and periods</em>; <em>a period without a control is the one the design plays</em>; <em>an epi layout states the repetitions the stored design is costed on</em> (<code class="docutils literal notranslate"><span class="pre">test_grad_layout.py</span></code>); <em>the heaviest repetition of a designed chain starts the stretch from it</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_gradient_stretch.py</span></code>).</p>
+</li>
+<li><p><strong>Replies, when asked, whether the plugin’s TR may be padded.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.protocol.format_tr_padding.html#pulserver.protocol.format_tr_padding" title="pulserver.protocol.format_tr_padding"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_tr_padding()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">pulserver.host._padding</span></code>. Tests: <em>the padding block is sent only when asked</em>; <em>a shipped plugin pads its tr only where a closing delay absorbs it</em>; <em>a plugin without a tr pads none</em> (<code class="docutils literal notranslate"><span class="pre">test_tr_padding.py</span></code>).</p>
+</li>
 <li><p><strong>Ships evaluations that design a few TRs, however large the prescription.</strong></p>
 <p>Code: the shipped plugins, <code class="docutils literal notranslate"><span class="pre">src/pulserver/_zoo/sequences/</span></code>. Tests: <em>a zoo evaluation designs a few trs however large the prescription</em>; <em>an evaluation states the values and the scan time of the design</em> (<code class="docutils literal notranslate"><span class="pre">test_zoo_evaluation.py</span></code>).</p>
 </li>
@@ -573,7 +581,7 @@ writes such a plugin.</p>
 <ol class="arabic simple">
 <li><p>Every omitted entry takes its initial value, so a request is a complete prescription.</p></li>
 <li><p>The wire values become the sequence function’s SI arguments, a <a class="reference internal" href="../generated/pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a>, which your plugin evaluates under the design limits (<a class="reference internal" href="../user-guide/running.html"><span class="doc">Services</span></a>). A sequence function that cannot realize the prescription raises.</p></li>
-<li><p>The reply carries the achieved protocol in wire values, the scan time, a note and, if asked, the RF layout. The shipped plugins read <code class="docutils literal notranslate"><span class="pre">TE</span></code>, <code class="docutils literal notranslate"><span class="pre">TR</span></code> and <code class="docutils literal notranslate"><span class="pre">SliceThickness</span></code> from the definitions of the sequence they built, and the bandwidth from its dwell time.</p></li>
+<li><p>The reply carries the achieved protocol in wire values, the scan time, a note and, if asked, the RF and gradient layouts. The shipped plugins read <code class="docutils literal notranslate"><span class="pre">TE</span></code>, <code class="docutils literal notranslate"><span class="pre">TR</span></code> and <code class="docutils literal notranslate"><span class="pre">SliceThickness</span></code> from the definitions of the sequence they built, and the bandwidth from its dwell time.</p></li>
 </ol>
 <p>A scan repeats one TR, so the shipped plugins design one line, partition,
 spoke, interleaf, echo train or inversion shot of one slice, and multiply its
@@ -587,6 +595,22 @@ returned unchanged, and applied by the host when it builds the IR.</p>
 protocol entry its amplitude follows, so that the scanner estimates the RF of
 another prescription without a design call. Its size does not depend on the
 matrix; <a class="reference internal" href="../developer-guide/internals/protocol-wire.html#rf-layout"><span class="std std-ref">RF layout</span></a> states its rules.</p>
+</section>
+<section id="gradient-layout">
+<h3>Gradient layout<a class="headerlink" href="#gradient-layout" title="Link to this heading">#</a></h3>
+<p>An evaluation may also state, per subsequence, its repetition of most gradient
+energy and the period it repeats at, so that a scanner costs the gradient
+heating of the prescription before the design. In server mode the scanner
+raises the minimum TR where the TR does not fit, and lowers the gradient
+amplitude the design is made under where a period no console entry sets
+does not. <a class="reference internal" href="../developer-guide/internals/protocol-wire.html#grad-layout"><span class="std std-ref">Gradient layout</span></a> states its rules.</p>
+</section>
+<section id="tr-padding">
+<h3>TR padding<a class="headerlink" href="#tr-padding" title="Link to this heading">#</a></h3>
+<p>A reply may also say whether a longer TR only lengthens the pure delay that
+closes each repetition, so that a scanner can lengthen the TR of a <em>Minimum</em>
+TR protocol to meet a limit without moving another timing.
+<a class="reference internal" href="../developer-guide/internals/protocol-wire.html#padding-block"><span class="std std-ref">TR padding</span></a> states how it is found.</p>
 </section>
 <section id="presets-and-precision">
 <h3>Presets and precision<a class="headerlink" href="#presets-and-precision" title="Link to this heading">#</a></h3>
@@ -665,6 +689,8 @@ same protocol, and the same design (<a class="reference internal" href="architec
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#resolution">Resolution</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-layout">RF layout</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-layout">Gradient layout</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tr-padding">TR padding</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#presets-and-precision">Presets and precision</a></li>
 </ul>
 </li>

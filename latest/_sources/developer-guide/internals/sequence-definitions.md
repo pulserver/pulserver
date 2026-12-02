@@ -16,6 +16,8 @@ separated by spaces.
 | `EnableSarBurstMode` | the sequence function | the conversion, the interpreter | 1 to ask the scanner for SAR burst limits; the interpreter reads it from the file before it is converted |
 | `StrictLimits` | the design service, for a strict plugin; or the sequence function | the design service | 1 when a design past a limit is refused as designed, never designed again at a lower slew rate |
 | `DesignMaxSlew` | the design service | — | Slew rate per logical axis the sequence was designed under, in T/m/s, after any lowering for nerve stimulation or slew rate |
+| `DesignMaxGrad` | the design service | — | Gradient amplitude per logical axis the sequence was designed under, in mT/m, the design margin taken |
+| `DesignMaxB1` | the design service, where the pulses are limited | — | Peak B1 the pulses were fitted to, in µT, the design margin taken |
 | `PrescanOnly` | the conversion, on the receive-gain calibration it generates from the chain | the conversion, the interpreter | 1 for the subsequence a prescan plays and the scan does not |
 | `NumGainCalibrationReadouts` | the sequence function, or the conversion on its calibration | the conversion | Readouts the receive-gain prescan acquires from the first block, a whole number of repetitions; through the first repetition that acquires when not stated |
 

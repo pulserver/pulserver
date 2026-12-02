@@ -536,6 +536,18 @@ from.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.RfControl.html#pulserver.design.RfControl" title="pulserver.design.RfControl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RfControl</span></code></a></p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradLayout</span></code></a></p></td>
+<td><p>The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></p></td>
+<td><p>A subsequence's heaviest repetition and the period it repeats at.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.GradShape.html#pulserver.design.GradShape" title="pulserver.design.GradShape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradShape</span></code></a></p></td>
+<td><p>The gradients of one repetition, as corner points along the logical axes.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.GradControl.html#pulserver.design.GradControl" title="pulserver.design.GradControl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradControl</span></code></a></p></td>
+<td><p></p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.TimeParam.html#pulserver.design.TimeParam" title="pulserver.design.TimeParam"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TimeParam</span></code></a></p></td>
 <td><p>A time UI entry bound to an argument of the sequence function, in seconds.</p></td>
 </tr>
@@ -672,10 +684,13 @@ from.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.gradient_stretch.html#pulserver.ir.gradient_stretch" title="pulserver.ir.gradient_stretch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gradient_stretch</span></code></a></p></td>
 <td><p>Return the gradients of one of a subsequence's stretches.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.chain.html#pulserver.ir.chain" title="pulserver.ir.chain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chain</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.heaviest_repetitions.html#pulserver.ir.heaviest_repetitions" title="pulserver.ir.heaviest_repetitions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">heaviest_repetitions</span></code></a></p></td>
+<td><p>Return the gradients of the repetition of most gradient energy of each sequence of a chain as designed.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.chain.html#pulserver.ir.chain" title="pulserver.ir.chain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chain</span></code></a></p></td>
 <td><p>Return the files of the <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain starting at a sequence file, in play order.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.cache_path.html#pulserver.ir.cache_path" title="pulserver.ir.cache_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cache_path</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.cache_path.html#pulserver.ir.cache_path" title="pulserver.ir.cache_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cache_path</span></code></a></p></td>
 <td><p>Return the cache file of a sequence: its last suffix replaced by <code class="docutils literal notranslate"><span class="pre">cache_ext</span></code>.</p></td>
 </tr>
 </tbody>
@@ -841,6 +856,27 @@ from.</p>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.parse_rf_layout.html#pulserver.protocol.parse_rf_layout" title="pulserver.protocol.parse_rf_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_rf_layout</span></code></a></p></td>
 <td><p>Read the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.GradLayoutRecord.html#pulserver.protocol.GradLayoutRecord" title="pulserver.protocol.GradLayoutRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradLayoutRecord</span></code></a></p></td>
+<td><p>The contents of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.GradShapeRecord.html#pulserver.protocol.GradShapeRecord" title="pulserver.protocol.GradShapeRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradShapeRecord</span></code></a></p></td>
+<td><p>One shape of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block: the corner points of one repetition at unit peak.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.GradRepetitionRecord.html#pulserver.protocol.GradRepetitionRecord" title="pulserver.protocol.GradRepetitionRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradRepetitionRecord</span></code></a></p></td>
+<td><p>One repetition of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.format_grad_layout.html#pulserver.protocol.format_grad_layout" title="pulserver.protocol.format_grad_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_grad_layout</span></code></a></p></td>
+<td><p>Format the gradient layout of a validation, as the <code class="docutils literal notranslate"><span class="pre">validate</span></code> design call replies it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.parse_grad_layout.html#pulserver.protocol.parse_grad_layout" title="pulserver.protocol.parse_grad_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_grad_layout</span></code></a></p></td>
+<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.format_tr_padding.html#pulserver.protocol.format_tr_padding" title="pulserver.protocol.format_tr_padding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_tr_padding</span></code></a></p></td>
+<td><p>Format the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply: one line, <code class="docutils literal notranslate"><span class="pre">tr_padding:</span> <span class="pre">allowed</span></code> or <code class="docutils literal notranslate"><span class="pre">tr_padding:</span> <span class="pre">none</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.parse_tr_padding.html#pulserver.protocol.parse_tr_padding" title="pulserver.protocol.parse_tr_padding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_tr_padding</span></code></a></p></td>
+<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply: whether the TR may be padded, <code class="docutils literal notranslate"><span class="pre">None</span></code> where the text holds no block.</p></td>
 </tr>
 </tbody>
 </table>

@@ -16,6 +16,7 @@
    :toctree:
    :nosignatures:
 
+   ~Validation.grad_layout
    ~Validation.rf_layout
    ~Validation.valid
    ~Validation.duration

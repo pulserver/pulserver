@@ -539,7 +539,7 @@ store are described in <a class="reference internal" href="../explanations/archi
 <section id="design-calls">
 <h2>Design calls<a class="headerlink" href="#design-calls" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>design<span class="w"> </span>list<span class="w">     </span>--plugins<span class="w"> </span>DIR<span class="w"> </span>--plugin<span class="w"> </span>NAME<span class="w"> </span><span class="o">[</span>--values<span class="w"> </span>FILE<span class="o">]</span><span class="w"> </span><span class="o">[</span>--limits<span class="w"> </span>FILE<span class="w"> </span>--rf-definitions<span class="o">]</span><span class="w"> </span><span class="o">[</span>--socket<span class="w"> </span>PATH<span class="o">]</span>
-pulserver<span class="w"> </span>design<span class="w"> </span>validate<span class="w"> </span>--plugins<span class="w"> </span>DIR<span class="w"> </span>--plugin<span class="w"> </span>NAME<span class="w"> </span>--limits<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--rf-layout<span class="o">]</span><span class="w"> </span><span class="o">[</span>--exam<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--socket<span class="w"> </span>PATH<span class="o">]</span><span class="w"> </span>&lt;<span class="w"> </span>VALUES
+pulserver<span class="w"> </span>design<span class="w"> </span>validate<span class="w"> </span>--plugins<span class="w"> </span>DIR<span class="w"> </span>--plugin<span class="w"> </span>NAME<span class="w"> </span>--limits<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--rf-layout<span class="o">]</span><span class="w"> </span><span class="o">[</span>--grad-layout<span class="o">]</span><span class="w"> </span><span class="o">[</span>--tr-padding<span class="o">]</span><span class="w"> </span><span class="o">[</span>--exam<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--socket<span class="w"> </span>PATH<span class="o">]</span><span class="w"> </span>&lt;<span class="w"> </span>VALUES
 pulserver<span class="w"> </span>design<span class="w"> </span>generate<span class="w"> </span>--plugins<span class="w"> </span>DIR<span class="w"> </span>--plugin<span class="w"> </span>NAME<span class="w"> </span>--limits<span class="w"> </span>FILE<span class="w"> </span>--store<span class="w"> </span>DIR<span class="w"> </span>--scan<span class="w"> </span>NAME<span class="w"> </span><span class="o">[</span>--exam<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--push<span class="w"> </span>URL<span class="o">]</span><span class="w"> </span><span class="o">[</span>--socket<span class="w"> </span>PATH<span class="o">]</span><span class="w"> </span>&lt;<span class="w"> </span>VALUES
 pulserver<span class="w"> </span>design<span class="w"> </span>import<span class="w">   </span>--limits<span class="w"> </span>FILE<span class="w"> </span>--store<span class="w"> </span>DIR<span class="w"> </span>--scan<span class="w"> </span>NAME<span class="w"> </span><span class="o">[</span>--push<span class="w"> </span>URL<span class="o">]</span><span class="w"> </span><span class="o">[</span>--socket<span class="w"> </span>PATH<span class="o">]</span><span class="w"> </span>&lt;<span class="w"> </span>IMPORT
 pulserver<span class="w"> </span>design<span class="w"> </span>push<span class="w">     </span>--store<span class="w"> </span>DIR<span class="w"> </span>--scan<span class="w"> </span>NAME<span class="w"> </span>--to<span class="w"> </span>URL<span class="w"> </span>ID...
@@ -565,7 +565,7 @@ directory name, not starting with <code class="docutils literal notranslate"><sp
 <td><p><code class="docutils literal notranslate"><span class="pre">PROTOCOL</span></code> and the plugin’s listing block at the options of the value block in <code class="docutils literal notranslate"><span class="pre">--values</span></code> (<a class="reference internal" href="scanner-sequences.html#plugin-options"><span class="std std-ref">Options</span></a>); with <code class="docutils literal notranslate"><span class="pre">--rf-definitions</span></code>, the <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code> block</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">validate</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">VALID</span> <span class="pre">&lt;seconds&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">INVALID</span></code>, an <code class="docutils literal notranslate"><span class="pre">INFO</span></code> line and the value block of the resolved protocol; with <code class="docutils literal notranslate"><span class="pre">--rf-layout</span></code>, a valid reply continues with the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block; a valid reply whose evaluation states display figures ends with the <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">VALID</span> <span class="pre">&lt;seconds&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">INVALID</span></code>, an <code class="docutils literal notranslate"><span class="pre">INFO</span></code> line and the value block of the resolved protocol; with <code class="docutils literal notranslate"><span class="pre">--rf-layout</span></code>, a valid reply continues with the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block, with <code class="docutils literal notranslate"><span class="pre">--grad-layout</span></code> with the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block, and with <code class="docutils literal notranslate"><span class="pre">--tr-padding</span></code> with the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block; a valid reply whose evaluation states display figures ends with the <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">generate</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GENERATED</span> <span class="pre">&lt;id&gt;</span></code>, the identifier of the design in the scan’s directory</p></td>
@@ -592,9 +592,20 @@ evaluation states an RF layout (<a class="reference internal" href="scanner-sequ
 explicit saturation band it offers placed, under <code class="docutils literal notranslate"><span class="pre">--limits</span></code>, which it then
 requires. <code class="docutils literal notranslate"><span class="pre">--rf-layout</span></code> follows a valid reply with the
 RF layout of the evaluated request, its amplitudes relative to the peaks the
-listing states. Without <code class="docutils literal notranslate"><span class="pre">--rf-definitions</span></code>, <code class="docutils literal notranslate"><span class="pre">list</span></code> depends on the plugin file,
+listing states under the same limits: a peak-B1 limit lengthens pulses, so
+definitions listed under another one are not those the layout refers to.
+Without <code class="docutils literal notranslate"><span class="pre">--rf-definitions</span></code>, <code class="docutils literal notranslate"><span class="pre">list</span></code> depends on the plugin file,
 its options and the installed packages only, so its reply can be written once
-at installation and read without a call.</p>
+at installation and read without a call. <code class="docutils literal notranslate"><span class="pre">--grad-layout</span></code> follows a valid
+reply with the gradient layout of the evaluated request, where the plugin’s
+evaluation states one (<a class="reference internal" href="scanner-sequences.html#stating-the-gradient-layout"><span class="std std-ref">Gradient layout</span></a>): what a scanner
+costs the gradient heating of the prescription from before it is designed.
+<code class="docutils literal notranslate"><span class="pre">--tr-padding</span></code> follows a valid reply with whether the plugin’s TR may be
+padded: <code class="docutils literal notranslate"><span class="pre">allowed</span></code> where a longer TR only lengthens the pure delay that closes
+each repetition, so a scanner can lengthen the TR to meet a limit without
+moving another timing, <code class="docutils literal notranslate"><span class="pre">none</span></code> otherwise (<a class="reference internal" href="../developer-guide/internals/protocol-wire.html#padding-block"><span class="std std-ref">TR padding</span></a>). It is found
+once per plugin file and options, the first time it is asked, by designing the
+default protocol twice; a plugin without a TR entry replies <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">--exam</span></code> names the directory of the current exam’s cache, which is passed to
 the plugin hooks that take <code class="docutils literal notranslate"><span class="pre">exam</span></code> (<a class="reference internal" href="scanner-sequences.html#exam-cache"><span class="std std-ref">Exam cache</span></a>); for such a plugin the
 files of that directory are part of the design’s identity.</p>
@@ -649,12 +660,22 @@ divisor; <code class="docutils literal notranslate"><span class="pre">pypulseqpp
 when they are left out.</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_b1</span></code> is the peak B1 the transmit chain allows, in µT, or in the <code class="docutils literal notranslate"><span class="pre">b1_unit</span></code>
 given beside it, as the scanner states it; left out, the pulses are not
-limited. The selective and non-selective excitation and refocusing modules of
+limited. The design limit <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>, in µT whatever <code class="docutils literal notranslate"><span class="pre">b1_unit</span></code> says,
+lowers the peak the pulses are designed to below it, as a scanner lowers it
+to bring SAR or its RF amplifier within limits; one above <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> leaves
+<code class="docutils literal notranslate"><span class="pre">max_b1</span></code>. The selective and non-selective excitation and refocusing modules of
 pypulseqpp keep their own duration while the pulse peaks within
-<code class="docutils literal notranslate"><span class="pre">pypulseqpp.MAX_B1_DERATE</span></code> of it, and are otherwise lengthened, flip
-angle and time-bandwidth product held, until it does; the shortest TE and TR a
-plugin reports follow. Spectral, adiabatic, two-dimensional and multiband
-pulses are designed as given.</p>
+<code class="docutils literal notranslate"><span class="pre">pypulseqpp.MAX_B1_DERATE</span></code> of the lower of the two, and are otherwise
+lengthened, flip angle and time-bandwidth product held, until it does: the
+energy of the pulse falls with its peak, and its share of the TR grows. The
+adiabatic inversions, fat inversion and T2 preparation are lengthened at
+their adiabaticity up to <code class="docutils literal notranslate"><span class="pre">ADIABATIC_MAX_STRETCH</span></code> times their duration, then
+lowered in adiabaticity to no less than <code class="docutils literal notranslate"><span class="pre">ADIABATICITY_FLOOR</span></code> of it, both of
+<code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.excitation._base</span></code>, below which the protocol is invalid. The
+shortest TE and TR a plugin reports follow, and an echo spacing or TE given
+explicitly that a longer pulse no longer fits makes the protocol invalid.
+Spectral, spectral-spatial, two-dimensional, multiband, saturation and
+diffusion-preparation pulses are designed as given.</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and <code class="docutils literal notranslate"><span class="pre">max_slew</span></code> are the limits of the gradient coils, to which the
 checks hold every physical axis. Logical axes played together add on one
 physical axis, so under an oblique prescription a design held to <code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and
@@ -688,6 +709,9 @@ limits for the prescription’s rotation:</p>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_adc_dead_time</span></code></p></td>
 <td><p>Least delay of a readout in its block, and least time after it, in s</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code></p></td>
+<td><p>Peak B1 the pulses are designed to, in µT, below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -723,10 +747,18 @@ where the readings of this one reach their target, kept where its own
 readings are within their limits and near them, and raised or lowered once,
 as modelled, where they are not. A request no <code class="docutils literal notranslate"><span class="pre">validate</span></code> searched is searched by <code class="docutils literal notranslate"><span class="pre">generate</span></code> the same
 way before it designs the scan. A design past a gradient amplitude limit is
-refused, since no slew rate brings it down. Each file of a design records the
-slew rate it was designed under, per logical axis, in its <code class="docutils literal notranslate"><span class="pre">DesignMaxSlew</span></code>
-definition, and the manifest records it as <code class="docutils literal notranslate"><span class="pre">design_max_slew_t_per_m_per_s</span></code>,
-with the passes as <code class="docutils literal notranslate"><span class="pre">slew_passes</span></code>. A strict plugin
+refused, since no slew rate brings it down. The search runs under the
+<code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code> the call carries: a lower gradient amplitude, as a
+scanner sends to bring the gradient heating within its limits, makes smaller
+steps, which stimulate less, so the search can keep a faster slew rate, and
+each set of limits is remembered apart. Each file of a design records
+what it was designed under, per logical axis and with the design margin taken:
+the slew rate in its <code class="docutils literal notranslate"><span class="pre">DesignMaxSlew</span></code> definition, in T/m/s, the gradient
+amplitude in <code class="docutils literal notranslate"><span class="pre">DesignMaxGrad</span></code>, in mT/m, and, where the pulses are limited, the
+peak B1 they are fitted to in <code class="docutils literal notranslate"><span class="pre">DesignMaxB1</span></code>, in µT. The manifest records them
+as <code class="docutils literal notranslate"><span class="pre">design_max_slew_t_per_m_per_s</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_grad_mt_per_m</span></code> and
+<code class="docutils literal notranslate"><span class="pre">design_max_b1_ut</span></code>, <code class="docutils literal notranslate"><span class="pre">null</span></code> without a B1 limit, with the passes as
+<code class="docutils literal notranslate"><span class="pre">slew_passes</span></code>; its <code class="docutils literal notranslate"><span class="pre">limits</span></code> hold the design limits as sent. A strict plugin
 (<a class="reference internal" href="../generated/pulserver.design.SequencePlugin.strict_limits.html#pulserver.design.SequencePlugin.strict_limits" title="pulserver.design.SequencePlugin.strict_limits"><code class="xref py py-attr docutils literal notranslate"><span class="pre">strict_limits</span></code></a>), whose files set
 <code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code>, or a design whose sequence sets <code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code> itself, is
 refused as designed; the manifest’s <code class="docutils literal notranslate"><span class="pre">strict_limits</span></code> records which. An imported
@@ -943,6 +975,9 @@ is evaluated once and not on every call;</p></li>
 <li><p>the slew rate each request was lowered to, so the <code class="docutils literal notranslate"><span class="pre">generate</span></code> of a request
 starts where its <code class="docutils literal notranslate"><span class="pre">validate</span></code> ended, and the one the plugin’s last request
 ended at, where its next request is evaluated first;</p></li>
+<li><p>whether each plugin’s TR may be padded, found by the first <code class="docutils literal notranslate"><span class="pre">validate</span></code>
+that asks, under its limits, so the default protocol is designed twice once
+per plugin file and options;</p></li>
 <li><p>the effective TE of each Busse or PD echo train <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> and <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code>
 evaluated, or why no train realizes it, so the inverse solve that finds it
 runs once per train and limits;</p></li>
@@ -951,9 +986,9 @@ that designed them: a selective spin echo, a saturation band or a fat
 saturation is designed by the first call that plays it and read by the
 calls after it.</p></li>
 </ul>
-<p>The replies, the listed RF and the slew rates kept for a plugin are kept
-under what its file holds as well as its path, the replies and listed RF also
-under its modification time: another plugin staged at the same slot, or a slot
+<p>The replies, the listed RF, the slew rates and the padding kept for a plugin
+are kept under what its file holds as well as its path, the replies, listed
+RF and padding also under its modification time: another plugin staged at the same slot, or a slot
 linked to another plugin file, starts from none of these, even where the
 installer gave both files the same modification time, and a file replaced by
 an identical copy keeps its slew rate. The solved trains and pulses are keyed
