@@ -28,8 +28,10 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
 from pulserver._zoo._evaluation import (
     arguments,
     bandwidth_note,
+    count_excitations,
     densest,
     dummies,
+    grad_repetition,
     pixel_bandwidth,
     rf_layout,
     stack_prescans,
@@ -40,6 +42,7 @@ from pulserver.design import (
     ChoiceParam,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     RfLayout,
     SequencePlugin,
@@ -198,6 +201,9 @@ class Epi3D(SequencePlugin):
             pad += pp.round_to_raster(per_shot - shortest, raster)
         shot = shortest - raster + pad
         tr = volume * shot
+        # The shortest shot with every encode at the edge of k-space: its
+        # gradients bound every shot's.
+        edge = _edge_shot(system, epi, raster)
         # The time series, and the reference volume with the phase encode
         # reversed that follows a calibration without FLEET's two
         # polarities, each play their dummies first: whole volumes in a
@@ -244,6 +250,7 @@ class Epi3D(SequencePlugin):
                 labels=("LIN", "PAR"),
             )
             period = acs.duration + raster
+            calibrating = _edge_shot(system, acs, raster)
             repeats = FLEET_DUMMY_SHOTS + 2 * acs_shots * partitions
             repeats *= bool(lines_y) and bool(partitions)
         else:
@@ -259,9 +266,43 @@ class Epi3D(SequencePlugin):
                 labels=("LIN", "PAR"),
             )
             period = gre.duration
+            calibrating = _edge_shot(system, gre, 0.0)
             repeats = _centre(n_y, a["n_acs_y"]) * partitions
         if not (CALIBRATION == "fleet" and repeats):
             duration += (dummy_shots + volume) * shot
+        # The field pair and the full-k reference image the whole slab at
+        # their own shortest TR, so they are designed at the prescription,
+        # and so is the calibration, as it plays.
+        chain = list(self.app(system, **protocol.arguments))
+        named = {seq.definitions.get("Name"): seq for seq in chain}
+        stem = chain[-1].definitions["Name"]
+        # A TR plays the shots of a volume, each closed by its own wait; the
+        # field pair plays them too, over its own TR, where it reads the
+        # lines the scan does. Both are stated at the shortest shot.
+        grad = [grad_repetition(edge, "main", tr, groups=volume, control=UIParam.TR)]
+        pair = named.get(f"{stem}_field_forward")
+        if pair is not None and a["partial_fourier_y"] == a["partial_fourier_z"] == 1:
+            grad.append(
+                grad_repetition(
+                    edge,
+                    "field_pair",
+                    pair.definitions["TR"][0],
+                    groups=volume,
+                )
+            )
+        designed = named.get(f"{stem}_calibration")
+        if repeats and designed is not None:
+            # The calibration as it plays, each shot one repetition, stated
+            # at its shortest.
+            played = designed.duration()[0] / count_excitations(designed)
+            stated = grad_repetition(designed, "calibration", played, duration=period)
+            if stated is None:
+                # Its shots are not each one repetition, as where a reversed
+                # shot leaves line 0 unsampled: one shot built from its
+                # modules at the edge of k-space bounds them.
+                stated = grad_repetition(calibrating, "calibration", played)
+            grad.append(stated)
+            period = played
         if repeats:
             duration += repeats * period
             pulse = RfLayout.of(excitation, None, period=period)
@@ -277,9 +318,7 @@ class Epi3D(SequencePlugin):
                     pulse.period,
                 )
             )
-        # The field pair and the full-k reference image the whole slab at
-        # their own shortest TR, so they are designed at the prescription.
-        stack_volumes = stack_prescans(list(self.app(system, **protocol.arguments)))
+        stack_volumes = stack_prescans(chain)
         duration += sequences.duration(stack_volumes)
         prescans += [RfLayout.of(seq, None) for seq in stack_volumes]
         values = {
@@ -299,12 +338,26 @@ class Epi3D(SequencePlugin):
             rf_layout=densest(
                 rf_layout(excitation, scaled=True, copies=volume), *prescans
             ),
+            grad_layout=GradLayout.of(grad),
             echo_spacing=epi.esp,
             pixel_bandwidth=pixel_bandwidth(
                 int(epi.adc.num_samples), float(epi.adc.dwell)
             ),
             frame_time=tr if a["n_frames"] > 1 else None,
         )
+
+
+def _edge_shot(system: pp.Opts, module, pad: float) -> pp.Sequence:
+    """Return one shot of ``module`` closed ``pad`` (s) after it, its encodes unscaled: at the edge of k-space, so its gradients bound every shot's."""
+    seq = pp.Sequence(system)
+    wait_tr = getattr(module, "wait_tr", None)
+    for block in module.blocks:
+        if block[0] is not wait_tr:
+            seq.add_block(*block)
+    closing = pad + (0.0 if wait_tr is None else wait_tr.delay)
+    if closing > 0:
+        seq.add_block(pp.make_delay(closing))
+    return seq
 
 
 def _centre(n: int, extent: int) -> int:

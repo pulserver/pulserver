@@ -17,6 +17,7 @@ from ._entries import (
     StringListParam,
     TimeParam,
 )
+from ._grad import GradControl, GradLayout, GradRepetition, GradShape
 from ._options import OptionError, option
 from ._plugin import (
     Evaluation,
@@ -37,6 +38,10 @@ __all__ = [
     "Description",
     "Evaluation",
     "FloatParam",
+    "GradControl",
+    "GradLayout",
+    "GradRepetition",
+    "GradShape",
     "IntParam",
     "OptionError",
     "OptionParam",

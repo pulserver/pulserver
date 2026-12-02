@@ -16,6 +16,7 @@ import pytest
 from _host import ANY_ORIENTATION, FIXTURE_LIMITS, LIMITS, PLUGINS, VENDOR_IR
 from _virtual import OBLIQUE
 
+from pulserver import ir
 from pulserver.host import DesignStore, design_id, design_identity, prune
 from pulserver.host import _service as service
 from pulserver.host._blocks import format_import, format_limits
@@ -605,6 +606,72 @@ def test_a_request_is_validated_and_designed_under_the_peak_b1_limit(store):
     assert peaks
     # The design keeps its margin below the limit the scanner sent.
     assert max(peaks) <= pp.MAX_B1_DERATE * pp.Opts(**limited).max_b1 * (1 + 1e-6)
+
+
+def test_a_request_is_validated_and_designed_under_a_lowered_design_peak_b1(store):
+    """A design limit below the coil's lengthens the pulse as a coil limit would, and every file records it."""
+    listed = service.call("list", plugins=PLUGINS, plugin="gre2d")[1]
+    listing = parse_listing(listed.split("\n", 1)[1])
+    request = block({**GRE, "TE": TEPreset.MINIMUM})
+    coil = {**LIMITS, "max_b1": 25.0}
+    lowered = {**coil, "design_max_b1": 0.5}
+    shortest = {
+        name: parse_validation(
+            service.call(
+                "validate",
+                plugins=PLUGINS,
+                plugin="gre2d",
+                limits=limits,
+                block=request,
+            )[1],
+            listing,
+        ).values["TE"]
+        for name, limits in (("coil", coil), ("lowered", lowered))
+    }
+    assert shortest["lowered"] > shortest["coil"]
+    design = generated(
+        generate(store, "gre2d", {**GRE, "TE": shortest["lowered"]}, limits=lowered)
+    )
+    seq = pp.io.read(store.directory(design) / "sequence.seq")
+    peaks = [
+        np.abs(seq.get_block(n).rf.signal).max()
+        for n in range(1, seq.num_blocks + 1)
+        if seq.get_block(n).rf is not None
+    ]
+    held = pp.MAX_B1_DERATE * 0.5
+    assert max(peaks) / seq.system.gamma * 1e6 <= held * (1 + 1e-6)
+    assert seq.definitions["DesignMaxB1"][0] == pytest.approx(held)
+    assert store.manifest(design)["design_max_b1_ut"] == pytest.approx(held)
+
+
+def test_every_file_records_the_gradient_amplitude_and_peak_b1_it_was_designed_under(
+    store,
+):
+    limits = {**LIMITS, "design_max_grad": 20.0}
+    design = generated(generate(store, "grad_train", {}, limits=limits))
+    first = store.directory(design) / "sequence.seq"
+    files = [pp.io.read(path) for path in ir.chain(first)]
+
+    held = pp.MAX_GRAD_DERATE * 20.0
+    assert len(files) == 2
+    for seq in files:
+        assert seq.definitions["DesignMaxGrad"][0] == pytest.approx(held)
+        assert "DesignMaxB1" not in seq.definitions
+    manifest = store.manifest(design)
+    assert manifest["design_max_grad_mt_per_m"] == pytest.approx(held)
+    assert manifest["design_max_b1_ut"] is None
+
+
+def test_a_lowered_design_gradient_amplitude_is_one_design_and_holds_every_file(store):
+    full = generated(generate(store, "gre2d", GRE))
+    limits = {**LIMITS, "design_max_grad": 10.0}
+    lowered = generated(generate(store, "gre2d", GRE, limits=limits))
+    seq = pp.io.read(store.directory(lowered) / "sequence.seq")
+
+    assert lowered != full
+    peak = pp.safety.check_max_grad(seq, pp.Opts(**LIMITS))[1].per_axis.value
+    assert peak / seq.system.gamma * 1e3 <= pp.MAX_GRAD_DERATE * 10.0 * (1 + 1e-6)
+    assert seq.definitions["DesignMaxGrad"][0] == pytest.approx(9.0)
 
 
 def test_a_design_in_a_forbidden_band_is_refused(store, monkeypatch):

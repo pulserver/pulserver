@@ -41,6 +41,7 @@ from ._entries import (
     _choice,
     _parameter,
 )
+from ._grad import GradLayout
 from ._options import Declared, OptionValue, declared_options, loading_options
 from ._rf import RfLayout
 
@@ -78,6 +79,14 @@ class Evaluation:
         states no estimate and is not invalid. Every control of the layout must
         be an entry of :attr:`SequencePlugin.protocol` whose value in
         ``protocol`` is positive, or the protocol is invalid.
+    grad_layout
+        The gradients a scanner estimates the heating of a protocol from: per
+        subsequence it costs, the repetition of most gradient energy and the
+        period it repeats at. ``()`` or ``[]``, the default, states no estimate,
+        is not invalid, and leaves the gradient heating to the check of the
+        stored design. A period whose control is the TR must be the TR of
+        ``protocol``, an entry of :attr:`SequencePlugin.protocol`, or the
+        protocol is invalid.
     sequence
         A representative design of the protocol, such as the repetitions or
         the echo train the evaluation designed, in the logical frame: the
@@ -108,6 +117,7 @@ class Evaluation:
     duration: float = 0.0
     info: str = ""
     rf_layout: RfLayout | tuple[()] = ()
+    grad_layout: GradLayout | tuple[()] = ()
     sequence: pp.Sequence | None = None
     echo_spacing: float | None = None
     pixel_bandwidth: float | None = None
@@ -433,12 +443,15 @@ class SequencePlugin:
 
         A valid reply carries the evaluated protocol, the duration of the
         evaluation times the protocol's averages (``nex``), ``None`` where it
-        is ``0.0``, its note and its RF layout,
-        ``None`` where it states none or plays no RF. An exception raised by
+        is ``0.0``, its note, its RF layout,
+        ``None`` where it states none or plays no RF, and its gradient
+        layout, ``None`` where it states none. An exception raised by
         any of these steps makes the reply invalid, carrying the request, and
         is logged with its traceback. A control of the RF layout that is not an
         entry of :attr:`protocol`, or whose value in the evaluated protocol is
-        not positive, is a ``ValueError`` naming it. ``ValueError`` and
+        not positive, is a ``ValueError`` naming it, and so is a period of the
+        gradient layout that follows a TR :attr:`protocol` does not declare or
+        is not the evaluated TR. ``ValueError`` and
         ``AssertionError``, which pypulseqpp and PyPulseq raise for a protocol
         they cannot realize, are logged at WARNING and the message is the
         reply's ``info``. Any other exception is logged at ERROR, and the
@@ -570,6 +583,7 @@ class SequencePlugin:
             if evaluation is None:
                 evaluation = Evaluation(protocol)
             layout = _stated_layout(self.protocol, evaluation)
+            grad = _stated_grad_layout(self.protocol, evaluation)
             wire = evaluation.protocol.to_wire()
             duration = float(evaluation.duration) * _averages(
                 self.protocol, evaluation.protocol
@@ -593,7 +607,9 @@ class SequencePlugin:
             message = f"{type(error).__name__} in {name}.evaluate"
             _log.error("%s", message, exc_info=True)
         else:
-            valid = Validation(True, duration or None, info, wire, layout, display)
+            valid = Validation(
+                True, duration or None, info, wire, layout, display, grad
+            )
             return valid, protocol, sequence
         asked = {key: value for key, value in values.items() if key in listing}
         return Validation(False, None, message, asked), None, None
@@ -695,6 +711,48 @@ def _stated_layout(
                 f"{value!r} is not positive"
             )
     return layout if len(layout.instances.definition) else None
+
+
+def _stated_grad_layout(
+    declared: Mapping[ProtocolKey, Entry], evaluation: Evaluation
+) -> GradLayout | None:
+    """Return the gradient layout of an evaluation, ``None`` where it states none.
+
+    Raises
+    ------
+    TypeError
+        If ``grad_layout`` is neither a :class:`GradLayout` nor empty.
+    ValueError
+        If a period follows the TR and the TR is not an entry of
+        ``declared``, or the period is not the evaluated TR to the
+        microsecond.
+    """
+    layout = evaluation.grad_layout
+    if not isinstance(layout, GradLayout):
+        if isinstance(layout, tuple | list) and not layout:
+            return None
+        raise TypeError(
+            f"grad_layout is a GradLayout or empty, not {type(layout).__name__}"
+        )
+    for repetition in layout.repetitions:
+        if repetition.control is None:
+            continue
+        if repetition.control not in declared:
+            raise ValueError(
+                f"the gradient period of {repetition.name} is the "
+                f"{repetition.control}, which is not an entry of the protocol"
+            )
+        value = evaluation.protocol.get(repetition.control)
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, Real)
+            or abs(value - repetition.period) > 1e-6
+        ):
+            raise ValueError(
+                f"the gradient period of {repetition.name}, {repetition.period!r} s, "
+                f"is not the evaluated {repetition.control} {value!r}"
+            )
+    return layout if layout.repetitions else None
 
 
 def _averages(entries: Mapping[ProtocolKey, Entry], protocol: Protocol) -> int:

@@ -18,7 +18,7 @@ store are described in {doc}`../explanations/architecture`.
 
 ```bash
 pulserver design list     --plugins DIR --plugin NAME [--values FILE] [--limits FILE --rf-definitions] [--socket PATH]
-pulserver design validate --plugins DIR --plugin NAME --limits FILE [--rf-layout] [--exam DIR] [--socket PATH] < VALUES
+pulserver design validate --plugins DIR --plugin NAME --limits FILE [--rf-layout] [--grad-layout] [--tr-padding] [--exam DIR] [--socket PATH] < VALUES
 pulserver design generate --plugins DIR --plugin NAME --limits FILE --store DIR --scan NAME [--exam DIR] [--push URL] [--socket PATH] < VALUES
 pulserver design import   --limits FILE --store DIR --scan NAME [--push URL] [--socket PATH] < IMPORT
 pulserver design push     --store DIR --scan NAME --to URL ID...
@@ -37,7 +37,7 @@ directory name, not starting with `.`.
 | Call | Reply |
 | --- | --- |
 | `list` | `PROTOCOL` and the plugin's listing block at the options of the value block in `--values` ({ref}`plugin-options`); with `--rf-definitions`, the `[RfDefinitions]` block |
-| `validate` | `VALID <seconds>` or `INVALID`, an `INFO` line and the value block of the resolved protocol; with `--rf-layout`, a valid reply continues with the `[RfLayout]` block; a valid reply whose evaluation states display figures ends with the `[Display]` block |
+| `validate` | `VALID <seconds>` or `INVALID`, an `INFO` line and the value block of the resolved protocol; with `--rf-layout`, a valid reply continues with the `[RfLayout]` block, with `--grad-layout` with the `[GradLayout]` block, and with `--tr-padding` with the `[Padding]` block; a valid reply whose evaluation states display figures ends with the `[Display]` block |
 | `generate` | `GENERATED <id>`, the identifier of the design in the scan's directory |
 | `import` | `IMPORTED <id>` |
 | `push` | `PUSHED <count>`: the designs sent, not counting those the intake already holds |
@@ -54,9 +54,20 @@ evaluation states an RF layout ({ref}`stating-the-rf-layout`).
 explicit saturation band it offers placed, under `--limits`, which it then
 requires. `--rf-layout` follows a valid reply with the
 RF layout of the evaluated request, its amplitudes relative to the peaks the
-listing states. Without `--rf-definitions`, `list` depends on the plugin file,
+listing states under the same limits: a peak-B1 limit lengthens pulses, so
+definitions listed under another one are not those the layout refers to.
+Without `--rf-definitions`, `list` depends on the plugin file,
 its options and the installed packages only, so its reply can be written once
-at installation and read without a call.
+at installation and read without a call. `--grad-layout` follows a valid
+reply with the gradient layout of the evaluated request, where the plugin's
+evaluation states one ({ref}`stating-the-gradient-layout`): what a scanner
+costs the gradient heating of the prescription from before it is designed.
+`--tr-padding` follows a valid reply with whether the plugin's TR may be
+padded: `allowed` where a longer TR only lengthens the pure delay that closes
+each repetition, so a scanner can lengthen the TR to meet a limit without
+moving another timing, `none` otherwise ({ref}`padding-block`). It is found
+once per plugin file and options, the first time it is asked, by designing the
+default protocol twice; a plugin without a TR entry replies `none`.
 
 `--exam` names the directory of the current exam's cache, which is passed to
 the plugin hooks that take `exam` ({ref}`exam-cache`); for such a plugin the
@@ -120,12 +131,22 @@ when they are left out.
 
 `max_b1` is the peak B1 the transmit chain allows, in µT, or in the `b1_unit`
 given beside it, as the scanner states it; left out, the pulses are not
-limited. The selective and non-selective excitation and refocusing modules of
+limited. The design limit `design_max_b1`, in µT whatever `b1_unit` says,
+lowers the peak the pulses are designed to below it, as a scanner lowers it
+to bring SAR or its RF amplifier within limits; one above `max_b1` leaves
+`max_b1`. The selective and non-selective excitation and refocusing modules of
 pypulseqpp keep their own duration while the pulse peaks within
-`pypulseqpp.MAX_B1_DERATE` of it, and are otherwise lengthened, flip
-angle and time-bandwidth product held, until it does; the shortest TE and TR a
-plugin reports follow. Spectral, adiabatic, two-dimensional and multiband
-pulses are designed as given.
+`pypulseqpp.MAX_B1_DERATE` of the lower of the two, and are otherwise
+lengthened, flip angle and time-bandwidth product held, until it does: the
+energy of the pulse falls with its peak, and its share of the TR grows. The
+adiabatic inversions, fat inversion and T2 preparation are lengthened at
+their adiabaticity up to `ADIABATIC_MAX_STRETCH` times their duration, then
+lowered in adiabaticity to no less than `ADIABATICITY_FLOOR` of it, both of
+`pypulseqpp.sequences.excitation._base`, below which the protocol is invalid. The
+shortest TE and TR a plugin reports follow, and an echo spacing or TE given
+explicitly that a longer pulse no longer fits makes the protocol invalid.
+Spectral, spectral-spatial, two-dimensional, multiband, saturation and
+diffusion-preparation pulses are designed as given.
 
 `max_grad` and `max_slew` are the limits of the gradient coils, to which the
 checks hold every physical axis. Logical axes played together add on one
@@ -143,6 +164,7 @@ limits for the prescription's rotation:
 | `design_rf_dead_time` | Least delay of an RF pulse in its block, in s |
 | `design_rf_ringdown_time` | Least time from the end of an RF pulse to the end of its block, in s |
 | `design_adc_dead_time` | Least delay of a readout in its block, and least time after it, in s |
+| `design_max_b1` | Peak B1 the pulses are designed to, in µT, below `max_b1` |
 
 A sequence that sets `EnablePmc`, as the navigator option of `fse3d` and
 `mprage3d` does, is turned during the scan by the poses its reconstruction
@@ -176,10 +198,18 @@ where the readings of this one reach their target, kept where its own
 readings are within their limits and near them, and raised or lowered once,
 as modelled, where they are not. A request no `validate` searched is searched by `generate` the same
 way before it designs the scan. A design past a gradient amplitude limit is
-refused, since no slew rate brings it down. Each file of a design records the
-slew rate it was designed under, per logical axis, in its `DesignMaxSlew`
-definition, and the manifest records it as `design_max_slew_t_per_m_per_s`,
-with the passes as `slew_passes`. A strict plugin
+refused, since no slew rate brings it down. The search runs under the
+`design_max_grad` the call carries: a lower gradient amplitude, as a
+scanner sends to bring the gradient heating within its limits, makes smaller
+steps, which stimulate less, so the search can keep a faster slew rate, and
+each set of limits is remembered apart. Each file of a design records
+what it was designed under, per logical axis and with the design margin taken:
+the slew rate in its `DesignMaxSlew` definition, in T/m/s, the gradient
+amplitude in `DesignMaxGrad`, in mT/m, and, where the pulses are limited, the
+peak B1 they are fitted to in `DesignMaxB1`, in µT. The manifest records them
+as `design_max_slew_t_per_m_per_s`, `design_max_grad_mt_per_m` and
+`design_max_b1_ut`, `null` without a B1 limit, with the passes as
+`slew_passes`; its `limits` hold the design limits as sent. A strict plugin
 ({attr}`~pulserver.design.SequencePlugin.strict_limits`), whose files set
 `StrictLimits`, or a design whose sequence sets `StrictLimits` itself, is
 refused as designed; the manifest's `strict_limits` records which. An imported
@@ -349,6 +379,9 @@ after it would work out again:
 - the slew rate each request was lowered to, so the `generate` of a request
   starts where its `validate` ended, and the one the plugin's last request
   ended at, where its next request is evaluated first;
+- whether each plugin's TR may be padded, found by the first `validate`
+  that asks, under its limits, so the default protocol is designed twice once
+  per plugin file and options;
 - the effective TE of each Busse or PD echo train `fse3d` and `fse_pd3d`
   evaluated, or why no train realizes it, so the inverse solve that finds it
   runs once per train and limits;
@@ -357,9 +390,9 @@ after it would work out again:
   saturation is designed by the first call that plays it and read by the
   calls after it.
 
-The replies, the listed RF and the slew rates kept for a plugin are kept
-under what its file holds as well as its path, the replies and listed RF also
-under its modification time: another plugin staged at the same slot, or a slot
+The replies, the listed RF, the slew rates and the padding kept for a plugin
+are kept under what its file holds as well as its path, the replies, listed
+RF and padding also under its modification time: another plugin staged at the same slot, or a slot
 linked to another plugin file, starts from none of these, even where the
 installer gave both files the same modification time, and a file replaced by
 an identical copy keeps its slew rate. The solved trains and pulses are keyed

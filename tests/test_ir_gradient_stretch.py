@@ -9,6 +9,7 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver import ir
+from pulserver.mrd._sequence import read_chain
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 SYSTEM = pp.Opts(
@@ -120,6 +121,37 @@ def test_a_stretch_from_the_heaviest_repetition_starts_where_it_does(name, tmp_p
     assert energies[first : first + size].sum() >= heaviest * (1.0 - 1e-3)
     span = energies[first : first + stretch["num_positions"]].sum()
     assert stretch["energy"] == pytest.approx(span, rel=1e-3)
+
+
+@pytest.mark.parametrize("name", ONE_FILE)
+def test_the_heaviest_repetition_of_a_designed_chain_starts_the_stretch_from_it(
+    name, tmp_path
+):
+    seq = _converted(name, tmp_path)
+    chain = [sequence for _, sequence in read_chain(seq)]
+
+    found = ir.heaviest_repetitions(chain, SYSTEM)
+
+    summary = ir.summary(seq, SYSTEM, cache_ext=".pseg")["subsequences"]
+    assert len(found) == len(chain)
+    for subsequence, repetition in enumerate(found):
+        stretch = ir.gradient_stretch(seq, subsequence, "heaviest_repetition")
+        assert repetition["first_position"] == stretch["first_position"]
+        assert repetition["num_positions"] == summary[subsequence]["tr_size"]
+        inside = np.linspace(0.0, repetition["duration_us"], 2001)[:-1]
+        scale = max(np.abs(stretch["gradient_hz_per_m"]).max(), 1.0)
+        for axis in range(3):
+            np.testing.assert_allclose(
+                np.interp(
+                    inside,
+                    repetition["time_us"],
+                    repetition["gradient_hz_per_m"][:, axis],
+                ),
+                np.interp(
+                    inside, stretch["time_us"], stretch["gradient_hz_per_m"][:, axis]
+                ),
+                atol=1e-4 * scale,
+            )
 
 
 def _block_inside(played, block, axis):

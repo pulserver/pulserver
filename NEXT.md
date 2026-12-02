@@ -73,6 +73,18 @@ repository and vendor tooling that is not available in this environment.
   one TR of its scan. Reading these blocks and costing the
   RF of a prescription from them are work in the interpreter repository, and
   neither has run on a scanner.
+- **Heating, SAR and the RF amplifier while the operator prescribes.** The
+  design service replies the gradient layout of a protocol with its
+  validation, when asked: per subsequence the heaviest repetition and its
+  period, the TR or the design's own; and whether the TR may be padded. It
+  designs under the `design_max_grad` and `design_max_b1` it is sent and
+  records them in every file. The shared few-repetition evaluation, `bssfp3d`
+  and the EPI plugins state a gradient layout. Costing the layouts, the
+  search on the two design limits, the padding under *Minimum* TR and the
+  memory of the limits settled on are work in the interpreter repository,
+  and none of it has run on a scanner. Whether a lower peak B1 eases the RF
+  amplifier limit as it eases SAR is unmeasured: it lowers a pulse's energy
+  and lengthens its share of the TR.
 - **Gradient heating on a dense repetition.** The model is evaluated over a
   whole repetition. Whether that is right for a dense, short-repetition
   sequence is untested: in every fixture the squeezed core costs less than the

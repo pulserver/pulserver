@@ -313,6 +313,29 @@ int store_stretches(const pulseg_collection *coll, int s, pulseg_corner_point_st
 
 } // namespace
 
+int pulseg_get_heaviest_repetition(
+    const pulseg_collection *coll, int subseq_idx, pulseg_corner_point_stream *out)
+{
+    static const pulseg_corner_point_stream empty = PULSEG_CORNER_POINT_STREAM_INIT;
+    if (!coll || !out)
+        return PULSEG_ERR_NULL_POINTER;
+    *out = empty;
+    if (subseq_idx < 0 || subseq_idx >= coll->num_subsequences)
+        return PULSEG_ERR_INVALID_ARGUMENT;
+    const pulseg_sequence_descriptor *desc = &coll->descriptors[subseq_idx];
+    if (desc->exec_stream_len <= 0 || !desc->block_table)
+        return PULSEG_ERR_INVALID_ARGUMENT;
+    Stretch s;
+    s.first = heaviest_repetition(desc);
+    s.count = std::min(repetition_size(desc), desc->exec_stream_len - s.first);
+    for (int n = s.first; n < s.first + s.count; ++n)
+        s.energy += position_energy(desc, n);
+    const int rc = join(desc, s, out);
+    if (PULSEG_FAILED(rc))
+        pulseg_corner_point_stream_free(out);
+    return rc;
+}
+
 int pulseg_store_gradient_stretches(pulseg_collection *coll)
 {
     if (!coll)

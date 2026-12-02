@@ -172,6 +172,47 @@ def test_validate_reports_the_slew_rate_generate_designs_at(tmp_path, plugins):
     assert _pns(sequence) <= SITE["pns_limit"]
 
 
+@pytest.mark.parametrize("plugin", ["auto", "evaluated"])
+def test_the_slew_rate_is_searched_at_a_lowered_design_gradient_amplitude(
+    tmp_path, plugins, plugin
+):
+    """Smaller lobes stimulate less: the search at a lowered amplitude keeps a faster slew rate, and generate starts where validate left it."""
+    full, _, _ = _generate(tmp_path, plugins, plugin)
+    lowered = {**SITE, "design_max_grad": 0.5 * LIMITS["max_grad"]}
+    status, _ = service.call(
+        "validate", plugins=plugins, plugin=plugin, limits=lowered, block=BLOCK
+    )
+    assert status == 0
+    store = DesignStore(tmp_path / "lowered", "scan")
+    status, text = service.call(
+        "generate",
+        plugins=plugins,
+        plugin=plugin,
+        limits=lowered,
+        block=BLOCK,
+        store=store,
+    )
+    assert status == 0, text
+    directory = store.directory(text.split()[1])
+    manifest = json.loads((directory / "manifest.json").read_text())
+    sequence = pp.Sequence()
+    sequence.read(str(directory / "sequence.seq"))
+
+    assert manifest["design_max_grad_mt_per_m"] == pytest.approx(
+        pp.MAX_GRAD_DERATE * 0.5 * LIMITS["max_grad"]
+    )
+    assert sequence.definitions["DesignMaxGrad"][0] == pytest.approx(
+        manifest["design_max_grad_mt_per_m"]
+    )
+    assert (
+        manifest["design_max_slew_t_per_m_per_s"]
+        > full["design_max_slew_t_per_m_per_s"]
+    )
+    assert _pns(sequence) <= SITE["pns_limit"]
+    if plugin == "evaluated":
+        assert manifest["slew_passes"] == 0
+
+
 def test_a_lower_slew_rate_is_not_tried_for_an_amplitude_past_its_limit():
     assert _slew.exceeds({"pns": 1.2})
     assert not _slew.exceeds({"pns": 1.2, "grad": 1.1})

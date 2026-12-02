@@ -26,7 +26,7 @@ from ._playout import (
 )
 from ._source import played_rf
 from ._vendor import read_vendor
-from ._waves import gradient_stretch, plan_waves, sample_wave
+from ._waves import gradient_stretch, heaviest_repetitions, plan_waves, sample_wave
 
 __all__ = [
     "CheckLimits",
@@ -46,6 +46,7 @@ __all__ = [
     "check",
     "convert",
     "gradient_stretch",
+    "heaviest_repetitions",
     "plan_waves",
     "play",
     "played_rf",

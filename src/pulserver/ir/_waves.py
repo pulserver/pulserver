@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
 from .._accelerators import require
-from ._convert import WaveBudget, _held, cache_path
+from ._convert import WaveBudget, _held, _rasters, cache_path
+from ._source import conversion_payload
+
+if TYPE_CHECKING:
+    import pypulseqpp as pp
 
 
 def plan_waves(
@@ -207,4 +212,45 @@ def gradient_stretch(
         subsequence,
         _STRETCHES[stretch],
         0.0 if raster_us is None else raster_us,
+    )
+
+
+def heaviest_repetitions(
+    chain: Sequence[pp.Sequence], system: pp.Opts
+) -> list[dict[str, Any]]:
+    """Return the gradients of the repetition of most gradient energy of each sequence of a chain as designed.
+
+    The chain is segmented as :func:`convert` segments it, writing no cache,
+    and each repetition is the one the ``"heaviest_repetition"`` stretch of
+    :func:`gradient_stretch` starts at, by the same rule: of the repetitions
+    of ``pypulseqpp.Sequence.repetition`` from the first block, the one over
+    which the squared gradient summed over the axes integrates to the most,
+    the earliest on a tie. Its blocks play at their own durations.
+
+    Parameters
+    ----------
+    chain : Sequence[pypulseqpp.Sequence]
+        The sequences, in play order.
+    system : pypulseqpp.Opts
+        Limits and rasters they are segmented under.
+
+    Returns
+    -------
+    list of dict of str to Any
+        One per sequence, as :func:`gradient_stretch` returns a stretch,
+        without samples: ``first_position`` and ``num_positions``, the
+        execution-stream positions of the repetition; ``duration_us``;
+        ``energy`` in (Hz/m)² s; and ``time_us`` and ``gradient_hz_per_m``,
+        its corner points from its start along the logical axes.
+
+    Raises
+    ------
+    ValueError
+        If a sequence cannot be segmented, as :func:`convert` refuses it.
+    """
+    payload = [
+        conversion_payload(sequence, system, spectra=False) for sequence in chain
+    ]
+    return require("heaviest_repetitions_from_libraries")(
+        payload, *_rasters(system), [0, 1, 2]
     )

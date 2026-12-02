@@ -48,5 +48,6 @@ the cache layout in {doc}`../developer-guide/internals/ir-cache`.
 | {obj}`~pulserver.ir.receive_calibration` | The subsequence a prescan calibrates the receive gain on: the generated, prescan-only one where the cache holds it, else the only one that reads out. |
 | {obj}`~pulserver.ir.receive_calibration_sequence` | The receive-gain calibration generated from a chain whose start does not stand for the rest: the excitation that bounds its signal, played twice from relaxed magnetization. |
 | {obj}`~pulserver.ir.gradient_stretch` | The gradients of a subsequence's hyper-repetition-long stretch of most gradient energy, or of the one from its heaviest repetition, as corner points and on a raster: what a scanner's heating model is evaluated on. |
+| {obj}`~pulserver.ir.heaviest_repetitions` | The gradients of the heaviest repetition of each sequence of a chain as designed, by the rule of `gradient_stretch`, writing no cache: what a gradient layout states. |
 | {obj}`~pulserver.ir.chain` | Files of the `NextSequence` chain starting at a sequence file, in play order. |
 | {obj}`~pulserver.ir.cache_path` | Cache file of a sequence file. |

@@ -15,9 +15,11 @@ from pulserver._zoo._evaluation import (
     achieved,
     arguments,
     bandwidth_note,
+    count_excitations,
     densest,
     dummies,
     first_readout,
+    grad_repetition,
     packets,
     pixel_bandwidth,
     rf_layout,
@@ -28,6 +30,7 @@ from pulserver.design import (
     BoolParam,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     RfLayout,
     SequencePlugin,
@@ -125,7 +128,9 @@ class Epi2D(SequencePlugin):
         # the shots of a volume. The design of one group at the shortest TR
         # plays one cycle of that group per shot. The prescans repeat at their
         # own TR, which the console's does not set: where one plays more RF
-        # power than a TR, the layout states its power.
+        # power than a TR, the layout states its power. The gradient layout
+        # costs a shot of that group over the TR, and a calibration shot of
+        # it, at its shortest, over the period the scan's calibration plays.
         a = arguments(self, protocol)
         multiband = a["multiband"]
         if a["n_slices"] % multiband:
@@ -187,6 +192,24 @@ class Epi2D(SequencePlugin):
             volume, scaled=True, copies=max(sizes), period=tr, banded=True
         )
         values = achieved(self, volume) | {UIParam.TR: tr}
+        # A TR plays a cycle per shot of a slice, each the shots of a packet
+        # and the wait that closes it.
+        per_shot, left = divmod(
+            -(-volume.num_blocks // volume.repetition()[0]), n_shots
+        )
+        shots = [
+            None
+            if left
+            else grad_repetition(
+                volume,
+                "main",
+                tr,
+                copies=max(sizes) * per_shot,
+                groups=n_shots,
+                control=UIParam.TR,
+            )
+        ]
+        shots += _prescan_repetitions(a, prescans, chain, stem, system)
         return Evaluation(
             protocol.replace(values),
             played * sum(cycles)
@@ -202,11 +225,63 @@ class Epi2D(SequencePlugin):
                     for prescan in (*calibration, *stack_volumes)
                 ),
             ),
+            grad_layout=GradLayout.of(shots),
             sequence=volume,
             echo_spacing=volume.definitions["EchoSpacing"][0],
             pixel_bandwidth=pixel_bandwidth(*first_readout(volume)),
             frame_time=tr if n_frames > 1 else None,
         )
+
+
+def _prescan_repetitions(a, prescans, chain, stem, system):
+    """Return the gradient repetitions of the calibration and the field pair.
+
+    Each is the heaviest shot of the prescan the group designed at its
+    shortest, where each of its shots is one repetition: a shot unsampled in
+    part is not, and is left to the check of the stored design. The
+    calibration repeats every shot; the field pair plays, as the scan does,
+    a cycle per shot of a slice, each the shots of a packet and its wait,
+    single-band, over its own TR. The periods are read from the prescans of
+    ``chain``, as they play.
+    """
+
+    def named(sequences, name):
+        found = [s for s in sequences if s.definitions["Name"] == f"{stem}_{name}"]
+        return found[0] if found else None
+
+    stated = []
+    for name, played_name in (
+        ("calibration", "calibration"),
+        ("field_pair", "field_forward"),
+    ):
+        short, played = named(prescans, played_name), named(chain[:-1], played_name)
+        if short is None or played is None:
+            continue
+        shots = count_excitations(short)
+        if -(-short.num_blocks // short.repetition()[0]) != shots:
+            continue
+        if name == "calibration":
+            period = played.duration()[0] / count_excitations(played)
+            stated.append(grad_repetition(short, name, period))
+            continue
+        period = played.definitions["TR"][0]
+        shot = short.duration()[0] / shots
+        sizes, _ = packets(
+            a["n_slices"],
+            period / a["n_shots"],
+            shot,
+            system.block_duration_raster,
+        )
+        stated.append(
+            grad_repetition(
+                short,
+                name,
+                period,
+                copies=max(sizes),
+                groups=a["n_shots"],
+            )
+        )
+    return stated
 
 
 def _cycles(

@@ -505,6 +505,37 @@ def test_without_a_peak_b1_limit_the_pulses_are_not_limited():
 
 
 @pytest.mark.parametrize(
+    ("limits", "designed_ut"),
+    [
+        ({"max_b1": 25.0, "design_max_b1": 15.0}, 15.0),
+        ({"max_b1": 25.0, "design_max_b1": 40.0}, 25.0),
+        ({"design_max_b1": 15.0}, 15.0),
+        ({"max_b1": 2.5e-5, "b1_unit": "T", "design_max_b1": 15.0}, 15.0),
+    ],
+    ids=["below the coil", "above the coil", "without a coil limit", "in tesla"],
+)
+def test_the_design_peak_b1_limit_caps_the_coil_s_in_microtesla(limits, designed_ut):
+    gamma = pp.Opts(**SCANNER).gamma
+    expected = pytest.approx(pp.MAX_B1_DERATE * designed_ut * 1e-6 * gamma)
+
+    assert design_system({**SCANNER, **limits}).max_b1 == expected
+
+
+def test_the_design_peak_b1_limit_leaves_the_checked_limit_the_coil_s():
+    limits = {**SCANNER, "max_b1": 25.0, "design_max_b1": 15.0}
+
+    assert split_limits(limits)[0].max_b1 == pytest.approx(
+        25e-6 * pp.Opts(**SCANNER).gamma
+    )
+
+
+@pytest.mark.parametrize("value", [0.0, -15.0])
+def test_a_design_peak_b1_limit_that_is_not_positive_is_refused(value):
+    with pytest.raises(ValueError, match="positive"):
+        split_limits({**SCANNER, "design_max_b1": value})
+
+
+@pytest.mark.parametrize(
     ("limits", "message"),
     [
         ({"max_b1": 0.0}, "positive"),

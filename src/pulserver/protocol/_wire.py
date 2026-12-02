@@ -5,10 +5,10 @@ The block grammar is the one ``pulseg_protocol_parse`` reads: listings carry
 and values are typed everywhere else: this module is where they become text,
 and where text becomes them.
 
-The RF blocks, ``[RfDefinitions]`` and ``[RfLayout]``, hold lists of numbers
-rather than entries. A number is ASCII decimal with nine significant digits,
-numbers are separated by single spaces, and each list is one line, so a reader
-takes tokens and not lines of a fixed size.
+The RF blocks, ``[RfDefinitions]`` and ``[RfLayout]``, and the
+``[GradLayout]`` block hold lists of numbers rather than entries. A number is
+ASCII decimal, numbers are separated by single spaces, and each list is one
+line, so a reader takes tokens and not lines of a fixed size.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from ._schema import InputMode, Kind, Parameter
 if TYPE_CHECKING:
     import pypulseqpp as pp
 
-    from ..design import RfLayout
+    from ..design import GradLayout, RfLayout
 
 #: First and last lines of every protocol block, listing or values.
 PROTOCOL_BEGIN = "[Protocol]"
@@ -100,6 +100,10 @@ class Validation:
     display
         The figures the evaluation states for a console to show; none for an
         invalid request.
+    grad_layout
+        The gradient layout of a valid evaluation; ``None`` where the plugin
+        states none, for an invalid request, and for a reply read from text.
+        Excluded from equality and from the representation.
     """
 
     valid: bool
@@ -108,6 +112,7 @@ class Validation:
     values: dict[ProtocolKey, float | int | bool | str]
     rf_layout: RfLayout | None = field(default=None, compare=False, repr=False)
     display: Display = field(default_factory=Display)
+    grad_layout: GradLayout | None = field(default=None, compare=False, repr=False)
 
 
 def _key(name: str) -> ProtocolKey | str:
@@ -299,13 +304,19 @@ def format_validation(
     *,
     rf_layout: bool = False,
     listed_peak_hz: Sequence[float] = (),
+    grad_layout: bool = False,
+    tr_padding: bool | None = None,
 ) -> str:
     """Format a ``validate`` reply: status line, info line, value block.
 
     Whitespace in the info text, newlines included, is folded to single spaces.
     With ``rf_layout``, a valid reply that holds an RF layout continues with
     its ``[RfLayout]`` block, as :func:`format_rf_layout` formats it over
-    ``listed_peak_hz``. A valid reply whose evaluation states a figure for
+    ``listed_peak_hz``. With ``grad_layout``, a valid reply that holds a
+    gradient layout continues with its ``[GradLayout]`` block, as
+    :func:`format_grad_layout` formats it. With ``tr_padding`` not ``None``,
+    a valid reply continues with the ``[Padding]`` block
+    (:func:`format_tr_padding`). A valid reply whose evaluation states a figure for
     display ends with a ``[Display]`` block of ``Name: value`` lines, one per
     figure stated: ``EchoSpacing`` and ``FrameTime`` in seconds,
     ``PixelBandwidth`` in Hz.
@@ -319,6 +330,10 @@ def format_validation(
     text = f"{status}\nINFO {info}\n" + format_values(validation.values, listing)
     if rf_layout and validation.valid and validation.rf_layout is not None:
         text += format_rf_layout(validation.rf_layout, listed_peak_hz)
+    if grad_layout and validation.valid and validation.grad_layout is not None:
+        text += format_grad_layout(validation.grad_layout)
+    if tr_padding is not None and validation.valid:
+        text += format_tr_padding(tr_padding)
     if validation.valid:
         text += _format_display(validation.display)
     return text
@@ -357,8 +372,10 @@ def parse_display(text: str) -> Display:
 def parse_validation(text: str, listing: Mapping[ProtocolKey, Parameter]) -> Validation:
     """Read a ``validate`` reply.
 
-    The ``[RfLayout]`` block is left to :func:`parse_rf_layout`; the
-    ``[Display]`` block is read into :attr:`Validation.display`.
+    The ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]`` blocks are left
+    to :func:`parse_rf_layout`, :func:`parse_grad_layout` and
+    :func:`parse_tr_padding`; the ``[Display]`` block is read into
+    :attr:`Validation.display`.
     """
     status, info, block = text.split("\n", 2)
     word, _, duration = status.partition(" ")
@@ -668,3 +685,247 @@ def parse_rf_layout(text: str) -> RfLayoutRecord | None:
     if period is None:
         raise ValueError("an RF layout states its period")
     return RfLayoutRecord(period, tuple(definition), tuple(amplitude), tuple(control))
+
+
+@dataclass(frozen=True, eq=False)
+class GradShapeRecord:
+    """One shape of a ``[GradLayout]`` block: the corner points of one repetition at unit peak.
+
+    Attributes
+    ----------
+    duration_us
+        The repetition's duration, in µs; no gradient plays after the last
+        corner.
+    time_us
+        ``(points,)``: the corner times, in µs from the repetition's start.
+    gradient
+        ``(points, 3)``: the gradient at each corner along the logical x, y
+        and z, linear in between, over the largest magnitude of the shape on
+        any axis; all zero for a repetition that plays no gradient.
+    """
+
+    duration_us: float
+    time_us: np.ndarray
+    gradient: np.ndarray
+
+
+@dataclass(frozen=True)
+class GradRepetitionRecord:
+    """One repetition of a ``[GradLayout]`` block.
+
+    Attributes
+    ----------
+    name
+        The subsequence it stands for.
+    control
+        The key of the protocol entry the period is, the TR; ``None`` for a
+        period the design sets.
+    period_us
+        The period, in µs.
+    shape
+        The number of the shape it plays, from 0.
+    amplitude_hz_per_m
+        The largest gradient magnitude it plays, in Hz/m: what the shape's
+        unit peak stands for.
+    copies
+        How many times it plays back to back in a group.
+    groups
+        The groups a period plays, each its copies and then no gradient
+        until its share of the period ends.
+    """
+
+    name: str
+    control: ProtocolKey | None
+    period_us: float
+    shape: int
+    amplitude_hz_per_m: float
+    copies: int
+    groups: int = 1
+
+
+@dataclass(frozen=True)
+class GradLayoutRecord:
+    """The contents of a ``[GradLayout]`` block.
+
+    Attributes
+    ----------
+    shapes
+        The distinct shapes, numbered from 0.
+    repetitions
+        One per subsequence costed.
+    """
+
+    shapes: tuple[GradShapeRecord, ...]
+    repetitions: tuple[GradRepetitionRecord, ...]
+
+    def corner_points(
+        self, index: int, period_us: float | None = None
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return the corner points a scanner costs for repetition ``index``: one group, over its share of a period.
+
+        The copies of its shape play back to back at its amplitude, then no
+        gradient until ``period_us`` over the groups, ``period_us`` being its
+        own period where omitted.
+
+        Returns
+        -------
+        time_us : ndarray
+            ``(points,)``, in µs from the group's start.
+        gradient : ndarray
+            ``(points, 3)``, in Hz/m along the logical axes.
+        """
+        repetition = self.repetitions[index]
+        shape = self.shapes[repetition.shape]
+        period = repetition.period_us if period_us is None else period_us
+        period /= repetition.groups
+        times = [
+            shape.time_us + copy * shape.duration_us
+            for copy in range(repetition.copies)
+        ]
+        gradients = [shape.gradient * repetition.amplitude_hz_per_m] * repetition.copies
+        end = repetition.copies * shape.duration_us
+        times.append(np.array([end, max(period, end)]))
+        gradients.append(np.zeros((2, 3)))
+        time = np.concatenate(times)
+        gradient = np.concatenate(gradients)
+        # Where one copy's last corner meets the next copy's first, the later
+        # one stands, as a scanner joins blocks.
+        later = np.append(np.diff(time) > 1e-6, True)
+        return time[later], gradient[later]
+
+
+_GRAD_LAYOUT = ("[GradLayout]", "[GradLayout End]")
+
+
+def _unit(values: np.ndarray) -> str:
+    """Return a list of a shape's values at unit peak: seven significant digits, a float32's."""
+    return " ".join(f"{float(value) + 0.0:.7g}" for value in values)
+
+
+def format_grad_layout(layout: GradLayout) -> str:
+    """Format the gradient layout of a validation, as the ``validate`` design call replies it.
+
+    Each distinct repetition is one ``shape``: its duration and the corner
+    times in µs, then the gradient along x, y and z at each corner over its
+    largest magnitude on any axis, one line each. Repetitions whose shapes
+    print alike share one. A ``repetition`` line per subsequence names its
+    shape and gives its name, control, period in µs, amplitude in Hz/m,
+    copies and groups. Returns an empty string for a layout without
+    repetitions.
+    """
+    if not layout.repetitions:
+        return ""
+    shapes: dict[str, int] = {}
+    lines: list[str] = []
+    played: list[str] = []
+    for repetition in layout.repetitions:
+        shape = repetition.shape
+        peak = shape.peak
+        unit = shape.gradient / peak if peak > 0 else shape.gradient * 0.0
+        body = "\n".join(
+            [
+                _numbers(1e6 * shape.time),
+                *(_unit(unit[:, axis]) for axis in range(3)),
+            ]
+        )
+        head = f"{len(shape.time)} {_g(1e6 * shape.duration)}"
+        number = shapes.setdefault(f"{head}\n{body}", len(shapes))
+        if number == len(lines):
+            lines.append(f"shape {number} {head}\n{body}")
+        control = "-" if repetition.control is None else repetition.control.value
+        played.append(
+            f"repetition {repetition.name} {control} {_g(1e6 * repetition.period)} "
+            f"{number} {_g(peak)} {repetition.copies} {repetition.groups}"
+        )
+    begin, end = _GRAD_LAYOUT
+    return "\n".join([begin, *lines, *played, end]) + "\n"
+
+
+def parse_grad_layout(text: str) -> GradLayoutRecord | None:
+    """Read the ``[GradLayout]`` block of a ``validate`` reply.
+
+    Blocks other than the one it reads are ignored. Returns ``None`` where
+    the text holds none.
+
+    Raises
+    ------
+    ValueError
+        If the block is not closed, a shape is cut short or does not hold the
+        corners its line states, or a line is neither a shape, a list of a
+        shape nor a repetition of seven values naming a shape stated before it.
+    """
+    lines = _block(text, *_GRAD_LAYOUT)
+    if lines is None:
+        return None
+    lines = [line for line in lines if line]
+    shapes: list[GradShapeRecord] = []
+    repetitions: list[GradRepetitionRecord] = []
+    at = 0
+    while at < len(lines):
+        word, *fields = lines[at].split()
+        if word == "shape" and len(fields) == 3 and int(fields[0]) == len(shapes):
+            points = int(fields[1])
+            rows = lines[at + 1 : at + 5]
+            values = [np.array(row.split(), dtype=float) for row in rows]
+            if len(values) != 4 or any(v.size != points for v in values):
+                raise ValueError(f"shape {fields[0]} does not hold {points} corners")
+            shapes.append(
+                GradShapeRecord(
+                    float(fields[2]), values[0], np.column_stack(values[1:])
+                )
+            )
+            at += 5
+        elif word == "repetition" and len(fields) == 7 and int(fields[3]) < len(shapes):
+            repetitions.append(
+                GradRepetitionRecord(
+                    name=fields[0],
+                    control=None if fields[1] == "-" else _key(fields[1]),
+                    period_us=float(fields[2]),
+                    shape=int(fields[3]),
+                    amplitude_hz_per_m=float(fields[4]),
+                    copies=int(fields[5]),
+                    groups=int(fields[6]),
+                )
+            )
+            at += 1
+        else:
+            raise ValueError(f"not a line of a gradient layout: {lines[at]!r}")
+    return GradLayoutRecord(tuple(shapes), tuple(repetitions))
+
+
+_PADDING = ("[Padding]", "[Padding End]")
+_TR_PADDING = {True: "allowed", False: "none"}
+
+
+def format_tr_padding(allowed: bool) -> str:
+    """Format the ``[Padding]`` block of a ``validate`` reply: one line, ``tr_padding: allowed`` or ``tr_padding: none``.
+
+    ``allowed`` where a longer TR lengthens only the pure delay that closes
+    each repetition of the plugin's design, so a scanner may pad the TR
+    without moving another timing.
+    """
+    return (
+        "\n".join([_PADDING[0], f"tr_padding: {_TR_PADDING[allowed]}", _PADDING[1]])
+        + "\n"
+    )
+
+
+def parse_tr_padding(text: str) -> bool | None:
+    """Read the ``[Padding]`` block of a ``validate`` reply: whether the TR may be padded, ``None`` where the text holds no block.
+
+    Raises
+    ------
+    ValueError
+        If the block is not closed or its line is not ``tr_padding: allowed``
+        or ``tr_padding: none``.
+    """
+    lines = _block(text, *_PADDING)
+    if lines is None:
+        return None
+    entries = [line for line in lines if line]
+    words = {value: allowed for allowed, value in _TR_PADDING.items()}
+    if len(entries) == 1:
+        name, _, value = entries[0].partition(": ")
+        if name == "tr_padding" and value in words:
+            return words[value]
+    raise ValueError(f"not a padding block: {entries!r}")

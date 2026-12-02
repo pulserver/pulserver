@@ -45,6 +45,12 @@ writes such a plugin.
 - **Replies, when asked, with the RF layout of one TR.**
 
   Code: {class}`~pulserver.design.RfLayout`. Tests: *a gre layout is one excitation and lists one definition whatever the matrix*; *a validated amplitude times the listed peak is the peak the instance plays*; *the rf layout is sent only when asked* (`test_rf_layout.py`); *an epi layout plays the rf power of its calibration*; *the 2d epi states its excitation by the number the listing gives it* (`test_zoo_evaluation.py`).
+- **Replies, when asked, with the gradient layout a scanner costs the heating from.**
+
+  Code: {class}`~pulserver.design.GradLayout`, {func}`~pulserver.ir.heaviest_repetitions`. Tests: *the gradient layout is sent only when asked*; *a plugin stating no gradient layout replies as without the flag*; *the gradient layout round trips its corner points copies and periods*; *a period without a control is the one the design plays*; *an epi layout states the repetitions the stored design is costed on* (`test_grad_layout.py`); *the heaviest repetition of a designed chain starts the stretch from it* (`test_ir_gradient_stretch.py`).
+- **Replies, when asked, whether the plugin's TR may be padded.**
+
+  Code: {func}`~pulserver.protocol.format_tr_padding`, `pulserver.host._padding`. Tests: *the padding block is sent only when asked*; *a shipped plugin pads its tr only where a closing delay absorbs it*; *a plugin without a tr pads none* (`test_tr_padding.py`).
 - **Ships evaluations that design a few TRs, however large the prescription.**
 
   Code: the shipped plugins, `src/pulserver/_zoo/sequences/`. Tests: *a zoo evaluation designs a few trs however large the prescription*; *an evaluation states the values and the scan time of the design* (`test_zoo_evaluation.py`).
@@ -62,7 +68,7 @@ writes such a plugin.
 
 1. Every omitted entry takes its initial value, so a request is a complete prescription.
 2. The wire values become the sequence function's SI arguments, a {class}`~pulserver.design.Protocol`, which your plugin evaluates under the design limits ({doc}`../user-guide/running`). A sequence function that cannot realize the prescription raises.
-3. The reply carries the achieved protocol in wire values, the scan time, a note and, if asked, the RF layout. The shipped plugins read `TE`, `TR` and `SliceThickness` from the definitions of the sequence they built, and the bandwidth from its dwell time.
+3. The reply carries the achieved protocol in wire values, the scan time, a note and, if asked, the RF and gradient layouts. The shipped plugins read `TE`, `TR` and `SliceThickness` from the definitions of the sequence they built, and the bandwidth from its dwell time.
 
 A scan repeats one TR, so the shipped plugins design one line, partition,
 spoke, interleaf, echo train or inversion shot of one slice, and multiply its
@@ -76,6 +82,22 @@ An evaluation may also state the RF instances of one TR, each with the
 protocol entry its amplitude follows, so that the scanner estimates the RF of
 another prescription without a design call. Its size does not depend on the
 matrix; {ref}`rf-layout` states its rules.
+
+### Gradient layout
+
+An evaluation may also state, per subsequence, its repetition of most gradient
+energy and the period it repeats at, so that a scanner costs the gradient
+heating of the prescription before the design. In server mode the scanner
+raises the minimum TR where the TR does not fit, and lowers the gradient
+amplitude the design is made under where a period no console entry sets
+does not. {ref}`grad-layout` states its rules.
+
+### TR padding
+
+A reply may also say whether a longer TR only lengthens the pure delay that
+closes each repetition, so that a scanner can lengthen the TR of a *Minimum*
+TR protocol to meet a limit without moving another timing.
+{ref}`padding-block` states how it is found.
 
 ### Presets and precision
 
