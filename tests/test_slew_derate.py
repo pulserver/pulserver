@@ -390,7 +390,6 @@ def test_a_request_past_the_nerve_limit_is_evaluated_twice(tmp_path, plugins):
         ("gre_radial2d", {"nx": 64}),
         ("se_propeller2d", {"nx": 64}),
         ("gre_spiral2d", {"nx": 64}),
-        ("epi3d", {"nx": 64, "ny": 64, "nslices": 16}),
     ],
 )
 def test_the_representative_sequence_of_a_shipped_plugin_bounds_the_nerve_response_of_its_scan(

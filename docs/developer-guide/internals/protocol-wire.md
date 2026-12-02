@@ -251,12 +251,16 @@ the corner stream it costs for a repetition is the shape's corners repeated
 `period_us / groups` ({meth}`~pulserver.protocol.GradLayoutRecord.corner_points`);
 the least TR is `groups` times the least group period that fits.
 
-The layout states what the stored design plays only where the evaluation is
-made at the slew rate `generate` designs at: a plugin whose evaluation states
-a representative sequence has its slew rate lowered at validation as
-`generate` lowers it for nerve stimulation ({ref}`evaluating-a-protocol`),
-and `generate` starts where validation left it. A repetition is stated at
-its shortest, whatever the period designed.
+The layout is a proxy made at the slew rate of the evaluation, and the
+stored design's check has the final word. It states what the stored design
+plays where `generate` designs at that slew rate: where the evaluation states
+a representative sequence, validation lowers the slew rate for nerve
+stimulation as `generate` does ({ref}`evaluating-a-protocol`); where it
+states none, as `epi3d`, a request is evaluated at the slew rate the last
+`generate` of the plugin lowered it to, and until then at the design limits,
+so a scan whose design `generate` lowers states the shots of a faster design
+until it is validated again. A repetition is stated at its shortest,
+whatever the period designed.
 
 (display-block)=
 ## Display figures

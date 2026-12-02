@@ -209,8 +209,7 @@ class Epi3D(SequencePlugin):
         shot = shortest - raster + pad
         tr = volume * shot
         # The shortest shot with every encode at the edge of k-space: its
-        # gradients and its nerve response bound every shot's, so the slew
-        # rate is lowered on it as the design's check would lower it.
+        # gradients bound every shot's.
         edge = _edge_shot(system, epi, raster)
         # The time series, and the reference volume with the phase encode
         # reversed that follows a calibration without FLEET's two
@@ -347,7 +346,6 @@ class Epi3D(SequencePlugin):
                 rf_layout(excitation, scaled=True, copies=volume), *prescans
             ),
             grad_layout=GradLayout.of(grad),
-            sequence=edge,
             echo_spacing=epi.esp,
             pixel_bandwidth=pixel_bandwidth(
                 int(epi.adc.num_samples), float(epi.adc.dwell)

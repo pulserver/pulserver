@@ -510,7 +510,7 @@ def test_a_shipped_plugin_states_its_heaviest_repetition_over_its_tr_where_it_ca
 
 
 #: Limits of a 3 T system with a nerve model the shipped 3D EPI exceeds at
-#: the design slew rate.
+#: the design slew rate, so generate lowers it.
 NERVE = {
     "B0": 3.0,
     "max_grad": 50.0,
@@ -528,23 +528,14 @@ NERVE = {
 
 
 @pytest.mark.parametrize("values", [{}, {"nx": 64}], ids=["defaults", "edited"])
-def test_a_3d_epi_past_the_nerve_limit_states_the_shots_generate_plays(
+def test_a_3d_epi_validated_after_generate_lowered_its_slew_rate_states_the_shots_it_plays(
     values, tmp_path
 ):
-    """Validation lowers the slew rate on the edge shot, and generate designs there."""
+    """The evaluation states no representative sequence: it is made at the slew rate generate lowered the request to."""
     block = value_block(values)
     store = DesignStore(tmp_path / "store", "scan")
     plugins = [_plugins.SEQUENCES]
 
-    status, reply = call(
-        "validate",
-        plugins=plugins,
-        plugin="epi3d",
-        limits=NERVE,
-        block=block,
-        grad_layout=True,
-    )
-    assert status == 0, reply
     status, generated = call(
         "generate",
         plugins=plugins,
@@ -554,11 +545,19 @@ def test_a_3d_epi_past_the_nerve_limit_states_the_shots_generate_plays(
         store=store,
     )
     assert status == 0, generated
+    status, reply = call(
+        "validate",
+        plugins=plugins,
+        plugin="epi3d",
+        limits=NERVE,
+        block=block,
+        grad_layout=True,
+    )
+    assert status == 0, reply
 
     directory = store.directory(generated.split()[1])
     manifest = json.loads((directory / "manifest.json").read_text())
     assert manifest["design_max_slew_t_per_m_per_s"] < 150.0
-    assert manifest["slew_passes"] == 0
     record = parse_grad_layout(reply)
     first = directory / "sequence.seq"
     files = {"calibration": 0, "field_pair": 1, "main": len(ir.chain(first)) - 1}
@@ -571,3 +570,22 @@ def test_a_3d_epi_past_the_nerve_limit_states_the_shots_generate_plays(
         played = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])
         assert stated == pytest.approx(played, rel=1e-3), repetition.name
         assert abs(len(shape.time_us) - len(stretch["time_us"])) <= 1, repetition.name
+
+
+@pytest.mark.parametrize("scale", [1.0, 2.1])
+def test_a_3d_epi_states_every_repetition_at_the_periods_it_is_asked(scale):
+    """The TR and the field pair's period raised alike, as a scanner raises them, leave every repetition in the layout."""
+    plugin = load_plugin(_plugins.SEQUENCES / "epi3d.py")
+    values = {key: p.value for key, p in plugin.listing().items() if p.editable}
+    shortest = plugin.validate(design_system(LIMITS), values)
+    tr = round(scale * shortest.values[UIParam.TR])
+    limits = LIMITS | {
+        "design_period_field_pair_us": tr,
+        "design_period_calibration_us": 60000,
+    }
+
+    asked = plugin.validate(design_system(limits), values | {UIParam.TR: tr})
+
+    names = [repetition.name for repetition in asked.grad_layout.repetitions]
+    assert names == [r.name for r in shortest.grad_layout.repetitions]
+    assert set(names) == {"main", "field_pair", "calibration"}

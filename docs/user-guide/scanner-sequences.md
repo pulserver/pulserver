@@ -827,10 +827,7 @@ repetition from the modules their function is built from.
   and `generate` lowers the slew rate again. That of
   `fse3d` and `fse_pd3d` is the packed echo train their evaluation designs,
   as long as the longest train, startup echoes included, at a constant
-  refocusing angle: the largest of a Busse or PD train. That of `epi3d` is
-  its shortest shot with every encode at the edge of k-space, which bounds
-  the nerve response of the scan, its calibration and its field pair, which
-  play the same readout.
+  refocusing angle: the largest of a Busse or PD train; `epi3d` states none.
 - **RF layout.** The first TR of the repetition, its shot repeated once per
   slice of the largest packet, with the TR as its period; for the balanced
   steady state, the TR after the half-angle pulse. The TR of a fast spin echo
@@ -870,8 +867,8 @@ repetition from the modules their function is built from.
   shot leaves line 0 unsampled. And they state the field pair's shots over
   its own TR, a design option named `field_pair` (`field_pair_tr`), where
   `epi3d`'s pair reads the scan's lines, without partial Fourier. Each is
-  stated at its shortest, at the slew rate the representative sequence
-  settles. The balanced SSFP cine and the
+  stated at its shortest, at the slew rate the evaluation is made at. The
+  balanced SSFP cine and the
   segmented and gated plugins, the fast spin echoes, the MPRAGEs, whose shot
   is a train the evaluation designs one excitation of, `se_epi_propeller2d`
   and `zte3d` state none, and neither does the full-k phase reference.
