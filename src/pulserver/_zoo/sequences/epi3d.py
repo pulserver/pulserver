@@ -208,6 +208,10 @@ class Epi3D(SequencePlugin):
             pad += pp.round_to_raster(per_shot - shortest, raster)
         shot = shortest - raster + pad
         tr = volume * shot
+        # The shortest shot with every encode at the edge of k-space: its
+        # gradients and its nerve response bound every shot's, so the slew
+        # rate is lowered on it as the design's check would lower it.
+        edge = _edge_shot(system, epi, raster)
         # The time series, and the reference volume with the phase encode
         # reversed that follows a calibration without FLEET's two
         # polarities, each play their dummies first: whole volumes in a
@@ -282,13 +286,8 @@ class Epi3D(SequencePlugin):
         stem = chain[-1].definitions["Name"]
         # A TR plays the shots of a volume, each closed by its own wait; the
         # field pair plays them too, over its own TR, where it reads the
-        # lines the scan does.
-        edge = _edge_shot(system, epi, pad)
-        grad = [
-            grad_repetition(
-                edge, "main", tr, groups=volume, control=UIParam.TR, played=chain[-1]
-            )
-        ]
+        # lines the scan does. Both are stated at the shortest shot.
+        grad = [grad_repetition(edge, "main", tr, groups=volume, control=UIParam.TR)]
         pair = named.get(f"{stem}_field_forward")
         if pair is not None and a["partial_fourier_y"] == a["partial_fourier_z"] == 1:
             grad.append(
@@ -297,7 +296,6 @@ class Epi3D(SequencePlugin):
                     "field_pair",
                     pair.definitions["TR"][0],
                     groups=volume,
-                    played=pair,
                 )
             )
         designed = named.get(f"{stem}_calibration")
@@ -309,11 +307,8 @@ class Epi3D(SequencePlugin):
             if stated is None:
                 # Its shots are not each one repetition, as where a reversed
                 # shot leaves line 0 unsampled: one shot built from its
-                # modules at the edge of k-space bounds them, costed in
-                # both orders.
-                stated = grad_repetition(
-                    calibrating, "calibration", played, idle_first=True
-                )
+                # modules at the edge of k-space bounds them.
+                stated = grad_repetition(calibrating, "calibration", played)
             grad.append(stated)
             period = played
         if repeats:
@@ -352,6 +347,7 @@ class Epi3D(SequencePlugin):
                 rf_layout(excitation, scaled=True, copies=volume), *prescans
             ),
             grad_layout=GradLayout.of(grad),
+            sequence=edge,
             echo_spacing=epi.esp,
             pixel_bandwidth=pixel_bandwidth(
                 int(epi.adc.num_samples), float(epi.adc.dwell)

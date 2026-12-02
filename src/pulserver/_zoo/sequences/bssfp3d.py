@@ -88,10 +88,8 @@ class Bssfp3D(SequencePlugin):
         )
         cycle = catalyst.duration()[0] + (calibrating + imaging) * repetition
         values = achieved(self, views)
-        # The views designed are not the scan's first, so both orders of a
-        # repetition are costed.
         heaviest = grad_repetition(
-            views, "main", values[UIParam.TR], control=UIParam.TR, idle_first=True
+            views, "main", values[UIParam.TR], control=UIParam.TR
         )
         return Evaluation(
             protocol.replace(values),

@@ -1,5 +1,6 @@
 """The gradient layout an evaluation states, the block that carries it to a scanner, and the periods a scanner asks back."""
 
+import json
 import logging
 
 import numpy as np
@@ -134,21 +135,6 @@ def test_the_gradient_layout_round_trips_its_corner_points_copies_and_periods():
     time, gradient = record.corner_points(1, period_us=12000)
     assert time[-1] == 12000
     assert gradient[-1].tolist() == [0, 0, 0]
-
-
-def test_a_repetition_costed_idle_first_too_round_trips_and_leads_with_its_idle():
-    layout = GradLayout(
-        (GradRepetition("calibration", TRAPEZOID, 4e-3, idle_first=True),)
-    )
-
-    record = parse_grad_layout(format_grad_layout(layout))
-
-    assert record.repetitions[0].idle_first
-    time, gradient = record.corner_points(0, idle_first=True)
-    assert time.tolist() == [0, 2500, 2700, 3700, 3900, 4000]
-    assert gradient[:, 0].tolist() == pytest.approx([0, 0, 2e5, 2e5, 0, 0])
-    time, _ = record.corner_points(0)
-    assert time.tolist() == [0, 200, 1200, 1400, 1500, 4000]
 
 
 def test_a_scanner_costs_one_group_of_copies_over_its_share_of_the_period():
@@ -439,7 +425,7 @@ def _energy(time_us, gradient):
 def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
     name, periods, tmp_path
 ):
-    """Each stated repetition plays the energy of both stretches of its file, and is costed idle first where the stretch of most energy starts at the idle."""
+    """Each stated repetition plays the energy of both stretches of its file, and its corners."""
     limits = LIMITS | periods
     plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
     values = {key: p.value for key, p in plugin.listing().items() if p.editable}
@@ -464,19 +450,13 @@ def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
 
     for repetition in validation.grad_layout.repetitions:
         index = stated[repetition.name]
-        size = ir.summary(first, split_limits(limits)[0])["subsequences"][index][
-            "tr_size"
-        ]
         shape = repetition.shape
         energy = _energy(1e6 * shape.time, shape.gradient)
         for kind in ("heaviest", "heaviest_repetition"):
             stretch = ir.gradient_stretch(first, index, kind)
             costed = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])
             assert energy == pytest.approx(costed, rel=1e-3), (repetition.name, kind)
-        heaviest = ir.gradient_stretch(first, index, "heaviest")
-        assert repetition.idle_first == bool(heaviest["first_position"] % size), (
-            repetition.name
-        )
+            assert abs(shape.time.size - len(stretch["time_us"])) <= 1
         if periods and repetition.control is None:
             asked = periods[f"design_period_{repetition.name}_us"]
             assert 1e6 * repetition.period == pytest.approx(asked, abs=10.0)
@@ -527,3 +507,67 @@ def test_a_shipped_plugin_states_its_heaviest_repetition_over_its_tr_where_it_ca
     assert main.period == pytest.approx(1e-6 * validation.values[UIParam.TR])
     assert main.groups * main.copies * main.shape.duration <= main.period * (1 + 1e-9)
     assert main.shape.peak > 0
+
+
+#: Limits of a 3 T system with a nerve model the shipped 3D EPI exceeds at
+#: the design slew rate.
+NERVE = {
+    "B0": 3.0,
+    "max_grad": 50.0,
+    "grad_unit": "mT/m",
+    "max_slew": 200.0,
+    "slew_unit": "T/m/s",
+    "rf_raster_time": 2e-6,
+    "grad_raster_time": 4e-6,
+    "adc_raster_time": 2e-6,
+    "block_duration_raster": 4e-6,
+    "pns_chronaxie": 360e-6,
+    "pns_rheobase": 57.5,
+    "pns_limit": 0.78,
+}
+
+
+@pytest.mark.parametrize("values", [{}, {"nx": 64}], ids=["defaults", "edited"])
+def test_a_3d_epi_past_the_nerve_limit_states_the_shots_generate_plays(
+    values, tmp_path
+):
+    """Validation lowers the slew rate on the edge shot, and generate designs there."""
+    block = value_block(values)
+    store = DesignStore(tmp_path / "store", "scan")
+    plugins = [_plugins.SEQUENCES]
+
+    status, reply = call(
+        "validate",
+        plugins=plugins,
+        plugin="epi3d",
+        limits=NERVE,
+        block=block,
+        grad_layout=True,
+    )
+    assert status == 0, reply
+    status, generated = call(
+        "generate",
+        plugins=plugins,
+        plugin="epi3d",
+        limits=NERVE,
+        block=block,
+        store=store,
+    )
+    assert status == 0, generated
+
+    directory = store.directory(generated.split()[1])
+    manifest = json.loads((directory / "manifest.json").read_text())
+    assert manifest["design_max_slew_t_per_m_per_s"] < 150.0
+    assert manifest["slew_passes"] == 0
+    record = parse_grad_layout(reply)
+    first = directory / "sequence.seq"
+    files = {"calibration": 0, "field_pair": 1, "main": len(ir.chain(first)) - 1}
+    for repetition in record.repetitions:
+        stretch = ir.gradient_stretch(
+            first, files[repetition.name], "heaviest_repetition"
+        )
+        shape = record.shapes[repetition.shape]
+        stated = _energy(shape.time_us, shape.gradient * repetition.amplitude_hz_per_m)
+        played = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])
+        assert stated == pytest.approx(played, rel=1e-3), repetition.name
+        assert abs(len(shape.time_us) - len(stretch["time_us"])) <= 1, repetition.name

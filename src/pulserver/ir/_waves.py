@@ -240,9 +240,8 @@ def heaviest_repetitions(
         One per sequence, as :func:`gradient_stretch` returns a stretch,
         without samples: ``first_position`` and ``num_positions``, the
         execution-stream positions of the repetition; ``duration_us``;
-        ``energy`` in (Hz/m)² s, and ``first_energy``, the first
-        repetition's; and ``time_us`` and ``gradient_hz_per_m``, its corner
-        points from its start along the logical axes.
+        ``energy`` in (Hz/m)² s; and ``time_us`` and ``gradient_hz_per_m``,
+        its corner points from its start along the logical axes.
 
     Raises
     ------

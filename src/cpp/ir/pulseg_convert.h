@@ -106,19 +106,14 @@ extern "C"
      * are: from 0 to its duration, zero at either end where no gradient
      * plays there.
      *
-     * @param[in]  coll          Converted collection.
-     * @param[in]  subseq_idx    Subsequence index.
-     * @param[out] out           Overwritten; release with
-     *                           pulseg_corner_point_stream_free().
-     * @param[out] first_energy  The energy of the subsequence's first
-     *                           repetition, in (Hz/m)^2 s, where not NULL:
-     *                           below the heaviest's, the stretch of most
-     *                           energy starts at the idle closing the
-     *                           repetition before the heaviest.
+     * @param[in]  coll        Converted collection.
+     * @param[in]  subseq_idx  Subsequence index.
+     * @param[out] out         Overwritten; release with
+     *                         pulseg_corner_point_stream_free().
      * @return PULSEG_SUCCESS, or a negative error code.
      */
     int pulseg_get_heaviest_repetition(
-        const pulseg_collection *coll, int subseq_idx, pulseg_corner_point_stream *out, double *first_energy);
+        const pulseg_collection *coll, int subseq_idx, pulseg_corner_point_stream *out);
 
 #ifdef __cplusplus
 }

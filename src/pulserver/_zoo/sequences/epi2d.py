@@ -219,7 +219,6 @@ class Epi2D(SequencePlugin):
                 copies=max(sizes) * per_shot,
                 groups=n_shots,
                 control=UIParam.TR,
-                played=chain[-1],
             )
         ]
         shots += _prescan_periods(a, prescans, chain, stem, system)
@@ -259,8 +258,8 @@ def _prescan_periods(a, prescans, chain, stem, system):
     part is not, and is left to the check of the stored design. The
     calibration repeats every shot; the field pair plays, as the scan does,
     a cycle per shot of a slice, each the shots of a packet and its wait,
-    single-band, over its own TR. The periods and the order a scanner costs
-    are read from the prescans of ``chain``, as they play.
+    single-band, over its own TR. The periods are read from the prescans of
+    ``chain``, as they play.
     """
 
     def named(sequences, name):
@@ -280,7 +279,7 @@ def _prescan_periods(a, prescans, chain, stem, system):
             continue
         if name == "calibration":
             period = played.duration()[0] / count_excitations(played)
-            stated.append(grad_repetition(short, name, period, played=played))
+            stated.append(grad_repetition(short, name, period))
             continue
         period = played.definitions["TR"][0]
         shot = short.duration()[0] / shots
@@ -297,7 +296,6 @@ def _prescan_periods(a, prescans, chain, stem, system):
                 period,
                 copies=max(sizes),
                 groups=a["n_shots"],
-                played=played,
             )
         )
     return stated

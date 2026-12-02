@@ -988,8 +988,10 @@ def _validated(
             (limit if ceiling is None else ceiling) / design.gamma,
         )
     if validation.valid:
-        _LOWERED.put(remembered, ceiling)
+        # A request of no entries is its own family: what it was evaluated at
+        # stands, so generate designs what this evaluation states.
         _LOWERED.put(family, _next(family, tried, ceiling, limit))
+        _LOWERED.put(remembered, ceiling)
         validation = _with_segment_timing(validation, sequence, limits)
     return validation
 

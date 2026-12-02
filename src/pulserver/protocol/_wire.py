@@ -728,9 +728,6 @@ class GradRepetitionRecord:
     groups
         The groups a period plays, each its copies and then no gradient
         until its share of the period ends.
-    idle_first
-        Whether a scanner also costs each group as its idle followed by its
-        copies, keeping the longer least period.
     """
 
     name: str
@@ -740,7 +737,6 @@ class GradRepetitionRecord:
     amplitude_hz_per_m: float
     copies: int
     groups: int = 1
-    idle_first: bool = False
 
 
 @dataclass(frozen=True)
@@ -759,14 +755,13 @@ class GradLayoutRecord:
     repetitions: tuple[GradRepetitionRecord, ...]
 
     def corner_points(
-        self, index: int, period_us: float | None = None, idle_first: bool = False
+        self, index: int, period_us: float | None = None
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return the corner points a scanner costs for repetition ``index``: one group, over its share of a period.
 
         The copies of its shape play back to back at its amplitude, then no
         gradient until ``period_us`` over the groups, ``period_us`` being its
-        own period where omitted; with ``idle_first``, the idle first and the
-        copies after it.
+        own period where omitted.
 
         Returns
         -------
@@ -785,15 +780,8 @@ class GradLayoutRecord:
         ]
         gradients = [shape.gradient * repetition.amplitude_hz_per_m] * repetition.copies
         end = repetition.copies * shape.duration_us
-        idle = max(period, end) - end
-        if idle_first:
-            times = (
-                [np.array([0.0])] + [t + idle for t in times] + [np.array([idle + end])]
-            )
-            gradients = [np.zeros((1, 3)), *gradients, np.zeros((1, 3))]
-        else:
-            times.append(np.array([end, end + idle]))
-            gradients.append(np.zeros((2, 3)))
+        times.append(np.array([end, max(period, end)]))
+        gradients.append(np.zeros((2, 3)))
         time = np.concatenate(times)
         gradient = np.concatenate(gradients)
         # Where one copy's last corner meets the next copy's first, the later
@@ -818,8 +806,8 @@ def format_grad_layout(layout: GradLayout) -> str:
     largest magnitude on any axis, one line each. Repetitions whose shapes
     print alike share one. A ``repetition`` line per subsequence names its
     shape and gives its name, control, period in µs, amplitude in Hz/m,
-    copies, groups and whether the idle-first order is costed too, ``0`` or
-    ``1``. Returns an empty string for a layout without repetitions.
+    copies and groups. Returns an empty string for a layout without
+    repetitions.
     """
     if not layout.repetitions:
         return ""
@@ -843,8 +831,7 @@ def format_grad_layout(layout: GradLayout) -> str:
         control = "-" if repetition.control is None else repetition.control.value
         played.append(
             f"repetition {repetition.name} {control} {_g(1e6 * repetition.period)} "
-            f"{number} {_g(peak)} {repetition.copies} {repetition.groups} "
-            f"{int(repetition.idle_first)}"
+            f"{number} {_g(peak)} {repetition.copies} {repetition.groups}"
         )
     begin, end = _GRAD_LAYOUT
     return "\n".join([begin, *lines, *played, end]) + "\n"
@@ -861,7 +848,7 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
     ValueError
         If the block is not closed, a shape is cut short or does not hold the
         corners its line states, or a line is neither a shape, a list of a
-        shape nor a repetition of eight values naming a shape stated before it.
+        shape nor a repetition of seven values naming a shape stated before it.
     """
     lines = _block(text, *_GRAD_LAYOUT)
     if lines is None:
@@ -884,7 +871,7 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
                 )
             )
             at += 5
-        elif word == "repetition" and len(fields) == 8 and int(fields[3]) < len(shapes):
+        elif word == "repetition" and len(fields) == 7 and int(fields[3]) < len(shapes):
             repetitions.append(
                 GradRepetitionRecord(
                     name=fields[0],
@@ -894,7 +881,6 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
                     amplitude_hz_per_m=float(fields[4]),
                     copies=int(fields[5]),
                     groups=int(fields[6]),
-                    idle_first=fields[7] == "1",
                 )
             )
             at += 1

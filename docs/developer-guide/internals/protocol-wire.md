@@ -84,16 +84,6 @@ the cycles of a TR for a multi-shot 2D EPI. A scanner costs one group over
 cost does not exceed it: a stream one group long, whatever the volume. The cost is not linear in the dead time, so a scanner
 finds the least period that fits by a search on the cost, not by scaling it.
 
-The check of the stored design costs two stretches of each subsequence, and
-where the subsequence's first repetition plays less gradient energy than its
-heaviest, as a dummy shot at the centre of k-space does, the stretch of most
-energy starts at the idle that closes the repetition before the heaviest: the
-idle first, then the repetition. A heating model need not cost the two orders
-alike, so such a repetition is flagged, and a scanner costs both orders and
-keeps the longer least period. The flag is read from the subsequence as it
-plays where the evaluation designed it, and set where it did not, as for the
-main sequence of a plugin that designs a few repetitions without its dummies.
-
 A period follows one of two controls. The protocol's TR: the period is the
 evaluated TR, and the least period that fits is a minimum TR the console
 shows, as the RF layout's is. None: the period is a design option of the host,
@@ -237,7 +227,7 @@ shape <index> <points> <duration_us>
 <x> ...
 <y> ...
 <z> ...
-repetition <name> <control|-> <period_us> <shape> <amplitude_hz_per_m> <copies> <groups> <idle_first>
+repetition <name> <control|-> <period_us> <shape> <amplitude_hz_per_m> <copies> <groups>
 [GradLayout End]
 ```
 
@@ -253,15 +243,20 @@ gives the name, letters, digits and underscores; the wire name of the protocol
 entry its period is, `TR`, or `-` for a design option; the period in µs; the
 number of a shape stated before it; the amplitude in Hz/m, which
 `amplitude × shape` plays; the copies of a group and the groups of a period,
-each at least one; and `1` where the group is costed idle first too, else
-`0`. Times and amplitudes
+each at least one. Times and amplitudes
 carry nine significant digits and the shapes' values seven, a float32's. A
 reader that allocates from the counts can read the block one token at a time:
 the corner stream it costs for a repetition is the shape's corners repeated
 `copies` times, each copy `duration_us` after the last, then zero until
-`period_us / groups` ({meth}`~pulserver.protocol.GradLayoutRecord.corner_points`),
-and with `idle_first` also the zero first and the copies after it; the least
-TR is `groups` times the least group period that fits.
+`period_us / groups` ({meth}`~pulserver.protocol.GradLayoutRecord.corner_points`);
+the least TR is `groups` times the least group period that fits.
+
+The layout states what the stored design plays only where the evaluation is
+made at the slew rate `generate` designs at: a plugin whose evaluation states
+a representative sequence has its slew rate lowered at validation as
+`generate` lowers it for nerve stimulation ({ref}`evaluating-a-protocol`),
+and `generate` starts where validation left it. A repetition is stated at
+its shortest, whatever the period designed.
 
 (display-block)=
 ## Display figures
