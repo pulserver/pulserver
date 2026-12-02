@@ -7,6 +7,7 @@ from pulserver._zoo._evaluation import (
     achieved,
     arguments,
     extremes,
+    grad_repetition,
     repetitions_of,
     rf_layout,
 )
@@ -17,6 +18,7 @@ from pulserver.design import (
     Description,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -85,9 +87,14 @@ class Bssfp3D(SequencePlugin):
             elliptical_acs=a["elliptical_acs"],
         )
         cycle = catalyst.duration()[0] + (calibrating + imaging) * repetition
+        values = achieved(self, views)
+        heaviest = grad_repetition(
+            views, "main", values[UIParam.TR], control=UIParam.TR
+        )
         return Evaluation(
-            protocol.replace(achieved(self, views)),
+            protocol.replace(values),
             a["n_phase_cycles"] * cycle,
             rf_layout=rf_layout(views, scaled=True),
+            grad_layout=GradLayout.of([heaviest]),
             sequence=views,
         )

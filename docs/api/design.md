@@ -60,6 +60,21 @@ one TR in play order and the protocol entry each instance's amplitude follows
 | {obj}`~pulserver.design.RfLayout` | The RF definitions a plugin plays and the instances of one TR, each with the control its amplitude follows. |
 | {obj}`~pulserver.design.RfControl` | A control an RF amplitude follows: the flip angle or a float user entry. |
 
+## Gradient layout
+
+The gradients an evaluation states: per subsequence a scanner costs the
+heating of, its repetition of most gradient energy, the copies a period plays
+and the period, the TR or a design option a scanner asks back
+({doc}`../explanations/protocol`).
+
+| Object | Description |
+| --- | --- |
+| {obj}`~pulserver.design.GradLayout` | The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs. |
+| {obj}`~pulserver.design.GradRepetition` | A subsequence's heaviest repetition and the period it repeats at. |
+| {obj}`~pulserver.design.GradShape` | The gradients of one repetition, as corner points along the logical axes. |
+| {obj}`~pulserver.design.GradControl` | What a period follows: the protocol's TR, or a design option of the host. |
+| {obj}`~pulserver.design.design_period` | The least period a scanner asks of a repetition, which the limits a plugin designs under carry. |
+
 ## UI entries
 
 | Object | Description |

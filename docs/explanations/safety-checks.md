@@ -88,7 +88,12 @@ patient safety.
   changes no waveform.
 - **SAR, RF coil heating and gradient heating**, in the vendor's routines,
   from the RF pulses and gradients the interpreter passes on, as for a product
-  sequence.
+  sequence. Before the design, a scanner may cost the gradient heating of a
+  prescription from the gradient layout an evaluation states
+  ({ref}`grad-layout`) and, in server mode, raise the minimum TR or ask a
+  prescan's period back as a design option, so the file states the period it
+  plays; the stored design is costed in every mode, and a scan that does not
+  fit is refused.
 
 ## Method
 

@@ -15,10 +15,13 @@ from pulserver._zoo._evaluation import (
     achieved,
     arguments,
     bandwidth_note,
+    count_excitations,
     densest,
     dummies,
     first_readout,
+    grad_repetition,
     packets,
+    periodic,
     pixel_bandwidth,
     rf_layout,
     stack_prescans,
@@ -28,11 +31,13 @@ from pulserver.design import (
     BoolParam,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
+    design_period,
     option,
 )
 from pulserver.protocol import (
@@ -61,12 +66,16 @@ NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
 class Epi2D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    app = functools.partial(
-        epi2d,
-        readout_oversampling=2.0,
-        calibration=CALIBRATION,
-        phase_reference=not NAVIGATOR,
-        navigator_lines=NAVIGATOR_LINES if NAVIGATOR else 0,
+    # The calibration repeats at the period a scanner asks for its heating.
+    app = periodic(
+        functools.partial(
+            epi2d,
+            readout_oversampling=2.0,
+            calibration=CALIBRATION,
+            phase_reference=not NAVIGATOR,
+            navigator_lines=NAVIGATOR_LINES if NAVIGATOR else 0,
+        ),
+        calibration="calibration_period",
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
@@ -125,7 +134,9 @@ class Epi2D(SequencePlugin):
         # the shots of a volume. The design of one group at the shortest TR
         # plays one cycle of that group per shot. The prescans repeat at their
         # own TR, which the console's does not set: where one plays more RF
-        # power than a TR, the layout states its power.
+        # power than a TR, the layout states its power. The gradient layout
+        # costs a shot of that group over the TR, and a calibration shot of
+        # it, at its shortest, over the period the scan's calibration plays.
         a = arguments(self, protocol)
         multiband = a["multiband"]
         if a["n_slices"] % multiband:
@@ -146,6 +157,8 @@ class Epi2D(SequencePlugin):
             # The reference only fills a dummy shot, which `played` counts.
             "phase_reference": False,
         }
+        if design_period(system, "calibration") is not None:
+            one["calibration_period"] = None
         n_shots, n_frames = a["n_shots"], a["n_frames"]
         *prescans, volume = self.app(system, **(protocol.arguments | one))
         stem = volume.definitions["Name"]
@@ -187,6 +200,23 @@ class Epi2D(SequencePlugin):
             volume, scaled=True, copies=max(sizes), period=tr, banded=True
         )
         values = achieved(self, volume) | {UIParam.TR: tr}
+        shots = [
+            grad_repetition(volume, "main", tr, holds=max(sizes), control=UIParam.TR)
+        ]
+        # The calibration's period is one shot's, a repetition where each
+        # shot is one: a shot unsampled in part is not, and is left to the
+        # check of the stored design.
+        calibrating = [
+            seq for seq in prescans if seq.definitions["Name"] == f"{stem}_calibration"
+        ]
+        if calibration and calibrating:
+            short = calibrating[0]
+            if -(-short.num_blocks // short.repetition()[0]) == count_excitations(
+                short
+            ):
+                scanned = calibration[0]
+                period = scanned.duration()[0] / count_excitations(scanned)
+                shots.append(grad_repetition(short, "calibration", period))
         return Evaluation(
             protocol.replace(values),
             played * sum(cycles)
@@ -202,6 +232,7 @@ class Epi2D(SequencePlugin):
                     for prescan in (*calibration, *stack_volumes)
                 ),
             ),
+            grad_layout=GradLayout.of(shots),
             sequence=volume,
             echo_spacing=volume.definitions["EchoSpacing"][0],
             pixel_bandwidth=pixel_bandwidth(*first_readout(volume)),

@@ -18,7 +18,7 @@ store are described in {doc}`../explanations/architecture`.
 
 ```bash
 pulserver design list     --plugins DIR --plugin NAME [--values FILE] [--limits FILE --rf-definitions] [--socket PATH]
-pulserver design validate --plugins DIR --plugin NAME --limits FILE [--rf-layout] [--exam DIR] [--socket PATH] < VALUES
+pulserver design validate --plugins DIR --plugin NAME --limits FILE [--rf-layout] [--grad-layout] [--exam DIR] [--socket PATH] < VALUES
 pulserver design generate --plugins DIR --plugin NAME --limits FILE --store DIR --scan NAME [--exam DIR] [--push URL] [--socket PATH] < VALUES
 pulserver design import   --limits FILE --store DIR --scan NAME [--push URL] [--socket PATH] < IMPORT
 pulserver design push     --store DIR --scan NAME --to URL ID...
@@ -37,7 +37,7 @@ directory name, not starting with `.`.
 | Call | Reply |
 | --- | --- |
 | `list` | `PROTOCOL` and the plugin's listing block at the options of the value block in `--values` ({ref}`plugin-options`); with `--rf-definitions`, the `[RfDefinitions]` block |
-| `validate` | `VALID <seconds>` or `INVALID`, an `INFO` line and the value block of the resolved protocol; with `--rf-layout`, a valid reply continues with the `[RfLayout]` block; a valid reply whose evaluation states display figures ends with the `[Display]` block |
+| `validate` | `VALID <seconds>` or `INVALID`, an `INFO` line and the value block of the resolved protocol; with `--rf-layout`, a valid reply continues with the `[RfLayout]` block, and with `--grad-layout` with the `[GradLayout]` block; a valid reply whose evaluation states display figures ends with the `[Display]` block |
 | `generate` | `GENERATED <id>`, the identifier of the design in the scan's directory |
 | `import` | `IMPORTED <id>` |
 | `push` | `PUSHED <count>`: the designs sent, not counting those the intake already holds |
@@ -56,7 +56,10 @@ requires. `--rf-layout` follows a valid reply with the
 RF layout of the evaluated request, its amplitudes relative to the peaks the
 listing states. Without `--rf-definitions`, `list` depends on the plugin file,
 its options and the installed packages only, so its reply can be written once
-at installation and read without a call.
+at installation and read without a call. `--grad-layout` follows a valid
+reply with the gradient layout of the evaluated request, where the plugin's
+evaluation states one ({ref}`stating-the-gradient-layout`): what a scanner
+costs the gradient heating of the prescription from before it is designed.
 
 `--exam` names the directory of the current exam's cache, which is passed to
 the plugin hooks that take `exam` ({ref}`exam-cache`); for such a plugin the
@@ -143,6 +146,7 @@ limits for the prescription's rotation:
 | `design_rf_dead_time` | Least delay of an RF pulse in its block, in s |
 | `design_rf_ringdown_time` | Least time from the end of an RF pulse to the end of its block, in s |
 | `design_adc_dead_time` | Least delay of a readout in its block, and least time after it, in s |
+| `design_period_<name>_us` | Least period, in µs, a scanner asks of the repetition `<name>` of the evaluation's gradient layout, where the period is a design option and not the TR ({ref}`stating-the-gradient-layout`) |
 
 A sequence that sets `EnablePmc`, as the navigator option of `fse3d` and
 `mprage3d` does, is turned during the scan by the poses its reconstruction
@@ -184,6 +188,14 @@ with the passes as `slew_passes`. A strict plugin
 `StrictLimits`, or a design whose sequence sets `StrictLimits` itself, is
 refused as designed; the manifest's `strict_limits` records which. An imported
 chain is never designed again.
+
+A period a scanner asks, `design_period_<name>_us`, reaches the plugin with
+the limits it designs under ({func}`~pulserver.design.design_period`), and
+every file of the design records it in its `DesignPeriod<Name>` definition, in
+s, the name in CamelCase: `design_period_calibration_us` is recorded as
+`DesignPeriodCalibration`. The limits, the period among them, are part of the
+design's identity and of its manifest. Without the limit, nothing is recorded
+and the plugin designs at its shortest.
 
 A design limit above the scanner's leaves the scanner's, and one left out is the
 scanner's; a design dead time below the scanner's leaves the scanner's. The

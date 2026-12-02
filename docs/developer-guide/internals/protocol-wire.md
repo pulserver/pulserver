@@ -1,7 +1,8 @@
 # Protocol text blocks
 
 The text blocks in which the design calls and the interpreter exchange
-protocols and RF descriptions ({doc}`../../explanations/protocol`). The
+protocols and the RF and gradient descriptions of a protocol
+({doc}`../../explanations/protocol`). The
 grammar is implemented in {mod}`pulserver.protocol` for the host and in
 `pulseg_protocol.h` for the interpreter.
 
@@ -59,6 +60,46 @@ the listing it plays, or else the first of its use.
 The layout is an estimate for the prescription. An evaluation that states none
 states no estimate and is valid, and what the scanner checks before the scan is
 the stored design ({doc}`../../explanations/architecture`).
+
+(grad-layout)=
+## Gradient layout
+
+A scanner's gradient-heating model costs the gradients a sequence plays. An
+evaluation may state them as a {class}`~pulserver.design.GradLayout`, from
+which a scanner estimates the heating of a prescription before it is designed:
+per subsequence it costs, a {class}`~pulserver.design.GradRepetition` holding
+the subsequence's repetition of most gradient energy, how many copies of it one
+period plays, and the period.
+
+The repetition is chosen by the rule the scanner's check of the stored design
+starts its second stretch at ({ref}`heaviest-repetition`):
+{func}`~pulserver.ir.heaviest_repetitions` segments the sequences an
+evaluation designed, writing no cache, and returns the corner points of that
+repetition along the logical axes, each block at its own duration. A scanner
+costs `copies` copies of it back to back and then no gradient until the period
+ends, as if that period played without end, and the period fits where the cost
+does not exceed it. The cost is not linear in the dead time, so a scanner
+finds the least period that fits by a search on the cost, not by scaling it.
+
+A period follows one of two controls. The protocol's TR: the period is the
+evaluated TR, and the least period that fits is a minimum TR the console
+shows, as the RF layout's is. None: the period is a design option of the host,
+such as the period of an EPI calibration's shots, which the console does not
+show. A scanner in server mode sends the least period that fits back as the
+design limit `design_period_<name>_us`, `<name>` the repetition's, with the
+next `validate` and `generate`; the host passes it to the plugin with the
+scanner limits ({func}`~pulserver.design.design_period`), and every file of
+the design records it as `DesignPeriod<Name>`, so the file states the period
+it plays. The repetition of a design option is stated at its shortest and its
+period at the one designed, so the least period is searched afresh at every
+validation, not from the last one asked.
+
+The layout is optional, as is each subsequence in it. A protocol whose
+evaluation states none is validated as without it, and what it leaves out is
+costed by the scanner's check of the stored design alone, which refuses a scan
+that does not fit; a file imported is costed there in every mode. The block
+size does not depend on the scan's length: one repetition per subsequence,
+repetitions that print alike sent once.
 
 ## Keys and values
 
@@ -170,6 +211,40 @@ instance of its definition with a nonzero amplitude in the evaluation of the
 request, as does every run where the evaluation at the default protocol is
 invalid. `control` is the wire name of the entry the amplitude is proportional
 to, or `-`. A reader skips the blocks it does not know.
+
+`[GradLayout]` follows the value block, and the `[RfLayout]` block where both
+are asked, of a valid `validate` reply asked with `grad_layout`, before the
+`[Display]` block. It lists the distinct shapes first, then one `repetition`
+line per subsequence:
+
+```text
+[GradLayout]
+shape <index> <points> <duration_us>
+<time_us> ...
+<x> ...
+<y> ...
+<z> ...
+repetition <name> <control|-> <period_us> <shape> <amplitude_hz_per_m> <copies>
+[GradLayout End]
+```
+
+A `shape` line numbers its shape from 0 in the order of the block, and gives
+the number of its corner points and the repetition's duration in µs. The four
+lines after it each hold `points` numbers: the corner times in µs from the
+repetition's start, increasing from 0, then the gradient along the logical x,
+y and z at each corner over the shape's peak, its largest magnitude on any
+axis, linear between corners and zero after the last up to `duration_us`. A
+shape that plays no gradient is zero. Repetitions whose shapes print alike
+share one, so a copy at another amplitude adds no shape. A `repetition` line
+gives the name, letters, digits and underscores; the wire name of the protocol
+entry its period is, `TR`, or `-` for a design option; the period in µs; the
+number of a shape stated before it; the amplitude in Hz/m, which
+`amplitude × shape` plays; and the copies, at least one. Times and amplitudes
+carry nine significant digits and the shapes' values seven, a float32's. A
+reader that allocates from the counts can read the block one token at a time:
+the corner stream it costs for a repetition is the shape's corners repeated
+`copies` times, each copy `duration_us` after the last, then zero until
+`period_us` ({meth}`~pulserver.protocol.GradLayoutRecord.corner_points`).
 
 (display-block)=
 ## Display figures

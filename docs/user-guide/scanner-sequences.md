@@ -367,6 +367,53 @@ value in the evaluated protocol, is invalid. What the scanner checks before the
 scan is the stored design, not the layout. The blocks that carry the layout are
 described in {doc}`../explanations/protocol`.
 
+(stating-the-gradient-layout)=
+## Gradient layout
+
+An evaluation may also state the gradients its protocol plays, from which a
+scanner estimates their heating before the design is generated and lengthens
+what does not fit. A {class}`~pulserver.design.GradLayout` holds, per
+subsequence the scanner costs, one {class}`~pulserver.design.GradRepetition`:
+the repetition of most gradient energy, as the scanner's check of the stored
+design chooses it, how many times a period plays it, and the period.
+{meth}`GradRepetition.of <pulserver.design.GradRepetition.of>` finds that
+repetition in a designed sequence ({func}`~pulserver.ir.heaviest_repetitions`).
+A period is the protocol's TR, `control=UIParam.TR`, which must then be the
+evaluated TR, or a design option of the host named by the repetition,
+`control=None`:
+
+```pycon
+>>> from pulserver.design import GradLayout, GradRepetition
+>>> from pulserver.protocol import format_grad_layout
+>>> class Heated(Gre2D):
+...     def evaluate(self, system, protocol):
+...         seq = self.app(system, **protocol.arguments)
+...         tr = seq.definitions["TR"][0]
+...         main = GradRepetition.of(seq, "main", period=tr, control=UIParam.TR)
+...         return Evaluation(protocol.replace({UIParam.TR: tr}),
+...                           sequences.duration(seq), grad_layout=GradLayout((main,)))
+>>> reply = Heated().validate(system, {"nx": 96})
+>>> block = format_grad_layout(reply.grad_layout).splitlines()
+>>> print(block[1], block[-2], sep="\n")
+shape 0 19 250000
+repetition main TR 250000 0 1666666.62 1
+
+```
+
+Where the scanner finds the TR too short for the heating, it raises the
+minimum TR the console shows. Where a period without a control is too short,
+it sends the least one back in the next `validate` and `generate` as the
+design limit `design_period_<name>_us`, which reaches the hooks with the scanner
+limits: {func}`~pulserver.design.design_period` reads it, and the plugin
+designs that subsequence at that period, such as the EPI plugins' calibration
+shots, so the files state what plays. A repetition at a design option is
+stated at its shortest and its period at the one designed, so the scanner
+searches the least period afresh at every validation.
+
+The layout is optional. An evaluation that states none, or none for a
+subsequence, leaves the heating of what it leaves out to the scanner's check
+of the stored design, which refuses a scan that does not fit.
+
 (transmit-phase-convention)=
 ## RF phase convention
 
@@ -788,7 +835,8 @@ repetition from the modules their function is built from.
   plugins, `fse3d` among them, have none, and the amplitude of their
   excitation and refocusing pulses is that of the design. The prescans of
   `epi2d` and `epi3d` each repeat at their own shortest TR, which the console's
-  TR does not set: the calibration, FLEET or gradient echo, and the volumes of
+  TR does not set: the calibration, FLEET or gradient echo, unless a scanner
+  asks a longer period of it for its gradient heating, and the volumes of
   the whole stack or slab, the field pair and the full-k phase reference. A
   scanner costs each sequence of the chain over its own repetition. Where a
   prescan plays more RF power than a TR, as a slice a long TR apart, a few
@@ -802,6 +850,20 @@ repetition from the modules their function is built from.
   function, 10 degrees, and the fat saturation of `epi2d` is numbered after
   the excitation, so the excitation keeps the number the listing gives it
   with the fat saturation on or off.
+- **Gradient layout.** The heaviest repetition of the representative design,
+  repeated as the TR plays it, over the TR: once, or once per shot of the
+  largest packet, for the plugins whose evaluation designs a few
+  repetitions, `bssfp3d` among them; the shots of a volume for `epi2d` and
+  `epi3d`. Those two also state their calibration's shot, FLEET or gradient
+  echo, at its shortest, over the period the scan's calibration plays, a
+  design option named `calibration`: `epi2d` the heaviest shot of the
+  calibration it designs for one slice group, where each shot is a
+  repetition, `epi3d` a shot built from the calibration's modules with
+  every encode at the edge of k-space, which bounds every shot's gradients,
+  as its main shot does. The balanced SSFP cine and the segmented and
+  gated plugins, the fast spin echoes, the MPRAGEs, whose shot is a train
+  the evaluation designs one excitation of, `se_epi_propeller2d` and `zte3d`
+  state none, and neither do the field pair and the full-k phase reference.
 
 ## Logging
 

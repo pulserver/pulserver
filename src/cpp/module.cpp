@@ -632,18 +632,10 @@ struct CornerPoints
     ~CornerPoints() { pulseg_corner_point_stream_free(&stream); }
 };
 
-/* The gradients of stretch @p stretch of subsequence @p subsequence, and,
- * with a positive @p raster_us, its samples on that raster. */
-py::dict gradient_stretch(const pulseg_collection *coll, int subsequence, int stretch, float raster_us)
+/* The corner points of @p s, and, with a positive @p raster_us, its samples
+ * on that raster. */
+py::dict corner_points(const pulseg_corner_point_stream &s, float raster_us)
 {
-    CornerPoints corners;
-    const pulseg_corner_point_stream &s = corners.stream;
-    pulseg_diagnostic diag = PULSEG_DIAGNOSTIC_INIT;
-    const int rc =
-        pulseg_get_gradient_stretch(coll, &corners.stream, &diag, subsequence, stretch);
-    if (PULSEG_FAILED(rc))
-        native::raise_diagnosed(rc, diag);
-
     const auto n = static_cast<py::ssize_t>(s.num_points);
     std::vector<float> gradient;
     gradient.reserve(static_cast<size_t>(3 * n));
@@ -671,6 +663,19 @@ py::dict gradient_stretch(const pulseg_collection *coll, int subsequence, int st
             "stretch sampling");
     out["samples_hz_per_m"] = as_array(samples, {3, static_cast<py::ssize_t>(m > 0 ? m : 0)});
     return out;
+}
+
+/* The gradients of stretch @p stretch of subsequence @p subsequence, and,
+ * with a positive @p raster_us, its samples on that raster. */
+py::dict gradient_stretch(const pulseg_collection *coll, int subsequence, int stretch, float raster_us)
+{
+    CornerPoints corners;
+    pulseg_diagnostic diag = PULSEG_DIAGNOSTIC_INIT;
+    const int rc =
+        pulseg_get_gradient_stretch(coll, &corners.stream, &diag, subsequence, stretch);
+    if (PULSEG_FAILED(rc))
+        native::raise_diagnosed(rc, diag);
+    return corner_points(corners.stream, raster_us);
 }
 
 Collection load(const std::string &cache_path, int source_size)
@@ -1120,6 +1125,40 @@ PYBIND11_MODULE(_ext, module)
             return out;
         },
         "The receive-gain calibration a prescan of a written cache plays.");
+
+    module.def(
+        "heaviest_repetitions_from_libraries",
+        [](const py::list &chain,
+           float rf_raster_us,
+           float grad_raster_us,
+           float adc_raster_us,
+           float block_raster_us,
+           const std::array<int, 3> &label_column_map)
+        {
+            const pulseg_opts opts = make_opts(
+                rf_raster_us,
+                grad_raster_us,
+                adc_raster_us,
+                block_raster_us,
+                0,
+                label_column_map,
+                PULSEG_CACHE_EXT_DEFAULT,
+                std::nullopt,
+                std::nullopt);
+            const Collection coll = convert(chain, opts);
+            py::list out;
+            for (int s = 0; s < coll.get()->num_subsequences; ++s)
+            {
+                CornerPoints corners;
+                require(
+                    unlocked([&] { return pulseg_get_heaviest_repetition(coll.get(), s, &corners.stream); }),
+                    "heaviest repetition");
+                out.append(corner_points(corners.stream, 0.0f));
+            }
+            return out;
+        },
+        "Segment a chain read into libraries, writing no cache, and return the "
+        "gradients of the repetition of most gradient energy of each subsequence.");
 
     module.def(
         "gradient_stretch_from_cache",

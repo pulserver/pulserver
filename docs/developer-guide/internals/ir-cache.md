@@ -365,6 +365,7 @@ stages into the 32-bit scanner reader, which plays the same instances and
 waves as the host and, built with 16-bit samples, loads the same waves scaled
 to that type.
 
+(heaviest-repetition)=
 ## Heaviest repetition
 
 A scanner evaluates its gradient-heating model on the gradients of two
@@ -404,6 +405,13 @@ joined over the blocks as corner points on one timeline, along the logical
 axes and linear in between; the prescription's rotation takes them to the
 physical axes, and a model that needs them on a raster samples them at the
 centres of its intervals (`pulseg_sample_corner_points`).
+
+The same rule picks the repetition a gradient layout states
+({ref}`grad-layout`): {func}`~pulserver.ir.heaviest_repetitions` segments the
+sequences an evaluation designed, as the conversion does but writing no cache
+and measuring no RF pulse, and returns, per subsequence, the corner points of
+the repetition the second stretch starts at, over its own blocks only
+(`pulseg_get_heaviest_repetition`).
 
 ## RF averaging span
 

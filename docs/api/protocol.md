@@ -76,8 +76,9 @@ string list as one of the listing's options.
 
 The RF blocks follow a reply when the call asks for them: `[RfDefinitions]`
 after the listing and `[RfLayout]` after the value block of a valid
-validation. Their readers ignore every other block, and the readers of the
-listing and the value block ignore these.
+validation, and so does the `[GradLayout]` block, after them. Their readers
+ignore every other block, and the readers of the listing and the value block
+ignore these.
 
 | Object | Description |
 | --- | --- |
@@ -89,7 +90,7 @@ listing and the value block ignore these.
 | {obj}`~pulserver.protocol.parse_values` | Read a value block against the listing it was edited from. |
 | {obj}`~pulserver.protocol.format_prescription` | Format prescription entries as the `name: value` lines of a block. |
 | {obj}`~pulserver.protocol.parse_prescription` | Read the prescription entries out of the `name: value` lines of a block. |
-| {obj}`~pulserver.protocol.Validation` | Reply to `VALIDATE`: validity, scan time, information line, values, and the RF layout and display figures of a valid evaluation. |
+| {obj}`~pulserver.protocol.Validation` | Reply to `VALIDATE`: validity, scan time, information line, values, and the RF and gradient layouts and display figures of a valid evaluation. |
 | {obj}`~pulserver.protocol.Display` | The figures of a design a console shows and nobody sets: echo spacing, pixel bandwidth, frame time. |
 | {obj}`~pulserver.protocol.parse_display` | Read the `[Display]` block of a `validate` reply. |
 | {obj}`~pulserver.protocol.format_validation` | Format a `VALIDATE` reply. |
@@ -100,3 +101,8 @@ listing and the value block ignore these.
 | {obj}`~pulserver.protocol.RfLayoutRecord` | The contents of an `[RfLayout]` block, one entry per instance of one TR in play order. |
 | {obj}`~pulserver.protocol.format_rf_layout` | Format the RF layout of a validation, as the `validate` design call replies it. |
 | {obj}`~pulserver.protocol.parse_rf_layout` | Read the `[RfLayout]` block of a `validate` reply. |
+| {obj}`~pulserver.protocol.GradLayoutRecord` | The contents of a `[GradLayout]` block, and the corner points a scanner costs for each of its repetitions. |
+| {obj}`~pulserver.protocol.GradShapeRecord` | One shape of a `[GradLayout]` block: the corner points of one repetition at unit peak. |
+| {obj}`~pulserver.protocol.GradRepetitionRecord` | One repetition of a `[GradLayout]` block: its name, control, period, shape, amplitude and copies. |
+| {obj}`~pulserver.protocol.format_grad_layout` | Format the gradient layout of a validation, as the `validate` design call replies it. |
+| {obj}`~pulserver.protocol.parse_grad_layout` | Read the `[GradLayout]` block of a `validate` reply. |

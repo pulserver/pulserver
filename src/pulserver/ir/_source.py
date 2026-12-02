@@ -271,7 +271,9 @@ def specification_libraries(sequence: Any) -> SpecificationLibraries:
     return _specification_libraries(_tables(sequence))
 
 
-def conversion_payload(sequence: Any, system: pp.Opts) -> dict[str, Any]:
+def conversion_payload(
+    sequence: Any, system: pp.Opts, *, spectra: bool = True
+) -> dict[str, Any]:
     """Everything one sequence file contributes to a conversion.
 
     The libraries, the specification tables and the chain rows that link a
@@ -291,6 +293,8 @@ def conversion_payload(sequence: Any, system: pp.Opts) -> dict[str, Any]:
     labels at each readout are pypulseqpp's ``block_rotations``,
     ``block_shims``, ``evaluate_labels``, ``rf_gradients`` and
     ``label_blocks``; the conversion reads the chain rows for triggers alone.
+    Without ``spectra``, no RF pulse's bandwidth, bands or power integral is
+    measured, and the RF rows carry zero for them.
 
     Raises
     ------
@@ -310,7 +314,9 @@ def conversion_payload(sequence: Any, system: pp.Opts) -> dict[str, Any]:
     played_grad, grad_map = _played(events, (1, 2, 3))
     _, adc_map = _played(events, (4,))
     shapes = _ShapeTable(tables.shapes)
-    rf, rf_use, rf_spectra, rf_b1sq = _rf_library(sequence, tables, played_rf)
+    rf, rf_use, rf_spectra, rf_b1sq = _rf_library(
+        sequence, tables, played_rf if spectra else played_rf[:0]
+    )
     rf_offsets, adc_offsets = tables.absolute_offsets(system)
     rf[:, 8:10] = rf_offsets
     rf[:, 6:8] = 0.0
@@ -593,22 +599,34 @@ def _grad_library(tables: Any, shapes: _ShapeTable) -> NDArray[np.float64]:
     trapezoids[:, 1] = tables.trapezoids[:, 0]
     trapezoids[:, 2:6] = _micro(tables.trapezoids[:, 1:5])
     rows[tables.trapezoid_ids - 1] = trapezoids
-    for identifier, row in zip(
-        tables.arbitrary_gradient_ids, tables.arbitrary_gradients, strict=True
-    ):
-        shape, time_shape = int(row[3]), int(row[4])
-        if time_shape == -1:
-            shape = shapes.raster_centres(shape, tables.shapes[shape - 1])
-            time_shape = 0
-        rows[identifier - 1] = [
-            _ARBITRARY,
-            row[0],
-            row[1],
-            row[2],
+    identifiers = np.asarray(tables.arbitrary_gradient_ids, dtype=np.int64)
+    if not identifiers.size:
+        return rows
+    arbitrary = np.asarray(tables.arbitrary_gradients, dtype=np.float64).reshape(-1, 6)
+    shape = arbitrary[:, 3].astype(np.int64)
+    time_shape = arbitrary[:, 4].astype(np.int64)
+    centred = time_shape == -1
+    if centred.any():
+        # Raster-centred shapes are decimated in order of first use, which
+        # numbers the shapes they add.
+        found, first = np.unique(shape[centred], return_index=True)
+        decimated = {
+            int(identifier): shapes.raster_centres(
+                int(identifier), tables.shapes[int(identifier) - 1]
+            )
+            for identifier in found[np.argsort(first)]
+        }
+        shape[centred] = [decimated[int(identifier)] for identifier in shape[centred]]
+        time_shape[centred] = 0
+    rows[identifiers - 1] = np.column_stack(
+        (
+            np.full(identifiers.size, _ARBITRARY, dtype=np.float64),
+            arbitrary[:, 0:3],
             shape,
             time_shape,
-            _micro(row[5]),
-        ]
+            _micro(arbitrary[:, 5]),
+        )
+    )
     return rows
 
 
@@ -1008,43 +1026,29 @@ def _off_raster(sequence: Any, tables: Any, rasters: tuple[float, ...]) -> list[
                 grad_raster,
                 "gradient",
             )
-    placed: dict[tuple[int, int], list[tuple[str, Any]]] = {}
-    played_grad = set(np.unique(events[:, 1:4][events[:, 1:4] > 0]).tolist())
-    for identifier, row in zip(
-        tables.arbitrary_gradient_ids.tolist(), tables.arbitrary_gradients, strict=True
-    ):
-        if identifier not in played_grad:
-            continue
-        key = (int(row[3]), int(row[4]))
-        if key not in placed:
-            placed[key] = _arbitrary_times(sequence, tables, row)
-        for what, seconds in [("it starts at", row[5]), *placed[key]]:
-            values = np.atleast_1d(np.asarray(seconds, dtype=np.float64))
-            wrong = np.flatnonzero(_off(values, grad_raster))
-            if wrong.size:
-                refuse(
-                    first_block([1, 2, 3], identifier),
-                    f"gradient event {identifier}: {what}",
-                    values[wrong[0]],
-                    grad_raster,
-                    "gradient",
-                )
-                break
-        else:
-            continue
-        break
+    off = _off_arbitrary(sequence, tables, events, grad_raster)
+    if off is not None:
+        identifier, what, seconds = off
+        refuse(
+            first_block([1, 2, 3], identifier),
+            f"gradient event {identifier}: {what}",
+            seconds,
+            grad_raster,
+            "gradient",
+        )
 
     adc = np.asarray(tables.adc, dtype=np.float64).reshape(-1, 8)
-    for identifier in np.unique(events[:, 4][events[:, 4] > 0]):
-        if _off(adc[identifier - 1, 2], adc_raster):
-            refuse(
-                first_block([4], identifier),
-                f"ADC event {identifier} starts at",
-                adc[identifier - 1, 2],
-                adc_raster,
-                "ADC",
-            )
-            break
+    played = np.unique(events[:, 4][events[:, 4] > 0])
+    wrong = played[_off(adc[played - 1, 2], adc_raster)]
+    if wrong.size:
+        identifier = int(wrong[0])
+        refuse(
+            first_block([4], identifier),
+            f"ADC event {identifier} starts at",
+            adc[identifier - 1, 2],
+            adc_raster,
+            "ADC",
+        )
 
     triggers = np.asarray(tables.triggers, dtype=np.float64).reshape(-1, 4)
     for index, row in enumerate(triggers):
@@ -1064,15 +1068,50 @@ def _off_raster(sequence: Any, tables: Any, rasters: tuple[float, ...]) -> list[
     return problems
 
 
+def _off_arbitrary(
+    sequence: Any, tables: Any, events: NDArray[np.int32], raster: float
+) -> tuple[int, str, float] | None:
+    """Return the first played arbitrary gradient, in table order, with a time off ``raster``, what that time is and its value in s; ``None`` where none has one.
+
+    Its delay is read before the times of its shape (:func:`_arbitrary_times`).
+    """
+    identifiers = np.asarray(tables.arbitrary_gradient_ids, dtype=np.int64)
+    played = np.flatnonzero(np.isin(identifiers, events[:, 1:4][events[:, 1:4] > 0]))
+    if not played.size:
+        return None
+    rows = np.asarray(tables.arbitrary_gradients, dtype=np.float64).reshape(-1, 6)
+    rows = rows[played]
+    keys, kind = np.unique(rows[:, 3:5].astype(np.int64), axis=0, return_inverse=True)
+    shaped: list[tuple[str, float] | None] = []
+    for key in keys:
+        shaped.append(None)
+        for what, seconds in _arbitrary_times(sequence, tables, key):
+            values = np.atleast_1d(np.asarray(seconds, dtype=np.float64))
+            wrong = np.flatnonzero(_off(values, raster))
+            if wrong.size:
+                shaped[-1] = (what, float(values[wrong[0]]))
+                break
+    late = _off(rows[:, 5], raster)
+    wrong = late | np.array([found is not None for found in shaped])[kind.ravel()]
+    if not wrong.any():
+        return None
+    first = int(np.argmax(wrong))
+    identifier = int(identifiers[played[first]])
+    if late[first]:
+        return identifier, "it starts at", float(rows[first, 5])
+    what, seconds = shaped[int(kind.ravel()[first])]
+    return identifier, what, seconds
+
+
 def _arbitrary_times(
-    sequence: Any, tables: Any, row: NDArray[np.float64]
+    sequence: Any, tables: Any, key: NDArray[np.float64]
 ) -> list[tuple[str, Any]]:
-    """Return the times of an arbitrary gradient's shape that place it, each with its name, in s."""
+    """Return the times that place an arbitrary gradient of shape ``key``, ``(shape, time shape)``, each with its name, in s."""
     raster = sequence.grad_raster_time
-    time_shape = int(row[4])
+    time_shape = int(key[1])
     if time_shape > 0:
         return [("it has a corner at", _decompressed(tables, time_shape) * raster)]
-    count = tables.shapes[int(row[3]) - 1].num_samples
+    count = tables.shapes[int(key[0]) - 1].num_samples
     span = count if time_shape == 0 else 0.5 * (count + 1)
     return [("it lasts", span * raster)]
 

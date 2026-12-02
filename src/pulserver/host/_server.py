@@ -45,7 +45,7 @@ def answer(request: Mapping[str, Any]) -> tuple[int, str]:
     ``validate`` and ``generate``, is the directory of the current exam's
     cache. ``rf_definitions``, for ``list``, and
     ``rf_layout``, for ``validate``, ask when true for the RF block of the
-    reply.
+    reply, and ``grad_layout``, for ``validate``, for its gradient block.
     """
     from . import _service
     from ._blocks import parse_limits
@@ -72,6 +72,8 @@ def answer(request: Mapping[str, Any]) -> tuple[int, str]:
         inputs["rf_definitions"] = True
     if call == "validate" and request.get("rf_layout"):
         inputs["rf_layout"] = True
+    if call == "validate" and request.get("grad_layout"):
+        inputs["grad_layout"] = True
     return _service.call(str(call), **inputs)
 
 

@@ -61,7 +61,7 @@ from ..protocol import (
 )
 from . import _memo, _slew
 from ._blocks import import_averages, parse_import
-from ._limits import design_system, follows_poses, split_limits
+from ._limits import design_periods, design_system, follows_poses, split_limits
 from ._push import push as push_design
 from ._store import DesignStore, design_identity
 
@@ -203,6 +203,7 @@ def validate(
     block: str,
     rf_layout: bool = False,
     exam: str | None = None,
+    grad_layout: bool = False,
 ) -> str:
     """Reply ``VALID <seconds>`` or ``INVALID``, an ``INFO`` line and the value block.
 
@@ -212,7 +213,9 @@ def validate(
     evaluation where the plugin states one, with amplitudes over the peaks the
     listing states, read by evaluating the plugin again at its default
     protocol. Where that evaluation is invalid, a warning is logged and the
-    amplitudes are the layout's own. ``exam`` is the directory of the current
+    amplitudes are the layout's own. With ``grad_layout``, the
+    ``[GradLayout]`` block of the evaluation follows where the plugin states
+    one. ``exam`` is the directory of the current
     exam's cache, which the plugin's hooks read where they take it. The
     plugin is loaded at the options of ``block``, as :func:`list_protocol`
     loads it, and the block is read against that listing. Where the
@@ -229,7 +232,7 @@ def validate(
     cache are.
     """
     limits = _read(limits)
-    key = _call_key("validate", plugins, plugin, limits, block, rf_layout)
+    key = _call_key("validate", plugins, plugin, limits, block, rf_layout, grad_layout)
     kept = _kept_validation(key, exam)
     if kept is not None:
         return kept
@@ -245,7 +248,11 @@ def validate(
         )
         listed = default.peaks
     reply = format_validation(
-        validation, listing, rf_layout=rf_layout, listed_peak_hz=listed
+        validation,
+        listing,
+        rf_layout=rf_layout,
+        listed_peak_hz=listed,
+        grad_layout=grad_layout,
     )
     _keep_validation(key, reply, variant, limits, request, exam)
     return reply
@@ -292,7 +299,11 @@ def generate(
     scan is designed once wherever that sequence bounds it. Its other
     problems are checked again on each new design. Each file then
     sets ``DesignMaxSlew``, the slew rate per logical axis it was designed
-    under in T/m/s, and the manifest records it and the passes. A strict
+    under in T/m/s, and the manifest records it and the passes. Each
+    ``design_period_<name>_us`` of the limits, a period a scanner asked of
+    a repetition of the evaluation's gradient layout, is passed to the
+    plugin with the design limits and recorded in every file as
+    ``DesignPeriod<Name>``, in s, the name in CamelCase. A strict
     plugin (:attr:`~pulserver.design.SequencePlugin.strict_limits`), whose
     files set ``StrictLimits``, or a design that sets ``StrictLimits`` itself,
     is refused as designed.
@@ -550,7 +561,9 @@ def _generate(
     system, options, checked = split_limits(limits)
     any_rotation = _any_rotation(limits, scanner)
     slew = round(design.max_slew / design.gamma, 4)
-    definitions = {"DesignMaxSlew": slew}
+    definitions: dict[str, Any] = {"DesignMaxSlew": slew}
+    for name, period in design_periods(limits).items():
+        definitions[_period_definition(name)] = period
     if strict:
         definitions["StrictLimits"] = 1
     source = _source(variant)
@@ -623,6 +636,11 @@ def _generate(
         store.discard(staged)
         raise
     return f"GENERATED {_pushed(store, design, push)}\n"
+
+
+def _period_definition(name: str) -> str:
+    """Return the definition a design records the period a scanner asked of repetition ``name`` under: ``DesignPeriod`` and the name in CamelCase."""
+    return "DesignPeriod" + "".join(word.capitalize() for word in name.split("_"))
 
 
 def import_chain(
@@ -1199,9 +1217,9 @@ def _call_key(
     plugin: str,
     limits: Mapping[str, Any] | None,
     block: str,
-    flag: bool,
+    *flags: bool,
 ) -> str:
-    """Return the key the reply of a ``list`` or ``validate`` call is kept under: the plugin file as last modified and what it holds, the limits, the block and whether the RF is asked for.
+    """Return the key the reply of a ``list`` or ``validate`` call is kept under: the plugin file as last modified and what it holds, the limits, the block and which of its blocks are asked for.
 
     The block holds the options the plugin is loaded with, so the key covers
     them; the packages are those the server imported before it kept anything.
@@ -1217,7 +1235,7 @@ def _call_key(
             _content(path),
             None if limits is None else _limits_key(limits),
             block,
-            bool(flag),
+            [bool(flag) for flag in flags],
         ]
     )
 

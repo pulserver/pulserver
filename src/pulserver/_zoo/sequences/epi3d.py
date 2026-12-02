@@ -28,8 +28,11 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
 from pulserver._zoo._evaluation import (
     arguments,
     bandwidth_note,
+    count_excitations,
     densest,
     dummies,
+    grad_repetition,
+    periodic,
     pixel_bandwidth,
     rf_layout,
     stack_prescans,
@@ -40,6 +43,7 @@ from pulserver.design import (
     ChoiceParam,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     RfLayout,
     SequencePlugin,
@@ -70,14 +74,18 @@ _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 class Epi3D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    app = slab(
-        functools.partial(
-            epi3d,
-            readout_oversampling=2.0,
-            calibration=CALIBRATION,
-            phase_reference=not NAVIGATOR,
-            navigator_lines=_NAVIGATOR_LINES,
-        )
+    # The calibration repeats at the period a scanner asks for its heating.
+    app = periodic(
+        slab(
+            functools.partial(
+                epi3d,
+                readout_oversampling=2.0,
+                calibration=CALIBRATION,
+                phase_reference=not NAVIGATOR,
+                navigator_lines=_NAVIGATOR_LINES,
+            )
+        ),
+        calibration="calibration_period",
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
@@ -244,6 +252,7 @@ class Epi3D(SequencePlugin):
                 labels=("LIN", "PAR"),
             )
             period = acs.duration + raster
+            calibrating = _edge_shot(system, acs, raster)
             repeats = FLEET_DUMMY_SHOTS + 2 * acs_shots * partitions
             repeats *= bool(lines_y) and bool(partitions)
         else:
@@ -259,10 +268,29 @@ class Epi3D(SequencePlugin):
                 labels=("LIN", "PAR"),
             )
             period = gre.duration
+            calibrating = _edge_shot(system, gre, 0.0)
             repeats = _centre(n_y, a["n_acs_y"]) * partitions
         if not (CALIBRATION == "fleet" and repeats):
             duration += (dummy_shots + volume) * shot
+        # The field pair and the full-k reference image the whole slab at
+        # their own shortest TR, so they are designed at the prescription,
+        # and so is the calibration, at the period a scanner asks of it.
+        chain = list(self.app(system, **protocol.arguments))
+        grad = [
+            grad_repetition(
+                _edge_shot(system, epi, pad),
+                "main",
+                tr,
+                copies=volume,
+                control=UIParam.TR,
+            )
+        ]
         if repeats:
+            designed = chain[0]
+            stem = chain[-1].definitions["Name"]
+            if designed.definitions.get("Name") == f"{stem}_calibration":
+                period = designed.duration()[0] / count_excitations(designed)
+            grad.append(grad_repetition(calibrating, "calibration", period))
             duration += repeats * period
             pulse = RfLayout.of(excitation, None, period=period)
             weak = CALIBRATION_FLIP_DEG / a["flip_angle_deg"]
@@ -277,9 +305,7 @@ class Epi3D(SequencePlugin):
                     pulse.period,
                 )
             )
-        # The field pair and the full-k reference image the whole slab at
-        # their own shortest TR, so they are designed at the prescription.
-        stack_volumes = stack_prescans(list(self.app(system, **protocol.arguments)))
+        stack_volumes = stack_prescans(chain)
         duration += sequences.duration(stack_volumes)
         prescans += [RfLayout.of(seq, None) for seq in stack_volumes]
         values = {
@@ -299,12 +325,26 @@ class Epi3D(SequencePlugin):
             rf_layout=densest(
                 rf_layout(excitation, scaled=True, copies=volume), *prescans
             ),
+            grad_layout=GradLayout.of(grad),
             echo_spacing=epi.esp,
             pixel_bandwidth=pixel_bandwidth(
                 int(epi.adc.num_samples), float(epi.adc.dwell)
             ),
             frame_time=tr if a["n_frames"] > 1 else None,
         )
+
+
+def _edge_shot(system: pp.Opts, module, pad: float) -> pp.Sequence:
+    """Return one shot of ``module`` closed ``pad`` (s) after it, its encodes unscaled: at the edge of k-space, so its gradients bound every shot's."""
+    seq = pp.Sequence(system)
+    wait_tr = getattr(module, "wait_tr", None)
+    for block in module.blocks:
+        if block[0] is not wait_tr:
+            seq.add_block(*block)
+    closing = pad + (0.0 if wait_tr is None else wait_tr.delay)
+    if closing > 0:
+        seq.add_block(pp.make_delay(closing))
+    return seq
 
 
 def _centre(n: int, extent: int) -> int:

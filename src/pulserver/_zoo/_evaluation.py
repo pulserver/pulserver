@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import functools
 import inspect
+import logging
 import math
 from collections.abc import Callable
 from typing import Any
@@ -11,8 +13,21 @@ import numpy as np
 import pypulseqpp as pp
 from pypulseqpp import sequences
 
-from ..design import Evaluation, Protocol, RfLayout, SequencePlugin, StatedParam
+from ..design import (
+    Evaluation,
+    GradLayout,
+    GradRepetition,
+    GradShape,
+    Protocol,
+    RfLayout,
+    SequencePlugin,
+    StatedParam,
+    design_period,
+)
+from ..design._grad import GradControl
 from ..protocol import ImagingMode, ProtocolKey, UIParam
+
+_log = logging.getLogger("pulserver.design")
 
 #: Arguments that design the repetitions an evaluation reads, and the number
 #: of repetitions the scan plays, from the arguments of the full design.
@@ -361,6 +376,72 @@ def densest(layout: RfLayout, *prescans: RfLayout) -> RfLayout:
     return RfLayout(instances, (None,) * count, layout.period)
 
 
+def grad_repetition(
+    sequence: pp.Sequence,
+    name: str,
+    period: float | None = None,
+    *,
+    copies: int = 1,
+    holds: int | None = None,
+    control: GradControl = None,
+) -> GradRepetition | None:
+    """Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``copies`` times a ``period``.
+
+    With ``holds``, a period plays ``sequence`` whole that many times, and
+    the copies are as many as the repetitions it then plays. ``period`` is
+    the copies' duration where omitted. A repetition that lasts up to one
+    block raster more than its share of the period, the rounding of the
+    delay closing it, is costed over its share where no gradient plays in
+    that excess. ``None`` where ``sequence`` cannot be segmented or the
+    period cannot hold the copies: the layout then leaves it out, and the
+    check of the stored design costs its heating.
+    """
+    try:
+        shape = GradShape.heaviest(sequence)
+        if holds is not None:
+            copies = holds * -(-sequence.num_blocks // sequence.repetition()[0])
+        if period is None:
+            period = copies * shape.duration
+        share = period / copies
+        excess = shape.duration - share
+        if 0 < excess <= sequence.system.block_duration_raster * (1 + 1e-9) and (
+            shape.time.size == 0 or shape.time[-1] <= share
+        ):
+            shape = GradShape(shape.time, shape.gradient, share)
+        return GradRepetition(name, shape, copies, period, control)
+    except ValueError as error:
+        _log.info("no gradient period is stated for %s: %s", name, error)
+        return None
+
+
+def count_excitations(sequence: pp.Sequence) -> int:
+    """Return the excitation pulses ``sequence`` plays."""
+    instances = sequence.rf_instances()
+    return sum(
+        instances.definitions[number].use == "excitation"
+        for number in instances.definition
+    )
+
+
+def periodic(app: Callable[..., Any], **periods: str) -> Callable[..., Any]:
+    """Return ``app`` taking, for each ``name=argument``, the period a scanner asks of the repetition ``name`` as ``argument``.
+
+    The period is :func:`~pulserver.design.design_period` of the scanner
+    limits the app is called with; an argument the call gives, or a period
+    the scanner does not ask, is left to the app.
+    """
+
+    @functools.wraps(app)
+    def designed(system: pp.Opts, *args: Any, **kwargs: Any) -> Any:
+        for name, argument in periods.items():
+            period = design_period(system, name)
+            if period is not None:
+                kwargs.setdefault(argument, period)
+        return app(system, *args, **kwargs)
+
+    return designed
+
+
 #: Prescans of an EPI scan that image the whole stack or slab as volumes of
 #: their own, each at its own shortest TR: the field pair and the
 #: full-k phase reference.
@@ -416,6 +497,10 @@ def evaluation(
     the shot deals the slices into (:func:`packets`). The layout repeats the
     shot once per slice of the largest packet.
 
+    Where the plugin declares the TR, the gradient layout is the heaviest
+    repetition of that design (:func:`grad_repetition`) over the TR: once,
+    or once per shot of the largest packet.
+
     Raises
     ------
     ValueError
@@ -425,13 +510,19 @@ def evaluation(
     one, repetitions = repetition(a)
     scaled = UIParam.FLIP in plugin.protocol
     banded = UIParam.EXSAT_MASK in plugin.protocol
+    timed = UIParam.TR in plugin.protocol
     if "n_slices" not in a:
         main = plugin.app(system, **(protocol.arguments | one))
         _, duration = repetitions_of(main)
+        values = achieved(plugin, main)
+        grad = timed and grad_repetition(
+            main, "main", values[UIParam.TR], control=UIParam.TR
+        )
         return Evaluation(
-            protocol.replace(achieved(plugin, main)),
+            protocol.replace(values),
             (dummies(a, duration) + repetitions) * duration,
             rf_layout=rf_layout(main, scaled, banded=banded),
+            grad_layout=GradLayout.of([grad or None]),
             sequence=main,
         )
     one |= {"n_slices": 1, "tr": None}
@@ -447,12 +538,16 @@ def evaluation(
     values = achieved(plugin, main)
     if UIParam.TR in values:
         values[UIParam.TR] = max(cycles)
+    grad = timed and grad_repetition(
+        main, "main", max(cycles), copies=max(sizes), control=UIParam.TR
+    )
     return Evaluation(
         protocol.replace(values),
         (dummies(a, max(cycles)) + repetitions) * sum(cycles),
         rf_layout=rf_layout(
             main, scaled, copies=max(sizes), period=max(cycles), banded=banded
         ),
+        grad_layout=GradLayout.of([grad or None]),
         sequence=main,
     )
 
