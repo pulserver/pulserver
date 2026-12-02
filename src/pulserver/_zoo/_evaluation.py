@@ -22,9 +22,10 @@ from ..design import (
     RfLayout,
     SequencePlugin,
     StatedParam,
+    _grad,
     design_period,
 )
-from ..design._grad import GradControl
+from ..design._grad import GradControl, lighter
 from ..protocol import ImagingMode, ProtocolKey, UIParam
 
 _log = logging.getLogger("pulserver.design")
@@ -384,18 +385,33 @@ def grad_repetition(
     copies: int = 1,
     groups: int = 1,
     control: GradControl = None,
+    played: pp.Sequence | None = None,
+    idle_first: bool | None = None,
+    duration: float | None = None,
 ) -> GradRepetition | None:
     """Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``groups`` groups of ``copies`` a ``period``.
 
-    ``period`` is the copies' duration where omitted. A repetition that
-    lasts up to one block raster more than its share of the period, the
-    rounding of the delay closing it, is costed over its share where no
-    gradient plays in that excess. ``None`` where ``sequence`` cannot be
-    segmented or the period cannot hold the copies: the layout then leaves
-    it out, and the check of the stored design costs its heating.
+    ``period`` is the copies' duration where omitted. ``idle_first`` where
+    omitted is whether the first repetition of ``played``, the subsequence
+    as it plays, is lighter than the repetition stated, or, without
+    ``played``, whether that of ``sequence`` is lighter than its heaviest.
+    ``duration`` states the repetition at that duration, its shortest,
+    where ``sequence`` plays it longer and no gradient plays past it. A
+    repetition that lasts up to one block raster more than its share of the
+    period, the rounding of the delay closing it, is costed over its share
+    where no gradient plays in that excess. ``None`` where ``sequence``
+    cannot be segmented or the period cannot hold the copies: the layout
+    then leaves it out, and the check of the stored design costs its
+    heating.
     """
     try:
-        shape = GradShape.heaviest(sequence)
+        shape, first = _grad._heaviest(sequence)
+        if duration is not None:
+            shape = _shortened(shape, duration)
+        if idle_first is None and played is not None:
+            idle_first = lighter(_first_energy(played), _energy(shape))
+        if idle_first is None:
+            idle_first = first
         if period is None:
             period = groups * copies * shape.duration
         share = period / (groups * copies)
@@ -404,10 +420,47 @@ def grad_repetition(
             shape.time.size == 0 or shape.time[-1] <= share
         ):
             shape = GradShape(shape.time, shape.gradient, share)
-        return GradRepetition(name, shape, period, copies, control, groups)
+        return GradRepetition(
+            name, shape, period, copies, control, groups, bool(idle_first)
+        )
     except ValueError as error:
         _log.info("no gradient period is stated for %s: %s", name, error)
         return None
+
+
+def _shortened(shape: GradShape, duration: float) -> GradShape:
+    """Return ``shape`` ending at ``duration``, the corners past it dropped.
+
+    Raises
+    ------
+    ValueError
+        If a gradient plays past ``duration``.
+    """
+    kept = shape.time <= duration * (1 + 1e-9)
+    if np.any(shape.gradient[~kept]) or (
+        kept.any() and np.any(shape.gradient[kept][-1])
+    ):
+        raise ValueError(
+            f"a gradient plays past the repetition's shortest duration, {duration!r} s"
+        )
+    return GradShape(shape.time[kept], shape.gradient[kept], duration)
+
+
+def _first_energy(played: pp.Sequence) -> float:
+    """Return the gradient energy of the first repetition of ``played``, in (Hz/m)² s."""
+    size = min(played.repetition()[0], played.num_blocks)
+    first = pp.Sequence(played.system)
+    for block in range(1, size + 1):
+        first.add_block(played.get_block(block))
+    return _energy(_grad._heaviest(first)[0])
+
+
+def _energy(shape: GradShape) -> float:
+    """Return the integral of the squared gradient of ``shape`` summed over the axes, in (Hz/m)² s, linear between corners."""
+    a, b = shape.gradient[:-1], shape.gradient[1:]
+    return float(
+        np.sum(np.diff(shape.time) * np.sum(a * a + a * b + b * b, axis=1)) / 3
+    )
 
 
 def count_excitations(sequence: pp.Sequence) -> int:
@@ -495,7 +548,9 @@ def evaluation(
 
     Where the plugin declares the TR, the gradient layout is the heaviest
     repetition of that design (:func:`grad_repetition`) over the TR: once,
-    or once per shot of the largest packet.
+    or once per shot of the largest packet. The design does not play the
+    scan's first repetition, its dummies', so a scanner costs both orders of
+    each group.
 
     Raises
     ------
@@ -512,7 +567,7 @@ def evaluation(
         _, duration = repetitions_of(main)
         values = achieved(plugin, main)
         grad = timed and grad_repetition(
-            main, "main", values[UIParam.TR], control=UIParam.TR
+            main, "main", values[UIParam.TR], control=UIParam.TR, idle_first=True
         )
         return Evaluation(
             protocol.replace(values),
@@ -535,7 +590,12 @@ def evaluation(
     if UIParam.TR in values:
         values[UIParam.TR] = max(cycles)
     grad = timed and grad_repetition(
-        main, "main", max(cycles), copies=max(sizes), control=UIParam.TR
+        main,
+        "main",
+        max(cycles),
+        copies=max(sizes),
+        control=UIParam.TR,
+        idle_first=True,
     )
     return Evaluation(
         protocol.replace(values),

@@ -74,7 +74,8 @@ _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 class Epi3D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    # The calibration repeats at the period a scanner asks for its heating.
+    # The calibration and the field pair repeat at the periods a scanner asks
+    # for their heating.
     app = periodic(
         slab(
             functools.partial(
@@ -86,6 +87,7 @@ class Epi3D(SequencePlugin):
             )
         ),
         calibration="calibration_period",
+        field_pair="field_pair_tr",
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
@@ -276,22 +278,45 @@ class Epi3D(SequencePlugin):
         # their own shortest TR, so they are designed at the prescription,
         # and so is the calibration, at the period a scanner asks of it.
         chain = list(self.app(system, **protocol.arguments))
-        # A TR plays the shots of a volume, each closed by its own wait.
+        named = {seq.definitions.get("Name"): seq for seq in chain}
+        stem = chain[-1].definitions["Name"]
+        # A TR plays the shots of a volume, each closed by its own wait; the
+        # field pair plays them too, over its own TR, where it reads the
+        # lines the scan does.
+        edge = _edge_shot(system, epi, pad)
         grad = [
             grad_repetition(
-                _edge_shot(system, epi, pad),
-                "main",
-                tr,
-                groups=volume,
-                control=UIParam.TR,
+                edge, "main", tr, groups=volume, control=UIParam.TR, played=chain[-1]
             )
         ]
+        pair = named.get(f"{stem}_field_forward")
+        if pair is not None and a["partial_fourier_y"] == a["partial_fourier_z"] == 1:
+            grad.append(
+                grad_repetition(
+                    edge,
+                    "field_pair",
+                    pair.definitions["TR"][0],
+                    groups=volume,
+                    played=pair,
+                )
+            )
+        designed = named.get(f"{stem}_calibration")
+        if repeats and designed is not None:
+            # The calibration as it plays, each shot one repetition, stated
+            # at its shortest.
+            played = designed.duration()[0] / count_excitations(designed)
+            stated = grad_repetition(designed, "calibration", played, duration=period)
+            if stated is None:
+                # Its shots are not each one repetition, as where a reversed
+                # shot leaves line 0 unsampled: one shot built from its
+                # modules at the edge of k-space bounds them, costed in
+                # both orders.
+                stated = grad_repetition(
+                    calibrating, "calibration", played, idle_first=True
+                )
+            grad.append(stated)
+            period = played
         if repeats:
-            designed = chain[0]
-            stem = chain[-1].definitions["Name"]
-            if designed.definitions.get("Name") == f"{stem}_calibration":
-                period = designed.duration()[0] / count_excitations(designed)
-            grad.append(grad_repetition(calibrating, "calibration", period))
             duration += repeats * period
             pulse = RfLayout.of(excitation, None, period=period)
             weak = CALIBRATION_FLIP_DEG / a["flip_angle_deg"]

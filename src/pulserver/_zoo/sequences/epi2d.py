@@ -66,7 +66,8 @@ NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
 class Epi2D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    # The calibration repeats at the period a scanner asks for its heating.
+    # The calibration and the field pair repeat at the periods a scanner asks
+    # for their heating.
     app = periodic(
         functools.partial(
             epi2d,
@@ -76,6 +77,7 @@ class Epi2D(SequencePlugin):
             navigator_lines=NAVIGATOR_LINES if NAVIGATOR else 0,
         ),
         calibration="calibration_period",
+        field_pair="field_pair_tr",
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
@@ -157,8 +159,10 @@ class Epi2D(SequencePlugin):
             # The reference only fills a dummy shot, which `played` counts.
             "phase_reference": False,
         }
-        if design_period(system, "calibration") is not None:
-            one["calibration_period"] = None
+        # The group designed plays its prescans at their shortest.
+        for name, argument in _PERIODS.items():
+            if design_period(system, name) is not None:
+                one[argument] = None
         n_shots, n_frames = a["n_shots"], a["n_frames"]
         *prescans, volume = self.app(system, **(protocol.arguments | one))
         stem = volume.definitions["Name"]
@@ -215,22 +219,10 @@ class Epi2D(SequencePlugin):
                 copies=max(sizes) * per_shot,
                 groups=n_shots,
                 control=UIParam.TR,
+                played=chain[-1],
             )
         ]
-        # The calibration's period is one shot's, a repetition where each
-        # shot is one: a shot unsampled in part is not, and is left to the
-        # check of the stored design.
-        calibrating = [
-            seq for seq in prescans if seq.definitions["Name"] == f"{stem}_calibration"
-        ]
-        if calibration and calibrating:
-            short = calibrating[0]
-            if -(-short.num_blocks // short.repetition()[0]) == count_excitations(
-                short
-            ):
-                scanned = calibration[0]
-                period = scanned.duration()[0] / count_excitations(scanned)
-                shots.append(grad_repetition(short, "calibration", period))
+        shots += _prescan_periods(a, prescans, chain, stem, system)
         return Evaluation(
             protocol.replace(values),
             played * sum(cycles)
@@ -252,6 +244,63 @@ class Epi2D(SequencePlugin):
             pixel_bandwidth=pixel_bandwidth(*first_readout(volume)),
             frame_time=tr if n_frames > 1 else None,
         )
+
+
+#: The prescans a scanner may lengthen the period of, by the design option
+#: it asks under, and the argument of the sequence function that takes it.
+_PERIODS = {"calibration": "calibration_period", "field_pair": "field_pair_tr"}
+
+
+def _prescan_periods(a, prescans, chain, stem, system):
+    """Return the gradient repetitions of the calibration and the field pair.
+
+    Each is the heaviest shot of the prescan the group designed at its
+    shortest, where each of its shots is one repetition: a shot unsampled in
+    part is not, and is left to the check of the stored design. The
+    calibration repeats every shot; the field pair plays, as the scan does,
+    a cycle per shot of a slice, each the shots of a packet and its wait,
+    single-band, over its own TR. The periods and the order a scanner costs
+    are read from the prescans of ``chain``, as they play.
+    """
+
+    def named(sequences, name):
+        found = [s for s in sequences if s.definitions["Name"] == f"{stem}_{name}"]
+        return found[0] if found else None
+
+    stated = []
+    for name, played_name in (
+        ("calibration", "calibration"),
+        ("field_pair", "field_forward"),
+    ):
+        short, played = named(prescans, played_name), named(chain[:-1], played_name)
+        if short is None or played is None:
+            continue
+        shots = count_excitations(short)
+        if -(-short.num_blocks // short.repetition()[0]) != shots:
+            continue
+        if name == "calibration":
+            period = played.duration()[0] / count_excitations(played)
+            stated.append(grad_repetition(short, name, period, played=played))
+            continue
+        period = played.definitions["TR"][0]
+        shot = short.duration()[0] / shots
+        sizes, _ = packets(
+            a["n_slices"],
+            period / a["n_shots"],
+            shot,
+            system.block_duration_raster,
+        )
+        stated.append(
+            grad_repetition(
+                short,
+                name,
+                period,
+                copies=max(sizes),
+                groups=a["n_shots"],
+                played=played,
+            )
+        )
+    return stated
 
 
 def _cycles(

@@ -7,13 +7,14 @@ import pypulseqpp as pp
 import pytest
 from _host import LIMITS, PLUGINS, value_block
 
-from pulserver import _plugins
+from pulserver import _plugins, ir
 from pulserver._zoo._evaluation import count_excitations
 from pulserver.design import (
     Evaluation,
     GradLayout,
     GradRepetition,
     GradShape,
+    Protocol,
     SequencePlugin,
     TimeParam,
     design_period,
@@ -133,6 +134,21 @@ def test_the_gradient_layout_round_trips_its_corner_points_copies_and_periods():
     time, gradient = record.corner_points(1, period_us=12000)
     assert time[-1] == 12000
     assert gradient[-1].tolist() == [0, 0, 0]
+
+
+def test_a_repetition_costed_idle_first_too_round_trips_and_leads_with_its_idle():
+    layout = GradLayout(
+        (GradRepetition("calibration", TRAPEZOID, 4e-3, idle_first=True),)
+    )
+
+    record = parse_grad_layout(format_grad_layout(layout))
+
+    assert record.repetitions[0].idle_first
+    time, gradient = record.corner_points(0, idle_first=True)
+    assert time.tolist() == [0, 2500, 2700, 3700, 3900, 4000]
+    assert gradient[:, 0].tolist() == pytest.approx([0, 0, 2e5, 2e5, 0, 0])
+    time, _ = record.corner_points(0)
+    assert time.tolist() == [0, 200, 1200, 1400, 1500, 4000]
 
 
 def test_a_scanner_costs_one_group_of_copies_over_its_share_of_the_period():
@@ -384,13 +400,86 @@ def test_an_epi_layout_states_its_shots_over_the_tr_and_its_calibration_over_its
     record = parse_grad_layout(reply)
     tr = float(reply.split("TR: ")[1].split()[0])
 
-    main, calibration = record.repetitions
-    assert (main.name, main.control, main.period_us) == ("main", UIParam.TR, tr)
+    stated = {repetition.name: repetition for repetition in record.repetitions}
+    assert set(stated) == {"main", "calibration", "field_pair"}
+    main, calibration = stated["main"], stated["calibration"]
+    assert (main.control, main.period_us) == (UIParam.TR, tr)
     shot = record.shapes[main.shape].duration_us
     assert main.groups * main.copies * shot <= main.period_us + 1e-3
-    assert (calibration.name, calibration.control) == ("calibration", None)
+    assert calibration.control is None
     assert calibration.period_us == pytest.approx(60000)
     assert record.shapes[calibration.shape].duration_us < 60000
+    assert stated["field_pair"].control is None
+
+
+def _converted_chain(chain, directory, limits):
+    """Write a chain as the design calls do and convert it under ``limits``."""
+    paths = [directory / f"file{index}.seq" for index in range(len(chain))]
+    for index, seq in enumerate(chain):
+        if index + 1 < len(chain):
+            seq.set_definition(key="NextSequence", value=paths[index + 1].name)
+        seq.write(str(paths[index]))
+    ir.convert(paths[0], split_limits(limits)[0])
+    return paths[0]
+
+
+def _energy(time_us, gradient):
+    a, b = gradient[:-1], gradient[1:]
+    return float(
+        np.sum(1e-6 * np.diff(time_us) * np.sum(a * a + a * b + b * b, axis=1)) / 3
+    )
+
+
+@pytest.mark.parametrize("name", ["epi2d", "epi3d"])
+@pytest.mark.parametrize(
+    "periods",
+    [{}, {"design_period_calibration_us": 60000, "design_period_field_pair_us": 4e6}],
+    ids=["shortest", "asked"],
+)
+def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
+    name, periods, tmp_path
+):
+    """Each stated repetition plays the energy of both stretches of its file, and is costed idle first where the stretch of most energy starts at the idle."""
+    limits = LIMITS | periods
+    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
+    values = {key: p.value for key, p in plugin.listing().items() if p.editable}
+    # 64 lines: the calibration's region leaves line 0 out, so each of its
+    # shots is one repetition.
+    values |= {"nx": 32, "ny": 64, "bandwidth": 50e3}
+    if name == "epi3d":
+        values["nslices"] = 8
+    system = design_system(limits)
+    validation = plugin.validate(system, values)
+    chain = plugin.generate(
+        system, Protocol.from_wire(plugin.protocol, validation.values, system)
+    )
+    first = _converted_chain(chain, tmp_path, limits)
+    stem = chain[-1].definitions["Name"]
+    files = {seq.definitions["Name"]: index for index, seq in enumerate(chain)}
+    stated = {
+        "main": files[stem],
+        "calibration": files[f"{stem}_calibration"],
+        "field_pair": files[f"{stem}_field_forward"],
+    }
+
+    for repetition in validation.grad_layout.repetitions:
+        index = stated[repetition.name]
+        size = ir.summary(first, split_limits(limits)[0])["subsequences"][index][
+            "tr_size"
+        ]
+        shape = repetition.shape
+        energy = _energy(1e6 * shape.time, shape.gradient)
+        for kind in ("heaviest", "heaviest_repetition"):
+            stretch = ir.gradient_stretch(first, index, kind)
+            costed = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])
+            assert energy == pytest.approx(costed, rel=1e-3), (repetition.name, kind)
+        heaviest = ir.gradient_stretch(first, index, "heaviest")
+        assert repetition.idle_first == bool(heaviest["first_position"] % size), (
+            repetition.name
+        )
+        if periods and repetition.control is None:
+            asked = periods[f"design_period_{repetition.name}_us"]
+            assert 1e6 * repetition.period == pytest.approx(asked, abs=10.0)
 
 
 #: The shipped plugins whose evaluation states a gradient layout.

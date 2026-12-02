@@ -87,14 +87,25 @@ class GradShape:
         ValueError
             If ``sequence`` cannot be segmented.
         """
-        from ..ir import heaviest_repetitions
+        return _heaviest(sequence)[0]
 
-        (found,) = heaviest_repetitions([sequence], sequence.system)
-        return cls(
-            1e-6 * np.asarray(found["time_us"], dtype=float),
-            np.asarray(found["gradient_hz_per_m"], dtype=float),
-            1e-6 * float(found["duration_us"]),
-        )
+
+def _heaviest(sequence: pp.Sequence) -> tuple[GradShape, bool]:
+    """Return the heaviest repetition of ``sequence`` and whether its first repetition plays less gradient energy."""
+    from ..ir import heaviest_repetitions
+
+    (found,) = heaviest_repetitions([sequence], sequence.system)
+    shape = GradShape(
+        1e-6 * np.asarray(found["time_us"], dtype=float),
+        np.asarray(found["gradient_hz_per_m"], dtype=float),
+        1e-6 * float(found["duration_us"]),
+    )
+    return shape, lighter(float(found["first_energy"]), float(found["energy"]))
+
+
+def lighter(energy: float, heaviest: float) -> bool:
+    """Whether a repetition of gradient ``energy`` plays less than the ``heaviest``, beyond the float32 rounding of a cache."""
+    return energy < heaviest * (1.0 - 1e-6)
 
 
 @dataclass(frozen=True)
@@ -105,9 +116,13 @@ class GradRepetition:
     ``shape`` back to back and then no gradient until its share of the
     period ends, such as the shots of a volume each closed by its own wait.
     A scanner costs one group over ``period / groups``, as if it played
-    without end. Where it does not fit, the period is what a server-mode
-    scanner lengthens: the protocol's TR, or the design option named
-    ``name``.
+    without end, and with ``idle_first`` the group as its idle followed by
+    its copies too, keeping the longer least period: the stretch of most
+    gradient energy the check of the stored design costs starts at the idle
+    closing a repetition where the subsequence's first repetition is lighter
+    than its heaviest, and a heating model need not cost the two orders
+    alike. Where it does not fit, the period is what a server-mode scanner
+    lengthens: the protocol's TR, or the design option named ``name``.
 
     Attributes
     ----------
@@ -123,6 +138,8 @@ class GradRepetition:
         The repetitions one group plays, all costed as ``shape``.
     groups
         The groups one period plays.
+    idle_first
+        Whether a scanner costs the order that starts with the idle too.
     control
         ``FloatKey.TR`` where the period is the protocol's TR; ``None``
         where it is a design option of the host.
@@ -142,6 +159,7 @@ class GradRepetition:
     copies: int = 1
     control: GradControl = None
     groups: int = 1
+    idle_first: bool = False
 
     def __post_init__(self) -> None:
         if not _NAME.fullmatch(self.name):
@@ -173,15 +191,21 @@ class GradRepetition:
         period: float | None = None,
         control: GradControl = None,
         groups: int = 1,
+        idle_first: bool | None = None,
     ) -> GradRepetition:
         """Return the heaviest repetition of ``sequence`` (:meth:`GradShape.heaviest`), ``groups`` groups of ``copies`` a period.
 
-        ``period`` is the copies' duration where omitted.
+        ``period`` is the copies' duration where omitted. ``idle_first``
+        where omitted is whether the first repetition of ``sequence`` is
+        lighter than its heaviest, as the check of the stored design finds
+        where ``sequence`` is the subsequence as it plays.
         """
-        shape = GradShape.heaviest(sequence)
+        shape, first = _heaviest(sequence)
         if period is None:
             period = groups * copies * shape.duration
-        return cls(name, shape, period, copies, control, groups)
+        if idle_first is None:
+            idle_first = first
+        return cls(name, shape, period, copies, control, groups, idle_first)
 
 
 @dataclass(frozen=True)

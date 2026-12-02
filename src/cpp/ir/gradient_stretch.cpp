@@ -314,7 +314,7 @@ int store_stretches(const pulseg_collection *coll, int s, pulseg_corner_point_st
 } // namespace
 
 int pulseg_get_heaviest_repetition(
-    const pulseg_collection *coll, int subseq_idx, pulseg_corner_point_stream *out)
+    const pulseg_collection *coll, int subseq_idx, pulseg_corner_point_stream *out, double *first_energy)
 {
     static const pulseg_corner_point_stream empty = PULSEG_CORNER_POINT_STREAM_INIT;
     if (!coll || !out)
@@ -330,6 +330,12 @@ int pulseg_get_heaviest_repetition(
     s.count = std::min(repetition_size(desc), desc->exec_stream_len - s.first);
     for (int n = s.first; n < s.first + s.count; ++n)
         s.energy += position_energy(desc, n);
+    if (first_energy)
+    {
+        *first_energy = 0.0;
+        for (int n = 0; n < std::min(repetition_size(desc), desc->exec_stream_len); ++n)
+            *first_energy += position_energy(desc, n);
+    }
     const int rc = join(desc, s, out);
     if (PULSEG_FAILED(rc))
         pulseg_corner_point_stream_free(out);

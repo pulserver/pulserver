@@ -3,8 +3,9 @@
 A console waits on every validation, and the gradient layout a scanner costs
 the heating from is built inside the evaluation. This measures, per shipped
 plugin at its default protocol, the evaluation with the layout's repetitions
-left out and the time building them and writing the ``[GradLayout]`` block
-adds, each the median of several warm calls.
+left out, with them, the time spent in the heaviest-repetition rule and the
+time writing the ``[GradLayout]`` block, each the median of several warm
+calls.
 
 Usage: python scripts/grad_layout_timing.py [--runs N] [plugin ...]
 """
@@ -17,7 +18,7 @@ import time
 from contextlib import contextmanager
 
 from pulserver import _plugins
-from pulserver.design import GradShape, load_plugin
+from pulserver.design import _grad, load_plugin
 from pulserver.host._limits import design_system
 from pulserver.protocol import format_grad_layout
 
@@ -30,21 +31,21 @@ LIMITS = {
     "slew_unit": "T/m/s",
 }
 
-_heaviest = GradShape.heaviest.__func__
+_heaviest = _grad._heaviest
 
 
 @contextmanager
 def _without_layout():
     """Leave every repetition out of the layouts, as a plugin stating none does."""
 
-    def refused(cls, sequence):  # noqa: ARG001 -- the signature it stands in for
+    def refused(sequence):  # noqa: ARG001 -- the signature it stands in for
         raise ValueError("left out")
 
-    GradShape.heaviest = classmethod(refused)
+    _grad._heaviest = refused
     try:
         yield
     finally:
-        GradShape.heaviest = classmethod(_heaviest)
+        _grad._heaviest = _heaviest
 
 
 class _Clock:
@@ -54,18 +55,18 @@ class _Clock:
         self.spent = 0.0
 
     def __enter__(self):
-        def timed(cls, sequence):
+        def timed(sequence):
             started = time.perf_counter()
             try:
-                return _heaviest(cls, sequence)
+                return _heaviest(sequence)
             finally:
                 self.spent += time.perf_counter() - started
 
-        GradShape.heaviest = classmethod(timed)
+        _grad._heaviest = timed
         return self
 
     def __exit__(self, *_):
-        GradShape.heaviest = classmethod(_heaviest)
+        _grad._heaviest = _heaviest
 
 
 def measure(name: str, runs: int) -> dict:
@@ -117,13 +118,14 @@ def main() -> None:
     args = parser.parse_args()
     names = args.plugins or sorted(p.stem for p in _plugins.SEQUENCES.glob("*.py"))
     print(
-        f"{'plugin':<28}{'evaluate':>10}{'build':>9}{'write':>8}{'bytes':>8}  "
-        "layout (name:groups x copies x corners)"
+        f"{'plugin':<28}{'evaluate':>10}{'with':>9}{'build':>9}{'write':>8}"
+        f"{'bytes':>8}  layout (name:groups x copies x corners)"
     )
     for name in names:
         found = measure(name, args.runs)
         print(
-            f"{found['plugin']:<28}{found['today_ms']:>8.1f}ms{found['build_ms']:>7.1f}ms"
+            f"{found['plugin']:<28}{found['today_ms']:>8.1f}ms{found['total_ms']:>7.1f}ms"
+            f"{found['build_ms']:>7.1f}ms"
             f"{found['write_ms']:>6.1f}ms{found['bytes']:>8}  "
             f"{' '.join(found['repetitions']) or '-'}"
             + ("" if found["valid"] else "  (invalid)"),

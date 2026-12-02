@@ -1150,10 +1150,13 @@ PYBIND11_MODULE(_ext, module)
             for (int s = 0; s < coll.get()->num_subsequences; ++s)
             {
                 CornerPoints corners;
+                double first = 0.0;
                 require(
-                    unlocked([&] { return pulseg_get_heaviest_repetition(coll.get(), s, &corners.stream); }),
+                    unlocked([&] { return pulseg_get_heaviest_repetition(coll.get(), s, &corners.stream, &first); }),
                     "heaviest repetition");
-                out.append(corner_points(corners.stream, 0.0f));
+                py::dict found = corner_points(corners.stream, 0.0f);
+                found["first_energy"] = first;
+                out.append(found);
             }
             return out;
         },

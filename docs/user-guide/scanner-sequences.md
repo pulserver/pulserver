@@ -398,7 +398,7 @@ evaluated TR, or a design option of the host named by the repetition,
 >>> block = format_grad_layout(reply.grad_layout).splitlines()
 >>> print(block[1], block[-2], sep="\n")
 shape 0 19 250000
-repetition main TR 250000 0 1666666.62 1 1
+repetition main TR 250000 0 1666666.62 1 1 1
 
 ```
 
@@ -857,16 +857,22 @@ repetition from the modules their function is built from.
   largest packet, for the plugins whose evaluation designs a few
   repetitions, `bssfp3d` among them; for `epi2d` the shots of a packet in
   one group per shot of a slice, each cycle closed by its wait, and for
-  `epi3d` one group per shot of a volume. Those two also state their calibration's shot, FLEET or gradient
-  echo, at its shortest, over the period the scan's calibration plays, a
-  design option named `calibration`: `epi2d` the heaviest shot of the
-  calibration it designs for one slice group, where each shot is a
-  repetition, `epi3d` a shot built from the calibration's modules with
-  every encode at the edge of k-space, which bounds every shot's gradients,
-  as its main shot does. The balanced SSFP cine and the segmented and
-  gated plugins, the fast spin echoes, the MPRAGEs, whose shot is a train
-  the evaluation designs one excitation of, `se_epi_propeller2d` and `zte3d`
-  state none, and neither do the field pair and the full-k phase reference.
+  `epi3d` one group per shot of a volume, a shot built from its modules with
+  every encode at the edge of k-space, which bounds every shot's gradients.
+  Those two also state their calibration's shot, FLEET or gradient echo, at
+  its shortest, over the period the calibration plays, a design option
+  named `calibration`: `epi2d` the heaviest shot of the calibration it
+  designs for one slice group, `epi3d` that of the calibration as it plays,
+  or its edge shot where a shot is not one repetition, as where a reversed
+  shot leaves line 0 unsampled. And they state the field pair's shots over
+  its own TR, a design option named `field_pair` (`field_pair_tr`), where
+  `epi3d`'s pair reads the scan's lines, without partial Fourier. The
+  order each is costed in follows the subsequence as it plays
+  ({ref}`grad-layout`); the plugins that design a few repetitions without
+  their dummies are costed in both. The balanced SSFP cine and the
+  segmented and gated plugins, the fast spin echoes, the MPRAGEs, whose shot
+  is a train the evaluation designs one excitation of, `se_epi_propeller2d`
+  and `zte3d` state none, and neither does the full-k phase reference.
 
 ## Logging
 
