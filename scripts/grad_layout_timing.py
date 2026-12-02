@@ -104,7 +104,8 @@ def measure(name: str, runs: int) -> dict:
         "repetitions": []
         if layout is None
         else [
-            f"{r.name}:{r.copies}x{len(r.shape.time)}pts" for r in layout.repetitions
+            f"{r.name}:{r.groups}x{r.copies}x{len(r.shape.time)}"
+            for r in layout.repetitions
         ],
     }
 
@@ -115,7 +116,10 @@ def main() -> None:
     parser.add_argument("plugins", nargs="*")
     args = parser.parse_args()
     names = args.plugins or sorted(p.stem for p in _plugins.SEQUENCES.glob("*.py"))
-    print(f"{'plugin':<28}{'evaluate':>10}{'build':>9}{'write':>8}{'bytes':>8}  layout")
+    print(
+        f"{'plugin':<28}{'evaluate':>10}{'build':>9}{'write':>8}{'bytes':>8}  "
+        "layout (name:groups x copies x corners)"
+    )
     for name in names:
         found = measure(name, args.runs)
         print(
