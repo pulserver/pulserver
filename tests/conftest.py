@@ -8,6 +8,8 @@ import ismrmrd
 import numpy as np
 import pytest
 
+from pulserver import ir
+
 
 def _cuda_available():
     try:
@@ -152,6 +154,30 @@ def combine(kspace, maps):
         np.fft.ifft2(np.fft.ifftshift(kspace, axes=(1, 2)), norm="ortho"), axes=(1, 2)
     )
     return (maps.conj() * images).sum(axis=0)
+
+
+def segments_off_their_instances(seq_path, cache_ext=".pseg"):
+    """The multi-block segments whose definition lasts other than its first instance.
+
+    A playout times a segment's blocks from its definition, except a pure delay
+    whose instances wait different lengths, which it plays per instance; so a
+    definition lasts what the first instance in play order plays. Each entry is
+    ``(segment, definition, first instance)``, durations in µs.
+    """
+    segments = ir.summary(seq_path, None, cache_ext=cache_ext)["segments"]
+    played = ir.play(seq_path, cache_ext)
+    first, n = {}, 0
+    while n < len(played["segment"]):
+        segment = int(played["segment"][n])
+        count = segments[segment]["num_blocks"]
+        first.setdefault(segment, int(played["duration_us"][n : n + count].sum()))
+        n += count
+    return [
+        (segment, segments[segment]["duration_us"], duration)
+        for segment, duration in first.items()
+        if segments[segment]["num_blocks"] > 1
+        and segments[segment]["duration_us"] != duration
+    ]
 
 
 def relative_difference(image, reference):

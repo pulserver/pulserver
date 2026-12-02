@@ -938,7 +938,10 @@ typedef struct pulseg_segment_layout
  */
 typedef struct pulseg_block_info
 {
-    int duration_us;   /**< block duration (us)               */
+    int duration_us;   /**< block duration (us): for a pure delay among
+                        *   other blocks, what the position's first instance
+                        *   waits; for a wait segment's one block, the block
+                        *   raster */
     int start_time_us; /**< start time within segment (us)    */
 
     /* Gradient (per axis: [0]=X, [1]=Y, [2]=Z) */
@@ -974,10 +977,11 @@ typedef struct pulseg_block_info
     int has_rotation;       /**< 1 if rotation event present       */
     int norot_flag;         /**< 1 if no-rotation override         */
     int nopos_flag;         /**< 1 if no-position override         */
-    int is_variable_delay;  /**< 1 if a pure-delay block (no RF/grad/ADC): its
-                            *   duration is set per instance at run time, so
-                            *   two segments differing only in such a block's
-                            *   duration share one segment definition. */
+    int is_variable_delay;  /**< 1 if a pure-delay block (no RF/grad/ADC, output
+                            *   or rotation) whose instances wait different
+                            *   lengths: its duration is set per instance at run
+                            *   time, so two segments differing only in such a
+                            *   block's duration share one segment definition. */
     int rf_grad_constant;   /**< 1 if RF is present and every accompanying gradient
                             *   holds one value from the pulse's first sample to its
                             *   last -- the excitation can then be moved at run time

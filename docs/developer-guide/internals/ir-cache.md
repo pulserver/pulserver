@@ -82,7 +82,15 @@ edges of each segment do (`strip_pure_delays_scan`). A packed section's pure
 delays stay in it (`grouped_segments`). A segmentation that starts an
 instance inside a section or runs one across a section's start or end, as a
 navigator split can, is refused (`check_packed_cuts`,
-`PULSEG_ERR_SEG_PACK_CUT`). Under the timing the collection is then walked as
+`PULSEG_ERR_SEG_PACK_CUT`). Every pure delay of a file deduplicates onto one
+base block, of the length of the first; each pure-delay position of a virtual
+segment of several blocks is then pointed at a pure-delay base block of the
+length its first instance waits there, one of that length reused or else
+appended (`define_pure_delay_lengths`), since a playout times a segment's
+blocks, and counts its quiet tail, from their base blocks. A position whose
+adjustable instances wait other lengths is a dynamic delay
+(`is_variable_delay`), whose length a playout sets per instance. Under the
+timing the collection is then walked as
 the scan plays it (`pulseg_check_segment_joins`): every active instance's gap
 must fall in its quiet tail or in the wait after it, the quiet tail of an
 instance that ends on shorter dynamic delays than its definition's being the
