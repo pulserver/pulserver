@@ -73,6 +73,14 @@ repository and vendor tooling that is not available in this environment.
   one TR of its scan. Reading these blocks and costing the
   RF of a prescription from them are work in the interpreter repository, and
   neither has run on a scanner.
+- **Gradient heating while the operator prescribes.** The design service
+  replies the gradient layout of a protocol with its validation, when asked:
+  per subsequence the heaviest repetition and its period, the TR or a design
+  option, and designs a prescan at the period `design_period_<name>_us` asks.
+  The shared few-repetition evaluation, `bssfp3d` and the EPI plugins state
+  one. Costing the layout, searching the least period that fits, raising the
+  minimum TR and sending the periods back are work in the interpreter
+  repository, and none of it has run on a scanner.
 - **Gradient heating on a dense repetition.** The model is evaluated over a
   whole repetition. Whether that is right for a dense, short-repetition
   sequence is untested: in every fixture the squeezed core costs less than the

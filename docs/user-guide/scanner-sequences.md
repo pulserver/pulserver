@@ -400,9 +400,9 @@ repetition main TR 250000 0 1666666.62 1
 
 ```
 
-Where the scanner finds the TR too short for the heating, it raises the
-minimum TR the console shows. Where a period without a control is too short,
-it sends the least one back in the next `validate` and `generate` as the
+A scanner in server mode that costs the layout and finds the TR too short
+for the heating raises the minimum TR the console shows. Where a period
+without a control is too short, it sends the least one back in the next `validate` and `generate` as the
 design limit `design_period_<name>_us`, which reaches the hooks with the scanner
 limits: {func}`~pulserver.design.design_period` reads it, and the plugin
 designs that subsequence at that period, such as the EPI plugins' calibration
