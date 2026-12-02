@@ -408,7 +408,7 @@ def grad_repetition(
             shape.time.size == 0 or shape.time[-1] <= share
         ):
             shape = GradShape(shape.time, shape.gradient, share)
-        return GradRepetition(name, shape, copies, period, control)
+        return GradRepetition(name, shape, period, copies, control)
     except ValueError as error:
         _log.info("no gradient period is stated for %s: %s", name, error)
         return None

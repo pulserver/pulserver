@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -114,10 +114,10 @@ class GradRepetition:
         period under.
     shape
         The repetition's gradients.
-    copies
-        The repetitions one period plays, all costed as ``shape``.
     period
         The period in seconds, at least the copies' duration.
+    copies
+        The repetitions one period plays, all costed as ``shape``.
     control
         ``FloatKey.TR`` where the period is the protocol's TR; ``None``
         where it is a design option of the host.
@@ -133,8 +133,8 @@ class GradRepetition:
 
     name: str
     shape: GradShape
+    period: float
     copies: int = 1
-    period: float = field(default=0.0)
     control: GradControl = None
 
     def __post_init__(self) -> None:
@@ -173,7 +173,7 @@ class GradRepetition:
         shape = GradShape.heaviest(sequence)
         if period is None:
             period = copies * shape.duration
-        return cls(name, shape, copies, period, control)
+        return cls(name, shape, period, copies, control)
 
 
 @dataclass(frozen=True)

@@ -104,8 +104,8 @@ def test_the_gradient_block_follows_the_rf_block_and_precedes_the_display_block(
 def test_the_gradient_layout_round_trips_its_corner_points_copies_and_periods():
     layout = GradLayout(
         (
-            GradRepetition("main", TRAPEZOID, 2, 4e-3, FloatKey.TR),
-            GradRepetition("calibration", TRAPEZOID, 1, 9e-3),
+            GradRepetition("main", TRAPEZOID, 4e-3, 2, FloatKey.TR),
+            GradRepetition("calibration", TRAPEZOID, 9e-3, 1),
         )
     )
 
@@ -141,8 +141,8 @@ def test_scaled_copies_of_one_repetition_share_its_shape():
     )
     layout = GradLayout(
         (
-            GradRepetition("main", TRAPEZOID, 1, 2e-3, FloatKey.TR),
-            GradRepetition("calibration", weaker, 1, 2e-3),
+            GradRepetition("main", TRAPEZOID, 2e-3, 1, FloatKey.TR),
+            GradRepetition("calibration", weaker, 2e-3, 1),
         )
     )
 
@@ -156,7 +156,7 @@ def test_scaled_copies_of_one_repetition_share_its_shape():
 
 def test_a_repetition_playing_no_gradient_is_sent_at_zero_amplitude():
     silent = _shape([0, 1000], [[0, 0, 0], [0, 0, 0]], 1000)
-    layout = GradLayout((GradRepetition("main", silent, 1, 1e-3, FloatKey.TR),))
+    layout = GradLayout((GradRepetition("main", silent, 1e-3, 1, FloatKey.TR),))
 
     record = parse_grad_layout(format_grad_layout(layout))
 
@@ -188,12 +188,12 @@ def test_a_reply_without_a_gradient_block_reads_as_none():
 @pytest.mark.parametrize(
     ("repetition", "error"),
     [
-        (lambda: GradRepetition("two words", TRAPEZOID, 1, 2e-3), ValueError),
-        (lambda: GradRepetition("main", TRAPEZOID, 0, 2e-3), ValueError),
-        (lambda: GradRepetition("main", TRAPEZOID, 2, 2e-3), ValueError),
-        (lambda: GradRepetition("main", TRAPEZOID, 1, 2e-3, UIParam.TE), TypeError),
+        (lambda: GradRepetition("two words", TRAPEZOID, 2e-3, 1), ValueError),
+        (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 0), ValueError),
+        (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 2), ValueError),
+        (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 1, UIParam.TE), TypeError),
         (
-            lambda: GradLayout((GradRepetition("a", TRAPEZOID, 1, 2e-3),) * 2),
+            lambda: GradLayout((GradRepetition("a", TRAPEZOID, 2e-3, 1),) * 2),
             ValueError,
         ),
         (lambda: _shape([0, 10], [[0, 0, 0]], 10), ValueError),
@@ -227,7 +227,7 @@ class _Stated(SequencePlugin):
     ("stated", "message"),
     [
         (
-            GradLayout((GradRepetition("main", TRAPEZOID, 1, 3e-3, FloatKey.TR),)),
+            GradLayout((GradRepetition("main", TRAPEZOID, 3e-3, 1, FloatKey.TR),)),
             "not the evaluated",
         ),
         ("layout", "GradLayout"),
@@ -250,7 +250,7 @@ def test_a_period_following_the_tr_needs_the_tr_entry():
             return Evaluation(protocol, 1.0, grad_layout=self.stated)
 
     Untimed.stated = GradLayout(
-        (GradRepetition("main", TRAPEZOID, 1, 2e-3, FloatKey.TR),)
+        (GradRepetition("main", TRAPEZOID, 2e-3, 1, FloatKey.TR),)
     )
 
     validation = Untimed().validate(SYSTEM, {})
