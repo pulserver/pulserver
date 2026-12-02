@@ -41,6 +41,9 @@ _ANY_ROTATION = {
 _SITE = ("pmc_enable",)
 _DESIGN_TIMES = {
     "design_rf_dead_time": "rf_dead_time",
+    "design_rf_min_unblank_time": "rf_min_unblank_time",
+    "design_adc_setup_time": "adc_setup_time",
+    "design_adc_setup_window": "adc_setup_window",
     "design_rf_ringdown_time": "rf_ringdown_time",
     "design_adc_dead_time": "adc_dead_time",
 }
@@ -186,8 +189,13 @@ def design_system(
     ``design_adc_dead_time``, in s, are the least dead times and RF ringdown
     time a design is laid out with: the room the playout needs around an RF
     pulse or a readout in some layouts but not in every file, which the
-    checks therefore do not hold a sequence to. One below the scanner's
-    leaves the scanner's. The result is then
+    checks therefore do not hold a sequence to. ``design_rf_min_unblank_time``,
+    ``design_adc_setup_time`` and ``design_adc_setup_window``, in s, make an
+    RF pulse's dead time depend on the pulse, as
+    ``pypulseqpp.calc_rf_dead_time`` adds them: a pulse shorter than the
+    first is delayed by the difference more, and one that a readout follows
+    within the third by the second more. One below the scanner's leaves the
+    scanner's. The result is then
     derated by ``pypulseqpp.apply_system_derates``: the gradient amplitude,
     the slew rate and the peak B1 are designed to ``pypulseqpp.MAX_GRAD_DERATE``,
     ``MAX_SLEW_DERATE`` and ``MAX_B1_DERATE`` of them, a margin the modules
@@ -229,7 +237,7 @@ def design_system(
     if floors:
         system = copy.copy(system)
         for name, value in floors.items():
-            setattr(system, name, max(getattr(system, name), value))
+            setattr(system, name, max(getattr(system, name, 0.0), value))
     timing = checked.sequencer_timing
     if timing is not None and timing.ends_early:
         system = copy.copy(system)

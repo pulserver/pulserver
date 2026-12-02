@@ -465,6 +465,30 @@ def test_design_dead_times_reach_the_design_and_leave_the_checks_the_scanners():
     )
 
 
+def test_a_short_pulse_and_a_close_readout_lengthen_the_design_dead_time():
+    limits = {
+        **SCANNER,
+        "design_rf_dead_time": 120e-6,
+        "design_rf_min_unblank_time": 100e-6,
+        "design_adc_setup_time": 24e-6,
+        "design_adc_setup_window": 84e-6,
+    }
+    design = design_system(limits)
+    assert (
+        design.rf_dead_time,
+        design.rf_min_unblank_time,
+        design.adc_setup_time,
+        design.adc_setup_window,
+    ) == (120e-6, 100e-6, 24e-6, 84e-6)
+    assert pp.calc_rf_dead_time(design, 1e-3) == pytest.approx(120e-6)
+    assert pp.calc_rf_dead_time(design, 10e-6) == pytest.approx(210e-6)
+    assert pp.calc_rf_dead_time(design, 10e-6, adc_gap=8e-6) == pytest.approx(234e-6)
+    hard = pp.make_block_pulse(flip_angle=0.1, duration=10e-6, system=design)
+    assert float(hard.delay) == pytest.approx(210e-6)
+    scanner = split_limits(limits)[0]
+    assert (scanner.rf_min_unblank_time, scanner.adc_setup_time) == (0.0, 0.0)
+
+
 def test_a_file_is_not_held_to_the_design_dead_times(tmp_path):
     limits = {**SCANNER, "design_rf_dead_time": 176e-6, "design_adc_dead_time": 4e-6}
     seq = pp.Sequence(pp.Opts(**SCANNER))
@@ -483,6 +507,7 @@ def test_a_file_is_not_held_to_the_design_dead_times(tmp_path):
         ({"design_max_slew": 0.0}, "positive"),
         ({"design_max_grad": -20.0}, "positive"),
         ({"design_adc_dead_time": -1e-6}, "negative"),
+        ({"design_rf_min_unblank_time": -1e-6}, "negative"),
     ],
 )
 def test_design_limits_that_cannot_be_read_are_refused(limits, message):

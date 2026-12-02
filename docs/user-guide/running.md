@@ -141,6 +141,9 @@ limits for the prescription's rotation:
 | `design_max_grad_any_rotation`, `design_max_slew_any_rotation` | The same for a design that must hold under any rotation, one whose scan follows motion-correction poses: limits derated by the scanner so that no rotation puts more than the per-axis limit on a physical axis |
 | `pmc_enable` | `1` when the scan follows the poses its reconstruction publishes, `0` otherwise |
 | `design_rf_dead_time` | Least delay of an RF pulse in its block, in s |
+| `design_rf_min_unblank_time` | Shortest RF pulse whose delay is `design_rf_dead_time` alone, in s: a shorter pulse is delayed by the difference more |
+| `design_adc_setup_time` | Further delay of an RF pulse that a readout follows within `design_adc_setup_window`, in s: the receiver is set up before the pulse |
+| `design_adc_setup_window` | Time from the end of an RF pulse within which a readout starting takes `design_adc_setup_time`, in s |
 | `design_rf_ringdown_time` | Least time from the end of an RF pulse to the end of its block, in s |
 | `design_adc_dead_time` | Least delay of a readout in its block, and least time after it, in s |
 
@@ -189,9 +192,13 @@ A design limit above the scanner's leaves the scanner's, and one left out is the
 scanner's; a design dead time below the scanner's leaves the scanner's. The
 design dead times are the room a playout needs around an RF pulse or a readout
 in some layouts and not in others, such as a readout that starts right after
-its excitation: designs make it everywhere, and the checks, which hold a file
-to the scanner's own dead times, do not ask it of an imported chain. The plugin designs under these limits derated once by
-`pypulseqpp.apply_system_derates`: the gradient amplitude, slew rate and peak
+its excitation. Designs make it wherever the layout may need it: each RF pulse
+is delayed by `pypulseqpp.calc_rf_dead_time` of it, `design_rf_dead_time`
+plus what the pulse is shorter than `design_rf_min_unblank_time`, plus
+`design_adc_setup_time` where a readout follows within
+`design_adc_setup_window`. The checks, which hold a file to the scanner's own
+dead times, do not ask this room of an imported chain. The plugin designs
+under these limits derated once by `pypulseqpp.apply_system_derates`: the gradient amplitude, slew rate and peak
 B1 scaled by `pypulseqpp.MAX_GRAD_DERATE`, `MAX_SLEW_DERATE` and
 `MAX_B1_DERATE`. The checks, the design's identity and its manifest keep the
 limits as the scanner sent them. `validate` resolves a request under the same limits as `generate`.
