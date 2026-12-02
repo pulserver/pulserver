@@ -76,7 +76,7 @@ string list as one of the listing's options.
 
 The RF blocks follow a reply when the call asks for them: `[RfDefinitions]`
 after the listing and `[RfLayout]` after the value block of a valid
-validation, and so does the `[GradLayout]` block, after them. Their readers
+validation, and so do the `[GradLayout]` and `[Padding]` blocks, after them. Their readers
 ignore every other block, and the readers of the listing and the value block
 ignore these.
 
@@ -106,3 +106,5 @@ ignore these.
 | {obj}`~pulserver.protocol.GradRepetitionRecord` | One repetition of a `[GradLayout]` block: its name, control, period, shape, amplitude and copies. |
 | {obj}`~pulserver.protocol.format_grad_layout` | Format the gradient layout of a validation, as the `validate` design call replies it. |
 | {obj}`~pulserver.protocol.parse_grad_layout` | Read the `[GradLayout]` block of a `validate` reply. |
+| {obj}`~pulserver.protocol.format_tr_padding` | Format the `[Padding]` block of a `validate` reply: whether the plugin's TR may be padded. |
+| {obj}`~pulserver.protocol.parse_tr_padding` | Read the `[Padding]` block of a `validate` reply. |

@@ -381,8 +381,7 @@ the shots of a 3D EPI volume, is costed one group at a time.
 {meth}`GradRepetition.of <pulserver.design.GradRepetition.of>` finds that
 repetition in a designed sequence ({func}`~pulserver.ir.heaviest_repetitions`).
 A period is the protocol's TR, `control=UIParam.TR`, which must then be the
-evaluated TR, or a design option of the host named by the repetition,
-`control=None`:
+evaluated TR, or the design's own, `control=None`, such as a prescan's:
 
 ```pycon
 >>> from pulserver.design import GradLayout, GradRepetition
@@ -404,13 +403,10 @@ repetition main TR 250000 0 1666666.62 1 1
 
 A scanner in server mode that costs the layout and finds the TR too short
 for the heating raises the minimum TR the console shows. Where a period
-without a control is too short, it sends the least one back in the next `validate` and `generate` as the
-design limit `design_period_<name>_us`, which reaches the hooks with the scanner
-limits: {func}`~pulserver.design.design_period` reads it, and the plugin
-designs that subsequence at that period, such as the EPI plugins' calibration
-shots, so the files state what plays. A repetition at a design option is
-stated at its shortest and its period at the one designed, so the scanner
-searches the least period afresh at every validation.
+without a control is too short, it lowers the gradient amplitude the plugin
+is designed under instead, `design_max_grad`, which reaches the hooks with
+the scanner limits, so a plugin needs nothing of its own for it
+({ref}`scanner-limits`).
 
 The layout is optional. An evaluation that states none, or none for a
 subsequence, leaves the heating of what it leaves out to the scanner's check
@@ -837,8 +833,7 @@ repetition from the modules their function is built from.
   plugins, `fse3d` among them, have none, and the amplitude of their
   excitation and refocusing pulses is that of the design. The prescans of
   `epi2d` and `epi3d` each repeat at their own shortest TR, which the console's
-  TR does not set: the calibration, FLEET or gradient echo, unless a scanner
-  asks a longer period of it for its gradient heating, and the volumes of
+  TR does not set: the calibration, FLEET or gradient echo, and the volumes of
   the whole stack or slab, the field pair and the full-k phase reference. A
   scanner costs each sequence of the chain over its own repetition. Where a
   prescan plays more RF power than a TR, as a slice a long TR apart, a few
@@ -860,14 +855,14 @@ repetition from the modules their function is built from.
   `epi3d` one group per shot of a volume, a shot built from its modules with
   every encode at the edge of k-space, which bounds every shot's gradients.
   Those two also state their calibration's shot, FLEET or gradient echo, at
-  its shortest, over the period the calibration plays, a design option
-  named `calibration`: `epi2d` the heaviest shot of the calibration it
+  its shortest, over the period the calibration plays, named `calibration`
+  without a control: `epi2d` the heaviest shot of the calibration it
   designs for one slice group, `epi3d` that of the calibration as it plays,
   or its edge shot where a shot is not one repetition, as where a reversed
   shot leaves line 0 unsampled. And they state the field pair's shots over
-  its own TR, a design option named `field_pair` (`field_pair_tr`), where
-  `epi3d`'s pair reads the scan's lines, without partial Fourier. Each is
-  stated at its shortest, at the slew rate the evaluation is made at. The
+  its own TR, named `field_pair` without a control, where `epi3d`'s pair
+  reads the scan's lines, without partial Fourier. Each is stated at its
+  shortest, at the slew rate the evaluation is made at. The
   balanced SSFP cine and the
   segmented and gated plugins, the fast spin echoes, the MPRAGEs, whose shot
   is a train the evaluation designs one excitation of, `se_epi_propeller2d`

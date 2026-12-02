@@ -86,16 +86,15 @@ finds the least period that fits by a search on the cost, not by scaling it.
 
 A period follows one of two controls. The protocol's TR: the period is the
 evaluated TR, and the least period that fits is a minimum TR the console
-shows, as the RF layout's is. None: the period is a design option of the host,
-such as the period of an EPI calibration's shots, which the console does not
-show. A scanner in server mode sends the least period that fits back as the
-design limit `design_period_<name>_us`, `<name>` the repetition's, with the
-next `validate` and `generate`; the host passes it to the plugin with the
-scanner limits ({func}`~pulserver.design.design_period`), and every file of
-the design records it as `DesignPeriod<Name>`, so the file states the period
-it plays. The repetition of a design option is stated at its shortest and its
-period at the one designed, so the least period is searched afresh at every
-validation, not from the last one asked.
+shows, as the RF layout's is. None: the period is the design's own, such as
+that of an EPI calibration's shots or of its field pair, which nothing the
+console sets lengthens. Where a period does not fit, a scanner in server mode
+can lower the gradient amplitude the plugin is designed under,
+`design_max_grad`, which the next `validate` and `generate` carry
+({ref}`scanner-limits`); every file records the amplitude it was designed
+under as `DesignMaxGrad`. A repetition is stated as the evaluation designs
+it, under the limits of the call, so a layout validated under a lower
+`design_max_grad` states the weaker gradients.
 
 The layout is optional, as is each subsequence in it. A protocol whose
 evaluation states none is validated as without it, and what it leaves out is
@@ -240,7 +239,7 @@ axis, linear between corners and zero after the last up to `duration_us`. A
 shape that plays no gradient is zero. Repetitions whose shapes print alike
 share one, so a copy at another amplitude adds no shape. A `repetition` line
 gives the name, letters, digits and underscores; the wire name of the protocol
-entry its period is, `TR`, or `-` for a design option; the period in µs; the
+entry its period is, `TR`, or `-` for a period the design sets; the period in µs; the
 number of a shape stated before it; the amplitude in Hz/m, which
 `amplitude × shape` plays; the copies of a group and the groups of a period,
 each at least one. Times and amplitudes
@@ -261,6 +260,38 @@ states none, as `epi3d`, a request is evaluated at the slew rate the last
 so a scan whose design `generate` lowers states the shots of a faster design
 until it is validated again. A repetition is stated at its shortest,
 whatever the period designed.
+
+(padding-block)=
+## TR padding
+
+A scanner that meets a limit by lengthening the TR of a protocol under
+*Minimum* TR asks the host for the design at the longer TR. That keeps every
+other timing only where the plugin fills a longer TR into the pure delay that
+closes each repetition: a balanced SSFP that keeps its echo at the middle of
+the TR, or a plugin that lengthens a readout with its TR, moves other timings.
+`[Padding]` follows the value block and the layout blocks of a valid
+`validate` reply asked with `tr_padding`, before the `[Display]` block, and
+says which:
+
+```text
+[Padding]
+tr_padding: allowed
+[Padding End]
+```
+
+`allowed` or `none`. The host finds it once per plugin variant, the plugin
+file and its options, by designing the plugin's default protocol at the TR it
+resolves to and at a slightly longer one: a step of a hundredth of the TR and
+at least 100 µs, on the block raster, widened while the plugin plays the same
+TR at both (`pulserver.host._padding`). The TR is `allowed`
+where both protocols resolve to the same values but the TR and both designs
+time every block alike but the closing delays, the pure delays followed by
+a block that plays RF or ending their sequence, which either may lack; where
+one starts with more blocks, such as dummy repetitions counted in time, those
+read nothing out. Amplitudes, phases and frequencies are not compared. A
+plugin without an editable TR, or whose default protocol is invalid or cannot
+be designed, is `none`. The answer is kept with the loaded plugin, in the
+process and, under a warm server, for every call after the first that asks.
 
 (display-block)=
 ## Display figures

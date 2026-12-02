@@ -14,12 +14,11 @@ from ..protocol import FloatKey
 if TYPE_CHECKING:
     import pypulseqpp as pp
 
-#: What a period follows: the protocol's TR, or, for ``None``, the design
-#: option of the host named after the repetition.
+#: What a period follows: the protocol's TR, or, for ``None``, nothing the
+#: console sets: the period the design plays, such as a prescan's own.
 GradControl = Literal[FloatKey.TR] | None
 
-#: The characters of the name of a repetition: one wire token, and the
-#: suffix of a design-option key.
+#: The characters of the name of a repetition: one wire token.
 _NAME = re.compile(r"[A-Za-z0-9_]+")
 
 
@@ -109,16 +108,14 @@ class GradRepetition:
     ``shape`` back to back and then no gradient until its share of the
     period ends, such as the shots of a volume each closed by its own wait.
     A scanner costs one group over ``period / groups``, as if it played
-    without end. Where it does not fit, the period is what a server-mode
-    scanner lengthens: the protocol's TR, or the design option named
-    ``name``.
+    without end. Where a period that is the protocol's TR does not fit, a
+    scanner can raise the minimum TR; a period without a control is the
+    design's own, which the design limits it is made under set.
 
     Attributes
     ----------
     name
-        The subsequence: letters, digits and underscores. For a period
-        without a control, the design option a scanner returns its least
-        period under.
+        The subsequence: letters, digits and underscores.
     shape
         The repetition's gradients.
     period
@@ -129,7 +126,7 @@ class GradRepetition:
         The groups one period plays.
     control
         ``FloatKey.TR`` where the period is the protocol's TR; ``None``
-        where it is a design option of the host.
+        where the design sets it, as for a prescan at its own period.
 
     Raises
     ------
@@ -155,7 +152,7 @@ class GradRepetition:
             )
         if self.control is not None and self.control is not FloatKey.TR:
             raise TypeError(
-                f"a gradient period follows the TR or a design option, not {self.control!r}"
+                f"a gradient period follows the TR or nothing, not {self.control!r}"
             )
         for count, what in ((self.copies, "copy"), (self.groups, "group")):
             if int(count) != count or count < 1:
@@ -219,14 +216,3 @@ class GradLayout:
         """Return the layout of the repetitions given, ``None`` left out; empty where none is given."""
         kept = tuple(r for r in repetitions if r is not None)
         return cls(kept) if kept else ()
-
-
-def design_period(system: pp.Opts, name: str) -> float | None:
-    """Return the least period in seconds a scanner asks of the repetition named ``name``, ``None`` where it asks none.
-
-    A scanner in server mode costs each repetition of a :class:`GradLayout`
-    without a control and returns the least period that fits as the design
-    limit ``design_period_<name>_us``. The scanner limits the host designs
-    under carry it, and a plugin passes it to its sequence function.
-    """
-    return getattr(system, "design_periods", {}).get(name)

@@ -32,7 +32,6 @@ from pulserver._zoo._evaluation import (
     densest,
     dummies,
     grad_repetition,
-    periodic,
     pixel_bandwidth,
     rf_layout,
     stack_prescans,
@@ -74,20 +73,14 @@ _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 class Epi3D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    # The calibration and the field pair repeat at the periods a scanner asks
-    # for their heating.
-    app = periodic(
-        slab(
-            functools.partial(
-                epi3d,
-                readout_oversampling=2.0,
-                calibration=CALIBRATION,
-                phase_reference=not NAVIGATOR,
-                navigator_lines=_NAVIGATOR_LINES,
-            )
-        ),
-        calibration="calibration_period",
-        field_pair="field_pair_tr",
+    app = slab(
+        functools.partial(
+            epi3d,
+            readout_oversampling=2.0,
+            calibration=CALIBRATION,
+            phase_reference=not NAVIGATOR,
+            navigator_lines=_NAVIGATOR_LINES,
+        )
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
@@ -279,7 +272,7 @@ class Epi3D(SequencePlugin):
             duration += (dummy_shots + volume) * shot
         # The field pair and the full-k reference image the whole slab at
         # their own shortest TR, so they are designed at the prescription,
-        # and so is the calibration, at the period a scanner asks of it.
+        # and so is the calibration, as it plays.
         chain = list(self.app(system, **protocol.arguments))
         named = {seq.definitions.get("Name"): seq for seq in chain}
         stem = chain[-1].definitions["Name"]

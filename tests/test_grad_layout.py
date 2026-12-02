@@ -1,4 +1,4 @@
-"""The gradient layout an evaluation states, the block that carries it to a scanner, and the periods a scanner asks back."""
+"""The gradient layout an evaluation states, and the block that carries it to a scanner."""
 
 import json
 import logging
@@ -9,7 +9,6 @@ import pytest
 from _host import LIMITS, PLUGINS, value_block
 
 from pulserver import _plugins, ir
-from pulserver._zoo._evaluation import count_excitations
 from pulserver.design import (
     Evaluation,
     GradLayout,
@@ -18,12 +17,10 @@ from pulserver.design import (
     Protocol,
     SequencePlugin,
     TimeParam,
-    design_period,
     load_plugin,
 )
 from pulserver.host import DesignStore, call
-from pulserver.host._limits import design_periods, design_system, split_limits
-from pulserver.mrd._sequence import read_chain
+from pulserver.host._limits import design_system, split_limits
 from pulserver.protocol import (
     FloatKey,
     TRPreset,
@@ -35,8 +32,6 @@ from pulserver.protocol import (
 SYSTEM = pp.Opts(
     max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s", B0=3.0
 )
-PERIOD_US = 4000
-ASKED = {**LIMITS, "design_period_calibration_us": PERIOD_US}
 
 
 def _validate(values=None, limits=LIMITS, plugin="grad_train", **flags):
@@ -278,97 +273,23 @@ def test_a_period_following_the_tr_needs_the_tr_entry():
     assert "not an entry of the protocol" in validation.info
 
 
-def test_a_design_period_is_a_positive_limit_in_microseconds():
-    assert design_periods(ASKED) == {"calibration": pytest.approx(4e-3)}
-    assert design_period(design_system(ASKED), "calibration") == pytest.approx(4e-3)
-    assert design_period(design_system(LIMITS), "calibration") is None
-    assert not hasattr(design_system(LIMITS), "design_periods")
-    with pytest.raises(ValueError, match="positive"):
-        split_limits({**LIMITS, "design_period_calibration_us": 0})
+def test_a_period_is_not_a_design_limit():
     with pytest.raises(ValueError, match="not design limits"):
-        split_limits({**LIMITS, "design_period_us": 1000})
+        split_limits({**LIMITS, "design_period_calibration_us": 4000})
 
 
-def test_a_period_asked_lengthens_the_calibration_the_layout_states():
-    native = parse_grad_layout(_validate(grad_layout=True))
-    asked = parse_grad_layout(_validate(limits=ASKED, grad_layout=True))
+def test_a_period_without_a_control_is_the_one_the_design_plays():
+    record = parse_grad_layout(_validate(grad_layout=True))
 
-    assert [r.name for r in asked.repetitions] == ["main", "calibration"]
-    assert native.repetitions[0] == asked.repetitions[0]
-    assert native.repetitions[1].period_us == pytest.approx(1500)
-    assert asked.repetitions[1].period_us == pytest.approx(PERIOD_US)
-    # The calibration is stated at its shortest, so a scanner searches its
-    # least period afresh at every validation.
-    assert asked.shapes[asked.repetitions[1].shape].duration_us == pytest.approx(1500)
-
-
-def test_a_period_asked_is_designed_and_recorded_in_every_file(tmp_path):
-    store = DesignStore(tmp_path / "store", "scan")
-
-    def generated(limits):
-        status, reply = call(
-            "generate",
-            plugins=PLUGINS,
-            plugin="grad_train",
-            limits=limits,
-            block=value_block({}),
-            store=store,
-        )
-        assert status == 0, reply
-        directory = store.directory(reply.split()[1])
-        return [seq for _, seq in read_chain(directory / "sequence.seq")]
-
-    native, asked = generated(LIMITS), generated(ASKED)
-
-    assert all("DesignPeriodCalibration" not in seq.definitions for seq in native)
-    for seq in asked:
-        assert seq.definitions["DesignPeriodCalibration"][0] == pytest.approx(4e-3)
-    assert native[0].definitions["TR"][0] == pytest.approx(1.5e-3)
-    assert asked[0].definitions["TR"][0] == pytest.approx(4e-3)
-    assert asked[1].duration()[0] == native[1].duration()[0]
-
-
-def test_a_period_no_repetition_is_named_by_changes_no_reply():
-    replies = [
-        _validate(limits=limits, grad_layout=True)
-        for limits in (LIMITS, {**LIMITS, "design_period_other_us": 9000})
-    ]
-
-    assert replies[0] == replies[1]
-
-
-def _bytes(seq, path):
-    seq.write(str(path))
-    return path.read_bytes()
+    assert [r.name for r in record.repetitions] == ["main", "calibration"]
+    calibration = record.repetitions[1]
+    assert calibration.control is None
+    assert calibration.period_us == pytest.approx(1500)
+    assert record.shapes[calibration.shape].duration_us == pytest.approx(1500)
 
 
 @pytest.mark.parametrize("name", ["epi2d", "epi3d"])
-def test_an_epi_plugin_designs_its_calibration_at_the_period_asked_and_no_other_file(
-    name, tmp_path
-):
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
-    small = {"n_x": 32, "n_y": 32, "readout_bandwidth_hz": 50e3}
-    if name == "epi3d":
-        small |= {"n_z": 8}
-    native = plugin.app(design_system(LIMITS), **small)
-    asked = plugin.app(
-        design_system({**LIMITS, "design_period_calibration_us": 60000}), **small
-    )
-    unwrapped = plugin.app.__wrapped__(design_system(LIMITS), **small)
-
-    for before, after, plain in zip(native, asked, unwrapped, strict=True):
-        written = _bytes(before, tmp_path / "before.seq")
-        assert written == _bytes(plain, tmp_path / "plain.seq")
-        if before.definitions["Name"].endswith("_calibration"):
-            shots = count_excitations(after)
-            assert shots == count_excitations(before)
-            assert after.duration()[0] == pytest.approx(shots * 60e-3)
-        else:
-            assert _bytes(after, tmp_path / "after.seq") == written
-
-
-@pytest.mark.parametrize("name", ["epi2d", "epi3d"])
-def test_an_epi_layout_states_its_shots_over_the_tr_and_its_calibration_over_its_period(
+def test_an_epi_layout_states_its_shots_over_the_tr_and_its_calibration_over_the_period_it_plays(
     name,
 ):
     values = {"nx": 32, "ny": 32, "bandwidth": 50e3}
@@ -378,7 +299,7 @@ def test_an_epi_layout_states_its_shots_over_the_tr_and_its_calibration_over_its
         "validate",
         plugins=[_plugins.SEQUENCES],
         plugin=name,
-        limits=ASKED | {"design_period_calibration_us": 60000},
+        limits=LIMITS,
         block=value_block(values),
         grad_layout=True,
     )
@@ -393,8 +314,8 @@ def test_an_epi_layout_states_its_shots_over_the_tr_and_its_calibration_over_its
     shot = record.shapes[main.shape].duration_us
     assert main.groups * main.copies * shot <= main.period_us + 1e-3
     assert calibration.control is None
-    assert calibration.period_us == pytest.approx(60000)
-    assert record.shapes[calibration.shape].duration_us < 60000
+    calibrating = record.shapes[calibration.shape].duration_us
+    assert calibration.copies * calibrating <= calibration.period_us + 1e-3
     assert stated["field_pair"].control is None
 
 
@@ -417,16 +338,11 @@ def _energy(time_us, gradient):
 
 
 @pytest.mark.parametrize("name", ["epi2d", "epi3d"])
-@pytest.mark.parametrize(
-    "periods",
-    [{}, {"design_period_calibration_us": 60000, "design_period_field_pair_us": 4e6}],
-    ids=["shortest", "asked"],
-)
 def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
-    name, periods, tmp_path
+    name, tmp_path
 ):
     """Each stated repetition plays the energy of both stretches of its file, and its corners."""
-    limits = LIMITS | periods
+    limits = LIMITS
     plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
     values = {key: p.value for key, p in plugin.listing().items() if p.editable}
     # 64 lines: the calibration's region leaves line 0 out, so each of its
@@ -457,9 +373,6 @@ def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
             costed = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])
             assert energy == pytest.approx(costed, rel=1e-3), (repetition.name, kind)
             assert abs(shape.time.size - len(stretch["time_us"])) <= 1
-        if periods and repetition.control is None:
-            asked = periods[f"design_period_{repetition.name}_us"]
-            assert 1e6 * repetition.period == pytest.approx(asked, abs=10.0)
 
 
 #: The shipped plugins whose evaluation states a gradient layout.
@@ -573,19 +486,15 @@ def test_a_3d_epi_validated_after_generate_lowered_its_slew_rate_states_the_shot
 
 
 @pytest.mark.parametrize("scale", [1.0, 2.1])
-def test_a_3d_epi_states_every_repetition_at_the_periods_it_is_asked(scale):
-    """The TR and the field pair's period raised alike, as a scanner raises them, leave every repetition in the layout."""
+def test_a_3d_epi_states_every_repetition_at_a_longer_tr(scale):
+    """A TR raised, as a scanner raises it, leaves every repetition in the layout."""
     plugin = load_plugin(_plugins.SEQUENCES / "epi3d.py")
     values = {key: p.value for key, p in plugin.listing().items() if p.editable}
     shortest = plugin.validate(design_system(LIMITS), values)
     tr = round(scale * shortest.values[UIParam.TR])
-    limits = LIMITS | {
-        "design_period_field_pair_us": tr,
-        "design_period_calibration_us": 60000,
-    }
 
-    asked = plugin.validate(design_system(limits), values | {UIParam.TR: tr})
+    longer = plugin.validate(design_system(LIMITS), values | {UIParam.TR: tr})
 
-    names = [repetition.name for repetition in asked.grad_layout.repetitions]
+    names = [repetition.name for repetition in longer.grad_layout.repetitions]
     assert names == [r.name for r in shortest.grad_layout.repetitions]
     assert set(names) == {"main", "field_pair", "calibration"}

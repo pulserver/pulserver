@@ -30,6 +30,12 @@ patient safety.
 - **Designs under per-logical-axis limits and checks against the coil's per-physical-axis limits.**
 
   Code: `design_max_grad`, `design_max_slew` in the call's limits. Test: *an oblique design is held under the design limits and checked against the scanner's* (`test_design_service.py`).
+- **Designs under the gradient amplitude and peak B1 a scanner lowers for heating, SAR or its RF amplifier, and records them in every file.**
+
+  Code: `design_max_grad`, `design_max_b1` in the call's limits; the `DesignMaxGrad` and `DesignMaxB1` definitions. Tests: *a request is validated and designed under a lowered design peak b1*; *every file records the gradient amplitude and peak b1 it was designed under*; *a lowered design gradient amplitude is one design and holds every file* (`test_design_service.py`); *the slew rate is searched at a lowered design gradient amplitude* (`test_slew_derate.py`); *the design peak b1 limit caps the coil's in microtesla* (`test_limits.py`).
+- **Says whether a longer TR only lengthens the delay closing each repetition, so a scanner may pad it.**
+
+  Code: `pulserver.host._padding`, the `[Padding]` block. Tests: *a shipped plugin pads its tr only where a closing delay absorbs it*; *the padding of a plugin is found once* (`test_tr_padding.py`).
 - **Designs a scan past the nerve or slew-rate limit again at a lower slew rate, and the console's protocol with it; refuses a strict design as designed.**
 
   Code: `pulserver.host._slew`, the representative `sequence` of {class}`~pulserver.design.Evaluation`, {attr}`~pulserver.design.SequencePlugin.strict_limits`, the `DesignMaxSlew` and `StrictLimits` definitions. Tests: *a design past the nerve limit is designed again at a lower slew rate*; *a strict plugin is refused as designed and says so in its files*; *a sequence setting StrictLimits unannounced is refused as designed*; *validate reports the slew rate generate designs at*; *a shipped FSE at the hardware slew rate is designed once within the nerve limit*; *a lower slew rate is not tried for an amplitude past its limit* (`test_slew_derate.py`). *generate searches a request no validation searched* (`test_design_memo.py`); *one design fixes the nerve response of one ramp under the nerve model*; *a request past the nerve limit is evaluated twice*; *a shipped FSE is lowered at validation from its echo train*; *the representative sequence of a shipped plugin bounds the nerve response of its scan* (`test_slew_derate.py`).
@@ -88,12 +94,14 @@ patient safety.
   changes no waveform.
 - **SAR, RF coil heating and gradient heating**, in the vendor's routines,
   from the RF pulses and gradients the interpreter passes on, as for a product
-  sequence. Before the design, a scanner may cost the gradient heating of a
-  prescription from the gradient layout an evaluation states
-  ({ref}`grad-layout`) and, in server mode, raise the minimum TR or ask a
-  prescan's period back as a design option, so the file states the period it
-  plays; the stored design is costed in every mode, and a scan that does not
-  fit is refused.
+  sequence. Before the design, a scanner may cost them from the RF and
+  gradient layouts an evaluation states ({ref}`grad-layout`). In server mode
+  it may lower the design's gradient amplitude, `design_max_grad`, or its
+  peak B1, `design_max_b1`, which lengthens the pulses and lowers their
+  energy, and, under a *Minimum* TR, lengthen the TR where the plugin pads it
+  in a closing delay ({ref}`padding-block`); the host designs under the
+  limits it is sent, and each file records them. The stored design is costed
+  in every mode, and a scan that does not fit is refused.
 
 ## Method
 

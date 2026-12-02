@@ -178,7 +178,9 @@ Every documented quantity carries its unit.
 | Scan time in a `VALIDATE` reply | s; `?` where the evaluation states none |
 | Figures of a `[Display]` block | `EchoSpacing` and `FrameTime` in s, `PixelBandwidth` in Hz |
 | Times, frequencies and flip angles of an RF block | s, Hz and degrees; the amplitude of an instance in an `[RfLayout]` block is unitless, the peak RF amplitude over the `peak_hz` the listing states for its definition |
-| Times and gradients of a `[GradLayout]` block | corner times, durations and periods in µs; the amplitude of a repetition in Hz/m, its shape's values unitless, over the shape's peak; `design_period_<name>_us` in µs and the `DesignPeriod<Name>` definition in s |
+| Times and gradients of a `[GradLayout]` block | corner times, durations and periods in µs; the amplitude of a repetition in Hz/m, its shape's values unitless, over the shape's peak |
+| Design peak-B1 limit (`design_max_b1`) | µT, whatever `b1_unit` says |
+| Limits a file records (`DesignMaxSlew`, `DesignMaxGrad`, `DesignMaxB1`) | T/m/s, mT/m and µT, per logical axis, the design margin taken |
 | Rasters passed to the IR conversion | s in `pypulseqpp.Opts`, µs in the cache |
 | Gyromagnetic ratio, field strength | Hz/T, T |
 | Field-of-view offset in a protocol or an import block | mm |

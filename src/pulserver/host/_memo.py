@@ -3,7 +3,7 @@
 A design call is a function of its inputs, and the server answers each in a
 child that ends with it, so nothing a call works out in memory reaches the
 next. What is worth keeping -- a reply, the RF a plugin lists, the slew rate a
-request was lowered to, the effective TE of a solved echo train, a pulse
+request was lowered to, whether a plugin's TR may be padded, the effective TE of a solved echo train, a pulse
 pypulseqpp designed -- is written here, in a directory the server makes
 when it starts serving and removes when it stops: every child reads what the
 children before it wrote, and nothing outlives the server, which is restarted

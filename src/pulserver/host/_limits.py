@@ -44,9 +44,8 @@ _DESIGN_TIMES = {
     "design_rf_ringdown_time": "rf_ringdown_time",
     "design_adc_dead_time": "adc_dead_time",
 }
-#: ``design_period_<name>_us``: the least period, in µs, a scanner asks of the
-#: repetition of a gradient layout named ``<name>``.
-_PERIOD = re.compile(r"design_period_([A-Za-z0-9_]+)_us")
+#: The peak B1 a design's pulses are fitted to, in µT.
+_DESIGN_B1 = "design_max_b1"
 _CHRONAXIE = {
     "pns_chronaxie": "chronaxie",
     "pns_rheobase": "rheobase",
@@ -190,11 +189,12 @@ def design_system(
     time a design is laid out with: the room the playout needs around an RF
     pulse or a readout in some layouts but not in every file, which the
     checks therefore do not hold a sequence to. One below the scanner's
-    leaves the scanner's. ``design_period_<name>_us``, in µs, is the least
-    period a scanner asks of the repetition named ``<name>`` of a gradient
-    layout (:class:`pulserver.design.GradLayout`): the result carries the
-    periods, in s, by name, which
-    :func:`pulserver.design.design_period` reads. The result is then
+    leaves the scanner's. ``design_max_b1``, in µT whatever ``b1_unit``
+    says, caps the peak B1 the excitation and refocusing pulses are fitted
+    to, which lengthens a pulse that peaks above it (``pypulseqpp``'s
+    ``b1_fitted`` and ``adiabatic_fitted``); without it the cap is the
+    scanner's ``max_b1``, and with neither the pulses are not limited. One
+    above the scanner's leaves the scanner's. The result is then
     derated by ``pypulseqpp.apply_system_derates``: the gradient amplitude,
     the slew rate and the peak B1 are designed to ``pypulseqpp.MAX_GRAD_DERATE``,
     ``MAX_SLEW_DERATE`` and ``MAX_B1_DERATE`` of them, a margin the modules
@@ -223,6 +223,8 @@ def design_system(
     ceilings = _design_ceilings(limits)
     if any_rotation:
         ceilings |= _design_ceilings(limits, _ANY_ROTATION)
+    if _DESIGN_B1 in limits:
+        system = pp.cap_system(system, max_b1=float(limits[_DESIGN_B1]), b1_unit="uT")
     if ceilings:
         derated = pp.Opts(**{**_scanner_arguments(limits), **ceilings})
         system = pp.cap_system(
@@ -246,10 +248,6 @@ def design_system(
     system = pp.apply_system_derates(system)
     if max_slew is not None and max_slew < system.max_slew:
         system = pp.cap_system(system, max_slew=max_slew, slew_unit="Hz/m/s")
-    periods = design_periods(limits)
-    if periods:
-        system = copy.copy(system)
-        system.design_periods = periods
     return system
 
 
@@ -282,13 +280,12 @@ def _design_ceilings(
         and k not in _DESIGN_LIMITS
         and k not in _ANY_ROTATION
         and k not in _DESIGN_TIMES
-        and not _PERIOD.fullmatch(k)
+        and k != _DESIGN_B1
     ]
     if unknown:
         raise ValueError(f"not design limits: {unknown}")
     _design_times(limits)
-    design_periods(limits)
-    for key in _ANY_ROTATION:
+    for key in (*_ANY_ROTATION, _DESIGN_B1):
         if key in limits and not float(limits[key]) > 0.0:
             raise ValueError(f"the design limit {key} must be positive: {limits[key]}")
     if "pmc_enable" in limits and float(limits["pmc_enable"]) not in (0.0, 1.0):
@@ -315,26 +312,6 @@ def _design_times(limits: Mapping[str, Any]) -> dict[str, float]:
                 )
             floors[name] = value
     return floors
-
-
-def design_periods(limits: Mapping[str, Any]) -> dict[str, float]:
-    """Return the least period in s of each repetition named by a ``design_period_<name>_us`` limit, by name.
-
-    Raises
-    ------
-    ValueError
-        If a period is not positive.
-    """
-    periods = {}
-    for key, value in limits.items():
-        found = _PERIOD.fullmatch(key)
-        if found is None:
-            continue
-        period = float(value)
-        if not period > 0.0:
-            raise ValueError(f"the design limit {key} must be positive: {period}")
-        periods[found.group(1)] = 1e-6 * period
-    return periods
 
 
 def check_limits(limits: Mapping[str, Any]) -> ir.CheckLimits:

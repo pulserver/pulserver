@@ -305,6 +305,7 @@ def format_validation(
     rf_layout: bool = False,
     listed_peak_hz: Sequence[float] = (),
     grad_layout: bool = False,
+    tr_padding: bool | None = None,
 ) -> str:
     """Format a ``validate`` reply: status line, info line, value block.
 
@@ -313,7 +314,9 @@ def format_validation(
     its ``[RfLayout]`` block, as :func:`format_rf_layout` formats it over
     ``listed_peak_hz``. With ``grad_layout``, a valid reply that holds a
     gradient layout continues with its ``[GradLayout]`` block, as
-    :func:`format_grad_layout` formats it. A valid reply whose evaluation states a figure for
+    :func:`format_grad_layout` formats it. With ``tr_padding`` not ``None``,
+    a valid reply continues with the ``[Padding]`` block
+    (:func:`format_tr_padding`). A valid reply whose evaluation states a figure for
     display ends with a ``[Display]`` block of ``Name: value`` lines, one per
     figure stated: ``EchoSpacing`` and ``FrameTime`` in seconds,
     ``PixelBandwidth`` in Hz.
@@ -329,6 +332,8 @@ def format_validation(
         text += format_rf_layout(validation.rf_layout, listed_peak_hz)
     if grad_layout and validation.valid and validation.grad_layout is not None:
         text += format_grad_layout(validation.grad_layout)
+    if tr_padding is not None and validation.valid:
+        text += format_tr_padding(tr_padding)
     if validation.valid:
         text += _format_display(validation.display)
     return text
@@ -367,9 +372,10 @@ def parse_display(text: str) -> Display:
 def parse_validation(text: str, listing: Mapping[ProtocolKey, Parameter]) -> Validation:
     """Read a ``validate`` reply.
 
-    The ``[RfLayout]`` and ``[GradLayout]`` blocks are left to
-    :func:`parse_rf_layout` and :func:`parse_grad_layout`; the ``[Display]``
-    block is read into :attr:`Validation.display`.
+    The ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]`` blocks are left
+    to :func:`parse_rf_layout`, :func:`parse_grad_layout` and
+    :func:`parse_tr_padding`; the ``[Display]`` block is read into
+    :attr:`Validation.display`.
     """
     status, info, block = text.split("\n", 2)
     word, _, duration = status.partition(" ")
@@ -710,12 +716,10 @@ class GradRepetitionRecord:
     Attributes
     ----------
     name
-        The subsequence it stands for; for a period without a control, the
-        design option ``design_period_<name>_us`` a scanner returns its least
-        period under.
+        The subsequence it stands for.
     control
         The key of the protocol entry the period is, the TR; ``None`` for a
-        design option.
+        period the design sets.
     period_us
         The period, in µs.
     shape
@@ -887,3 +891,41 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
         else:
             raise ValueError(f"not a line of a gradient layout: {lines[at]!r}")
     return GradLayoutRecord(tuple(shapes), tuple(repetitions))
+
+
+_PADDING = ("[Padding]", "[Padding End]")
+_TR_PADDING = {True: "allowed", False: "none"}
+
+
+def format_tr_padding(allowed: bool) -> str:
+    """Format the ``[Padding]`` block of a ``validate`` reply: one line, ``tr_padding: allowed`` or ``tr_padding: none``.
+
+    ``allowed`` where a longer TR lengthens only the pure delay that closes
+    each repetition of the plugin's design, so a scanner may pad the TR
+    without moving another timing.
+    """
+    return (
+        "\n".join([_PADDING[0], f"tr_padding: {_TR_PADDING[allowed]}", _PADDING[1]])
+        + "\n"
+    )
+
+
+def parse_tr_padding(text: str) -> bool | None:
+    """Read the ``[Padding]`` block of a ``validate`` reply: whether the TR may be padded, ``None`` where the text holds no block.
+
+    Raises
+    ------
+    ValueError
+        If the block is not closed or its line is not ``tr_padding: allowed``
+        or ``tr_padding: none``.
+    """
+    lines = _block(text, *_PADDING)
+    if lines is None:
+        return None
+    entries = [line for line in lines if line]
+    words = {value: allowed for allowed, value in _TR_PADDING.items()}
+    if len(entries) == 1:
+        name, _, value = entries[0].partition(": ")
+        if name == "tr_padding" and value in words:
+            return words[value]
+    raise ValueError(f"not a padding block: {entries!r}")

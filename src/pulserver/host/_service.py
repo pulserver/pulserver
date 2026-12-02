@@ -5,8 +5,8 @@ A call returns the reply the interpreter parses: the text blocks of
 the designs it adds to a :class:`~pulserver.host.DesignStore` and, under a
 warm server, what the server keeps for the calls after it
 (:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the
-RF a plugin lists, the slew rate each request was lowered to, what a
-plugin keeps of its own, such as the effective TE of a solved echo train,
+RF a plugin lists, the slew rate each request was lowered to, whether a
+plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE of a solved echo train,
 and the SLR pulses pypulseqpp designed.
 """
 
@@ -61,7 +61,8 @@ from ..protocol import (
 )
 from . import _memo, _slew
 from ._blocks import import_averages, parse_import
-from ._limits import design_periods, design_system, follows_poses, split_limits
+from ._limits import design_system, follows_poses, split_limits
+from ._padding import pads_tr
 from ._push import push as push_design
 from ._store import DesignStore, design_identity
 
@@ -204,6 +205,7 @@ def validate(
     rf_layout: bool = False,
     exam: str | None = None,
     grad_layout: bool = False,
+    tr_padding: bool = False,
 ) -> str:
     """Reply ``VALID <seconds>`` or ``INVALID``, an ``INFO`` line and the value block.
 
@@ -215,7 +217,12 @@ def validate(
     protocol. Where that evaluation is invalid, a warning is logged and the
     amplitudes are the layout's own. With ``grad_layout``, the
     ``[GradLayout]`` block of the evaluation follows where the plugin states
-    one. ``exam`` is the directory of the current
+    one. With ``tr_padding``, a valid reply continues with the ``[Padding]``
+    block: whether a longer TR lengthens only the pure delay closing each
+    repetition (:func:`pulserver.host._padding.pads_tr`), found once per
+    plugin variant, as last modified, under the design limits of the first
+    call that asks, and kept in this process and, under a warm server, for
+    the calls after it. ``exam`` is the directory of the current
     exam's cache, which the plugin's hooks read where they take it. The
     plugin is loaded at the options of ``block``, as :func:`list_protocol`
     loads it, and the block is read against that listing. Where the
@@ -232,7 +239,9 @@ def validate(
     cache are.
     """
     limits = _read(limits)
-    key = _call_key("validate", plugins, plugin, limits, block, rf_layout, grad_layout)
+    key = _call_key(
+        "validate", plugins, plugin, limits, block, rf_layout, grad_layout, tr_padding
+    )
     kept = _kept_validation(key, exam)
     if kept is not None:
         return kept
@@ -253,9 +262,30 @@ def validate(
         rf_layout=rf_layout,
         listed_peak_hz=listed,
         grad_layout=grad_layout,
+        tr_padding=_tr_padding(variant, limits)
+        if tr_padding and validation.valid
+        else None,
     )
     _keep_validation(key, reply, variant, limits, request, exam)
     return reply
+
+
+def _tr_padding(variant: _Variant, limits: Mapping[str, Any]) -> bool:
+    """Return whether the TR of a plugin variant may be padded; see :func:`validate`."""
+    key = json.dumps([repr(variant), _mtimes(variant)])
+    if key in _PADDINGS:
+        return _PADDINGS[key]
+    found, allowed = _memo.read(_PADDING, key)
+    if not found:
+        allowed = pads_tr(_plugin(variant), design_system(limits))
+        _memo.write(_PADDING, key, allowed)
+    _PADDINGS[key] = bool(allowed)
+    return bool(allowed)
+
+
+#: Whether each plugin variant's TR may be padded, by variant and
+#: modification time.
+_PADDINGS: dict[str, bool] = {}
 
 
 def generate(
@@ -299,11 +329,11 @@ def generate(
     scan is designed once wherever that sequence bounds it. Its other
     problems are checked again on each new design. Each file then
     sets ``DesignMaxSlew``, the slew rate per logical axis it was designed
-    under in T/m/s, and the manifest records it and the passes. Each
-    ``design_period_<name>_us`` of the limits, a period a scanner asked of
-    a repetition of the evaluation's gradient layout, is passed to the
-    plugin with the design limits and recorded in every file as
-    ``DesignPeriod<Name>``, in s, the name in CamelCase. A strict
+    under in T/m/s, ``DesignMaxGrad``, the gradient amplitude per logical
+    axis, in mT/m, and, where the design limits peak B1, ``DesignMaxB1``,
+    the peak its pulses are fitted to, in µT -- each the limit with the
+    design margin taken, not the design limit sent -- and the manifest
+    records them and the passes. A strict
     plugin (:attr:`~pulserver.design.SequencePlugin.strict_limits`), whose
     files set ``StrictLimits``, or a design that sets ``StrictLimits`` itself,
     is refused as designed.
@@ -561,9 +591,11 @@ def _generate(
     system, options, checked = split_limits(limits)
     any_rotation = _any_rotation(limits, scanner)
     slew = round(design.max_slew / design.gamma, 4)
+    designed = _designed_limits(design)
     definitions: dict[str, Any] = {"DesignMaxSlew": slew}
-    for name, period in design_periods(limits).items():
-        definitions[_period_definition(name)] = period
+    definitions["DesignMaxGrad"] = designed["design_max_grad_mt_per_m"]
+    if designed["design_max_b1_ut"] is not None:
+        definitions["DesignMaxB1"] = designed["design_max_b1_ut"]
     if strict:
         definitions["StrictLimits"] = 1
     source = _source(variant)
@@ -627,6 +659,7 @@ def _generate(
             "fov_offset_mm": [1e3 * value for value in offset],
             "design_rotation": "any" if any_rotation else "prescribed",
             "design_max_slew_t_per_m_per_s": slew,
+            **designed,
             "slew_passes": passes,
             "strict_limits": strict or _sets_strict(chain),
             **played,
@@ -638,9 +671,19 @@ def _generate(
     return f"GENERATED {_pushed(store, design, push)}\n"
 
 
-def _period_definition(name: str) -> str:
-    """Return the definition a design records the period a scanner asked of repetition ``name`` under: ``DesignPeriod`` and the name in CamelCase."""
-    return "DesignPeriod" + "".join(word.capitalize() for word in name.split("_"))
+def _designed_limits(design: pp.Opts) -> dict[str, float | None]:
+    """Return the gradient amplitude in mT/m and the peak B1 in µT a design is made under, the margin taken; the B1 ``None`` where none is set.
+
+    ``design`` is derated (:func:`design_system`), so its ``max_b1`` is the
+    peak the pulses are fitted to.
+    """
+    peak = getattr(design, "max_b1", None)
+    return {
+        "design_max_grad_mt_per_m": round(1e3 * design.max_grad / design.gamma, 4),
+        "design_max_b1_ut": None
+        if peak is None
+        else round(1e6 * peak / design.gamma, 4),
+    }
 
 
 def import_chain(
@@ -1195,6 +1238,7 @@ def _unlisted(listed: _ListedRf, unavailable: str) -> str | None:
 # The kinds of entries a warm server keeps (:mod:`pulserver.host._memo`).
 _REPLIES = "reply"
 _LISTED_RF = "listed-rf"
+_PADDING = "tr-padding"
 
 
 def _limits_key(limits: Mapping[str, Any]) -> list[Any]:

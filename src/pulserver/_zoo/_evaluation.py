@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import functools
 import inspect
 import logging
 import math
@@ -23,7 +22,6 @@ from ..design import (
     SequencePlugin,
     StatedParam,
     _grad,
-    design_period,
 )
 from ..design._grad import GradControl
 from ..protocol import ImagingMode, ProtocolKey, UIParam
@@ -441,25 +439,6 @@ def count_excitations(sequence: pp.Sequence) -> int:
         instances.definitions[number].use == "excitation"
         for number in instances.definition
     )
-
-
-def periodic(app: Callable[..., Any], **periods: str) -> Callable[..., Any]:
-    """Return ``app`` taking, for each ``name=argument``, the period a scanner asks of the repetition ``name`` as ``argument``.
-
-    The period is :func:`~pulserver.design.design_period` of the scanner
-    limits the app is called with; an argument the call gives, or a period
-    the scanner does not ask, is left to the app.
-    """
-
-    @functools.wraps(app)
-    def designed(system: pp.Opts, *args: Any, **kwargs: Any) -> Any:
-        for name, argument in periods.items():
-            period = design_period(system, name)
-            if period is not None:
-                kwargs.setdefault(argument, period)
-        return app(system, *args, **kwargs)
-
-    return designed
 
 
 #: Prescans of an EPI scan that image the whole stack or slab as volumes of

@@ -45,7 +45,8 @@ def answer(request: Mapping[str, Any]) -> tuple[int, str]:
     ``validate`` and ``generate``, is the directory of the current exam's
     cache. ``rf_definitions``, for ``list``, and
     ``rf_layout``, for ``validate``, ask when true for the RF block of the
-    reply, and ``grad_layout``, for ``validate``, for its gradient block.
+    reply, ``grad_layout``, for ``validate``, for its gradient block, and
+    ``tr_padding``, for ``validate``, for its padding block.
     """
     from . import _service
     from ._blocks import parse_limits
@@ -74,6 +75,8 @@ def answer(request: Mapping[str, Any]) -> tuple[int, str]:
         inputs["rf_layout"] = True
     if call == "validate" and request.get("grad_layout"):
         inputs["grad_layout"] = True
+    if call == "validate" and request.get("tr_padding"):
+        inputs["tr_padding"] = True
     return _service.call(str(call), **inputs)
 
 
@@ -118,7 +121,8 @@ class DesignServer:
     does outlives its child but the designs it stores and the entries it
     keeps for the calls after it (:mod:`pulserver.host._memo`) -- the replies
     of ``list`` and ``validate``, the RF a plugin lists, the slew rate each
-    request was lowered to and the SLR pulses pypulseqpp designed
+    request was lowered to, whether a plugin's TR may be padded and the SLR
+    pulses pypulseqpp designed
     (:func:`keep_pulse_designs`) -- in a directory the server makes when it
     starts serving and removes when it stops. A child that ends without
     a reply, a crash of plugin code among them, is answered with an ``ERROR``

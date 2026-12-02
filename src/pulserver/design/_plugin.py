@@ -82,8 +82,7 @@ class Evaluation:
     grad_layout
         The gradients a scanner estimates the heating of a protocol from: per
         subsequence it costs, the repetition of most gradient energy and the
-        period it repeats at, which a scanner in server mode lengthens where
-        it does not fit. ``()`` or ``[]``, the default, states no estimate,
+        period it repeats at. ``()`` or ``[]``, the default, states no estimate,
         is not invalid, and leaves the gradient heating to the check of the
         stored design. A period whose control is the TR must be the TR of
         ``protocol``, an entry of :attr:`SequencePlugin.protocol`, or the

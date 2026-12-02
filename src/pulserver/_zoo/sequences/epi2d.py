@@ -21,7 +21,6 @@ from pulserver._zoo._evaluation import (
     first_readout,
     grad_repetition,
     packets,
-    periodic,
     pixel_bandwidth,
     rf_layout,
     stack_prescans,
@@ -37,7 +36,6 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    design_period,
     option,
 )
 from pulserver.protocol import (
@@ -66,18 +64,12 @@ NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
 class Epi2D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    # The calibration and the field pair repeat at the periods a scanner asks
-    # for their heating.
-    app = periodic(
-        functools.partial(
-            epi2d,
-            readout_oversampling=2.0,
-            calibration=CALIBRATION,
-            phase_reference=not NAVIGATOR,
-            navigator_lines=NAVIGATOR_LINES if NAVIGATOR else 0,
-        ),
-        calibration="calibration_period",
-        field_pair="field_pair_tr",
+    app = functools.partial(
+        epi2d,
+        readout_oversampling=2.0,
+        calibration=CALIBRATION,
+        phase_reference=not NAVIGATOR,
+        navigator_lines=NAVIGATOR_LINES if NAVIGATOR else 0,
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
@@ -159,10 +151,6 @@ class Epi2D(SequencePlugin):
             # The reference only fills a dummy shot, which `played` counts.
             "phase_reference": False,
         }
-        # The group designed plays its prescans at their shortest.
-        for name, argument in _PERIODS.items():
-            if design_period(system, name) is not None:
-                one[argument] = None
         n_shots, n_frames = a["n_shots"], a["n_frames"]
         *prescans, volume = self.app(system, **(protocol.arguments | one))
         stem = volume.definitions["Name"]
@@ -221,7 +209,7 @@ class Epi2D(SequencePlugin):
                 control=UIParam.TR,
             )
         ]
-        shots += _prescan_periods(a, prescans, chain, stem, system)
+        shots += _prescan_repetitions(a, prescans, chain, stem, system)
         return Evaluation(
             protocol.replace(values),
             played * sum(cycles)
@@ -245,12 +233,7 @@ class Epi2D(SequencePlugin):
         )
 
 
-#: The prescans a scanner may lengthen the period of, by the design option
-#: it asks under, and the argument of the sequence function that takes it.
-_PERIODS = {"calibration": "calibration_period", "field_pair": "field_pair_tr"}
-
-
-def _prescan_periods(a, prescans, chain, stem, system):
+def _prescan_repetitions(a, prescans, chain, stem, system):
     """Return the gradient repetitions of the calibration and the field pair.
 
     Each is the heaviest shot of the prescan the group designed at its

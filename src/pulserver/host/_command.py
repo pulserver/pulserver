@@ -119,6 +119,11 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="follow a valid reply with the [GradLayout] block of the evaluation",
     )
+    validated.add_argument(
+        "--tr-padding",
+        action="store_true",
+        help="follow a valid reply with the [Padding] block of the plugin",
+    )
     call(
         "generate",
         "Design, check and store the value block on standard input.",
@@ -203,6 +208,8 @@ def request(args: argparse.Namespace, block: str) -> dict[str, Any]:
         found["rf_layout"] = True
     if getattr(args, "grad_layout", False):
         found["grad_layout"] = True
+    if getattr(args, "tr_padding", False):
+        found["tr_padding"] = True
     if args.call in ("validate", "generate", "import"):
         found["input"] = block
     if getattr(args, "values", None) is not None:

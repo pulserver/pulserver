@@ -64,7 +64,7 @@ one TR in play order and the protocol entry each instance's amplitude follows
 
 The gradients an evaluation states: per subsequence a scanner costs the
 heating of, its repetition of most gradient energy, the copies a period plays
-and the period, the TR or a design option a scanner asks back
+and the period, the TR or the design's own
 ({doc}`../explanations/protocol`).
 
 | Object | Description |
@@ -72,8 +72,7 @@ and the period, the TR or a design option a scanner asks back
 | {obj}`~pulserver.design.GradLayout` | The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs. |
 | {obj}`~pulserver.design.GradRepetition` | A subsequence's heaviest repetition and the period it repeats at. |
 | {obj}`~pulserver.design.GradShape` | The gradients of one repetition, as corner points along the logical axes. |
-| {obj}`~pulserver.design.GradControl` | What a period follows: the protocol's TR, or a design option of the host. |
-| {obj}`~pulserver.design.design_period` | The least period a scanner asks of a repetition, which the limits a plugin designs under carry. |
+| {obj}`~pulserver.design.GradControl` | What a period follows: the protocol's TR, or nothing the console sets. |
 
 ## UI entries
 

@@ -24,7 +24,7 @@ classifiers = [
 ]
 
 dependencies = [
-  "pypulseqpp>=0.0.80",
+  "pypulseqpp>=0.0.81",
   "numpy>=2.2.6",
   "packaging>=24",
   "ismrmrd>=1.15.0",
