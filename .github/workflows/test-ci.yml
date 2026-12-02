@@ -48,6 +48,9 @@ jobs:
             python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           fi
           python -m pip install .[dev]
+          # Until pypulseqpp releases calibration_period (pypulseqpp
+          # claude/calibration-period); drop before merging.
+          python -m pip install "pypulseqpp @ git+https://github.com/pulserver/pypulseqpp.git@claude/calibration-period"
 
       # -ra so a skip is visible rather than reading as a pass. One worker per
       # core, each held to one thread, or every worker's pool spreads over
