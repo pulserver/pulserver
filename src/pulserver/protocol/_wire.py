@@ -724,7 +724,10 @@ class GradRepetitionRecord:
         The largest gradient magnitude it plays, in Hz/m: what the shape's
         unit peak stands for.
     copies
-        How many times it plays back to back in a period.
+        How many times it plays back to back in a group.
+    groups
+        The groups a period plays, each its copies and then no gradient
+        until its share of the period ends.
     """
 
     name: str
@@ -733,6 +736,7 @@ class GradRepetitionRecord:
     shape: int
     amplitude_hz_per_m: float
     copies: int
+    groups: int = 1
 
 
 @dataclass(frozen=True)
@@ -753,21 +757,23 @@ class GradLayoutRecord:
     def corner_points(
         self, index: int, period_us: float | None = None
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Return the corner points a scanner costs for repetition ``index`` over one period.
+        """Return the corner points a scanner costs for repetition ``index``: one group, over its share of a period.
 
         The copies of its shape play back to back at its amplitude, then no
-        gradient until ``period_us``, its own period where omitted.
+        gradient until ``period_us`` over the groups, ``period_us`` being its
+        own period where omitted.
 
         Returns
         -------
         time_us : ndarray
-            ``(points,)``, in µs from the period's start.
+            ``(points,)``, in µs from the group's start.
         gradient : ndarray
             ``(points, 3)``, in Hz/m along the logical axes.
         """
         repetition = self.repetitions[index]
         shape = self.shapes[repetition.shape]
         period = repetition.period_us if period_us is None else period_us
+        period /= repetition.groups
         times = [
             shape.time_us + copy * shape.duration_us
             for copy in range(repetition.copies)
@@ -799,8 +805,9 @@ def format_grad_layout(layout: GradLayout) -> str:
     times in µs, then the gradient along x, y and z at each corner over its
     largest magnitude on any axis, one line each. Repetitions whose shapes
     print alike share one. A ``repetition`` line per subsequence names its
-    shape and gives its name, control, period in µs, amplitude in Hz/m and
-    copies. Returns an empty string for a layout without repetitions.
+    shape and gives its name, control, period in µs, amplitude in Hz/m,
+    copies and groups. Returns an empty string for a layout without
+    repetitions.
     """
     if not layout.repetitions:
         return ""
@@ -824,7 +831,7 @@ def format_grad_layout(layout: GradLayout) -> str:
         control = "-" if repetition.control is None else repetition.control.value
         played.append(
             f"repetition {repetition.name} {control} {_g(1e6 * repetition.period)} "
-            f"{number} {_g(peak)} {repetition.copies}"
+            f"{number} {_g(peak)} {repetition.copies} {repetition.groups}"
         )
     begin, end = _GRAD_LAYOUT
     return "\n".join([begin, *lines, *played, end]) + "\n"
@@ -841,7 +848,7 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
     ValueError
         If the block is not closed, a shape is cut short or does not hold the
         corners its line states, or a line is neither a shape, a list of a
-        shape nor a repetition of six values naming a shape stated before it.
+        shape nor a repetition of seven values naming a shape stated before it.
     """
     lines = _block(text, *_GRAD_LAYOUT)
     if lines is None:
@@ -864,7 +871,7 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
                 )
             )
             at += 5
-        elif word == "repetition" and len(fields) == 6 and int(fields[3]) < len(shapes):
+        elif word == "repetition" and len(fields) == 7 and int(fields[3]) < len(shapes):
             repetitions.append(
                 GradRepetitionRecord(
                     name=fields[0],
@@ -873,6 +880,7 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
                     shape=int(fields[3]),
                     amplitude_hz_per_m=float(fields[4]),
                     copies=int(fields[5]),
+                    groups=int(fields[6]),
                 )
             )
             at += 1

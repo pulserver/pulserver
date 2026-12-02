@@ -135,6 +135,22 @@ def test_the_gradient_layout_round_trips_its_corner_points_copies_and_periods():
     assert gradient[-1].tolist() == [0, 0, 0]
 
 
+def test_a_scanner_costs_one_group_of_copies_over_its_share_of_the_period():
+    layout = GradLayout(
+        (GradRepetition("main", TRAPEZOID, 12e-3, 2, FloatKey.TR, groups=3),)
+    )
+
+    record = parse_grad_layout(format_grad_layout(layout))
+
+    (main,) = record.repetitions
+    assert (main.copies, main.groups, main.period_us) == (2, 3, 12000.0)
+    time, gradient = record.corner_points(0)
+    assert time[-1] == pytest.approx(4000.0)
+    assert np.count_nonzero(gradient[:, 0]) == 4
+    with pytest.raises(ValueError, match="3 groups of 2 copies"):
+        GradRepetition("main", TRAPEZOID, 8e-3, 2, FloatKey.TR, groups=3)
+
+
 def test_scaled_copies_of_one_repetition_share_its_shape():
     weaker = _shape(
         1e6 * TRAPEZOID.time, 0.25 * TRAPEZOID.gradient, 1e6 * TRAPEZOID.duration
@@ -190,6 +206,7 @@ def test_a_reply_without_a_gradient_block_reads_as_none():
     [
         (lambda: GradRepetition("two words", TRAPEZOID, 2e-3, 1), ValueError),
         (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 0), ValueError),
+        (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 1, groups=0), ValueError),
         (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 2), ValueError),
         (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 1, UIParam.TE), TypeError),
         (
@@ -370,7 +387,7 @@ def test_an_epi_layout_states_its_shots_over_the_tr_and_its_calibration_over_its
     main, calibration = record.repetitions
     assert (main.name, main.control, main.period_us) == ("main", UIParam.TR, tr)
     shot = record.shapes[main.shape].duration_us
-    assert main.copies * shot <= main.period_us + 1e-3
+    assert main.groups * main.copies * shot <= main.period_us + 1e-3
     assert (calibration.name, calibration.control) == ("calibration", None)
     assert calibration.period_us == pytest.approx(60000)
     assert record.shapes[calibration.shape].duration_us < 60000
@@ -419,5 +436,5 @@ def test_a_shipped_plugin_states_its_heaviest_repetition_over_its_tr_where_it_ca
     main = validation.grad_layout.repetitions[0]
     assert (main.name, main.control) == ("main", UIParam.TR)
     assert main.period == pytest.approx(1e-6 * validation.values[UIParam.TR])
-    assert main.copies * main.shape.duration <= main.period * (1 + 1e-9)
+    assert main.groups * main.copies * main.shape.duration <= main.period * (1 + 1e-9)
     assert main.shape.peak > 0

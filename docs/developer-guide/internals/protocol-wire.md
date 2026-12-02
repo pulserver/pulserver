@@ -69,16 +69,19 @@ evaluation may state them as a {class}`~pulserver.design.GradLayout`, from
 which a scanner estimates the heating of a prescription before it is designed:
 per subsequence it costs, a {class}`~pulserver.design.GradRepetition` holding
 the subsequence's repetition of most gradient energy, how many copies of it one
-period plays, and the period.
+period plays, in how many alike groups, and the period.
 
 The repetition is chosen by the rule the scanner's check of the stored design
 starts its second stretch at ({ref}`heaviest-repetition`):
 {func}`~pulserver.ir.heaviest_repetitions` segments the sequences an
 evaluation designed, writing no cache, and returns the corner points of that
-repetition along the logical axes, each block at its own duration. A scanner
-costs `copies` copies of it back to back and then no gradient until the period
-ends, as if that period played without end, and the period fits where the cost
-does not exceed it. The cost is not linear in the dead time, so a scanner
+repetition along the logical axes, each block at its own duration. A period
+plays `groups` alike groups, each `copies` copies of it back to back and then
+no gradient until its share of the period ends: one group for most
+subsequences, the shots of a volume each closed by its own wait for a 3D EPI,
+the cycles of a TR for a multi-shot 2D EPI. A scanner costs one group over
+`period / groups`, as if it played without end, and the period fits where the
+cost does not exceed it: a stream one group long, whatever the volume. The cost is not linear in the dead time, so a scanner
 finds the least period that fits by a search on the cost, not by scaling it.
 
 A period follows one of two controls. The protocol's TR: the period is the
@@ -224,7 +227,7 @@ shape <index> <points> <duration_us>
 <x> ...
 <y> ...
 <z> ...
-repetition <name> <control|-> <period_us> <shape> <amplitude_hz_per_m> <copies>
+repetition <name> <control|-> <period_us> <shape> <amplitude_hz_per_m> <copies> <groups>
 [GradLayout End]
 ```
 
@@ -239,12 +242,14 @@ share one, so a copy at another amplitude adds no shape. A `repetition` line
 gives the name, letters, digits and underscores; the wire name of the protocol
 entry its period is, `TR`, or `-` for a design option; the period in µs; the
 number of a shape stated before it; the amplitude in Hz/m, which
-`amplitude × shape` plays; and the copies, at least one. Times and amplitudes
+`amplitude × shape` plays; the copies of a group and the groups of a period,
+each at least one. Times and amplitudes
 carry nine significant digits and the shapes' values seven, a float32's. A
 reader that allocates from the counts can read the block one token at a time:
 the corner stream it costs for a repetition is the shape's corners repeated
 `copies` times, each copy `duration_us` after the last, then zero until
-`period_us` ({meth}`~pulserver.protocol.GradLayoutRecord.corner_points`).
+`period_us / groups` ({meth}`~pulserver.protocol.GradLayoutRecord.corner_points`);
+the least TR is `groups` times the least group period that fits.
 
 (display-block)=
 ## Display figures

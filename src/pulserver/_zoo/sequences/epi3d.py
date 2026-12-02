@@ -276,12 +276,13 @@ class Epi3D(SequencePlugin):
         # their own shortest TR, so they are designed at the prescription,
         # and so is the calibration, at the period a scanner asks of it.
         chain = list(self.app(system, **protocol.arguments))
+        # A TR plays the shots of a volume, each closed by its own wait.
         grad = [
             grad_repetition(
                 _edge_shot(system, epi, pad),
                 "main",
                 tr,
-                copies=volume,
+                groups=volume,
                 control=UIParam.TR,
             )
         ]

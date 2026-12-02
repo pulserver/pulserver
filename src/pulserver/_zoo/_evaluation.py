@@ -382,33 +382,29 @@ def grad_repetition(
     period: float | None = None,
     *,
     copies: int = 1,
-    holds: int | None = None,
+    groups: int = 1,
     control: GradControl = None,
 ) -> GradRepetition | None:
-    """Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``copies`` times a ``period``.
+    """Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``groups`` groups of ``copies`` a ``period``.
 
-    With ``holds``, a period plays ``sequence`` whole that many times, and
-    the copies are as many as the repetitions it then plays. ``period`` is
-    the copies' duration where omitted. A repetition that lasts up to one
-    block raster more than its share of the period, the rounding of the
-    delay closing it, is costed over its share where no gradient plays in
-    that excess. ``None`` where ``sequence`` cannot be segmented or the
-    period cannot hold the copies: the layout then leaves it out, and the
-    check of the stored design costs its heating.
+    ``period`` is the copies' duration where omitted. A repetition that
+    lasts up to one block raster more than its share of the period, the
+    rounding of the delay closing it, is costed over its share where no
+    gradient plays in that excess. ``None`` where ``sequence`` cannot be
+    segmented or the period cannot hold the copies: the layout then leaves
+    it out, and the check of the stored design costs its heating.
     """
     try:
         shape = GradShape.heaviest(sequence)
-        if holds is not None:
-            copies = holds * -(-sequence.num_blocks // sequence.repetition()[0])
         if period is None:
-            period = copies * shape.duration
-        share = period / copies
+            period = groups * copies * shape.duration
+        share = period / (groups * copies)
         excess = shape.duration - share
         if 0 < excess <= sequence.system.block_duration_raster * (1 + 1e-9) and (
             shape.time.size == 0 or shape.time[-1] <= share
         ):
             shape = GradShape(shape.time, shape.gradient, share)
-        return GradRepetition(name, shape, period, copies, control)
+        return GradRepetition(name, shape, period, copies, control, groups)
     except ValueError as error:
         _log.info("no gradient period is stated for %s: %s", name, error)
         return None

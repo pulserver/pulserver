@@ -101,10 +101,13 @@ class GradShape:
 class GradRepetition:
     """A subsequence's heaviest repetition and the period it repeats at.
 
-    A scanner costs ``copies`` copies of ``shape`` played back to back and
-    then no gradient until ``period`` ends, as if that period played without
-    end. Where it does not fit, the period is what a server-mode scanner
-    lengthens: the protocol's TR, or the design option named ``name``.
+    A period plays ``groups`` alike groups, each ``copies`` copies of
+    ``shape`` back to back and then no gradient until its share of the
+    period ends, such as the shots of a volume each closed by its own wait.
+    A scanner costs one group over ``period / groups``, as if it played
+    without end. Where it does not fit, the period is what a server-mode
+    scanner lengthens: the protocol's TR, or the design option named
+    ``name``.
 
     Attributes
     ----------
@@ -117,7 +120,9 @@ class GradRepetition:
     period
         The period in seconds, at least the copies' duration.
     copies
-        The repetitions one period plays, all costed as ``shape``.
+        The repetitions one group plays, all costed as ``shape``.
+    groups
+        The groups one period plays.
     control
         ``FloatKey.TR`` where the period is the protocol's TR; ``None``
         where it is a design option of the host.
@@ -125,8 +130,8 @@ class GradRepetition:
     Raises
     ------
     ValueError
-        If the name is not a token, ``copies`` is below one, or the period is
-        shorter than the copies.
+        If the name is not a token, ``copies`` or ``groups`` is below one, or
+        the period is shorter than the copies of every group.
     TypeError
         If ``control`` is neither ``FloatKey.TR`` nor ``None``.
     """
@@ -136,6 +141,7 @@ class GradRepetition:
     period: float
     copies: int = 1
     control: GradControl = None
+    groups: int = 1
 
     def __post_init__(self) -> None:
         if not _NAME.fullmatch(self.name):
@@ -147,13 +153,14 @@ class GradRepetition:
             raise TypeError(
                 f"a gradient period follows the TR or a design option, not {self.control!r}"
             )
-        if int(self.copies) != self.copies or self.copies < 1:
-            raise ValueError(f"a period plays at least one copy, not {self.copies!r}")
-        played = self.copies * self.shape.duration
+        for count, what in ((self.copies, "copy"), (self.groups, "group")):
+            if int(count) != count or count < 1:
+                raise ValueError(f"a period plays at least one {what}, not {count!r}")
+        played = self.groups * self.copies * self.shape.duration
         if not self.period > 0 or self.period < played * (1 - 1e-9):
             raise ValueError(
                 f"the period {self.period!r} s of {self.name} is shorter than the "
-                f"{played!r} s its {self.copies} copies play"
+                f"{played!r} s its {self.groups} groups of {self.copies} copies play"
             )
 
     @classmethod
@@ -165,15 +172,16 @@ class GradRepetition:
         copies: int = 1,
         period: float | None = None,
         control: GradControl = None,
+        groups: int = 1,
     ) -> GradRepetition:
-        """Return the heaviest repetition of ``sequence`` (:meth:`GradShape.heaviest`), ``copies`` times a period.
+        """Return the heaviest repetition of ``sequence`` (:meth:`GradShape.heaviest`), ``groups`` groups of ``copies`` a period.
 
         ``period`` is the copies' duration where omitted.
         """
         shape = GradShape.heaviest(sequence)
         if period is None:
-            period = copies * shape.duration
-        return cls(name, shape, period, copies, control)
+            period = groups * copies * shape.duration
+        return cls(name, shape, period, copies, control, groups)
 
 
 @dataclass(frozen=True)

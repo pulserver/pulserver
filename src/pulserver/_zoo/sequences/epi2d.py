@@ -200,8 +200,22 @@ class Epi2D(SequencePlugin):
             volume, scaled=True, copies=max(sizes), period=tr, banded=True
         )
         values = achieved(self, volume) | {UIParam.TR: tr}
+        # A TR plays a cycle per shot of a slice, each the shots of a packet
+        # and the wait that closes it.
+        per_shot, left = divmod(
+            -(-volume.num_blocks // volume.repetition()[0]), n_shots
+        )
         shots = [
-            grad_repetition(volume, "main", tr, holds=max(sizes), control=UIParam.TR)
+            None
+            if left
+            else grad_repetition(
+                volume,
+                "main",
+                tr,
+                copies=max(sizes) * per_shot,
+                groups=n_shots,
+                control=UIParam.TR,
+            )
         ]
         # The calibration's period is one shot's, a repetition where each
         # shot is one: a shot unsampled in part is not, and is left to the

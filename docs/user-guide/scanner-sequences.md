@@ -375,7 +375,9 @@ scanner estimates their heating before the design is generated and lengthens
 what does not fit. A {class}`~pulserver.design.GradLayout` holds, per
 subsequence the scanner costs, one {class}`~pulserver.design.GradRepetition`:
 the repetition of most gradient energy, as the scanner's check of the stored
-design chooses it, how many times a period plays it, and the period.
+design chooses it, how many times a period plays it, and the period. A period
+of `groups` alike groups, each `copies` repetitions closed by a wait, such as
+the shots of a 3D EPI volume, is costed one group at a time.
 {meth}`GradRepetition.of <pulserver.design.GradRepetition.of>` finds that
 repetition in a designed sequence ({func}`~pulserver.ir.heaviest_repetitions`).
 A period is the protocol's TR, `control=UIParam.TR`, which must then be the
@@ -396,7 +398,7 @@ evaluated TR, or a design option of the host named by the repetition,
 >>> block = format_grad_layout(reply.grad_layout).splitlines()
 >>> print(block[1], block[-2], sep="\n")
 shape 0 19 250000
-repetition main TR 250000 0 1666666.62 1
+repetition main TR 250000 0 1666666.62 1 1
 
 ```
 
@@ -853,8 +855,9 @@ repetition from the modules their function is built from.
 - **Gradient layout.** The heaviest repetition of the representative design,
   repeated as the TR plays it, over the TR: once, or once per shot of the
   largest packet, for the plugins whose evaluation designs a few
-  repetitions, `bssfp3d` among them; the shots of a volume for `epi2d` and
-  `epi3d`. Those two also state their calibration's shot, FLEET or gradient
+  repetitions, `bssfp3d` among them; for `epi2d` the shots of a packet in
+  one group per shot of a slice, each cycle closed by its wait, and for
+  `epi3d` one group per shot of a volume. Those two also state their calibration's shot, FLEET or gradient
   echo, at its shortest, over the period the scan's calibration plays, a
   design option named `calibration`: `epi2d` the heaviest shot of the
   calibration it designs for one slice group, where each shot is a
