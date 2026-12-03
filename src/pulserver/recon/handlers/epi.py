@@ -2260,11 +2260,13 @@ def cg_sense(
     )
     if shots is not None:
         encoding = tools.shot_encoding(encoding, *shots)
+    on = torch.device(device) if device is not None else measured.device
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
-    scaling = optim.data_scaling(shifted.reshape(kspace.shape[0], *grid), A=encoding)
+    scaling = optim.data_scaling(
+        shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
+    )
     scaling = scaling or 1.0
     data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid)
-    on = torch.device(device) if device is not None else data.device
     solve = optim.CG(lambda_=max(float(l2), CG_MIN_L2), maxiter=int(iterations))
     image = scaling * solve(data.to(on), encoding)
     return image.to(kspace.device).reshape(kspace.shape[1:])

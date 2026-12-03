@@ -581,8 +581,9 @@ def pics_image(
         encoding = tools.shot_encoding(encoding, *shots)
     if phase is not None:
         encoding = encoding @ linop.Real(grid)
+    on = torch.device(device) if device is not None else kspace.device
     scaling = optim.data_scaling(shifted) or optim.data_scaling(
-        shifted.reshape(kspace.shape[0], *grid), A=encoding
+        shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
     )
     scaling = scaling or 1.0
     if wavelet > 0:
@@ -595,7 +596,6 @@ def pics_image(
     else:
         solve = optim.CG(lambda_=max(float(l2), CG_MIN_L2), maxiter=int(iterations))
     data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid)
-    on = torch.device(device) if device is not None else data.device
     start = {} if x0 is None else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on)}
     image = scaling * solve(data.to(on), encoding, **start)
     image = image.to(kspace.device).reshape(kspace.shape[1:])
