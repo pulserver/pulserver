@@ -1894,7 +1894,7 @@ EPI_WAVELET_SLICE = 0.003
 EPI_WAVELET_SEGMENTED_ACCELERATION = 2.0
 
 #: Acceleration per joint solve (in-plane line step times partition step times
-#: bands, divided by shots) from which a stream is compressed to
+#: bands, over every shot of the unit) from which a stream is compressed to
 #: ``EPI_VIRTUAL_COILS_ACCELERATED`` virtual channels instead of
 #: ``virtual_coils``: a solve that unfolds this much needs more of the array's
 #: sensitivity variation than the first six compressed channels carry.
@@ -2198,8 +2198,8 @@ def virtual_coils_for(virtual_coils: int, acceleration: float) -> int:
     virtual_coils : int
         Channels kept below ``EPI_ACCELERATED_SOLVE``.
     acceleration : float
-        In-plane line step times partition step times bands, divided by the
-        shots of one imaging unit.
+        In-plane line step times partition step times bands of one imaging
+        unit, over all its shots.
 
     Returns
     -------

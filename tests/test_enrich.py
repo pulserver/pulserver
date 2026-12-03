@@ -873,11 +873,11 @@ def test_a_stack_excited_one_slice_at_a_time_keeps_one_slice_per_space(tmp_path)
     ("lines", "segments", "expected"),
     [
         ([0, 3, 6, 9], [0, 0, 0, 0], 3.0),
-        ([0, 2, 4, 6], [0, 1, 0, 1], 1.0),
+        ([0, 2, 4, 6], [0, 1, 0, 1], 2.0),
         ([0, 1, 2, 3], [0, 0, 0, 0], 1.0),
     ],
 )
-def test_the_acceleration_per_solve_is_the_line_step_divided_by_the_shots(
+def test_the_acceleration_per_solve_is_the_line_step_of_all_shots_together(
     tmp_path, lines, segments, expected
 ):
     from pulserver.proxy._enrich import acceleration_per_solve
