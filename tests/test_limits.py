@@ -9,6 +9,7 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 from _host import LIMITS, SMALL, SMALLER, generate
+from conftest import segments_off_their_instances
 from pypulseqpp import safety
 
 from pulserver import _plugins, ir
@@ -328,6 +329,48 @@ def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequ
         plugins=_plugins.SEQUENCES,
     )
     manifest = json.loads((store.directory(design) / "manifest.json").read_text())
+    assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
+    assert segments_off_their_instances(store.directory(design) / "sequence.seq") == []
+
+
+@pytest.mark.skipif(
+    "quiet_time" not in inspect.signature(pp.Opts).parameters,
+    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
+)
+@pytest.mark.parametrize(
+    "name, prescription",
+    [
+        ("fse3d", {"nslices": 8}),
+        ("se2d", SMALL),
+        ("mprage3d", {**SMALL, "nslices": 8}),
+    ],
+    ids=["fse3d", "se2d", "mprage3d"],
+)
+def test_a_shipped_sequence_at_its_shortest_tr_plays_each_segment_for_what_its_file_states(
+    name, prescription, tmp_path
+):
+    """Each pure delay of a segment is defined at the length it waits, the closing one included."""
+    limits = {
+        **LIMITS,
+        "rf_raster_time": 2e-6,
+        "grad_raster_time": 4e-6,
+        "adc_raster_time": 2e-6,
+        "block_duration_raster": 4e-6,
+        "design_rf_dead_time": 100e-6,
+        **ENDS_EARLY,
+    }
+    store = DesignStore(tmp_path / "designs", "scan")
+    design = generate(
+        store,
+        name,
+        {**prescription, "TR": -1},
+        limits=limits,
+        plugins=_plugins.SEQUENCES,
+    )
+    directory = store.directory(design)
+    manifest = json.loads((directory / "manifest.json").read_text())
+
+    assert segments_off_their_instances(directory / "sequence.seq") == []
     assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
 
 

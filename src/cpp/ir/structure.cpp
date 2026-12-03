@@ -2676,6 +2676,64 @@ static int check_packed_cuts(
     return PULSEG_SUCCESS;
 }
 
+/* Point every pure-delay position of a multi-block segment definition at a
+ * pure-delay base block of the length its first instance waits there.  Every
+ * pure delay of a file shares one base block, of the length of the first, and
+ * a playout times a definition's blocks from their base blocks: a position
+ * whose instances all wait alike plays its base block's length, and the quiet
+ * tail a segment ends on counts its trailing delays from it.  An existing
+ * pure-delay base block of that length is reused, else one is appended.
+ * @p first holds, per segment definition of n blocks, the first instance's
+ * duration at each position (-2 where it is not a pure delay) followed by that
+ * instance's block-table row. */
+static int define_pure_delay_lengths(
+    pulseg_sequence_descriptor *desc, int *const *first, int num_unique)
+{
+    pulseg_base_block *grown;
+    pulseg_virtual_segment *sd;
+    int i, b, k, nb, want, cur, match;
+
+    for (i = 0; i < num_unique; ++i)
+    {
+        sd = &desc->segment_definitions[i];
+        nb = sd->num_blocks;
+        if (nb <= 1 || !first[i])
+            continue;
+        for (b = 0; b < nb; ++b)
+        {
+            want = first[i][b];
+            cur = sd->unique_block_indices[b];
+            if (want < 0 || cur < 0 || cur >= desc->num_unique_blocks ||
+                !pulseg__block_def_is_pure_delay(&desc->base_blocks[cur]) ||
+                desc->base_blocks[cur].duration_us == want)
+                continue;
+            match = -1;
+            for (k = 0; k < desc->num_unique_blocks && match < 0; ++k)
+                if (pulseg__block_def_is_pure_delay(&desc->base_blocks[k]) &&
+                    desc->base_blocks[k].duration_us == want)
+                    match = k;
+            if (match < 0)
+            {
+                grown = (pulseg_base_block *)PULSEG_ALLOC(
+                    (size_t)(desc->num_unique_blocks + 1) * sizeof(pulseg_base_block));
+                if (!grown)
+                    return PULSEG_ERR_ALLOC_FAILED;
+                memcpy(grown, desc->base_blocks,
+                       (size_t)desc->num_unique_blocks * sizeof(pulseg_base_block));
+                match = desc->num_unique_blocks;
+                grown[match] = desc->base_blocks[cur];
+                grown[match].id = first[i][nb + b];
+                grown[match].duration_us = want;
+                PULSEG_FREE(desc->base_blocks);
+                desc->base_blocks = grown;
+                desc->num_unique_blocks += 1;
+            }
+            sd->unique_block_indices[b] = match;
+        }
+    }
+    return PULSEG_SUCCESS;
+}
+
 /* ================================================================== */
 /*  Scan-table-based segment detection                                */
 /* ================================================================== */
@@ -3516,9 +3574,10 @@ int pulseg__get_exec_stream_segments(
         desc->segment_definitions[i].trigger_id = -1;
     }
 
-    /* Per-(segment, block-position) baseline duration for adjustable pure
-     * delays, used below to detect cross-instance variance.  -2 = not yet
-     * observed; any other value is the first instance's duration_us. */
+    /* Per segment definition of nb blocks: what the first pure-delay instance
+     * at each position waits (-2 until one is seen), followed by that
+     * instance's block-table row (define_pure_delay_lengths).  An adjustable
+     * position whose instances wait other lengths is dynamic. */
     delay_baseline = (int **)PULSEG_ALLOC((size_t)num_unique * sizeof(int *));
     if (!delay_baseline)
     {
@@ -3530,7 +3589,7 @@ int pulseg__get_exec_stream_segments(
     for (i = 0; i < num_unique; ++i)
     {
         nb = desc->segment_definitions[i].num_blocks;
-        delay_baseline[i] = (int *)PULSEG_ALLOC((size_t)nb * sizeof(int));
+        delay_baseline[i] = (int *)PULSEG_ALLOC((size_t)(2 * nb) * sizeof(int));
         if (!delay_baseline[i])
         {
             diag->code = PULSEG_ERR_ALLOC_FAILED;
@@ -3612,11 +3671,15 @@ int pulseg__get_exec_stream_segments(
              * never varies stays "static": no per-instance period, no
              * instruction inside the segment -- represented purely by block
              * position. */
-            if (is_adjustable_delay_at(desc, desc->exec_stream_block_idx, n + b))
+            if (pulseg__block_def_is_pure_delay(bdef) && bte->duration_us >= 0)
             {
                 if (delay_baseline[seg_id][b] == -2)
+                {
                     delay_baseline[seg_id][b] = bte->duration_us;
-                else if (delay_baseline[seg_id][b] != bte->duration_us)
+                    delay_baseline[seg_id][nb + b] = pulseg__exec_block_idx(desc, n + b);
+                }
+                else if (delay_baseline[seg_id][b] != bte->duration_us &&
+                         is_adjustable_delay_at(desc, desc->exec_stream_block_idx, n + b))
                     desc->segment_definitions[seg_id].is_dynamic_delay[b] = 1;
             }
 
@@ -3669,6 +3732,12 @@ int pulseg__get_exec_stream_segments(
         for (n = 0; n < nb; ++n)
             if (desc->segment_definitions[i].initial_states[n].rf_grad_constant < 0)
                 desc->segment_definitions[i].initial_states[n].rf_grad_constant = 0;
+    }
+
+    if (PULSEG_FAILED(define_pure_delay_lengths(desc, delay_baseline, num_unique)))
+    {
+        diag->code = PULSEG_ERR_ALLOC_FAILED;
+        goto scan_seg_fail;
     }
 
     for (i = 0; i < num_unique; ++i)

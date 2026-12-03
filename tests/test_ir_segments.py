@@ -5,6 +5,7 @@ import math
 import numpy as np
 import pypulseqpp as pp
 import pytest
+from conftest import segments_off_their_instances
 
 from pulserver import ir
 
@@ -466,5 +467,71 @@ def test_a_packed_section_followed_at_once_by_another_is_refused_under_a_sequenc
     path = tmp_path / "scan.seq"
     seq.write(str(path))
 
-    with pytest.raises(ValueError, match="ends at block 8"):
+    with pytest.raises(ValueError, match="ends at block 8") as refused:
         ir.convert(path, SYSTEM, timing=TIMING)
+    assert "segment 1 follows at once" in str(refused.value)
+
+
+def _with_delay(delay_us):
+    """The spoiled repetition with a pure delay of ``delay_us`` after its excitation."""
+    excitation, *rest = _spoiled_repetition()
+    return (excitation, (pp.make_delay(delay_us * 1e-6),), *rest)
+
+
+def _closed(blocks, closing_us=120):
+    """``blocks`` closed by a pure delay of ``closing_us``, which covers ``TIMING``'s gap."""
+    return (*blocks, (pp.make_delay(closing_us * 1e-6),))
+
+
+def _written(tmp_path, seq, **options):
+    path = tmp_path / "scan.seq"
+    seq.write(str(path))
+    ir.convert(path, SYSTEM, **options)
+    return path
+
+
+def test_a_repetition_closed_by_a_delay_longer_than_one_inside_it_ends_on_its_own_silence(
+    tmp_path,
+):
+    """The 60 us delay comes first in the file; the closing 120 us covers the gap."""
+    blocks = _closed(_with_delay(60))
+    path = _written(tmp_path, _sequence(lambda index: blocks), timing=TIMING)
+
+    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+    repetition = ir.play(path)["duration_us"][: len(blocks)].sum()
+
+    assert [s["num_blocks"] for s in segments] == [len(blocks)]
+    assert segments[0]["duration_us"] == repetition
+
+
+@pytest.mark.parametrize(
+    "delay_us", [200, 1000], ids=["inside the segment", "a wait segment of its own"]
+)
+def test_a_segment_lasts_what_its_repetition_plays_after_a_longer_delay_first_in_the_file(
+    tmp_path, delay_us
+):
+    path = _written(
+        tmp_path, _sequence(lambda index: _closed(_with_delay(delay_us))), timing=TIMING
+    )
+
+    assert segments_off_their_instances(path) == []
+
+
+@pytest.mark.parametrize(
+    "step_us", [0, 20], ids=["one length", "a length per repetition"]
+)
+def test_a_pure_delay_between_pulses_is_defined_at_its_own_length_after_a_longer_wait(
+    tmp_path, step_us
+):
+    """The readout follows the excitation by its own delay, not by the 2 ms wait that opens the file."""
+    seq = _sequence(lambda index: _with_delay(200 + step_us * index))
+    opened = pp.Sequence(SYSTEM)
+    opened.add_block(pp.make_delay(2e-3))
+    for index in range(1, len(seq.block_durations) + 1):
+        opened.add_block(seq.get_block(index))
+    path = _written(tmp_path, opened)
+
+    delays = ir.play(path)["duration_us"][2 :: len(_with_delay(200))]
+
+    assert segments_off_their_instances(path) == []
+    assert delays.tolist() == [200 + step_us * index for index in range(REPETITIONS)]

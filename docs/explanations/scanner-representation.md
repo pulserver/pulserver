@@ -36,7 +36,7 @@ its segments.
   Code: `src/cpp/ir/structure.cpp`, `pypulseqpp.Sequence.pack_sections`. Tests: *a packed section keeps the join before each excitation inside one segment*; *contiguous packed sections are cut exactly where one ends and the next starts*; *a packed section starting under a gradient is refused*; *a rotation change inside a packed section is refused*; *a long pure delay inside a packed section stays one of its blocks* (`test_ir_segments.py`).
 - **Keeps the time the file states under a sequencer's timing, or refuses the conversion.**
 
-  Code: {class}`~pulserver.ir.SequencerTiming`, {func}`~pulserver.ir.convert`. Tests: *a long delay is a wait of its own that gives the gap back exactly*; *a short delay after a spoiler stays in its segment as its quiet tail*; *back to back segments are refused naming the segment and what ends it*; *an output busy past the end of its segment is refused naming its block* (`test_played_time.py`).
+  Code: {class}`~pulserver.ir.SequencerTiming`, {func}`~pulserver.ir.convert`. Tests: *a long delay is a wait of its own that gives the gap back exactly*; *a short delay after a spoiler stays in its segment as its quiet tail*; *back to back segments are refused naming the segment and what ends it*; *an output busy past the end of its segment is refused naming its block* (`test_played_time.py`); *a repetition closed by a delay longer than one inside it ends on its own silence*; *a segment lasts what its repetition plays after a longer delay first in the file*; *a pure delay between pulses is defined at its own length after a longer wait* (`test_ir_segments.py`); *a shipped sequence at its shortest tr plays each segment for what its file states* (`test_limits.py`).
 - **Converts under the grouping and number formats a vendor file states.**
 
   Code: {func}`~pulserver.ir.read_vendor`, `ir_vendor_file`. Tests: *a design is converted under the vendor file its limits name*; *an unreadable vendor file is refused and stores nothing* (`test_design_service.py`); *a vendor file stating anything else is refused* (`test_ir_vendor.py`).
@@ -162,8 +162,10 @@ A pure delay is a wait of its own where the sequencer's timing allows it
 (below): one at least the shortest wait segment long, wherever it falls. A
 shorter one stays an ordinary block of the segment around it: the quiet tail
 of the segment it ends, the start of the segment it leads, or a pause between
-active blocks. Without a sequencer timing, every pure delay at a segment's
-edge is a wait of its own.
+active blocks. The segment holds it at the length its instances wait there;
+where they wait different lengths, the scanner sets that wait per instance.
+Without a sequencer timing, every pure delay at a segment's edge is a wait of
+its own.
 
 ### Segment timing
 

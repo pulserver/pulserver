@@ -816,7 +816,8 @@ static int join_active(join_walk *w, const pulseg_sequence_descriptor *desc, int
             pulseg__diag_printf(diag,
                                 "; segment %d follows at once: %ld us missing of the %ld us of "
                                 "silence its gap, tail and margin need",
-                                g, w->prev.missing, w->need);
+                                pulseg__global_segment(w->coll, subseq, seg_id),
+                                w->prev.missing, w->need);
         }
         return PULSEG_ERR_SEG_GAP_UNCOVERED;
     }
