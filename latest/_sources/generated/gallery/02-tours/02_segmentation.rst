@@ -101,7 +101,7 @@ write it to a file and convert it under the scanner limits.
 
     810 blocks in the file; cache se2d.pseg
     repetition: 9 blocks, TR 17.56 ms, played 90 times
-    virtual segment 0: blocks 1-8, 16.52 ms, events
+    virtual segment 0: blocks 1-8, 17.54 ms, events
     virtual segment 1: blocks 9-9, 0.02 ms, pure delay
 
 
@@ -244,7 +244,7 @@ base block, so both subsequences play the virtual segments printed above.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.708 seconds)
+   **Total running time of the script:** (0 minutes 0.622 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_02_segmentation.py:

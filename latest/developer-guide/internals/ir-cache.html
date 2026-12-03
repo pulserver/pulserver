@@ -618,7 +618,15 @@ edges of each segment do (<code class="docutils literal notranslate"><span class
 delays stay in it (<code class="docutils literal notranslate"><span class="pre">grouped_segments</span></code>). A segmentation that starts an
 instance inside a section or runs one across a section’s start or end, as a
 navigator split can, is refused (<code class="docutils literal notranslate"><span class="pre">check_packed_cuts</span></code>,
-<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_CUT</span></code>). Under the timing the collection is then walked as
+<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_CUT</span></code>). Every pure delay of a file deduplicates onto one
+base block, of the length of the first; each pure-delay position of a virtual
+segment of several blocks is then pointed at a pure-delay base block of the
+length its first instance waits there, one of that length reused or else
+appended (<code class="docutils literal notranslate"><span class="pre">define_pure_delay_lengths</span></code>), since a playout times a segment’s
+blocks, and counts its quiet tail, from their base blocks. A position whose
+adjustable instances wait other lengths is a dynamic delay
+(<code class="docutils literal notranslate"><span class="pre">is_variable_delay</span></code>), whose length a playout sets per instance. Under the
+timing the collection is then walked as
 the scan plays it (<code class="docutils literal notranslate"><span class="pre">pulseg_check_segment_joins</span></code>): every active instance’s gap
 must fall in its quiet tail or in the wait after it, the quiet tail of an
 instance that ends on shorter dynamic delays than its definition’s being the
