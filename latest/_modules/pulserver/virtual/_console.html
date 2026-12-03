@@ -444,7 +444,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.._plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">PluginPath</span><span class="p">,</span> <span class="n">directories</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">recon_names</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._command</span><span class="w"> </span><span class="kn">import</span> <span class="n">reconstruction_plugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._command</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_device</span><span class="p">,</span> <span class="n">reconstruction_plugin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._girf</span><span class="w"> </span><span class="kn">import</span> <span class="n">Girf</span><span class="p">,</span> <span class="n">girf_arguments</span><span class="p">,</span> <span class="n">system_girf</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._motion</span><span class="w"> </span><span class="kn">import</span> <span class="n">RigidMotion</span><span class="p">,</span> <span class="n">motion_arguments</span><span class="p">,</span> <span class="n">subject_motion</span>
 
@@ -1202,8 +1202,9 @@
     <span class="p">)</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">"--device"</span><span class="p">,</span>
-        <span class="n">help</span><span class="o">=</span><span class="s2">"torch device a scan is simulated on, such as cuda; a card where "</span>
-        <span class="s2">"there is one without it"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">"torch device a scan is simulated on, such as cuda; without it, a "</span>
+        <span class="s2">"CUDA device where blochsim and bartorch can both run on one, the CPU "</span>
+        <span class="s2">"otherwise"</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">motion_arguments</span><span class="p">(</span><span class="n">parser</span><span class="p">)</span>
     <span class="n">girf_arguments</span><span class="p">(</span><span class="n">parser</span><span class="p">)</span>
@@ -1213,6 +1214,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">argv</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Run ``pulserver console`` with ``argv`` until interrupted."""</span>
     <span class="n">args</span> <span class="o">=</span> <span class="n">_parser</span><span class="p">()</span><span class="o">.</span><span class="n">parse_args</span><span class="p">(</span><span class="n">argv</span><span class="p">)</span>
+    <span class="n">check_device</span><span class="p">(</span><span class="n">_parser</span><span class="p">(),</span> <span class="n">args</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
     <span class="n">recon</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">recon</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">host</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">port</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">recon</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>

@@ -518,7 +518,9 @@ gradient. A section the <code class="docutils literal notranslate"><span class="
 (<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.pack_sections</span></code>) is cut at its start and at its end,
 both refused under a gradient, and nowhere inside: a <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code>
 change inside it is refused, and its pure delays, however long, stay
-blocks of it. <code class="docutils literal notranslate"><span class="pre">split_by_pulses</span></code> and <code class="docutils literal notranslate"><span class="pre">split_by_readouts</span></code> move no boundary:
+blocks of it. A plain pure delay right after a section that is no wait of
+its own under <code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code> ends the section’s segment as its
+quiet tail, as it ends any other segment. <code class="docutils literal notranslate"><span class="pre">split_by_pulses</span></code> and <code class="docutils literal notranslate"><span class="pre">split_by_readouts</span></code> move no boundary:
 repetitions whose blocks play other definitions at the same positions
 (duration, RF and gradient definitions, or readouts) become variants of
 the segment; <code class="docutils literal notranslate"><span class="pre">split_navigators</span></code> and <code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code> add

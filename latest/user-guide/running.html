@@ -1044,7 +1044,7 @@ pulserver<span class="w"> </span>proxy<span class="w"> </span>--store<span class
 <td><p>Directory in which the proxies of this host share the caches of an exam, one directory per exam named by its identity: <code class="docutils literal notranslate"><span class="pre">exam-&lt;ExamID&gt;</span></code> for a header carrying <code class="docutils literal notranslate"><span class="pre">ExamID</span></code>. Created readable by the proxy’s user alone; one that exists is used with the permissions the site gave it, so design calls running as another user can read the exam’s maps. A location under the system temporary directory, private to the proxy’s user, when unset</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--slots</span></code></p></td>
-<td><p>Series reconstructed at once; derived from available memory and the GPUs when unset</p></td>
+<td><p>Series reconstructed at once; derived from available memory and the GPUs bartorch can run on when unset</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--gpu-slots</span></code></p></td>
 <td><p>Series reconstructed at once on each GPU when <code class="docutils literal notranslate"><span class="pre">--slots</span></code> is unset; 1 by default</p></td>

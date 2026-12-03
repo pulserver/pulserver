@@ -540,7 +540,9 @@
 <span class="sd">    (``pypulseqpp.Sequence.pack_sections``) is cut at its start and at its end,</span>
 <span class="sd">    both refused under a gradient, and nowhere inside: a ``NOROT`` or ``PMC``</span>
 <span class="sd">    change inside it is refused, and its pure delays, however long, stay</span>
-<span class="sd">    blocks of it. ``split_by_pulses`` and ``split_by_readouts`` move no boundary:</span>
+<span class="sd">    blocks of it. A plain pure delay right after a section that is no wait of</span>
+<span class="sd">    its own under ``split_edge_delays`` ends the section's segment as its</span>
+<span class="sd">    quiet tail, as it ends any other segment. ``split_by_pulses`` and ``split_by_readouts`` move no boundary:</span>
 <span class="sd">    repetitions whose blocks play other definitions at the same positions</span>
 <span class="sd">    (duration, RF and gradient definitions, or readouts) become variants of</span>
 <span class="sd">    the segment; ``split_navigators`` and ``split_edge_delays`` add</span>
@@ -1025,7 +1027,8 @@
 <span class="sd">        Left out, ``Grouping()``: a boundary falls only where every gradient</span>
 <span class="sd">        is within 100 Hz/m of zero, and must fall where the ``NOROT`` or</span>
 <span class="sd">        ``PMC`` label changes and where a section the ``PACK_START`` and</span>
-<span class="sd">        ``PACK_END`` labels mark starts or ends.</span>
+<span class="sd">        ``PACK_END`` labels mark starts or ends, after the pure delays that</span>
+<span class="sd">        are its quiet tail.</span>
 <span class="sd">    timing : SequencerTiming, default=None</span>
 <span class="sd">        The sequencer of the playout the cache is for. A pure delay is then a</span>
 <span class="sd">        wait of its own where it is at least</span>

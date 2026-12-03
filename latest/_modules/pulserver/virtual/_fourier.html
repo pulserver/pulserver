@@ -438,6 +438,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">blochsim_held_to</span><span class="p">,</span> <span class="n">simulation_device</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._girf</span><span class="w"> </span><span class="kn">import</span> <span class="n">Girf</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._motion</span><span class="w"> </span><span class="kn">import</span> <span class="n">RigidMotion</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._noise</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReceiveNoise</span>
@@ -607,7 +608,10 @@
 <span class="sd">        isocentre by default. Pulse and receiver phases are taken in the frame</span>
 <span class="sd">        of this centre.</span>
 <span class="sd">    device : torch.device | str, default=None</span>
-<span class="sd">        Where the simulation runs; a card where there is one by default.</span>
+<span class="sd">        Where the simulation runs; by default a CUDA device where torch sees</span>
+<span class="sd">        one and blochsim and bartorch can both run on it, the CPU otherwise.</span>
+<span class="sd">        A CUDA device they cannot run on raises :class:`RuntimeError` naming</span>
+<span class="sd">        the package to install.</span>
 <span class="sd">    tolerance : float, default=TOLERANCE</span>
 <span class="sd">        Relative residual to which the temporal and readout bases span the</span>
 <span class="sd">        signals; :data:`TOLERANCE` by default.</span>
@@ -644,9 +648,7 @@
         <span class="n">noise</span><span class="p">:</span> <span class="n">ReceiveNoise</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">physiology</span><span class="p">:</span> <span class="n">PhysiologicalField</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">device</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">device</span> <span class="o">=</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">device</span> <span class="o">=</span> <span class="n">simulation_device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_timeline</span> <span class="o">=</span> <span class="n">timeline</span> <span class="o">=</span> <span class="n">Timeline</span><span class="p">(</span>
             <span class="n">seq_path</span><span class="p">,</span> <span class="n">cache_ext</span><span class="p">,</span> <span class="n">rotation</span><span class="o">=</span><span class="n">rotation</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">girf</span><span class="o">=</span><span class="n">girf</span>
         <span class="p">)</span>
@@ -799,18 +801,19 @@
             <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="k">for</span> <span class="n">first</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">chosen</span><span class="o">.</span><span class="n">numel</span><span class="p">(),</span> <span class="n">step</span><span class="p">):</span>
                 <span class="n">some</span> <span class="o">=</span> <span class="n">chosen</span><span class="p">[</span><span class="n">first</span> <span class="p">:</span> <span class="n">first</span> <span class="o">+</span> <span class="n">step</span><span class="p">]</span>
-                <span class="n">result</span> <span class="o">=</span> <span class="n">EpgEngine</span><span class="p">()</span><span class="o">.</span><span class="n">simulate</span><span class="p">(</span>
-                    <span class="n">description</span><span class="p">,</span>
-                    <span class="n">TissueProperties</span><span class="p">(</span>
-                        <span class="n">t1_ms</span><span class="o">=</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">held</span><span class="o">.</span><span class="n">t1</span><span class="p">[</span><span class="n">some</span><span class="p">],</span>
-                        <span class="n">t2_ms</span><span class="o">=</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">held</span><span class="o">.</span><span class="n">t2</span><span class="p">[</span><span class="n">some</span><span class="p">],</span>
-                        <span class="n">b0_hz</span><span class="o">=-</span><span class="n">held</span><span class="o">.</span><span class="n">frequency</span><span class="p">[</span><span class="n">some</span><span class="p">],</span>
-                        <span class="n">b1</span><span class="o">=</span><span class="n">held</span><span class="o">.</span><span class="n">b1</span><span class="p">[</span><span class="n">some</span><span class="p">],</span>
-                    <span class="p">),</span>
-                    <span class="n">record</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span>
-                    <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
-                    <span class="n">events</span><span class="o">=</span><span class="n">packed</span><span class="p">,</span>
-                <span class="p">)</span>
+                <span class="k">with</span> <span class="n">blochsim_held_to</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">):</span>
+                    <span class="n">result</span> <span class="o">=</span> <span class="n">EpgEngine</span><span class="p">()</span><span class="o">.</span><span class="n">simulate</span><span class="p">(</span>
+                        <span class="n">description</span><span class="p">,</span>
+                        <span class="n">TissueProperties</span><span class="p">(</span>
+                            <span class="n">t1_ms</span><span class="o">=</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">held</span><span class="o">.</span><span class="n">t1</span><span class="p">[</span><span class="n">some</span><span class="p">],</span>
+                            <span class="n">t2_ms</span><span class="o">=</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">held</span><span class="o">.</span><span class="n">t2</span><span class="p">[</span><span class="n">some</span><span class="p">],</span>
+                            <span class="n">b0_hz</span><span class="o">=-</span><span class="n">held</span><span class="o">.</span><span class="n">frequency</span><span class="p">[</span><span class="n">some</span><span class="p">],</span>
+                            <span class="n">b1</span><span class="o">=</span><span class="n">held</span><span class="o">.</span><span class="n">b1</span><span class="p">[</span><span class="n">some</span><span class="p">],</span>
+                        <span class="p">),</span>
+                        <span class="n">record</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span>
+                        <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
+                        <span class="n">events</span><span class="o">=</span><span class="n">packed</span><span class="p">,</span>
+                    <span class="p">)</span>
                 <span class="n">signal</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">signal</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">played</span><span class="p">)</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span>
                 <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">signal</span> <span class="k">if</span> <span class="n">weigh</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">weigh</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">some</span><span class="p">))</span>
             <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>

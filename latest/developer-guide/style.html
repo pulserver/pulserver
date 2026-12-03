@@ -513,7 +513,8 @@ pytest<span class="w"> </span>-q
 <p>Tests are pytest functions and fixtures, never <code class="docutils literal notranslate"><span class="pre">unittest.TestCase</span></code>, and a test
 name states the invariant it protects. Numerical code that can run on CPU and
 CUDA is parametrised over both with the <code class="docutils literal notranslate"><span class="pre">device</span></code> fixture, whose CUDA leg skips
-without a device.</p>
+without a device and where blochsim or bartorch is installed without its CUDA
+build (<code class="docutils literal notranslate"><span class="pre">blochsim[cu12]</span></code>, <code class="docutils literal notranslate"><span class="pre">bartorch[cu12]</span></code>), stating which in the skip reason.</p>
 </section>
 <section id="code-conventions">
 <h2>Code conventions<a class="headerlink" href="#code-conventions" title="Link to this heading">#</a></h2>

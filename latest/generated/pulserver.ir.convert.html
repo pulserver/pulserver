@@ -548,7 +548,8 @@ unit when left out.</p></li>
 Left out, <code class="docutils literal notranslate"><span class="pre">Grouping()</span></code>: a boundary falls only where every gradient
 is within 100 Hz/m of zero, and must fall where the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or
 <code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes and where a section the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and
-<code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels mark starts or ends.</p></li>
+<code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels mark starts or ends, after the pure delays that
+are its quiet tail.</p></li>
 <li><p><strong>timing</strong> (<a class="reference internal" href="pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><em>SequencerTiming</em></a><em>, </em><em>default=None</em>) – The sequencer of the playout the cache is for. A pure delay is then a
 wait of its own where it is at least
 <a class="reference internal" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencerTiming.shortest_wait_segment_us</span></code></a> long, and the chain is

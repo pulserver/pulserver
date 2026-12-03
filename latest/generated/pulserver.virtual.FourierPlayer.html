@@ -539,7 +539,10 @@ the identity by default.</p></li>
 <li><p><strong>centre</strong> (<em>np.ndarray</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(3,)</span></code> the prescription’s centre along the physical axes, in m; the
 isocentre by default. Pulse and receiver phases are taken in the frame
 of this centre.</p></li>
-<li><p><strong>device</strong> (<em>torch.device</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Where the simulation runs; a card where there is one by default.</p></li>
+<li><p><strong>device</strong> (<em>torch.device</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Where the simulation runs; by default a CUDA device where torch sees
+one and blochsim and bartorch can both run on it, the CPU otherwise.
+A CUDA device they cannot run on raises <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a> naming
+the package to install.</p></li>
 <li><p><strong>tolerance</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=TOLERANCE</em>) – Relative residual to which the temporal and readout bases span the
 signals; <code class="xref py py-data docutils literal notranslate"><span class="pre">TOLERANCE</span></code> by default.</p></li>
 <li><p><strong>motion</strong> (<a class="reference internal" href="pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><em>RigidMotion</em></a><em>, </em><em>default=None</em>) – How the subject moves: at each pulse’s centre it places the slab the

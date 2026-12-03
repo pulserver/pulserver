@@ -564,6 +564,9 @@ writes such a plugin.</p>
 <li><p><strong>Ships evaluations that design a few TRs, however large the prescription.</strong></p>
 <p>Code: the shipped plugins, <code class="docutils literal notranslate"><span class="pre">src/pulserver/_zoo/sequences/</span></code>. Tests: <em>a zoo evaluation designs a few trs however large the prescription</em>; <em>an evaluation states the values and the scan time of the design</em> (<code class="docutils literal notranslate"><span class="pre">test_zoo_evaluation.py</span></code>).</p>
 </li>
+<li><p><strong>States the scan time, RF and gradient heating of the shipped plugins as their designs play them, a train whose angles are solved for bounded at its largest angle.</strong></p>
+<p>Code: the shipped plugins, <code class="docutils literal notranslate"><span class="pre">src/pulserver/_zoo/_evaluation.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/pulserver/_zoo/_fse.py</span></code>. Tests: <em>an evaluation states what its design plays within the tolerance</em>; <em>a proxy marked off states what its design plays within the tolerance</em>, expected to fail for each proxy known to be off (<code class="docutils literal notranslate"><span class="pre">test_zoo_proxy_accuracy.py</span></code>).</p>
+</li>
 </ul>
 </div>
 </section>
