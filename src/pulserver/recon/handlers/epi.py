@@ -549,6 +549,38 @@ def _navigator_echo_scale(header) -> float | None:
     return train / navigator
 
 
+def _reference_echo_scale(header) -> float:
+    """Return the header's ``TrainEchoTime`` over its ``ReferenceEchoTime``, 1 where either is missing or not positive."""
+    if header is None:
+        return 1.0
+    try:
+        train = float(user_parameter(header, "TrainEchoTime", 0.0))
+        reference = float(user_parameter(header, "ReferenceEchoTime", 0.0))
+    except (TypeError, ValueError):
+        return 1.0
+    return train / reference if train > 0.0 and reference > 0.0 else 1.0
+
+
+def echo_scaled(reference, scale):
+    """Return a full-k reference image with its phase brought from its echo time to ``scale`` times it.
+
+    The phase is unwrapped over each plane, or over the slab of a 3D
+    reference (:func:`bartorch.tools.laplacian_unwrap`), and multiplied by
+    ``scale``; where the field changes by more than a turn between voxels it
+    cannot be, and those voxels keep a wrong phase.
+    """
+    import torch
+    from bartorch import tools
+
+    if scale == 1.0:
+        return reference
+    ndim = 3 if reference.ndim == 3 and reference.shape[0] > 1 else 2
+    phase = tools.laplacian_unwrap(torch.angle(reference).to(torch.float64), ndim=ndim)
+    return torch.polar(reference.abs(), (scale * phase).to(torch.float32)).to(
+        reference.dtype
+    )
+
+
 #: Solve steps of an EPI unit, and of a 3D slab with its start image's. In a
 #: 7T simulation of a 128 mm slab with every physical effect, brain NRMSE at
 #: 60 steps from a 30-step start was 0.112 at R3 x 2 and 0.104 at R4 x 2,
@@ -788,6 +820,7 @@ class EpiRecon(PicsRecon):
         self.shot_segments = None
         self.shot_poses = None
         self.phase_references = {}
+        self.reference_echo_scale = 1.0
         self.slab_images = {}
         self._skips_logged = set()
         compression = (
@@ -824,6 +857,9 @@ class EpiRecon(PicsRecon):
         self.held_pairs = []
         self.releasing = False
         self.phase_references = {}
+        self.reference_echo_scale = _reference_echo_scale(
+            getattr(context, "header", None)
+        )
         self.slab_images = {}
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
@@ -924,7 +960,9 @@ class EpiRecon(PicsRecon):
         ):
             image = self._drawn_after_shots(volume, location, maps.dtype, context)
         if unit_set == FULL_K_REFERENCE_SET:
-            self.phase_references[location] = image
+            self.phase_references[location] = echo_scaled(
+                image, self.reference_echo_scale
+            )
         if unit_set == FIELD_PAIR_SETS[0] and volume.shape[1] == 1:
             self.pair_planes.append((_along_slice(data.data.reference), image))
         image = image.numpy()

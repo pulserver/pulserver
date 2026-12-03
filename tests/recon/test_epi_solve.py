@@ -1217,3 +1217,54 @@ def test_a_slab_takes_its_last_image_of_the_set_then_its_full_k_reference_then_i
     recon.slab_images[0, 0] = last
     assert recon._slab_template(0, 0, volume) is last
     assert recon._slab_template(0, 0, volume[:, :2]) is None
+
+
+def test_a_full_k_reference_at_a_longer_echo_time_scaled_to_the_scans_fills_a_partial_fourier_unit_better(
+    device,
+):
+    from pulserver.recon.handlers.epi import EpiRecon, echo_scaled
+
+    shape = (1, 48, 48)
+    magnitude, cavity, x, y = _gradient_echo(shape)
+    cavity = cavity / 3.0  # under a turn between voxels at the reference.s echo time
+    drift = 0.6 * np.pi * x / 48 - 0.4 * np.pi * y / 48
+    image = (magnitude * np.exp(1j * (cavity + drift))).astype(np.complex64)
+    later = torch.from_numpy((magnitude * np.exp(1.6j * cavity)).astype(np.complex64))
+    maps = torch.from_numpy(_maps(shape, coils=12))
+    sampled = _partial_fourier(shape)
+    kspace = _kspace(image, maps.numpy()) * sampled
+    plugin = EpiRecon(0.0)
+    context = SimpleNamespace(device=device)
+
+    as_played = plugin._solved(kspace, maps, context, later)
+    scaled = plugin._solved(kspace, maps, context, echo_scaled(later, 1 / 1.6))
+
+    assert _magnitude_error(scaled, magnitude) < 0.7 * _magnitude_error(
+        as_played, magnitude
+    )
+
+
+def test_a_reference_echo_time_equal_to_the_trains_leaves_the_reference_unchanged():
+    from pulserver.recon.handlers.epi import echo_scaled
+
+    reference = torch.from_numpy(_phantom())
+
+    assert echo_scaled(reference, 1.0) is reference
+
+
+def test_the_reference_phase_scale_is_the_train_over_the_reference_echo_time_and_one_without_them():
+    from pulserver.recon.handlers.epi import _reference_echo_scale
+
+    header = SimpleNamespace(
+        userParameters=SimpleNamespace(
+            userParameterLong=[],
+            userParameterDouble=[
+                SimpleNamespace(name="TrainEchoTime", value=0.026),
+                SimpleNamespace(name="ReferenceEchoTime", value=0.04),
+            ],
+            userParameterString=[],
+        )
+    )
+
+    assert _reference_echo_scale(header) == pytest.approx(0.65)
+    assert _reference_echo_scale(None) == 1.0
