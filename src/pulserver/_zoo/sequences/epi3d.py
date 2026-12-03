@@ -142,15 +142,6 @@ class Epi3D(SequencePlugin):
         a["fov_z"] = a["n_z"] * a.pop("slice_thickness")
         system = pp.cap_system(system, max_grad=MAX_GRAD, max_slew=MAX_SLEW)
         raster = system.block_duration_raster
-        fov = (a["fov_x"], a["fov_y"], a["fov_z"])
-        matrix = (a["n_x"], a["n_y"], a["n_z"])
-        n_y, n_z, ry, rz, n_shots = (
-            a["n_y"],
-            a["n_z"],
-            a["ry"],
-            a["rz"],
-            a["n_shots"],
-        )
         exc = sequences.make_excitation(
             system,
             a["excitation"],
@@ -162,63 +153,6 @@ class Epi3D(SequencePlugin):
             fat_shift_ppm=FAT_SHIFT_PPM,
         )
         gz = [] if getattr(exc, "gz", None) is None else [exc.gz]
-
-        def train(partial_y, partial_z, te):
-            """Return the shells and the first train of a volume, at echo time ``te`` (s)."""
-            start, etl = train_lines(n_y, ry, n_shots, partial_y)
-            shells = shell_bases(n_z, rz, partial_z)
-            # The first shot of the first shell, whose train every shot's has
-            # the duration of.
-            lines = start + np.arange(etl) * n_shots * ry
-            lattice = n_z // 2 + caipi_shift(ry, rz) * ((lines - n_y // 2) // ry)
-            return shells, sequences.EpiReadout3D(
-                system,
-                exc.rf,
-                *gz,
-                order=np.column_stack(
-                    (np.arange(etl) * n_shots * ry, (lattice - shells[0]) % rz)
-                ),
-                te=te,
-                te_line=(n_y // 2 - start) // ry / n_shots,
-                navigator_lines=_NAVIGATOR_LINES,
-                echo_shifts=n_shots,
-                fov=fov,
-                matrix=matrix,
-                oversampling=a["readout_oversampling"],
-                readout_bandwidth_hz=a["readout_bandwidth_hz"],
-                spoiling_cycles=SPOILING_CYCLES,
-                labels=("LIN", "PAR"),
-            )
-
-        def timing(shells, module, what):
-            """Return the shots of a volume of ``module`` and the duration (s) of each at the TR."""
-            count = n_shots * len(shells)
-            shortest = module.duration + raster
-            pad = raster
-            if a["tr"] is not None:
-                per_shot = a["tr"] / count
-                if per_shot < shortest - 1e-9:
-                    raise ValueError(
-                        f"{what}the requested TR of {a['tr'] * 1e3:.3f} ms is "
-                        f"shorter than the {count * shortest * 1e3:.3f} ms the "
-                        f"{count} shots of a volume take"
-                    )
-                pad += pp.round_to_raster(per_shot - shortest, raster)
-            return count, shortest - raster + pad
-
-        def dummy_shots(shot, frames):
-            """Return the dummy shots before ``frames`` volumes of shots ``shot`` (s) long, as the function plays them."""
-            n_dummy = a["n_dummy"]
-            if n_dummy is None:
-                # As the function plays them: every shot excites the slab.
-                excitations = dummies(a, shot)
-                n_dummy = -(-excitations // volume) if frames > 1 else excitations
-            played = n_dummy * (volume if frames > 1 else 1)
-            if not NAVIGATOR:
-                # The reference plays in the last dummy shot, so there is one.
-                played = max(played, 1)
-            return played
-
         # Under partial Fourier the scan opens with a full-k reference volume,
         # designed at the requested echo time, and every partial-Fourier
         # volume is designed at the reference's.
@@ -226,10 +160,12 @@ class Epi3D(SequencePlugin):
         full_k = None
         te = a["te"]
         if partial and a.get("full_k_reference", True):
-            full_k = train(1.0, 1.0, te)
+            full_k = _train(system, a, exc, 1.0, 1.0, te)
             te = full_k[1].echo_time
-        shells, epi = train(a["partial_fourier_y"], a["partial_fourier_z"], te)
-        volume, shot = timing(shells, epi, "")
+        shells, epi = _train(
+            system, a, exc, a["partial_fourier_y"], a["partial_fourier_z"], te
+        )
+        volume, shot = _timing(a, shells, epi, raster, "")
         tr = volume * shot
         # The shortest shot with every encode at the edge of k-space: its
         # gradients bound every shot's.
@@ -238,7 +174,7 @@ class Epi3D(SequencePlugin):
         # reversed that follows a calibration without FLEET's two
         # polarities, each play their dummies first: whole volumes in a
         # series, shots otherwise.
-        dummy = dummy_shots(shot, a["n_frames"])
+        dummy = _dummy_shots(a, shot, a["n_frames"], volume)
         duration = (dummy + a["n_frames"] * volume) * shot
         excitation = pp.Sequence(system)
         excitation.add_block(exc.rf, *gz)
@@ -272,17 +208,24 @@ class Epi3D(SequencePlugin):
         stacked = []
         if a.get("field_pair", True):
             stacked += [
-                timing(*full_k, "the field pair: ") if full_k else (volume, shot)
+                _timing(a, *full_k, raster, "the field pair: ")
+                if full_k
+                else (volume, shot)
             ]
             stacked *= 2
             if a.get("field_pair_tr") is not None:
                 raise ValueError("a field pair TR of its own is not evaluated")
         if full_k is not None:
             stacked.append(
-                timing(*full_k, "the full-k phase reference cannot be designed: ")
+                _timing(
+                    a,
+                    *full_k,
+                    raster,
+                    "the full-k phase reference cannot be designed: ",
+                )
             )
         for count, each in stacked:
-            played = dummy_shots(each, 1) + count
+            played = _dummy_shots(a, each, 1, volume) + count
             duration += played * each
             prescans.append(rf_of_shots(excitation, 1, played, played * each))
         # A TR plays the shots of a volume, each closed by its own wait; the
@@ -327,6 +270,71 @@ class Epi3D(SequencePlugin):
             ),
             frame_time=tr if a["n_frames"] > 1 else None,
         )
+
+
+def _train(system: pp.Opts, a: dict, exc, partial_y: float, partial_z: float, te):
+    """Return the shells and the first train of a volume, at echo time ``te`` (s); every shot's train lasts as long."""
+    n_y, n_z, ry, rz, n_shots = a["n_y"], a["n_z"], a["ry"], a["rz"], a["n_shots"]
+    start, etl = train_lines(n_y, ry, n_shots, partial_y)
+    shells = shell_bases(n_z, rz, partial_z)
+    lines = start + np.arange(etl) * n_shots * ry
+    lattice = n_z // 2 + caipi_shift(ry, rz) * ((lines - n_y // 2) // ry)
+    gz = [] if getattr(exc, "gz", None) is None else [exc.gz]
+    return shells, sequences.EpiReadout3D(
+        system,
+        exc.rf,
+        *gz,
+        order=np.column_stack(
+            (np.arange(etl) * n_shots * ry, (lattice - shells[0]) % rz)
+        ),
+        te=te,
+        te_line=(n_y // 2 - start) // ry / n_shots,
+        navigator_lines=_NAVIGATOR_LINES,
+        echo_shifts=n_shots,
+        fov=(a["fov_x"], a["fov_y"], a["fov_z"]),
+        matrix=(a["n_x"], n_y, n_z),
+        oversampling=a["readout_oversampling"],
+        readout_bandwidth_hz=a["readout_bandwidth_hz"],
+        spoiling_cycles=SPOILING_CYCLES,
+        labels=("LIN", "PAR"),
+    )
+
+
+def _timing(a: dict, shells, module, raster: float, what: str) -> tuple[int, float]:
+    """Return the shots of a volume of ``module`` and the duration (s) of each at the TR.
+
+    Raises
+    ------
+    ValueError
+        If the TR cannot hold the shots, the message opening with ``what``.
+    """
+    count = a["n_shots"] * len(shells)
+    shortest = module.duration + raster
+    pad = raster
+    if a["tr"] is not None:
+        per_shot = a["tr"] / count
+        if per_shot < shortest - 1e-9:
+            raise ValueError(
+                f"{what}the requested TR of {a['tr'] * 1e3:.3f} ms is "
+                f"shorter than the {count * shortest * 1e3:.3f} ms the "
+                f"{count} shots of a volume take"
+            )
+        pad += pp.round_to_raster(per_shot - shortest, raster)
+    return count, shortest - raster + pad
+
+
+def _dummy_shots(a: dict, shot: float, frames: int, volume: int) -> int:
+    """Return the dummy shots the function plays before ``frames`` volumes of ``volume`` shots, each ``shot`` (s) long: whole volumes in a series, shots otherwise."""
+    n_dummy = a["n_dummy"]
+    if n_dummy is None:
+        # Every shot excites the slab.
+        excitations = dummies(a, shot)
+        n_dummy = -(-excitations // volume) if frames > 1 else excitations
+    played = n_dummy * (volume if frames > 1 else 1)
+    if not NAVIGATOR:
+        # The reference plays in the last dummy shot, so there is one.
+        played = max(played, 1)
+    return played
 
 
 def _calibration(system: pp.Opts, a: dict, exc, epi):
