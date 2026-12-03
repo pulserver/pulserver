@@ -1233,8 +1233,8 @@ class EpiRecon(PicsRecon):
         ``motion`` is ``(masks, voxel_size, template)``. Against a template
         (:meth:`_slab_template`), every shot's rigid pose relative to the
         template's is fitted from the data of that shot alone
-        (:func:`bartorch.tools.estimate_shot_poses`, ``SHOT_POSE_STEPS``
-        Gauss-Newton steps), from the previous slab's poses where it had as
+        (:func:`bartorch.tools.estimate_shot_poses`, coarse to fine,
+        ``SHOT_POSE_*``), from the previous slab's poses where it had as
         many shots. Without one, each shot's pose relative to the first's is
         fitted together with the image, from ``start``
         (:func:`bartorch.tools.estimate_rigid_motion`, ``SHOT_MOTION_STEPS``
@@ -1252,17 +1252,23 @@ class EpiRecon(PicsRecon):
             rotations, shifts = previous
         if template is not None:
             against = "its template"
-            rotations, shifts, residual = tools.estimate_shot_poses(
-                volume,
-                maps,
-                masks,
-                template,
-                voxel,
-                rotations,
-                shifts,
-                steps=SHOT_POSE_STEPS,
-                device=context.device,
-            )
+            for centre, steps_at in (
+                (SHOT_POSE_CENTRE, SHOT_POSE_COARSE_STEPS),
+                (1.0, SHOT_POSE_STEPS),
+            ):
+                rotations, shifts, residual = tools.estimate_shot_poses(
+                    volume,
+                    maps,
+                    masks,
+                    template,
+                    voxel,
+                    rotations,
+                    shifts,
+                    steps=steps_at,
+                    centre=centre,
+                    tolerance=SHOT_POSE_TOLERANCE,
+                    device=context.device,
+                )
         else:
             against = "its image"
             rotations, shifts, _, residual = tools.estimate_rigid_motion(
@@ -2319,8 +2325,16 @@ SHOT_MOTION_STEPS = 4
 SHOT_MOTION_ITERATIONS = 60
 SHOT_MOTION_CENTRE = 1.0
 #: Gauss-Newton steps of each shot's pose against a template image
-#: (:meth:`EpiRecon._shot_poses`).
+#: (:meth:`EpiRecon._shot_poses`): at most ``SHOT_POSE_COARSE_STEPS`` on the
+#: central ``SHOT_POSE_CENTRE`` of k-space, then at most ``SHOT_POSE_STEPS``
+#: on all of it, each stage stopping once a step moves no voxel by
+#: ``SHOT_POSE_TOLERANCE`` voxels. On a 32 x 96 x 96 slab of 8 coils read in 4
+#: shots at R = 8, this reached the turn and shift errors of 5 steps on all of
+#: k-space (4 thousandths of a degree) in 0.4 of their time.
+SHOT_POSE_CENTRE = 0.5
+SHOT_POSE_COARSE_STEPS = 5
 SHOT_POSE_STEPS = 5
+SHOT_POSE_TOLERANCE = 0.05
 
 #: Gauss-Newton steps of each shot-phase fit, and their Levenberg damping, a
 #: fraction of the mean curvature.
