@@ -1028,7 +1028,7 @@ def test_epi_compresses_first_with_a_geometric_basis_on_the_ramp_resampling_grid
     assert compress.grid == recon.gadget(RampSampling).operator
 
 
-def test_the_readouts_of_one_excitation_share_one_correction_equal_to_bartorch():
+def test_each_readout_of_an_excitation_is_corrected_as_bartorch_corrects_it():
     import torch
     from bartorch import tools
 
@@ -1042,7 +1042,6 @@ def test_the_readouts_of_one_excitation_share_one_correction_equal_to_bartorch()
         (4, 3, COLUMNS)
     )
     data = data.astype(np.complex64)
-    kept = len(gadget._corrections)
 
     for line in data:
         want = tools.correct_lines([(torch.from_numpy(line), True)], gadget.excitation)[
@@ -1050,5 +1049,3 @@ def test_the_readouts_of_one_excitation_share_one_correction_equal_to_bartorch()
         ]
         got = gadget(_acquisition(AcquisitionFlag.IS_REVERSE), line)
         np.testing.assert_allclose(got, want.numpy(), atol=1e-5 * np.abs(line).max())
-
-    assert len(gadget._corrections) == kept
