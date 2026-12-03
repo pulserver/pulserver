@@ -145,6 +145,23 @@ So a pass that runs on the host belongs in `src/cpp/ir/`, and nothing in
 `src/c/` may call one. Safety checks are `pypulseqpp.safety`'s, and sequence
 analysis that belongs to an engine goes upstream rather than into a copy here.
 
+## Plugin evaluate(): one repetition, never the scan
+
+A console calls `SequencePlugin.evaluate` on every edit of a protocol and
+waits for it, so an evaluation takes a few tens of milliseconds whatever the
+prescription. It designs one repetition (one TR, one shot of one slice group,
+one echo train, one inversion shot) through the app with reducing arguments,
+or builds from the modules only the blocks a reported value needs, and counts
+the rest from the sequence function's own rules: scan time, TR and TE, the RF
+and gradient layouts and every prescan scale analytically. It never calls the
+app at the full prescription, never designs the whole scan, and never designs
+a prescan over every slice, partition or frame.
+
+`tests/test_zoo_evaluation.py` holds this for every shipped plugin: an
+evaluation builds as many blocks however many slices and frames are
+prescribed, and states the values, the scan time and the layouts of the
+generated chain. A new plugin joins both.
+
 ## Tests
 
 pytest with plain functions and fixtures — never `unittest.TestCase`. A test
