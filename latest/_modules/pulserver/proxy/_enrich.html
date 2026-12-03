@@ -860,13 +860,13 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">acceleration_per_solve</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="n">SequenceTable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the in-plane line step times the partition step times the bands, divided by the shots, of the main sequence's imaging unit.</span>
+<span class="w">    </span><span class="sd">"""Return the in-plane line step times the partition step times the bands of the main sequence's imaging unit.</span>
 
 <span class="sd">    The unit is the first slice group and repetition of the set that has the</span>
 <span class="sd">    most readouts in the last imaging space of the chain; its line and</span>
 <span class="sd">    partition steps are the most common spacings of its ``LIN`` and ``PAR``</span>
-<span class="sd">    counters, and its shots the ``SEG`` values it spans. A unit that varies</span>
-<span class="sd">    along no counter has an acceleration of 1.</span>
+<span class="sd">    counters over every shot (``SEG``) it holds, as its shots are solved</span>
+<span class="sd">    jointly. A unit that varies along no counter has an acceleration of 1.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -906,8 +906,7 @@
 
     <span class="n">bands</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">spaces</span><span class="p">[</span><span class="n">imaging</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span><span class="o">.</span><span class="n">bands</span>
     <span class="n">partition_step</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">bands</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">step</span><span class="p">(</span><span class="s2">"PAR"</span><span class="p">)</span>
-    <span class="n">shots</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">counter</span><span class="p">(</span><span class="s2">"SEG"</span><span class="p">)[</span><span class="n">unit</span><span class="p">])</span><span class="o">.</span><span class="n">size</span>
-    <span class="k">return</span> <span class="n">step</span><span class="p">(</span><span class="s2">"LIN"</span><span class="p">)</span> <span class="o">*</span> <span class="n">partition_step</span> <span class="o">*</span> <span class="n">bands</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">shots</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">step</span><span class="p">(</span><span class="s2">"LIN"</span><span class="p">)</span> <span class="o">*</span> <span class="n">partition_step</span> <span class="o">*</span> <span class="n">bands</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">is_enriched</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
