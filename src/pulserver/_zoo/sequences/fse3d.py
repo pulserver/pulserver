@@ -5,6 +5,7 @@ import importlib.util
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.fse3D_sequence import (
+    cubic,
     fse3d,
     shot_parameters,
 )
@@ -20,9 +21,9 @@ from pulserver._zoo._fse import (
     bounding_train,
     check_centre_first,
     echo_train_layout,
-    effective_te,
     one_train,
     sar_burst,
+    solved_train,
 )
 from pulserver._zoo._pmc import navigated
 from pulserver._zoo._slab import slab
@@ -261,11 +262,12 @@ class Fse3D(SequencePlugin):
         # which is the peak of an optimized train and so bounds its RF; its
         # echoes at the edges of k-space play the largest phase encodes of
         # the scan, so its gradients bound the scan's. The RF of a train does
-        # not depend on the view order. A Busse train is bounded the same
-        # way, by as many pulses at its maximum angle; its angles are solved
-        # for only to state its effective TE, and to refuse a prescription no
-        # train realizes, once per train under a warm server, on the centre
-        # view alone.
+        # not depend on the view order. A Busse train is designed the same
+        # way, as many pulses at its maximum angle, for its duration and
+        # gradients; its angles are solved for, on the centre view alone and
+        # once per train under a warm server, to state its effective TE and
+        # the RMS angle its RF layout plays, and to refuse a prescription no
+        # train realizes.
         a = arguments(self, protocol)
         check_centre_first(a)
         one = {
@@ -302,7 +304,7 @@ class Fse3D(SequencePlugin):
         # Each train lasts its own TR, a cubic step from the centre's to the
         # periphery's; dummies and, under the wave, the wave-free trains of
         # the calibration region, each as long as the first, play the first.
-        lengths, times, _ = shot_parameters(
+        lengths, times, place = shot_parameters(
             views, a["etl"], etl_periphery, tr, tr_periphery
         )
         raster = system.block_duration_raster
@@ -310,13 +312,20 @@ class Fse3D(SequencePlugin):
         references = -(-calibrating // lengths[0]) if waved(a) else 0
         leading = dummies(a, times[0]) + references
         values = achieved(self, train)
+        rms_deg = None
         if BUSSE:
-            # The effective TE a train reaches follows from its angles.
-            values[UIParam.TE] = effective_te(self.app, system, solved)
+            # The effective TE a train reaches and the energy it plays follow
+            # from its angles; a shot's controls step from the centre's to
+            # the periphery's as its length and TR do.
+            found = solved_train(self.app, system, solved)
+            values[UIParam.TE] = found.te
+            rms_deg = found.rms_deg + cubic(place) * (
+                found.rms_periphery_deg - found.rms_deg
+            )
         return Evaluation(
             protocol.replace(values),
             leading * times[0] + sum(times),
             sequence=representative,
-            rf_layout=echo_train_layout(train, lengths, times),
+            rf_layout=echo_train_layout(train, lengths, times, rms_deg=rms_deg),
             echo_spacing=train.definitions["EchoSpacing"][0],
         )

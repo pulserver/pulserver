@@ -6,7 +6,7 @@ the designs it adds to a :class:`~pulserver.host.DesignStore` and, under a
 warm server, what the server keeps for the calls after it
 (:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the
 RF a plugin lists, the slew rate each request was lowered to, whether a
-plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE of a solved echo train,
+plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE and RMS angle of a solved echo train,
 and the SLR pulses pypulseqpp designed.
 """
 
@@ -337,6 +337,13 @@ def generate(
     plugin (:attr:`~pulserver.design.SequencePlugin.strict_limits`), whose
     files set ``StrictLimits``, or a design that sets ``StrictLimits`` itself,
     is refused as designed.
+
+    A design whose streamed waves the conversion cannot load in time
+    (``ir_wave_*``) is refused, naming the TR from which they would be; at a
+    *Minimum* TR it is validated and designed again at that TR, at most
+    ``_WAVE_RETRIES`` times, so its files, its resolved protocol and the
+    manifest's ``scan_time`` state the TR it plays. :func:`validate` states
+    the shortest TR the evaluation finds, which can be shorter.
 
     Raises
     ------

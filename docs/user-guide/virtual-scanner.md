@@ -69,8 +69,9 @@ CPU otherwise; `device` names another. blochsim runs on a CUDA device only with
 its CUDA build, `pip install 'blochsim[cu12]'`, and bartorch only with
 `pip install 'bartorch[cu12]'` (`cu13` for a CUDA 13 torch). Without them, the
 default is the CPU, with a warning naming the package, and a CUDA `device` is
-refused with the same message. A simulation on the CPU keeps blochsim's work on
-the host, whatever devices torch sees. It returns
+refused with the same message. Where blochsim cannot run on the device torch
+sees, its execution policy keeps the work of a simulation on the CPU on the
+host. It returns
 one `(coils, samples)` array per readout, in play order, demodulated as the
 playout demodulates. `motion` takes a {class}`~pulserver.virtual.RigidMotion`
 and `girf` a {class}`~pulserver.virtual.Girf`; a tissue whose `diffusion` is set

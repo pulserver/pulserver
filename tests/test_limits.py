@@ -409,6 +409,61 @@ def test_a_shipped_sequence_at_its_shortest_tr_plays_each_segment_for_what_its_f
     assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
 
 
+#: A sequencer that ends a segment early inside its quiet tail, the playout
+#: busy 156 us after an RF pulse, 250 us after a readout and 164 us after a
+#: digital output, for a site that follows motion-correction poses: the
+#: conversion cuts its segments where ``NAV`` changes.
+NAVIGATED = {
+    **SEGMENTS,
+    "segment_rf_tail_us": 156,
+    "segment_adc_tail_us": 250,
+    "segment_trigger_tail_us": 164,
+    "segment_quiet_margin_us": 4,
+    "pmc_enable": 1,
+}
+
+
+@pytest.mark.skipif(
+    not hasattr(pp.sequences.SpiralNavigator, "train"),
+    reason="this pypulseqpp's navigators end on two pure delays in a row",
+)
+@pytest.mark.parametrize("tr", [-1, None], ids=["shortest", "listed"])
+@pytest.mark.parametrize(
+    "prescription", [{"nx": 32, "ny": 32}, {}], ids=["small", "listed"]
+)
+def test_a_navigated_3d_fse_plays_one_segment_per_train_and_its_files_time(
+    tr, prescription, tmp_path
+):
+    """The train ends on its quiet time before the navigators, which play as one segment and end on one wait."""
+    limits = {
+        **LIMITS,
+        "rf_raster_time": 2e-6,
+        "grad_raster_time": 4e-6,
+        "adc_raster_time": 2e-6,
+        "block_duration_raster": 4e-6,
+        "design_rf_dead_time": 328e-6,
+        "design_max_grad_any_rotation": LIMITS["max_grad"] / np.sqrt(3.0),
+        "design_max_slew_any_rotation": LIMITS["max_slew"] / np.sqrt(3.0),
+        **NAVIGATED,
+    }
+    store = DesignStore(tmp_path / "designs", "scan")
+    request = {"user36_value": 1, **prescription}
+    if tr is not None:
+        request["TR"] = tr
+    design = generate(
+        store, "fse3d", request, limits=limits, plugins=_plugins.SEQUENCES
+    )
+    directory = store.directory(design)
+    manifest = json.loads((directory / "manifest.json").read_text())
+    system, _, _ = split_limits(limits)
+    segments = ir.summary(directory / "sequence.seq", system)["segments"]
+    played = [g for g in segments if not g["pure_delay"]]
+
+    assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
+    assert segments_off_their_instances(directory / "sequence.seq") == []
+    assert sorted(g["is_nav"] for g in played) == [0, 1]
+
+
 def test_a_shipped_epi_marking_its_volumes_keeps_its_files_time_under_an_output_busy_time(
     tmp_path,
 ):

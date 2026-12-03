@@ -6,6 +6,7 @@ import inspect
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.fse3D_sequence import (
     PD_PERIPHERY,
+    cubic,
     fse3d,
     shot_parameters,
 )
@@ -21,9 +22,9 @@ from pulserver._zoo._fse import (
     bounding_train,
     check_centre_first,
     echo_train_layout,
-    effective_te,
     one_train,
     sar_burst,
+    solved_train,
 )
 from pulserver._zoo._pmc import navigated
 from pulserver._zoo._slab import slab
@@ -320,12 +321,13 @@ class FsePd3D(SequencePlugin):
         # A TR is one echo train. The design of the centre and edge views
         # plays one train of the full length, startup echoes included, at a
         # constant refocusing angle: the maximum of the PD train, which no
-        # pulse of it exceeds, so the train bounds its RF and lasts as long,
-        # and its echoes at the edges of k-space play the largest phase
-        # encodes of the scan. The angles are solved for only to state the
-        # effective TE, and to refuse a prescription no train realizes, once
-        # per train under a warm server, on the centre view alone. The RF of
-        # a train does not depend on the view order.
+        # pulse of it exceeds, so the train lasts as long and states its
+        # peak, and its echoes at the edges of k-space play the largest
+        # phase encodes of the scan. The angles are solved for, on the centre
+        # view alone and once per train under a warm server, to state the
+        # effective TE and the RMS angle the RF layout plays, and to refuse a
+        # prescription no train realizes. The RF of a train does not depend
+        # on the view order.
         a = arguments(self, protocol)
         check_centre_first(a)
         one = {"n_dummy": 0, "ordering": "radial"}
@@ -360,20 +362,26 @@ class FsePd3D(SequencePlugin):
         # Each train lasts its own TR, a cubic step from the centre's to the
         # periphery's; dummies and, under the wave, the wave-free trains of
         # the calibration region, each as long as the first, play the first.
-        lengths, times, _ = shot_parameters(
+        lengths, times, place = shot_parameters(
             views, a["etl"], etl_periphery, tr, tr_periphery
         )
         raster = system.block_duration_raster
         times = [pp.round_to_raster(time, raster) for time in times]
         references = -(-calibrating // lengths[0]) if waved(a) else 0
         leading = dummies(a, times[0]) + references
-        # The effective TE a train reaches follows from its angles.
+        # The effective TE a train reaches and the energy it plays follow
+        # from its angles; a shot's controls step from the centre's to the
+        # periphery's as its length and TR do.
         values = achieved(self, train)
-        values[UIParam.TE] = effective_te(self.app, system, solved)
+        found = solved_train(self.app, system, solved)
+        values[UIParam.TE] = found.te
+        rms_deg = found.rms_deg + cubic(place) * (
+            found.rms_periphery_deg - found.rms_deg
+        )
         return Evaluation(
             protocol.replace(values),
             leading * times[0] + sum(times),
             sequence=representative,
-            rf_layout=echo_train_layout(train, lengths, times),
+            rf_layout=echo_train_layout(train, lengths, times, rms_deg=rms_deg),
             echo_spacing=train.definitions["EchoSpacing"][0],
         )
