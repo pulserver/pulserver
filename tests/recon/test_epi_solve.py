@@ -1135,7 +1135,7 @@ def nodding_slab_solved():
     context = SimpleNamespace(device=None)
     still = epi.EpiRecon(0.0, 20)._solved(kspace, maps, context)
     recon = epi.EpiRecon(0.0, 20)
-    posed = recon._solved(kspace, maps, context, motion=(masks, voxel))
+    posed = recon._solved(kspace, maps, context, motion=(masks, voxel, None))
     return image, still, posed, recon.shot_poses
 
 
@@ -1156,3 +1156,61 @@ def test_the_shift_of_a_nodded_slab_shot_is_recovered_to_a_twentieth_of_a_voxel(
     _, shifts = nodding_slab_solved[3]
 
     assert abs(float(shifts[1, 2]) + 0.8e-3) < 0.1e-3
+
+
+@pytest.fixture(scope="module")
+def nodding_slab_against_its_image():
+    """The nodding slab's object, its solve in the shot poses fitted against the object, and those poses."""
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, image, voxel = _nodding_slab()
+    recon = epi.EpiRecon(0.0, 20)
+    posed = recon._solved(
+        kspace, maps, SimpleNamespace(device=None), motion=(masks, voxel, image)
+    )
+    return image, posed, recon.shot_poses
+
+
+def test_shot_poses_fitted_against_a_template_are_the_true_poses_of_every_shot(
+    nodding_slab_against_its_image,
+):
+    _, _, (rotations, shifts) = nodding_slab_against_its_image
+
+    half = 0.04 / 2
+    turn = torch.tensor(
+        [[1, 0, 0], [0, np.cos(half), -np.sin(half)], [0, np.sin(half), np.cos(half)]],
+        dtype=torch.float64,
+    )
+    true = torch.stack([torch.eye(3, dtype=torch.float64), turn @ turn])
+    assert float((rotations - true).abs().max()) < 1e-3
+    assert float((shifts[1] - torch.tensor([0, 0.6e-3, -0.8e-3])).abs().max()) < 0.05e-3
+    assert float(shifts[0].abs().max()) < 0.05e-3
+
+
+def test_a_slab_solved_in_poses_fitted_against_a_template_is_closer_than_its_joint_fit(
+    nodding_slab_against_its_image, nodding_slab_solved
+):
+    image, against, _ = nodding_slab_against_its_image
+    joint = nodding_slab_solved[2]
+
+    def error(solved):
+        return float((solved - image).norm() / image.norm())
+
+    assert error(against) < error(joint)
+
+
+def test_a_slab_takes_its_last_image_of_the_set_then_a_forward_full_k_reference_as_template():
+    from pulserver.recon.handlers import epi
+
+    recon = epi.EpiRecon(0.0, 20)
+    volume = torch.zeros((2, 4, 8, 8), dtype=torch.complex64)
+    reference, last = torch.ones((4, 8, 8)), 2 * torch.ones((4, 8, 8))
+    recon.phase_references = {0: reference}
+    recon.slab_images = {}
+    reversed_set = epi.REVERSED_SETS[1]
+
+    assert recon._slab_template(0, 0, volume) is reference
+    assert recon._slab_template(0, reversed_set, volume) is None
+    recon.slab_images[0, 0] = last
+    assert recon._slab_template(0, 0, volume) is last
+    assert recon._slab_template(0, 0, volume[:, :2]) is None
