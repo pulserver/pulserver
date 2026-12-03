@@ -54,6 +54,9 @@ writes such a plugin.
 - **Ships evaluations that design a few TRs, however large the prescription.**
 
   Code: the shipped plugins, `src/pulserver/_zoo/sequences/`. Tests: *a zoo evaluation designs a few trs however large the prescription*; *an evaluation states the values and the scan time of the design* (`test_zoo_evaluation.py`).
+- **States the scan time, RF and gradient heating of the shipped plugins as their designs play them, a train whose angles are solved for bounded at its largest angle.**
+
+  Code: the shipped plugins, `src/pulserver/_zoo/_evaluation.py`, `src/pulserver/_zoo/_fse.py`. Tests: *an evaluation states what its design plays within the tolerance*; *a proxy marked off states what its design plays within the tolerance*, expected to fail for each proxy known to be off (`test_zoo_proxy_accuracy.py`).
 
 :::
 
