@@ -453,7 +453,7 @@ TRAINS: dict[str, list[str]] = {
     # The FLEET calibration, its fat saturation before every shot, outweighs a
     # TR: its pulses as many as it plays in a TR, the strongest first.
     "epi2d": ["saturation"] * 3 + ["excitation"] * 3 + ["saturation"],
-    "epi3d": ["excitation"] * 32,
+    "epi3d": ["excitation"] * 36,
     "fse3d": ["excitation"] + ["refocusing"] * 45,
     "fse_pd3d": ["excitation"] + ["refocusing"] * 51,
     "mprage3d": ["inversion"] + ["excitation"] * 256,

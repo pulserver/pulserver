@@ -1,6 +1,7 @@
 """pypulseqpp's 3D gradient-echo EPI bound to the scanner UI, its partitions counted by the number of slices."""
 
 import functools
+import math
 
 import numpy as np
 import pypulseqpp as pp
@@ -15,6 +16,7 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     MAX_SLEW,
     NAVIGATOR_LINES,
     PULSE_DURATION,
+    SLAB_COVERAGE,
     SPOILING_CYCLES,
     TIME_BW_PRODUCT,
     caipi_shift,
@@ -139,14 +141,20 @@ class Epi3D(SequencePlugin):
         # shots the scan plays, prescans included, are counted from the
         # function's own rules; no sequence of the chain is designed.
         a = arguments(self, protocol)
-        a["fov_z"] = a["n_z"] * a.pop("slice_thickness")
+        # The function encodes a margin of partitions beyond the prescribed
+        # slab and excites SLAB_COVERAGE of the prescribed thickness.
+        prescribed = a["n_z"] * a.pop("slice_thickness")
+        margin = math.ceil(a["n_z"] * a["z_oversampling"] / 2)
+        a["fov_z"] = prescribed * (a["n_z"] + 2 * margin) / a["n_z"]
+        a["n_z"] += 2 * margin
+        a["slab_thickness"] = SLAB_COVERAGE * prescribed
         system = pp.cap_system(system, max_grad=MAX_GRAD, max_slew=MAX_SLEW)
         raster = system.block_duration_raster
         exc = sequences.make_excitation(
             system,
             a["excitation"],
             a["flip_angle_deg"],
-            a["fov_z"],
+            a["slab_thickness"],
             duration_s=PULSE_DURATION,
             time_bw_product=TIME_BW_PRODUCT,
             hard_duration_s=HARD_PULSE_DURATION,
@@ -407,7 +415,7 @@ def _calibration(system: pp.Opts, a: dict, exc, epi):
         system,
         a["excitation"],
         CALIBRATION_FLIP_DEG,
-        a["fov_z"],
+        a["slab_thickness"],
         duration_s=held or PULSE_DURATION,
         time_bw_product=TIME_BW_PRODUCT,
         hard_duration_s=held or HARD_PULSE_DURATION,
