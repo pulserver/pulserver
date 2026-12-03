@@ -1194,8 +1194,9 @@ class EpiRecon(PicsRecon):
         the image, from ``start`` (:func:`bartorch.tools.estimate_rigid_motion`,
         ``SHOT_MOTION_STEPS`` Gauss-Newton steps of
         ``SHOT_MOTION_ITERATIONS`` conjugate gradients on the central
-        ``SHOT_MOTION_CENTRE`` of k-space), and from the previous
-        slab's poses where it had as many shots. The image returned is then
+        ``SHOT_MOTION_CENTRE`` of k-space), or from the previous slab's poses,
+        where it had as many shots, by ``SHOT_MOTION_WARM_STEPS`` steps of
+        ``SHOT_MOTION_WARM_ITERATIONS``. The image returned is then
         solved in the poses by ``steps`` conjugate-gradient steps.
         """
         from bartorch import tools
@@ -1204,8 +1205,10 @@ class EpiRecon(PicsRecon):
         masks, voxel = motion
         previous = self.shot_poses
         rotations, shifts = (None, None)
+        newton, iterations = SHOT_MOTION_STEPS, SHOT_MOTION_ITERATIONS
         if previous is not None and previous[0].shape[0] == masks.shape[0]:
             rotations, shifts = previous
+            newton, iterations = SHOT_MOTION_WARM_STEPS, SHOT_MOTION_WARM_ITERATIONS
         rotations, shifts, _, residual = tools.estimate_rigid_motion(
             volume,
             maps,
@@ -1214,8 +1217,8 @@ class EpiRecon(PicsRecon):
             voxel,
             rotations,
             shifts,
-            steps=SHOT_MOTION_STEPS,
-            iterations=SHOT_MOTION_ITERATIONS,
+            steps=newton,
+            iterations=iterations,
             centre=SHOT_MOTION_CENTRE,
             device=context.device,
         )
@@ -2243,6 +2246,10 @@ SHOT_PHASE_TOLERANCE = 0.02
 SHOT_MOTION_STEPS = 4
 SHOT_MOTION_ITERATIONS = 60
 SHOT_MOTION_CENTRE = 1.0
+#: Gauss-Newton steps and conjugate gradients of a fit started from the
+#: previous slab's poses.
+SHOT_MOTION_WARM_STEPS = 4
+SHOT_MOTION_WARM_ITERATIONS = 60
 
 #: Gauss-Newton steps of each shot-phase fit, and their Levenberg damping, a
 #: fraction of the mean curvature.
