@@ -199,6 +199,34 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
         ("epi2d+NAVIGATOR", "navigator", {"nslices": 3, "Ry": 2}),
         ("epi3d+NAVIGATOR", "navigator", {"nx": 64, "ny": 32, "nslices": 8}),
         ("epi2d", "frames", {"nslices": 12, "TR": 5000000, "num_frames": 3}),
+        (
+            "epi2d",
+            "fmri",
+            {
+                "nslices": 12,
+                "slice_thickness": 2.0,
+                "Ry": 2,
+                "multiband": 2,
+                "num_shots": 3,
+                "num_frames": 3,
+                "user2_value": 0.75,
+            },
+        ),
+        (
+            "epi2d+GRE_CALIBRATION",
+            "multiband",
+            {"nslices": 6, "Ry": 2, "multiband": 2, "num_frames": 2},
+        ),
+        (
+            "epi3d",
+            "partial-fourier",
+            {"nslices": 16, "Ry": 2, "num_shots": 2, "user2_value": 0.75},
+        ),
+        (
+            "epi3d+GRE_CALIBRATION",
+            "fmri",
+            {"nslices": 16, "Ry": 2, "Rz": 2, "num_shots": 2, "num_frames": 2},
+        ),
         ("epi2d", "shortest", {"nslices": 6, "TR": TRPreset.MINIMUM}),
         ("gre2d", "saturation", {"nslices": 3, "exsat_mask": 3, "exsat2_loc": 60.0}),
         (
@@ -470,6 +498,8 @@ TOGGLED = {
     "mprage3d+NAVIGATOR": ("mprage3d", {"navigator": True}),
     "epi2d+NAVIGATOR": ("epi2d", {"navigator": True}),
     "epi3d+NAVIGATOR": ("epi3d", {"navigator": True}),
+    "epi2d+GRE_CALIBRATION": ("epi2d", {"calibration": "gre"}),
+    "epi3d+GRE_CALIBRATION": ("epi3d", {"calibration": "gre"}),
     "gre3d+WAVE": ("gre3d", {"wave": True}),
     "gre_multiecho3d+WAVE": ("gre_multiecho3d", {"wave": True}),
     "mprage3d+WAVE": ("mprage3d", {"wave": True}),
@@ -903,7 +933,9 @@ def test_a_zoo_evaluation_designs_a_few_trs_however_large_the_prescription(
 
     # An evaluation designs through the app twice at most, each time the
     # centre and edge views at most, three lines by three, or builds the
-    # modules of a repetition itself, two excitations at most.
+    # modules of a repetition itself, two excitations at most, and a
+    # calibration over its two outermost partitions, each shot in each
+    # phase-encode polarity.
     assert len(designed) <= 2
     for chain in designed:
         main = _chain(chain)[-1]
@@ -920,7 +952,44 @@ def test_a_zoo_evaluation_designs_a_few_trs_however_large_the_prescription(
         assert main.duration()[0] <= 45 * tr + rounding
     if not designed:
         assert built
-        assert max(map(_excitations, built)) <= 2
+        calibration = 1 + 2 * 2 * LARGE["num_shots"]
+        assert max(map(_excitations, built)) <= max(2, calibration)
+
+
+#: Prescriptions that lengthen a scan, by slices or partitions and by frames,
+#: and the same twice as long; by wire name.
+LONGER = ({"nslices": 8, "num_frames": 2}, {"nslices": 32, "num_frames": 40})
+
+
+@pytest.mark.parametrize("name", SHIPPED)
+def test_a_zoo_evaluation_builds_as_many_blocks_whatever_the_slices_and_frames(
+    zoo, name, monkeypatch
+):
+    plugin = zoo[name]
+    built = []
+    initialise = pp.Sequence.__init__
+
+    def recording_init(self, *args, **kwargs):
+        initialise(self, *args, **kwargs)
+        built.append(self)
+
+    monkeypatch.setattr(pp.Sequence, "__init__", recording_init)
+
+    def blocks(changes):
+        built.clear()
+        plugin.evaluate(
+            SYSTEM,
+            _protocol(
+                plugin, {k: v for k, v in changes.items() if k in plugin.protocol}
+            ),
+        )
+        return sum(sequence.num_blocks for sequence in built)
+
+    # A console evaluates every edit of a protocol: the evaluation designs a
+    # repetition, never the scan, so a scan four times the slices and twenty
+    # times the frames costs it no more than the few blocks by which the
+    # edge views of more partitions differ.
+    assert blocks(LONGER[1]) <= blocks(LONGER[0]) + 16
 
 
 @pytest.mark.parametrize("name", SHIPPED)

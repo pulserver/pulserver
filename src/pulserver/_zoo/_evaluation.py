@@ -267,6 +267,40 @@ def rf_layout(
     return RfLayout(instances, control, tr if period is None else period)
 
 
+def rf_of_shots(
+    sequence: pp.Sequence, shots: int, played: int, period: float
+) -> RfLayout:
+    """Return the RF a prescan plays: ``played`` shots alike the ``shots`` of ``sequence``, over its duration ``period`` (s).
+
+    The instances of one shot of ``sequence`` are repeated ``played`` times
+    in play order, numbered as :meth:`RfLayout.of` numbers them, with no
+    control: the layout :meth:`RfLayout.of` states of the prescan designed
+    whole, where every shot plays the RF of every other.
+
+    Raises
+    ------
+    ValueError
+        If the instances of ``sequence`` are not ``shots`` alike shots.
+    """
+    instances = sequence.rf_instances()
+    count, left = divmod(len(instances.definition), shots)
+    pattern = instances.definition[:count], instances.amplitude[:count]
+    if left or not (
+        np.array_equal(np.tile(pattern[0], shots), instances.definition)
+        and np.array_equal(np.tile(pattern[1], shots), instances.amplitude)
+    ):
+        raise ValueError(f"the RF of the sequence is not {shots} alike shots")
+    return RfLayout(
+        pp.RfInstances(
+            instances.definitions,
+            np.tile(pattern[0], played),
+            np.tile(pattern[1], played),
+        ),
+        (None,) * (count * played),
+        period,
+    )
+
+
 def rf_power(layout: RfLayout) -> float:
     """Return the mean RF power of a layout over its period, in Hz².
 
