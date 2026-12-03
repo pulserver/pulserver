@@ -2738,11 +2738,84 @@ static int define_pure_delay_lengths(
 /*  Scan-table-based segment detection                                */
 /* ================================================================== */
 
+/* The packed section of each block-table row, @p pack's, with each section
+ * extended over the plain pure delays right after it that are no waits of
+ * their own under the grouping's wait_segment_us: such a delay stays in the
+ * segment it follows as its quiet tail, outside a section or after one.  A
+ * delay with a trigger, or another rotation or navigator state, ends the
+ * extension.  Returns a copy the caller frees, NULL for no sections or when
+ * out of memory (@p failed set). */
+static int *sections_with_quiet_tails(
+    const pulseg_sequence_descriptor *desc,
+    const int *pack,
+    const pulseg_opts *opts,
+    int *failed)
+{
+    const pulseg_block_table_element *bt = desc->block_table;
+    int *out;
+    int b, wait_us;
+
+    *failed = 0;
+    if (!pack || desc->num_blocks <= 0)
+        return NULL;
+    out = (int *)PULSEG_ALLOC((size_t)desc->num_blocks * sizeof(int));
+    if (!out)
+    {
+        *failed = 1;
+        return NULL;
+    }
+    for (b = 0; b < desc->num_blocks; ++b)
+        out[b] = pack[b];
+    wait_us = opts ? opts->grouping.wait_segment_us : 0;
+    if (!opts || !opts->grouping.split_edge_delays || wait_us <= 0)
+        return out;
+    for (b = 1; b < desc->num_blocks; ++b)
+        if (out[b] == 0 && out[b - 1] != 0 && bt[b].duration_us >= 0 &&
+            bt[b].duration_us < wait_us && bt[b].digitalout_id < 0 &&
+            bt[b].nav_flag == bt[b - 1].nav_flag && !rotation_state_differs(&bt[b - 1], &bt[b]))
+            out[b] = out[b - 1];
+    return out;
+}
+
+static int exec_stream_segments(
+    pulseg_sequence_descriptor *desc,
+    const pulseq_file *seq,
+    pulseg_diagnostic *diag,
+    const pulseg_opts *opts,
+    const int *pack);
+
 int pulseg__get_exec_stream_segments(
     pulseg_sequence_descriptor *desc,
     const pulseq_file *seq,
     pulseg_diagnostic *diag,
     const pulseg_opts *opts)
+{
+    int failed;
+    int *pack = sections_with_quiet_tails(
+        desc, seq ? seq->block_pack_section : NULL, opts, &failed);
+    int result;
+
+    if (failed)
+    {
+        if (diag)
+        {
+            pulseg_diagnostic_init(diag);
+            diag->code = PULSEG_ERR_ALLOC_FAILED;
+        }
+        return 0;
+    }
+    result = exec_stream_segments(desc, seq, diag, opts, pack);
+    if (pack)
+        PULSEG_FREE(pack);
+    return result;
+}
+
+static int exec_stream_segments(
+    pulseg_sequence_descriptor *desc,
+    const pulseq_file *seq,
+    pulseg_diagnostic *diag,
+    const pulseg_opts *opts,
+    const int *pack)
 {
     pulseg_diagnostic local_diag;
     int *scan_pat = NULL;
@@ -2768,7 +2841,6 @@ int pulseg__get_exec_stream_segments(
     int tr_size, region_start, region_size;
     int main_region_start, main_region_size;
     float max_allowed;
-    const int *pack = seq ? seq->block_pack_section : NULL;
 
     if (!diag)
     {
