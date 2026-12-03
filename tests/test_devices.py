@@ -111,6 +111,7 @@ def test_blochsim_work_simulated_on_the_cpu_stays_on_the_host_whatever_cards_tor
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
     monkeypatch.setattr(_execution, "_free_bytes", lambda device, reserve: 1 << 30)
+    monkeypatch.setattr(_execution, "_kernels_load", lambda: True, raising=False)
     large = {
         "work": 10**12,
         "voxels": 4096,

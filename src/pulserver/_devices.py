@@ -123,8 +123,8 @@ def blochsim_held_to(device: torch.device) -> Iterator[None]:
     """Keep blochsim's per-voxel work inside the block on the host where ``device`` is the CPU.
 
     blochsim's default policy deals a large problem to every CUDA device
-    torch sees, wherever its tensors are and whether or not blochsim's CUDA
-    kernels are installed. On a CUDA ``device`` the policy is left as it is.
+    torch sees where its CUDA kernels load, wherever the problem's tensors
+    are. On a CUDA ``device`` the policy is left as it is.
     """
     if device.type != "cpu":
         yield
