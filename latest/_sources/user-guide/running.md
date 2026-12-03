@@ -249,6 +249,15 @@ every waveform is held at once on the scanner's gradient raster, which the
 conversion resamples every file onto, and a playout that holds them otherwise
 refuses the cache.
 
+A design whose waves are streamed and cannot be loaded in time is refused,
+naming the TR from which they would be. At a *Minimum* TR, `generate` designs
+it again at that TR instead, up to six times, so the design's `TR`
+definition, its resolved protocol and the manifest's `scan_time` state the TR
+it plays. `validate` states the shortest TR the evaluation finds: whether the
+waves are streamed depends on every wave of the scan, which only the design
+holds, so the TR a console shows before the first design can be shorter than
+the one the design plays.
+
 The remaining options are the limits of the checks besides the gradient limits
 and rasters ({doc}`../explanations/safety-checks`). A scanner always sends its
 nerve model and forbidden bands, the acoustic transfer function of its gradient

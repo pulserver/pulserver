@@ -819,6 +819,14 @@ cache lays out the waveforms (<a class="reference internal" href="../generated/p
 every waveform is held at once on the scanner’s gradient raster, which the
 conversion resamples every file onto, and a playout that holds them otherwise
 refuses the cache.</p>
+<p>A design whose waves are streamed and cannot be loaded in time is refused,
+naming the TR from which they would be. At a <em>Minimum</em> TR, <code class="docutils literal notranslate"><span class="pre">generate</span></code> designs
+it again at that TR instead, up to six times, so the design’s <code class="docutils literal notranslate"><span class="pre">TR</span></code>
+definition, its resolved protocol and the manifest’s <code class="docutils literal notranslate"><span class="pre">scan_time</span></code> state the TR
+it plays. <code class="docutils literal notranslate"><span class="pre">validate</span></code> states the shortest TR the evaluation finds: whether the
+waves are streamed depends on every wave of the scan, which only the design
+holds, so the TR a console shows before the first design can be shorter than
+the one the design plays.</p>
 <p>The remaining options are the limits of the checks besides the gradient limits
 and rasters (<a class="reference internal" href="../explanations/safety-checks.html"><span class="doc">Safety checks</span></a>). A scanner always sends its
 nerve model and forbidden bands, the acoustic transfer function of its gradient

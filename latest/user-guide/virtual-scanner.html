@@ -578,8 +578,9 @@ CPU otherwise; <code class="docutils literal notranslate"><span class="pre">devi
 its CUDA build, <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'blochsim[cu12]'</span></code>, and bartorch only with
 <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'bartorch[cu12]'</span></code> (<code class="docutils literal notranslate"><span class="pre">cu13</span></code> for a CUDA 13 torch). Without them, the
 default is the CPU, with a warning naming the package, and a CUDA <code class="docutils literal notranslate"><span class="pre">device</span></code> is
-refused with the same message. A simulation on the CPU keeps blochsim’s work on
-the host, whatever devices torch sees. It returns
+refused with the same message. Where blochsim cannot run on the device torch
+sees, its execution policy keeps the work of a simulation on the CPU on the
+host. It returns
 one <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">samples)</span></code> array per readout, in play order, demodulated as the
 playout demodulates. <code class="docutils literal notranslate"><span class="pre">motion</span></code> takes a <a class="reference internal" href="../generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a>
 and <code class="docutils literal notranslate"><span class="pre">girf</span></code> a <a class="reference internal" href="../generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-class docutils literal notranslate"><span class="pre">Girf</span></code></a>; a tissue whose <code class="docutils literal notranslate"><span class="pre">diffusion</span></code> is set

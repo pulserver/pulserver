@@ -432,7 +432,7 @@
 <span class="sd">warm server, what the server keeps for the calls after it</span>
 <span class="sd">(:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the</span>
 <span class="sd">RF a plugin lists, the slew rate each request was lowered to, whether a</span>
-<span class="sd">plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE of a solved echo train,</span>
+<span class="sd">plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE and RMS angle of a solved echo train,</span>
 <span class="sd">and the SLR pulses pypulseqpp designed.</span>
 <span class="sd">"""</span>
 
@@ -763,6 +763,13 @@
 <span class="sd">    plugin (:attr:`~pulserver.design.SequencePlugin.strict_limits`), whose</span>
 <span class="sd">    files set ``StrictLimits``, or a design that sets ``StrictLimits`` itself,</span>
 <span class="sd">    is refused as designed.</span>
+
+<span class="sd">    A design whose streamed waves the conversion cannot load in time</span>
+<span class="sd">    (``ir_wave_*``) is refused, naming the TR from which they would be; at a</span>
+<span class="sd">    *Minimum* TR it is validated and designed again at that TR, at most</span>
+<span class="sd">    ``_WAVE_RETRIES`` times, so its files, its resolved protocol and the</span>
+<span class="sd">    manifest's ``scan_time`` state the TR it plays. :func:`validate` states</span>
+<span class="sd">    the shortest TR the evaluation finds, which can be shorter.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -1120,9 +1127,10 @@
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reply ``IMPORTED &lt;id&gt;`` for a sequence file, its chain and their IR cache.</span>
 
-<span class="sd">    The files are identified by their names and contents and the</span>
-<span class="sd">    prescription and averages of the import block. A chain the scan of</span>
-<span class="sd">    ``store`` already holds is returned; otherwise it is copied, its main sequence, the last file, is</span>
+<span class="sd">    The files are identified by their names and contents, the prescription</span>
+<span class="sd">    and averages of the import block, and the installed pypulseqpp and</span>
+<span class="sd">    pulserver that check and convert them (:func:`_installed_source`). A</span>
+<span class="sd">    chain the scan of ``store`` already holds is returned; otherwise it is copied, its main sequence, the last file, is</span>
 <span class="sd">    played as many times as the block's ``nex`` line asks, written into its</span>
 <span class="sd">    block table as binary Pulseq, and the chain is checked and converted as</span>
 <span class="sd">    :func:`generate` does, stored and pushed as :func:`generate` stores and</span>
@@ -1150,7 +1158,9 @@
     <span class="p">}</span>
     <span class="k">if</span> <span class="n">averages</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="n">values</span><span class="p">[</span><span class="s2">"nex"</span><span class="p">]</span> <span class="o">=</span> <span class="n">averages</span>
-    <span class="n">identity</span> <span class="o">=</span> <span class="n">design_identity</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">identified_limits</span><span class="p">(</span><span class="n">limits</span><span class="p">),</span> <span class="n">values</span><span class="p">)</span>
+    <span class="n">identity</span> <span class="o">=</span> <span class="n">design_identity</span><span class="p">(</span>
+        <span class="s2">""</span><span class="p">,</span> <span class="n">identified_limits</span><span class="p">(</span><span class="n">limits</span><span class="p">),</span> <span class="n">values</span><span class="p">,</span> <span class="n">_installed_source</span><span class="p">()</span>
+    <span class="p">)</span>
     <span class="n">found</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">identity</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"IMPORTED </span><span class="si">{</span><span class="n">_pushed</span><span class="p">(</span><span class="n">store</span><span class="p">,</span><span class="w"> </span><span class="n">found</span><span class="p">,</span><span class="w"> </span><span class="n">push</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
@@ -1311,12 +1321,12 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_source</span><span class="p">(</span><span class="n">variant</span><span class="p">:</span> <span class="n">_Variant</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return a digest of the code that designs with the plugin of a variant.</span>
 
-<span class="sd">    Covers the plugin file, the source file of the app it binds, every Python</span>
-<span class="sd">    file of the installed pypulseqpp and pulserver (:func:`_package_sources`),</span>
-<span class="sd">    their versions, declared requirements and site-library installation</span>
-<span class="sd">    metadata. A :func:`functools.partial` app is covered through the function</span>
-<span class="sd">    it wraps. Other imports need a dependency declaration to identify their</span>
-<span class="sd">    installed distribution.</span>
+<span class="sd">    Covers the plugin file, the source file of the app it binds, the</span>
+<span class="sd">    installed pypulseqpp and pulserver (:func:`_installed_source`), declared</span>
+<span class="sd">    requirements and site-library installation metadata. A</span>
+<span class="sd">    :func:`functools.partial` app is covered through the function it wraps.</span>
+<span class="sd">    Other imports need a dependency declaration to identify their installed</span>
+<span class="sd">    distribution.</span>
 <span class="sd">    """</span>
     <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">variant</span><span class="o">.</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
     <span class="n">app</span> <span class="o">=</span> <span class="n">_plugin</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span><span class="o">.</span><span class="n">app</span>
@@ -1331,7 +1341,15 @@
     <span class="n">dependencies</span> <span class="o">=</span> <span class="n">_dependencies</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">dependencies</span><span class="p">:</span>
         <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">dependencies</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
-    <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pypulseqpp </span><span class="si">{</span><span class="n">pp</span><span class="o">.</span><span class="n">__version__</span><span class="si">}</span><span class="s2"> pulserver </span><span class="si">{</span><span class="n">__version__</span><span class="si">}</span><span class="s2">"</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+    <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_installed_source</span><span class="p">()</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+    <span class="k">return</span> <span class="n">digest</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_installed_source</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a digest of the installed pypulseqpp and pulserver: their versions and every Python file."""</span>
+    <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"pypulseqpp </span><span class="si">{</span><span class="n">pp</span><span class="o">.</span><span class="n">__version__</span><span class="si">}</span><span class="s2"> pulserver </span><span class="si">{</span><span class="n">__version__</span><span class="si">}</span><span class="s2">"</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="p">)</span>
     <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_package_sources</span><span class="p">(</span><span class="n">_designing_packages</span><span class="p">())</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
     <span class="k">return</span> <span class="n">digest</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
 

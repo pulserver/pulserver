@@ -262,11 +262,11 @@ evaluated.
 The console waits for every evaluation, so `evaluate` is a simplified design
 and not the design: it states the scan time exactly, an upper bound of the RF
 and one repetition whose gradients stand for the scan's, and leaves to
-`generate` whatever takes a solve, an optimization or the whole scan. Where
+`generate` whatever takes a fit, an optimization or the whole scan. Where
 the angles of a train are solved for, the train at their largest angle lasts
-as long and bounds its RF; `fse3d` and `fse_pd3d` design that train, and ask
-the solve only for the effective TE and for whether a train exists, once per
-train under a warm design server.
+as long; `fse3d` and `fse_pd3d` design that train, and ask the solve, which
+takes milliseconds, for the effective TE, for whether a train exists and for
+the RMS of its angles, once per train under a warm design server.
 
 `ValueError` and `AssertionError`, which pypulseqpp and PyPulseq raise for an
 event or a timing they cannot realize, reject the protocol with the message of
@@ -658,9 +658,13 @@ and optimized modes its refocusing pulse is 180°. A TR or peripheral TR
 shorter than the longest train is refused at evaluation as at generation.
 The console's RF estimate is the train of the largest RF power, each train
 playing its own number of refocusing pulses in its own TR, the first as
-designed and the rest at the train's peak angle, which for a Busse or PD
-train is the maximum angle prescribed, every pulse of the estimate playing
-it; the designed sequence is costed at predownload. `fse3d` and `fse_pd3d` ask to be costed under the SAR
+designed and the rest at the train's peak angle. A Busse or PD train plays
+its refocusing pulses at the RMS of the angles its solve gives, unfitted,
+but the second at the maximum angle prescribed, so the estimate states both
+its energy and its peak; under `dual_region` the RMS steps from the centre
+train's to the periphery's as the TR and the train length do. A fit made at
+generation keeps each train's RF energy within the unfitted one's. The
+designed sequence is costed at predownload. `fse3d` and `fse_pd3d` ask to be costed under the SAR
 burst limits.
 
 Busse modes play startup pulses without acquisition and use the same RF widths

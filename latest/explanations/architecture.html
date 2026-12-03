@@ -541,8 +541,8 @@ both on the virtual scanner.</p>
 <li><p><strong>Designs a request once, whether it arrives as typed or as resolved.</strong></p>
 <p>Code: <a class="reference internal" href="../generated/pulserver.host.design_identity.html#pulserver.host.design_identity" title="pulserver.host.design_identity"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_identity()</span></code></a>. Test: <em>a request is generated once whether or not it resolves to itself</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
 </li>
-<li><p><strong>Identifies an imported Pulseq chain by its files and the prescription it is imported at.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span> <span class="pre">import</span></code>. Test: <em>importing the same files at the same prescription is one design</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+<li><p><strong>Identifies an imported Pulseq chain by its files, the prescription it is imported at, and the Python files and versions of pypulseqpp and pulserver.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span> <span class="pre">import</span></code>. Tests: <em>importing the same files at the same prescription is one design</em>; <em>an import under another package version or package file is another design</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
 </li>
 <li><p><strong>Gives each design a 72-bit identifier that travels in three float32 fields of the raw-data header.</strong></p>
 <p>Code: <a class="reference internal" href="../generated/pulserver.host.design_id.html#pulserver.host.design_id" title="pulserver.host.design_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_id()</span></code></a>. Tests: <em>a design identifier is three integers a float32 holds exactly</em>; <em>a design identifier holding another identity is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
@@ -600,8 +600,9 @@ both on the virtual scanner.</p>
 <h3>Design identity<a class="headerlink" href="#design-identity" title="Link to this heading">#</a></h3>
 <p>No design call keeps state; the store is all that persists. A changed plugin,
 sequence function, package version, Python file of pypulseqpp or pulserver, or
-VOP file is a new design of the same protocol, so a module replaced in place
-under an unchanged version is never served from an older design. The identifier is the first 18 hexadecimal digits of the identity,
+VOP file is a new design of the same protocol, and a changed package version or
+Python file a new design of the same imported chain, so a module replaced in
+place under an unchanged version is never served from an older design. The identifier is the first 18 hexadecimal digits of the identity,
 split into three float32 header fields because a float32 holds every integer
 below <span class="math notranslate nohighlight">\(2^{24}\)</span> exactly.</p>
 </section>
