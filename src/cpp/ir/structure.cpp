@@ -2738,6 +2738,38 @@ static int define_pure_delay_lengths(
 /*  Scan-table-based segment detection                                */
 /* ================================================================== */
 
+/* Whether block-table row @p b is a plain pure delay shorter than a wait of
+ * its own (@p wait_us) that may close the packed section of row @p b - 1: no
+ * trigger, and the rotation and navigator state of the block before it. */
+static int is_section_quiet_tail(const pulseg_block_table_element *bt, int b, int wait_us)
+{
+    return bt[b].duration_us >= 0 && bt[b].duration_us < wait_us && bt[b].digitalout_id < 0 &&
+        bt[b].nav_flag == bt[b - 1].nav_flag && !rotation_state_differs(&bt[b - 1], &bt[b]);
+}
+
+/* The packed section of each block-table row, @p pack's, with each section
+ * extended over the pure delays right after it that are its quiet tail
+ * (is_section_quiet_tail) under the grouping's wait_segment_us: such a delay
+ * stays in the segment it follows, outside a section or after one. Empty for
+ * no sections. */
+static std::vector<int> sections_with_quiet_tails(
+    const pulseg_sequence_descriptor *desc, const int *pack, const pulseg_opts *opts)
+{
+    std::vector<int> out;
+    int b;
+
+    if (!pack || desc->num_blocks <= 0)
+        return out;
+    out.assign(pack, pack + desc->num_blocks);
+    if (!opts || !opts->grouping.split_edge_delays || opts->grouping.wait_segment_us <= 0)
+        return out;
+    for (b = 1; b < desc->num_blocks; ++b)
+        if (out[b] == 0 && out[b - 1] != 0 &&
+            is_section_quiet_tail(desc->block_table, b, opts->grouping.wait_segment_us))
+            out[b] = out[b - 1];
+    return out;
+}
+
 int pulseg__get_exec_stream_segments(
     pulseg_sequence_descriptor *desc,
     const pulseq_file *seq,
@@ -2768,7 +2800,9 @@ int pulseg__get_exec_stream_segments(
     int tr_size, region_start, region_size;
     int main_region_start, main_region_size;
     float max_allowed;
-    const int *pack = seq ? seq->block_pack_section : NULL;
+    const std::vector<int> packed =
+        sections_with_quiet_tails(desc, seq ? seq->block_pack_section : NULL, opts);
+    const int *pack = packed.empty() ? NULL : packed.data();
 
     if (!diag)
     {

@@ -459,6 +459,32 @@ def test_a_long_pure_delay_inside_a_packed_section_stays_one_of_its_blocks(tmp_p
 
 
 @needs_pack_sections
+@pytest.mark.parametrize(
+    "delay_us, spans",
+    [(200, [(0, 5)]), (1000, [(0, 4), (4, 1)])],
+    ids=["its quiet tail", "a wait of its own"],
+)
+def test_a_pure_delay_after_a_packed_section_is_its_quiet_tail_unless_it_is_a_wait_of_its_own(
+    tmp_path, delay_us, spans
+):
+    """Each repetition packs the spoiled readout, whose crusher plays to the end of its block."""
+    blocks = (*_spoiled_repetition(), (pp.make_delay(delay_us * 1e-6),))
+    size = len(blocks) * REPETITIONS
+    seq = _packed(
+        blocks,
+        starts=set(range(0, size, len(blocks))),
+        ends=set(range(len(blocks) - 2, size, len(blocks))),
+    )
+    path = _written(tmp_path, seq, timing=TIMING)
+
+    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+    played = ir.played_time(path, SYSTEM, TIMING)
+
+    assert [(s["start_block"], s["num_blocks"]) for s in segments] == spans
+    assert played.extra == pytest.approx(0.0, abs=1e-9)
+
+
+@needs_pack_sections
 def test_a_packed_section_followed_at_once_by_another_is_refused_under_a_sequencer_gap(
     tmp_path,
 ):
