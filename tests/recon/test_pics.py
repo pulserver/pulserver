@@ -902,3 +902,32 @@ def test_one_phase_pole_correction_removes_the_poles_the_maps_share():
 
     assert poles_left() is not None
     assert poles_left(phase_pole=PHASE_POLE_STEP) is None
+
+
+@pytest.mark.parametrize("posed", [False, True], ids=["cartesian", "posed"])
+def test_a_sense_encoding_is_built_from_maps_on_its_device(device, posed, monkeypatch):
+    import torch
+    from bartorch import linop, tools
+
+    from pulserver.recon.handlers import pics
+
+    seen = []
+
+    def recorded(original):
+        def build(maps, *args, **kwargs):
+            seen.append(maps.device.type)
+            return original(maps, *args, **kwargs)
+
+        return build
+
+    monkeypatch.setattr(linop, "CartesianSense", recorded(linop.CartesianSense))
+    monkeypatch.setattr(tools, "rigid_encoding", recorded(tools.rigid_encoding))
+    maps = torch.ones((2, 4, 8, 8), dtype=torch.complex64)
+    pattern = torch.ones((4, 8, 8), dtype=torch.complex64)
+    masks = torch.zeros((2, 4, 8), dtype=torch.bool)
+    masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    motion = (masks, (2e-3, 2e-3, 2e-3), None, None) if posed else None
+
+    pics.sense_encoding(maps, pattern, device, motion)
+
+    assert seen == [device]
