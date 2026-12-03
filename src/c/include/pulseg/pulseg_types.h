@@ -85,7 +85,10 @@
  *
  * On error, @c code is set to a negative PULSEG_ERR_* value and
  * @c message contains a human-readable description (may include
- * offending block index, axis, amplitude, etc.).
+ * offending block index, axis, amplitude, etc.). Passes append to
+ * @c message, which is cut to fit and always terminated; notes a pass
+ * leaves on success, such as an RF amplitude that varies, can precede
+ * the description.
  */
 typedef struct pulseg_diagnostic
 {
