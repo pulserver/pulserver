@@ -1287,46 +1287,14 @@ def test_the_reference_phase_scale_is_the_train_over_the_reference_echo_time_and
     assert _reference_echo_scale(None) == 1.0
 
 
-def test_a_margosian_fill_keeps_the_acquired_lines_and_takes_only_the_others_from_the_constrained_image():
-    import bartorch
-
+@pytest.mark.parametrize("fill", ["constrained", "margosian", "pocs"])
+def test_every_partial_fourier_fill_leaves_an_image_without_a_constraint_as_it_is(
+    monkeypatch, fill
+):
     from pulserver.recon.handlers import epi
 
-    generator = torch.Generator().manual_seed(0)
-    shape = (1, 16, 8)
-    image, constrained = (
-        torch.randn(shape, generator=generator, dtype=torch.complex64) for _ in range(2)
-    )
-    sampled = torch.zeros(shape, dtype=torch.bool)
-    sampled[:, 4:, :] = True
-    filled = epi._filled(image, constrained, sampled)
+    monkeypatch.setattr(epi, "PARTIAL_FOURIER_FILL", fill)
+    image = torch.ones((1, 8, 8), dtype=torch.complex64)
+    sampled = torch.ones((1, 8, 8), dtype=torch.bool)
 
-    def kspace(x):
-        return bartorch.fft(x, (-1, -2), unitary=True).reshape(shape)
-
-    assert torch.allclose(kspace(filled)[:, 4:], kspace(image)[:, 4:], atol=1e-5)
-    assert torch.allclose(kspace(filled)[:, :4], kspace(constrained)[:, :4], atol=1e-5)
-    assert epi._filled(image, None, sampled) is image
-
-
-def test_pocs_fills_a_partial_fourier_image_of_a_known_phase_and_keeps_its_acquired_lines():
-    import bartorch
-
-    from pulserver.recon.handlers import epi
-
-    generator = torch.Generator().manual_seed(0)
-    shape = (1, 32, 8)
-    y = torch.linspace(-1, 1, 32).reshape(1, 32, 1)
-    phase = torch.exp(1j * (2.0 * y + 0.5)).expand(shape).to(torch.complex64)
-    truth = phase * (1 + torch.rand(shape, generator=generator)).to(torch.complex64)
-    sampled = torch.zeros(shape, dtype=torch.bool)
-    sampled[:, 8:, :] = True
-    zero_filled = epi._within_acquired_range(truth, sampled)
-    filled = epi.pocs_filled(zero_filled, phase, sampled, iterations=50)
-
-    def kspace(x):
-        return bartorch.fft(x, (-1, -2), unitary=True).reshape(shape)
-
-    assert torch.allclose(kspace(filled)[:, 8:], kspace(zero_filled)[:, 8:], atol=1e-5)
-    error = (filled - truth).norm() / truth.norm()
-    assert error < 0.5 * (zero_filled - truth).norm() / truth.norm()
+    assert epi._partial_fourier_filled(image, None, sampled) is image

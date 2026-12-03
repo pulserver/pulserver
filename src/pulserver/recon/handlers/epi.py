@@ -1494,10 +1494,11 @@ class EpiRecon(PicsRecon):
         share the blur of the lines the unit leaves out.
         """
         import torch
+        from bartorch import apps
 
         if reference is not None:
             unit = torch.exp(1j * torch.angle(reference)).to(torch.complex64)
-            cut = _within_acquired_range(reference.to(torch.complex64), sampled)
+            cut = apps.partial_fourier_acquired(reference.to(torch.complex64), sampled)
             return unit * smooth_phase(start * cut.conj())
         phase = smooth_phase(start)
         energy = float((start.abs() ** 2).sum())
@@ -2260,81 +2261,21 @@ def _fills_acquired_range(sampled: np.ndarray) -> bool:
 
 
 def _partial_fourier_filled(image, constrained, sampled):
-    """Return ``image`` filled by ``PARTIAL_FOURIER_FILL``; ``constrained`` is the phase-constrained image, or under ``"pocs"`` the phase itself, ``None`` where there is none."""
+    """Return ``image`` filled by ``PARTIAL_FOURIER_FILL``; ``constrained`` is the phase-constrained image, or under ``"pocs"`` the phase itself, ``None`` where there is none.
+
+    ``"margosian"`` is :func:`bartorch.apps.partial_fourier_merge`, ``"pocs"``
+    :func:`bartorch.apps.partial_fourier_pocs` (``PARTIAL_FOURIER_POCS_ITERATIONS``
+    sweeps).
+    """
+    from bartorch import apps
+
     if constrained is None or PARTIAL_FOURIER_FILL == "constrained":
         return image
     if PARTIAL_FOURIER_FILL == "pocs":
-        return pocs_filled(image, constrained, sampled)
-    return _filled(image, constrained, sampled)
-
-
-def pocs_filled(image, phase, sampled, iterations=None):
-    """Return ``image`` with the k-space outside its acquired range of lines filled by POCS against ``phase``.
-
-    Haacke et al., J Magn Reson 1991. The sweeps alternate the projection onto
-    images of ``phase`` (the real part along it) with the projection onto
-    images that keep ``image``'s k-space within the acquired range
-    (:func:`bartorch.optim.pocs`), ``PARTIAL_FOURIER_POCS_ITERATIONS`` of them
-    unless ``iterations`` is given; the result keeps the acquired range.
-    """
-    from bartorch import optim
-
-    phase = phase.to(image.dtype)
-    acquired = _within_acquired_range(image, sampled)
-
-    def along_phase(x):
-        return phase * (x * phase.conj()).real.to(x.dtype)
-
-    def consistent(x):
-        return acquired + x - _within_acquired_range(x, sampled)
-
-    return optim.pocs(
-        image,
-        [along_phase, consistent],
-        x0=image,
-        maxiter=PARTIAL_FOURIER_POCS_ITERATIONS if iterations is None else iterations,
-    )
-
-
-def _filled(image, constrained, sampled):
-    """Return ``image`` with its k-space outside the acquired range of lines taken from ``constrained``; ``image`` itself where ``constrained`` is ``None``.
-
-    Within the range, the solve without a phase constraint keeps what the
-    data say; outside it, the phase-constrained solve supplies the lines the
-    scan left out (Margosian fill), so an error of the constraint's phase
-    reaches only those lines.
-    """
-    if constrained is None:
-        return image
-    constrained = constrained.to(image.dtype)
-    return (
-        _within_acquired_range(image, sampled)
-        + constrained
-        - _within_acquired_range(constrained, sampled)
-    )
-
-
-def _within_acquired_range(image, sampled):
-    """Return ``image``, ``(z, y, x)``, with its k-space outside the range of lines ``sampled`` acquires along each axis removed."""
-    import bartorch
-    import torch
-    from bartorch import apps
-
-    mask = sampled.cpu().numpy()
-    kept = np.ones(mask.shape, dtype=bool)
-    for axis in range(mask.ndim):
-        lines = apps.partial_fourier_range(mask, axis)
-        if lines is None:
-            continue
-        inside = np.zeros(mask.shape[axis], dtype=bool)
-        inside[lines[0] : lines[1] + 1] = True
-        shape = [1] * mask.ndim
-        shape[axis] = mask.shape[axis]
-        kept = kept & inside.reshape(shape)
-    axes = tuple(range(-1, -mask.ndim - 1, -1))
-    kspace = bartorch.fft(image, axes, unitary=True).reshape(image.shape)
-    kspace = kspace * torch.from_numpy(kept).to(kspace.device)
-    return bartorch.fft(kspace, axes, inverse=True, unitary=True).reshape(image.shape)
+        return apps.partial_fourier_pocs(
+            image, constrained, sampled, maxiter=PARTIAL_FOURIER_POCS_ITERATIONS
+        )
+    return apps.partial_fourier_merge(image, constrained, sampled)
 
 
 def sense_combined(kspace, maps):
@@ -2740,10 +2681,10 @@ REVERSED_SETS = (1, FIELD_PAIR_SETS[1], FULL_K_REFERENCE_SET + 1)
 #: How a partial-Fourier unit with a phase is filled: ``"constrained"``, its
 #: image solved as a real image times the phase; ``"margosian"``, the solve
 #: without the constraint within the acquired range of lines and the
-#: constrained solve outside it (:func:`_filled`), at the cost of a second
+#: constrained solve outside it (:func:`bartorch.apps.partial_fourier_merge`), at the cost of a second
 #: solve; ``"pocs"``, the solve without the constraint filled outside the
 #: acquired range by ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps against
-#: the phase (:func:`pocs_filled`).
+#: the phase (:func:`bartorch.apps.partial_fourier_pocs`).
 PARTIAL_FOURIER_FILL = "constrained"
 PARTIAL_FOURIER_POCS_ITERATIONS = 20
 
