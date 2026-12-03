@@ -1199,18 +1199,21 @@ def test_a_slab_solved_in_poses_fitted_against_a_template_is_closer_than_its_joi
     assert error(against) < error(joint)
 
 
-def test_a_slab_takes_its_last_image_of_the_set_then_a_forward_full_k_reference_as_template():
+def test_a_slab_takes_its_last_image_of_the_set_then_its_full_k_reference_then_its_forward_field_volume_as_template():
     from pulserver.recon.handlers import epi
 
     recon = epi.EpiRecon(0.0, 20)
     volume = torch.zeros((2, 4, 8, 8), dtype=torch.complex64)
-    reference, last = torch.ones((4, 8, 8)), 2 * torch.ones((4, 8, 8))
-    recon.phase_references = {0: reference}
-    recon.slab_images = {}
-    reversed_set = epi.REVERSED_SETS[1]
+    field, reference, last = (k * torch.ones((4, 8, 8)) for k in (1, 2, 3))
+    forward_field, reversed_field = epi.FIELD_PAIR_SETS
+    recon.phase_references = {}
+    recon.slab_images = {(0, forward_field): field, (0, reversed_field): field}
 
+    assert recon._slab_template(0, 0, volume) is field
+    assert recon._slab_template(0, epi.FULL_K_REFERENCE_SET, volume) is field
+    assert recon._slab_template(0, reversed_field + 2, volume) is None
+    recon.phase_references = {0: reference}
     assert recon._slab_template(0, 0, volume) is reference
-    assert recon._slab_template(0, reversed_set, volume) is None
     recon.slab_images[0, 0] = last
     assert recon._slab_template(0, 0, volume) is last
     assert recon._slab_template(0, 0, volume[:, :2]) is None

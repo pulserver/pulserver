@@ -941,12 +941,17 @@ class EpiRecon(PicsRecon):
         It is the last image of the same slab and set, solved in its own
         fitted poses, so the poses of a series stay those of its first volume;
         or, for a slab read with the phase encode forward, its full-k phase
-        reference, which shares its contrast and its distortion.
+        reference, then the forward volume of its field pair. Each shares the
+        slab's contrast and distortion, and the field pair is played first, so
+        every forward slab is posed in the frame its displacement field was
+        estimated in.
         """
         grid = tuple(volume.shape[1:])
+        forward = unit_set not in REVERSED_SETS
         for image in (
             self.slab_images.get((location, unit_set)),
-            None if unit_set in REVERSED_SETS else self.phase_references.get(location),
+            self.phase_references.get(location) if forward else None,
+            self.slab_images.get((location, FIELD_PAIR_SETS[0])) if forward else None,
         ):
             if image is not None and tuple(image.shape) == grid:
                 return image
