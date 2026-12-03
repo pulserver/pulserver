@@ -13,7 +13,8 @@ pytest -q
 Tests are pytest functions and fixtures, never `unittest.TestCase`, and a test
 name states the invariant it protects. Numerical code that can run on CPU and
 CUDA is parametrised over both with the `device` fixture, whose CUDA leg skips
-without a device.
+without a device and where blochsim or bartorch is installed without its CUDA
+build (`blochsim[cu12]`, `bartorch[cu12]`), stating which in the skip reason.
 
 ## Code conventions
 

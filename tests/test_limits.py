@@ -16,6 +16,7 @@ from pulserver import _plugins, ir
 from pulserver.host import DesignStore, call
 from pulserver.host._blocks import format_import
 from pulserver.host._limits import check_limits, design_system, split_limits
+from pulserver.mrd import read_chain
 from pulserver.protocol import FOV_ROTATION, prescribed_rotation
 
 SCANNER = {
@@ -331,6 +332,40 @@ def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequ
     manifest = json.loads((store.directory(design) / "manifest.json").read_text())
     assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
     assert segments_off_their_instances(store.directory(design) / "sequence.seq") == []
+
+
+@pytest.mark.skipif(
+    "quiet_time" not in inspect.signature(pp.Opts).parameters,
+    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
+)
+@pytest.mark.parametrize("nslices", [3, 8])
+def test_a_shipped_cine_of_several_slices_converts_and_plays_its_files_time(
+    nslices, tmp_path
+):
+    """Each slice is a prescan and a cine whose flip angle ramps up, so every cine's RF amplitude varies."""
+    limits = {
+        **LIMITS,
+        "rf_raster_time": 2e-6,
+        "grad_raster_time": 4e-6,
+        "adc_raster_time": 2e-6,
+        "block_duration_raster": 4e-6,
+        **ENDS_EARLY,
+    }
+    store = DesignStore(tmp_path / "designs", "scan")
+    design = generate(
+        store,
+        "bssfp2d",
+        {**SMALL, **SMALLER["bssfp2d"], "nslices": nslices, "TR": -1},
+        limits=limits,
+        plugins=_plugins.SEQUENCES,
+    )
+    directory = store.directory(design)
+    manifest = json.loads((directory / "manifest.json").read_text())
+    chain = [sequence for _, sequence in read_chain(directory / "sequence.seq")]
+
+    assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
+    assert len(ir.heaviest_repetitions(chain, design_system(limits))) == len(chain)
+    assert len(chain) == 2 * nslices
 
 
 @pytest.mark.skipif(

@@ -1,10 +1,10 @@
 """pypulseqpp's 2D gradient-echo EPI bound to the scanner UI."""
 
+import dataclasses
 import functools
 from typing import Any
 
 import pypulseqpp as pp
-from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.epi2D_sequence import (
     CALIBRATIONS,
     NAVIGATOR_LINES,
@@ -23,7 +23,7 @@ from pulserver._zoo._evaluation import (
     packets,
     pixel_bandwidth,
     rf_layout,
-    stack_prescans,
+    rf_of_shots,
 )
 from pulserver._zoo._user import OPTIONS, OWN, user_entries
 from pulserver.design import (
@@ -124,13 +124,15 @@ class Epi2D(SequencePlugin):
     protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
-        # A cycle plays one shot of every slice group of a packet, and a TR
-        # the shots of a volume. The design of one group at the shortest TR
-        # plays one cycle of that group per shot. The prescans repeat at their
-        # own TR, which the console's does not set: where one plays more RF
-        # power than a TR, the layout states its power. The gradient layout
-        # costs a shot of that group over the TR, and a calibration shot of
-        # it, at its shortest, over the period the scan's calibration plays.
+        # One design of one slice group, one frame and no dummies holds a shot
+        # of every sequence of the chain; the scan's are counted from it by
+        # the function's own rules. A cycle plays one shot of every slice
+        # group of a packet, and a TR the shots of a volume. The prescans
+        # repeat at their own TR, which the console's does not set: where one
+        # plays more RF power than a TR, the layout states its power. The
+        # gradient layout costs a shot of that group over the TR, and a
+        # calibration shot of it, at its shortest, over the period the scan's
+        # calibration plays.
         a = arguments(self, protocol)
         multiband = a["multiband"]
         if a["n_slices"] % multiband:
@@ -152,26 +154,14 @@ class Epi2D(SequencePlugin):
             "phase_reference": False,
         }
         n_shots, n_frames = a["n_shots"], a["n_frames"]
+        raster = system.block_duration_raster
         *prescans, volume = self.app(system, **(protocol.arguments | one))
         stem = volume.definitions["Name"]
-        references = [
-            seq for seq in prescans if seq.definitions["Name"] == f"{stem}_reference"
-        ]
-        volumes = len(references) + n_frames
-        # The calibration, the field pair and the full-k reference play every
-        # slice at their own shortest TR, so they are designed at the
-        # prescription, and the layout states the prescan the scan plays.
-        chain = list(self.app(system, **protocol.arguments))
-        calibration = [
-            seq
-            for seq in chain[:-1]
-            if seq.definitions["Name"] == f"{stem}_calibration"
-        ]
-        stack_volumes = stack_prescans(chain)
+        named = {seq.definitions["Name"]: seq for seq in prescans}
+        references = 1 if f"{stem}_reference" in named else 0
+        volumes = references + n_frames
         shot = volume.definitions["TR"][0] / n_shots
-        sizes, cycles = _cycles(
-            a | {"n_slices": groups}, shot, system.block_duration_raster
-        )
+        sizes, cycles = _cycles(a | {"n_slices": groups}, shot, raster)
         # The time series, and the reference volume that follows a
         # calibration without FLEET's two polarities, each play their dummy
         # cycles first, packet by packet.
@@ -186,6 +176,22 @@ class Epi2D(SequencePlugin):
             dummy_cycles = max(dummy_cycles, 1)
         played = (volumes - n_frames + 1) * dummy_cycles + volumes * n_shots
         tr = n_shots * max(cycles)
+        # The calibration plays every slice single-band, each slice alike, at
+        # its own shortest TR; the field pair and the full-k reference each
+        # image the stack once.
+        calibration = named.get(f"{stem}_calibration")
+        stacks = _stack_prescans(a, named, stem, raster)
+        prescan_rf = [stack.rf for stack in stacks]
+        if calibration is not None:
+            prescan_rf.insert(
+                0,
+                rf_of_shots(
+                    calibration,
+                    multiband,
+                    a["n_slices"],
+                    groups * calibration.duration()[0],
+                ),
+            )
         # The fat saturation is numbered after the excitation, so the
         # excitation keeps the number the listing, made with it on, gives it.
         layout = rf_layout(
@@ -209,22 +215,16 @@ class Epi2D(SequencePlugin):
                 control=UIParam.TR,
             )
         ]
-        shots += _prescan_repetitions(a, prescans, chain, stem, system)
+        shots += _prescan_repetitions(a, calibration, stacks)
         return Evaluation(
             protocol.replace(values),
             played * sum(cycles)
-            + sequences.duration(calibration)
-            + sequences.duration(stack_volumes),
+            + (0.0 if calibration is None else groups * calibration.duration()[0])
+            + sum(stack.duration for stack in stacks),
             info=bandwidth_note(
                 system, a["readout_bandwidth_hz"], *first_readout(volume)
             ),
-            rf_layout=densest(
-                layout,
-                *(
-                    RfLayout.of(prescan, None)
-                    for prescan in (*calibration, *stack_volumes)
-                ),
-            ),
+            rf_layout=densest(layout, *prescan_rf),
             grad_layout=GradLayout.of(shots),
             sequence=volume,
             echo_spacing=volume.definitions["EchoSpacing"][0],
@@ -233,51 +233,105 @@ class Epi2D(SequencePlugin):
         )
 
 
-def _prescan_repetitions(a, prescans, chain, stem, system):
+@dataclasses.dataclass(frozen=True)
+class _Stack:
+    """A prescan of the chain that images the whole stack once.
+
+    ``shot`` is the prescan of one slice group, without dummies, whose shots
+    every shot of the prescan plays alike; ``sizes`` and ``cycles`` are the
+    packets of the prescan and the duration (s) of one cycle of each;
+    ``duration`` (s) and ``rf`` are the prescan's as it plays.
+    """
+
+    name: str
+    shot: pp.Sequence
+    sizes: list[int]
+    cycles: list[float]
+    duration: float
+    rf: RfLayout
+
+
+def _stack_prescans(a, named, stem, raster):
+    """Return the field pair, forward then reversed, and the full-k reference of the chain, as the function plays them.
+
+    Each is counted from its one-group design in ``named`` (``n_dummy = 0``)
+    by the function's rules: one frame, its dummy cycles packet by packet
+    first, at least one with a phase reference, the field pair single-band at
+    its own shortest TR over every slice, the full-k reference at the TR
+    over the slice groups with ``n_shots * ry`` shots.
+    """
+    multiband, n_shots = a["multiband"], a["n_shots"]
+    stated = []
+    for name, slices, shots, tr in (
+        ("field_forward", a["n_slices"], n_shots, a.get("field_pair_tr")),
+        ("field_reversed", a["n_slices"], n_shots, a.get("field_pair_tr")),
+        (
+            "full_k_reference",
+            a["n_slices"] // multiband,
+            n_shots * a["ry"],
+            a["tr"],
+        ),
+    ):
+        one = named.get(f"{stem}_{name}")
+        if one is None:
+            continue
+        # The one group is `multiband` slices single-band, or one group.
+        designed = multiband if name.startswith("field") else 1
+        shot = one.definitions["TR"][0] / (shots * designed)
+        sizes, cycles = _cycles(
+            {"n_slices": slices, "n_shots": shots, "tr": tr, "n_frames": 1},
+            shot,
+            raster,
+        )
+        # One frame: a slice is excited once a cycle, and the reference
+        # plays in the last dummy cycle.
+        dummy_cycles = dummies(a, max(cycles) if tr is None else tr / shots)
+        if a["phase_reference"]:
+            dummy_cycles = max(dummy_cycles, 1)
+        played = dummy_cycles + shots
+        stated.append(
+            _Stack(
+                name,
+                one,
+                sizes,
+                cycles,
+                played * sum(cycles),
+                rf_of_shots(
+                    one, shots * designed, played * slices, played * sum(cycles)
+                ),
+            )
+        )
+    return stated
+
+
+def _prescan_repetitions(a, calibration, stacks):
     """Return the gradient repetitions of the calibration and the field pair.
 
     Each is the heaviest shot of the prescan the group designed at its
     shortest, where each of its shots is one repetition: a shot unsampled in
     part is not, and is left to the check of the stored design. The
-    calibration repeats every shot; the field pair plays, as the scan does,
-    a cycle per shot of a slice, each the shots of a packet and its wait,
-    single-band, over its own TR. The periods are read from the prescans of
-    ``chain``, as they play.
+    calibration repeats every shot, every slice alike; the field pair plays,
+    as the scan does, a cycle per shot of a slice, each the shots of a packet
+    and its wait, single-band, over its own TR.
     """
-
-    def named(sequences, name):
-        found = [s for s in sequences if s.definitions["Name"] == f"{stem}_{name}"]
-        return found[0] if found else None
-
     stated = []
-    for name, played_name in (
-        ("calibration", "calibration"),
-        ("field_pair", "field_forward"),
-    ):
-        short, played = named(prescans, played_name), named(chain[:-1], played_name)
-        if short is None or played is None:
+    if calibration is not None:
+        shots = count_excitations(calibration)
+        if -(-calibration.num_blocks // calibration.repetition()[0]) == shots:
+            period = calibration.duration()[0] / shots
+            stated.append(grad_repetition(calibration, "calibration", period))
+    for stack in stacks:
+        if stack.name != "field_forward":
             continue
-        shots = count_excitations(short)
-        if -(-short.num_blocks // short.repetition()[0]) != shots:
+        short = stack.shot
+        if -(-short.num_blocks // short.repetition()[0]) != count_excitations(short):
             continue
-        if name == "calibration":
-            period = played.duration()[0] / count_excitations(played)
-            stated.append(grad_repetition(short, name, period))
-            continue
-        period = played.definitions["TR"][0]
-        shot = short.duration()[0] / shots
-        sizes, _ = packets(
-            a["n_slices"],
-            period / a["n_shots"],
-            shot,
-            system.block_duration_raster,
-        )
         stated.append(
             grad_repetition(
                 short,
-                name,
-                period,
-                copies=max(sizes),
+                "field_pair",
+                a["n_shots"] * max(stack.cycles),
+                copies=max(stack.sizes),
                 groups=a["n_shots"],
             )
         )

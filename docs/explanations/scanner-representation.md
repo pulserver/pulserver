@@ -33,7 +33,7 @@ its segments.
   Code: {class}`~pulserver.ir.Grouping`. Tests: *the default grouping is what a conversion does unasked*; *a grouping moves the boundaries and not the gradient* (`test_ir_grouping.py`); *a gradient its file ends live may not end the repetition* (`test_ir.py`); *a spin echo plays its excitation refocusing and readout in one segment*; *a t2 preparation is not cut between its pulses* (`test_ir_segments.py`).
 - **Plays a section marked with `PACK_START` and `PACK_END` as one segment, cut at its start and end only.**
 
-  Code: `src/cpp/ir/structure.cpp`, `pypulseqpp.Sequence.pack_sections`. Tests: *a packed section keeps the join before each excitation inside one segment*; *contiguous packed sections are cut exactly where one ends and the next starts*; *a packed section starting under a gradient is refused*; *a rotation change inside a packed section is refused*; *a long pure delay inside a packed section stays one of its blocks* (`test_ir_segments.py`).
+  Code: `src/cpp/ir/structure.cpp`, `pypulseqpp.Sequence.pack_sections`. Tests: *a packed section keeps the join before each excitation inside one segment*; *contiguous packed sections are cut exactly where one ends and the next starts*; *a packed section starting under a gradient is refused*; *a rotation change inside a packed section is refused*; *a long pure delay inside a packed section stays one of its blocks*; *a pure delay after a packed section is its quiet tail unless it is a wait of its own* (`test_ir_segments.py`).
 - **Keeps the time the file states under a sequencer's timing, or refuses the conversion.**
 
   Code: {class}`~pulserver.ir.SequencerTiming`, {func}`~pulserver.ir.convert`. Tests: *a long delay is a wait of its own that gives the gap back exactly*; *a short delay after a spoiler stays in its segment as its quiet tail*; *back to back segments are refused naming the segment and what ends it*; *an output busy past the end of its segment is refused naming its block* (`test_played_time.py`); *a repetition closed by a delay longer than one inside it ends on its own silence*; *a segment lasts what its repetition plays after a longer delay first in the file*; *a pure delay between pulses is defined at its own length after a longer wait* (`test_ir_segments.py`); *a shipped sequence at its shortest tr plays each segment for what its file states* (`test_limits.py`).
@@ -150,8 +150,9 @@ virtual segment ends and the next begins:
   `PACK_END`, both included, is cut at its start and at its end and nowhere
   inside, so a train of repetitions plays from one segment. Both joins must
   be at rest, the rotation must not change inside, and its pure delays,
-  however long, stay blocks of it; the blocks after a section are cut as
-  from the repetition's start. `PACK_END` on one block and `PACK_START` on the next make two
+  however long, stay blocks of it; a pure delay right after it that is no
+  wait of its own (below) ends its segment as its quiet tail, as it ends any
+  segment, and the blocks after that are cut as from the repetition's start. `PACK_END` on one block and `PACK_START` on the next make two
   sections back to back, and a block carrying both is a section of its own;
 - a boundary is **added** around navigator readouts (`split_navigators`),
   around pure delays that are waits of their own (`split_edge_delays`), and
@@ -191,8 +192,8 @@ and how much is missing. Such a train plays as one segment where its joins
 are under a gradient or it is a packed section, or ends each segment on
 enough silence, as every design made under the sequencer's limits does at the
 end of each repetition, its shortest TR included. The end of a packed section is a boundary like any other:
-the section ends on enough silence or the pure delay after it gives the gap
-back. A delay that
+the section, with a shorter pure delay after it as its quiet tail, ends on
+enough silence, or the wait after it gives the gap back. A delay that
 waits for a trigger keeps its time, which is the trigger's.
 {func}`~pulserver.ir.played_time` walks the scan the same way.
 
