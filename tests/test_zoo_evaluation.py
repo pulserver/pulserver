@@ -22,6 +22,7 @@ from pulserver._zoo._evaluation import (
     cartesian_2d,
     densest,
     rf_layout,
+    rf_of_shots,
     rf_power,
     stack_prescans,
 )
@@ -2506,3 +2507,29 @@ def test_an_inflow_mra_inverts_to_null_venous_blood_at_the_scanners_field(zoo, f
         np.log(2.0) * BLOOD_T1_S[field]
     )
     assert chosen.definitions["InversionTime"][0] == pytest.approx(0.9)
+
+
+def _shots(*flips):
+    system = pp.Opts()
+    seq = pp.Sequence(system)
+    for flip in flips:
+        seq.add_block(
+            pp.make_block_pulse(np.deg2rad(flip), duration=1e-3, system=system)
+        )
+        seq.add_block(pp.make_delay(5e-3))
+    return seq
+
+
+def test_the_rf_of_shots_tiles_one_shot_as_often_as_it_plays():
+    layout = rf_of_shots(_shots(30, 30), 2, 5, 1.0)
+
+    assert len(layout.instances.definition) == 5
+    assert len(set(layout.instances.amplitude)) == 1
+    assert layout.period == 1.0
+
+
+def test_the_rf_of_shots_refuses_shots_that_are_not_alike():
+    with pytest.raises(ValueError, match="alike"):
+        rf_of_shots(_shots(30, 60), 2, 5, 1.0)
+    with pytest.raises(ValueError, match="alike"):
+        rf_of_shots(_shots(30, 30, 30), 2, 5, 1.0)
