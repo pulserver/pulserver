@@ -146,8 +146,10 @@ def _shortest(name):
 
 
 #: Plugins loaded with options, by the name the cases use: the refocusing
-#: trains a prescribed signal or an optimization designs, which the
-#: evaluation bounds by a constant train at their largest angle.
+#: trains a prescribed signal or an optimization designs. The evaluation
+#: states an optimized train as a constant train at its largest angle, and a
+#: prescribed one at the RMS angle its solve gives but one pulse at the
+#: largest.
 TOGGLED = {
     "fse3d+busse": ("fse3d", {"refocusing": "busse"}),
     "fse3d+busse_dual_region": ("fse3d", {"refocusing": "busse_dual_region"}),
@@ -182,30 +184,6 @@ KNOWN = {
     ("epi2d-default", "rf_energy"): "1.31: the calibration's pulses over the TR",
     ("epi2d-default", "rf_peak"): (
         "0.31: the calibration's pulses peak below the TR's excitation"
-    ),
-    # A train whose angles a prescribed signal fixes is bounded by as many
-    # pulses at its largest angle.
-    ("fse_pd3d-default", "rf_energy"): "3.09: a PD train at its largest angle",
-    ("fse_pd3d-changed", "rf_energy"): "2.25: a PD train at its largest angle",
-    ("fse_pd3d-shortest", "rf_energy"): "2.25: a PD train at its largest angle",
-    ("fse3d+busse-default", "rf_energy"): "2.86: a Busse train at its largest angle",
-    ("fse3d+busse-changed", "rf_energy"): "2.72: a Busse train at its largest angle",
-    ("fse3d+busse_dual_region-default", "rf_energy"): (
-        "2.86: a Busse train at its largest angle"
-    ),
-    ("fse3d+busse_dual_region-changed", "rf_energy"): (
-        "2.23: a Busse train at its largest angle"
-    ),
-    ("fse_pd3d+pd_target-default", "rf_energy"): (
-        "1.61: a target-signal train at its largest angle"
-    ),
-    ("fse_pd3d+pd_target-changed", "rf_energy"): (
-        "2.57: a target-signal train at its largest angle"
-    ),
-    # The edge partition of the representative plays more gradient energy
-    # than any repetition of the scan.
-    ("gre_stack_of_stars3d-changed", "grad_energy"): (
-        "1.12: the representative's heaviest repetition outweighs the scan's"
     ),
 }
 

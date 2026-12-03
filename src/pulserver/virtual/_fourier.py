@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .._devices import blochsim_held_to, simulation_device
+from .._devices import simulation_device
 from ._girf import Girf
 from ._motion import RigidMotion
 from ._noise import ReceiveNoise
@@ -367,19 +367,18 @@ class FourierPlayer:
             parts = []
             for first in range(0, chosen.numel(), step):
                 some = chosen[first : first + step]
-                with blochsim_held_to(self.device):
-                    result = EpgEngine().simulate(
-                        description,
-                        TissueProperties(
-                            t1_ms=1e3 * held.t1[some],
-                            t2_ms=1e3 * held.t2[some],
-                            b0_hz=-held.frequency[some],
-                            b1=held.b1[some],
-                        ),
-                        record="all",
-                        device=self.device,
-                        events=packed,
-                    )
+                result = EpgEngine().simulate(
+                    description,
+                    TissueProperties(
+                        t1_ms=1e3 * held.t1[some],
+                        t2_ms=1e3 * held.t2[some],
+                        b0_hz=-held.frequency[some],
+                        b1=held.b1[some],
+                    ),
+                    record="all",
+                    device=self.device,
+                    events=packed,
+                )
                 signal = result.signal.reshape(count, -1, played).conj()
                 parts.append(signal if weigh is None else weigh(signal, some))
             return torch.cat(parts, dim=1)

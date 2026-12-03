@@ -4,6 +4,7 @@ import argparse
 import logging
 
 import bartorch
+import blochsim as blochsim_
 import pytest
 import torch
 from blochsim import _gpu_launch
@@ -22,7 +23,7 @@ def card(monkeypatch):
     monkeypatch.setattr(torch.version, "cuda", "12.6")
 
     def libraries(*, blochsim=True, bartorch_=True):
-        monkeypatch.setattr(_gpu_launch, "available", lambda: blochsim)
+        monkeypatch.setattr(blochsim_, "cuda_available", lambda: blochsim)
         monkeypatch.setattr(bartorch, "cuda_available", lambda: bartorch_)
 
     yield libraries
@@ -69,7 +70,7 @@ def test_a_blochsim_build_for_another_cuda_is_refused_with_its_own_reason(
     def mismatched():
         raise _gpu_launch.CudaBuildMismatch("install blochsim[cu12]==1.0")
 
-    monkeypatch.setattr(_gpu_launch, "available", mismatched)
+    monkeypatch.setattr(blochsim_, "cuda_available", mismatched)
     with pytest.raises(RuntimeError, match=r"blochsim\[cu12\]==1\.0"):
         simulation_device("cuda")
 
@@ -78,7 +79,7 @@ def test_the_cpu_named_does_not_ask_the_libraries(card, monkeypatch):
     def asked():
         raise AssertionError("asked")
 
-    monkeypatch.setattr(_gpu_launch, "available", asked)
+    monkeypatch.setattr(blochsim_, "cuda_available", asked)
     monkeypatch.setattr(bartorch, "cuda_available", asked)
     assert simulation_device("cpu") == torch.device("cpu")
 
@@ -101,17 +102,17 @@ def test_the_scan_command_refuses_a_device_it_cannot_simulate_on(card, capsys):
     assert "blochsim[cu12]" in capsys.readouterr().err
 
 
-def test_blochsim_work_simulated_on_the_cpu_stays_on_the_host_whatever_cards_torch_sees(
+def test_blochsim_work_on_the_host_stays_there_where_its_kernels_do_not_load(
     monkeypatch,
 ):
+    # The policy a CPU simulation relies on: blochsim keeps a problem past its
+    # crossover on the host where torch sees a card its kernels do not load on.
     from blochsim import _execution
-
-    from pulserver._devices import blochsim_held_to
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
     monkeypatch.setattr(_execution, "_free_bytes", lambda device, reserve: 1 << 30)
-    monkeypatch.setattr(_execution, "_kernels_load", lambda: True, raising=False)
+    monkeypatch.setattr(_execution, "_WARNED", True)
     large = {
         "work": 10**12,
         "voxels": 4096,
@@ -119,6 +120,8 @@ def test_blochsim_work_simulated_on_the_cpu_stays_on_the_host_whatever_cards_tor
         "crossover": 1.0,
         "home": torch.device("cpu"),
     }
+    monkeypatch.setattr(_gpu_launch, "available", lambda: True)
     assert _execution.choose(**large) is not None
-    with blochsim_held_to(torch.device("cpu")):
-        assert _execution.choose(**large) is None
+    monkeypatch.setattr(_gpu_launch, "available", lambda: False)
+    assert not blochsim_.cuda_available()
+    assert _execution.choose(**large) is None

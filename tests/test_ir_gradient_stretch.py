@@ -245,6 +245,41 @@ def test_a_repetition_that_repeats_alone_is_its_own_stretch(name, tmp_path):
     assert stretch["duration_us"] == pytest.approx(x["tr_timing"]["hyper_us"])
 
 
+def test_a_shape_first_played_at_zero_amplitude_is_costed_at_the_amplitudes_after(
+    tmp_path,
+):
+    """One gradient shape at 0, 1 and 0.5 of its amplitude, the zero first, as a
+    deduplicated file holds a zero encode and the encodes after it."""
+    samples = round(1e-3 / SYSTEM.grad_raster_time)
+    wave = pp.make_arbitrary_grad(
+        "z",
+        2e5 * np.sin(np.pi * (np.arange(samples) + 0.5) / samples) ** 2,
+        first=0.0,
+        last=0.0,
+        system=SYSTEM,
+    )
+    seq = pp.Sequence(SYSTEM)
+    for factor in (0.0, 1.0, 0.5):
+        seq.add_block(pp.scale_grad(wave, factor))
+        seq.add_block(pp.make_delay(1e-3))
+    seq.remove_duplicates(in_place=True)
+    path = tmp_path / "zero_first.seq"
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+    energies, _, _ = _played(path)
+    first, heaviest = _heaviest_repetition(energies, 2)
+
+    assert first == 2 and heaviest > 0.0
+    # Repetitions of one length are costed one at a time.
+    for name in STRETCHES:
+        assert ir.gradient_stretch(path, 0, name)["energy"] == pytest.approx(
+            heaviest, rel=1e-4
+        )
+    assert (
+        ir.gradient_stretch(path, 0, "heaviest_repetition")["first_position"] == first
+    )
+
+
 def test_repetitions_of_one_length_are_costed_one_at_a_time(tmp_path):
     """The heaviest stretch may start at the delay before the heaviest repetition: the same waveform, turned."""
     repetitions = [(1.0, 0.1)] * 200

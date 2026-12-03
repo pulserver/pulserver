@@ -123,8 +123,9 @@ WITH_BLOCHSIM = pytest.mark.skipif(
 )
 #: The shipped sequences whose refocusing angles a prescribed signal fixes,
 #: with the argument that holds the largest. Their evaluation designs as
-#: many pulses at that angle, which last as long and bound the RF, and asks
-#: the solve only for the effective TE.
+#: many pulses at that angle, which last as long, and states each train's
+#: refocusing pulses at the RMS angle the solve gives but one at that angle
+#: (:func:`_solved`).
 PRESCRIBED = {
     "fse_pd3d": "pd_maximum_angle_deg",
     "fse_pd3d+PD_TARGET": "pd_target_maximum_angle_deg",
@@ -595,6 +596,31 @@ def _bounding(plugin, protocol, peak):
     return _chain(plugin.app(SYSTEM, **constant))[-1]
 
 
+def _solved(plugin, protocol, peak):
+    """The layout and amplitudes of the strongest train of :func:`_bounding` with each refocusing pulse at the RMS angle of the design's train, but the second at ``peak``.
+
+    The angles are the ``RefocusingFlipAngles`` of the design of
+    ``protocol``, startup echoes among them.
+    """
+    angles = np.asarray(_main(plugin, protocol).definitions["RefocusingFlipAngles"])
+    rms = np.sqrt(np.mean(angles**2))
+    layout, amplitude = _strongest_train(_bounding(plugin, protocol, peak))
+    instances = layout.instances
+    refocusing = [
+        i
+        for i, d in enumerate(instances.definition)
+        if instances.definitions[d].use == "refocusing"
+    ]
+    for i in refocusing[:1] + refocusing[2:]:
+        amplitude[i] = rms / instances.definitions[instances.definition[i]].flip_deg
+    stated = RfLayout(
+        pp.RfInstances(instances.definitions, instances.definition, amplitude),
+        layout.control,
+        layout.period,
+    )
+    return stated, amplitude.copy()
+
+
 def _excitations(sequence):
     """The number of excitation pulses ``sequence`` plays."""
     instances = sequence.rf_instances()
@@ -788,7 +814,8 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
             plugin.app(SYSTEM, **(protocol.arguments | {"flip_modulation": "constant"}))
         )[-1]
     elif name in PRESCRIBED:
-        # The layout plays the train at its largest angle.
+        # The layout plays the train at its largest angle, its refocusing
+        # pulses then at the RMS angle of the solved train.
         main = _bounding(plugin, protocol, PRESCRIBED[name])
     else:
         main = _main(plugin, protocol)
@@ -812,10 +839,12 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
         ),
     )
     amplitude = expected.instances.amplitude.copy()
-    if name in OPTIMIZED or name in PRESCRIBED:
+    if name in OPTIMIZED:
         # The layout is the train of the largest RF power, its pulses past its
         # own length, at zero amplitude, left out.
         expected, amplitude = _strongest_train(main)
+    elif name in PRESCRIBED:
+        expected, amplitude = _solved(plugin, protocol, PRESCRIBED[name])
     definition = layout.instances.definition.tolist()
     played = layout.instances.amplitude
     control = layout.control
@@ -1026,11 +1055,10 @@ def test_each_zoo_layout_plays_the_rf_power_of_the_last_tr_of_the_design(zoo, na
     main = _main(plugin, protocol)
     designed = _last_tr_power(main, LAST_TR_BLOCKS.get(name))
     if name in PRESCRIBED:
-        # The train at its largest angle plays at least the power of the
-        # train the design solves for.
+        # The train at the RMS angle of the train the design solves for, one
+        # pulse at its largest, plays at least the power of that train.
         assert _layout_power(layout) >= designed
-        bound = _bounding(plugin, protocol, PRESCRIBED[name])
-        designed = _last_tr_power(bound, LAST_TR_BLOCKS.get(name))
+        designed = _layout_power(_solved(plugin, protocol, PRESCRIBED[name])[0])
     stated = _stated_power(
         designed, main.definitions["TR"][0], _repeating_prescans(plugin, protocol)
     )
@@ -1230,8 +1258,7 @@ def test_the_listed_definitions_and_the_validated_layout_play_the_rf_power_of_th
     designed = _last_tr_power(main, LAST_TR_BLOCKS.get(name))
     if name in PRESCRIBED:
         assert _wire_power(listed, layout) >= designed
-        bound = _bounding(plugin, protocol, PRESCRIBED[name])
-        designed = _last_tr_power(bound, LAST_TR_BLOCKS.get(name))
+        designed = _layout_power(_solved(plugin, protocol, PRESCRIBED[name])[0])
     stated = _stated_power(
         designed, main.definitions["TR"][0], _repeating_prescans(plugin, protocol)
     )
@@ -2180,8 +2207,8 @@ def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design
         assert bound >= main.calc_rf_power(block_range=(first + 1, last))[3] / duration
 
 
-def test_the_effective_te_of_a_train_is_solved_for_once_under_a_warm_server():
-    from pulserver._zoo._fse import effective_te
+def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server():
+    from pulserver._zoo._fse import SolvedTrain, solved_train
     from pulserver.host import _memo
 
     solved = []
@@ -2190,28 +2217,70 @@ def test_the_effective_te_of_a_train_is_solved_for_once_under_a_warm_server():
         solved.append(etl)
         if etl > 100:
             raise ValueError("no train this long")
-        return SimpleNamespace(definitions={"EffectiveEchoTime": [1e-3 * etl]})
+        return SimpleNamespace(
+            definitions={
+                "EffectiveEchoTime": [1e-3 * etl],
+                "RefocusingFlipAngles": [3.0 * etl, 4.0 * etl],
+            }
+        )
+
+    def found(etl):
+        rms = np.sqrt(12.5) * etl
+        return SolvedTrain(1e-3 * etl, rms, rms)
 
     # A call answered in its own process keeps nothing.
-    assert effective_te(train, SYSTEM, {"etl": 8}) == pytest.approx(8e-3)
-    assert effective_te(train, SYSTEM, {"etl": 8}) == pytest.approx(8e-3)
+    assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+    assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
     assert solved == [8, 8]
     _memo.start()
     try:
         del solved[:]
-        assert effective_te(train, SYSTEM, {"etl": 8}) == pytest.approx(8e-3)
-        assert effective_te(train, SYSTEM, {"etl": 8}) == pytest.approx(8e-3)
-        assert effective_te(train, SYSTEM, {"etl": 16}) == pytest.approx(16e-3)
+        assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+        assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+        assert solved_train(train, SYSTEM, {"etl": 16}) == pytest.approx(found(16))
         for _ in range(2):
             with pytest.raises(ValueError, match="no train this long"):
-                effective_te(train, SYSTEM, {"etl": 200})
+                solved_train(train, SYSTEM, {"etl": 200})
         assert solved == [8, 16, 200]
         # Other limits are another train.
         slower = design_system({**LIMITS, "max_slew": 100.0})
-        assert effective_te(train, slower, {"etl": 8}) == pytest.approx(8e-3)
+        assert solved_train(train, slower, {"etl": 8}) == pytest.approx(found(8))
         assert solved == [8, 16, 200, 8]
     finally:
         _memo.stop()
+
+
+@WITH_BLOCHSIM
+@pytest.mark.parametrize(
+    ("name", "options", "changes"),
+    [
+        ("fse3d", {"refocusing": "busse_dual_region"}, {"user13_value": 28}),
+        ("fse_pd3d", {"dual_region": True}, {"etl": 28, "user23_value": 120}),
+        ("fse_pd3d", {"dual_region": True, "pd_target": True}, {"etl": 28}),
+    ],
+)
+def test_the_periphery_train_an_evaluation_solves_is_the_one_its_design_plays(
+    name, options, changes
+):
+    """The evaluation solves one centre train; the periphery's angles follow from the endpoint controls it states."""
+    from pulserver._zoo._fse import _periphery_angles
+
+    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
+    request |= {"user12_value": 900.0, "user13_value": 20} | changes
+    protocol = _protocol(plugin, request)
+    unfitted = protocol.arguments | {"busse_optimize": False, "pd_optimize": False}
+    scan = plugin.app(SYSTEM, **unfitted)
+    one = {"ry": protocol.arguments["n_y"], "rz": protocol.arguments["n_z"]}
+    one |= {"n_acs_y": 0, "n_acs_z": 0, "n_dummy": 0}
+    centre = plugin.app(SYSTEM, **(unfitted | one))
+
+    found = _periphery_angles(plugin.app, centre.definitions, unfitted)
+
+    assert scan.definitions["NumShots"][0] > 1
+    assert found == pytest.approx(
+        scan.definitions["RefocusingFlipAnglesPeriphery"], abs=1e-6
+    )
 
 
 @WITH_BLOCHSIM

@@ -6,7 +6,7 @@ the designs it adds to a :class:`~pulserver.host.DesignStore` and, under a
 warm server, what the server keeps for the calls after it
 (:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the
 RF a plugin lists, the slew rate each request was lowered to, whether a
-plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE of a solved echo train,
+plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE and RMS angle of a solved echo train,
 and the SLR pulses pypulseqpp designed.
 """
 
@@ -337,6 +337,13 @@ def generate(
     plugin (:attr:`~pulserver.design.SequencePlugin.strict_limits`), whose
     files set ``StrictLimits``, or a design that sets ``StrictLimits`` itself,
     is refused as designed.
+
+    A design whose streamed waves the conversion cannot load in time
+    (``ir_wave_*``) is refused, naming the TR from which they would be; at a
+    *Minimum* TR it is validated and designed again at that TR, at most
+    ``_WAVE_RETRIES`` times, so its files, its resolved protocol and the
+    manifest's ``scan_time`` state the TR it plays. :func:`validate` states
+    the shortest TR the evaluation finds, which can be shorter.
 
     Raises
     ------
@@ -694,9 +701,10 @@ def import_chain(
 ) -> str:
     """Reply ``IMPORTED <id>`` for a sequence file, its chain and their IR cache.
 
-    The files are identified by their names and contents and the
-    prescription and averages of the import block. A chain the scan of
-    ``store`` already holds is returned; otherwise it is copied, its main sequence, the last file, is
+    The files are identified by their names and contents, the prescription
+    and averages of the import block, and the installed pypulseqpp and
+    pulserver that check and convert them (:func:`_installed_source`). A
+    chain the scan of ``store`` already holds is returned; otherwise it is copied, its main sequence, the last file, is
     played as many times as the block's ``nex`` line asks, written into its
     block table as binary Pulseq, and the chain is checked and converted as
     :func:`generate` does, stored and pushed as :func:`generate` stores and
@@ -724,7 +732,9 @@ def import_chain(
     }
     if averages > 1:
         values["nex"] = averages
-    identity = design_identity("", identified_limits(limits), values)
+    identity = design_identity(
+        "", identified_limits(limits), values, _installed_source()
+    )
     found = store.find(identity)
     if found is not None:
         return f"IMPORTED {_pushed(store, found, push)}\n"
@@ -882,12 +892,12 @@ def _dependencies(variant):
 def _source(variant: _Variant) -> str:
     """Return a digest of the code that designs with the plugin of a variant.
 
-    Covers the plugin file, the source file of the app it binds, every Python
-    file of the installed pypulseqpp and pulserver (:func:`_package_sources`),
-    their versions, declared requirements and site-library installation
-    metadata. A :func:`functools.partial` app is covered through the function
-    it wraps. Other imports need a dependency declaration to identify their
-    installed distribution.
+    Covers the plugin file, the source file of the app it binds, the
+    installed pypulseqpp and pulserver (:func:`_installed_source`), declared
+    requirements and site-library installation metadata. A
+    :func:`functools.partial` app is covered through the function it wraps.
+    Other imports need a dependency declaration to identify their installed
+    distribution.
     """
     digest = hashlib.sha256(Path(variant.path).read_bytes())
     app = _plugin(variant).app
@@ -902,7 +912,15 @@ def _source(variant: _Variant) -> str:
     dependencies = _dependencies(variant)
     if dependencies:
         digest.update(json.dumps(dependencies, sort_keys=True).encode())
-    digest.update(f"pypulseqpp {pp.__version__} pulserver {__version__}".encode())
+    digest.update(_installed_source().encode())
+    return digest.hexdigest()
+
+
+def _installed_source() -> str:
+    """Return a digest of the installed pypulseqpp and pulserver: their versions and every Python file."""
+    digest = hashlib.sha256(
+        f"pypulseqpp {pp.__version__} pulserver {__version__}".encode()
+    )
     digest.update(_package_sources(_designing_packages()).encode())
     return digest.hexdigest()
 

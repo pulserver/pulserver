@@ -27,6 +27,7 @@ from pulserver.protocol import (
     PROTOCOL_BEGIN,
     PROTOCOL_END,
     TEPreset,
+    TRPreset,
     Validation,
     parse_listing,
     parse_validation,
@@ -182,6 +183,61 @@ class ExamReading(SequencePlugin):
             nx += load_exam(exam)["b0_map"]
         return delays(system, nx)
 '''
+
+
+STREAMED = '''"""A function app playing another gradient wave each TR, which a slow playout cannot load at its shortest TR."""
+
+import numpy as np
+import pypulseqpp as pp
+
+from pulserver.design import Evaluation, SequencePlugin, TimeParam
+from pulserver.protocol import TRPreset, UIParam
+
+SHORTEST_TR = 2e-3
+REPETITIONS = 6
+
+
+def streamed(system, tr: float | None = None):
+    tr = SHORTEST_TR if tr is None else tr
+    seq = pp.Sequence(system)
+    # A wave of 1 ms.
+    samples = round(1e-3 / system.grad_raster_time)
+    shape = np.sin(np.pi * (np.arange(samples) + 0.5) / samples)
+    for n in range(REPETITIONS):
+        wave = pp.make_arbitrary_grad(
+            "x", 1e5 * shape ** (n + 1), first=0.0, last=0.0, system=system
+        )
+        seq.add_block(wave)
+        seq.add_block(pp.make_delay(tr - pp.calc_duration(wave)))
+    seq.set_definition("TR", tr)
+    return seq
+
+
+class Streamed(SequencePlugin):
+    app = streamed
+    protocol = {
+        UIParam.TR: TimeParam(
+            "tr", range_min=1000, range_max=100000, presets={TRPreset.MINIMUM: None}
+        )
+    }
+
+    def evaluate(self, system, protocol):
+        tr = protocol[UIParam.TR]
+        tr = SHORTEST_TR if tr is None else tr
+        return Evaluation(protocol.replace({UIParam.TR: tr}), REPETITIONS * tr)
+'''
+
+#: A playout holding two of its waves at once, each loaded in 2 ms where the
+#: shortest TR leaves 1 ms.
+STREAMING = LIMITS | {
+    "grad_raster_time": 4e-6,
+    "block_duration_raster": 4e-6,
+    "ir_wave_max_samples": 600,
+    "ir_wave_raster_us": 4,
+    "ir_wave_load_us_per_sample": 8.0,
+    "ir_wave_headroom": 0.5,
+    "ir_wave_slots": 2,
+}
 
 
 def block(values):
@@ -792,6 +848,24 @@ def test_importing_the_same_files_at_the_same_prescription_is_one_design(store):
     )
 
 
+def test_an_import_under_another_package_version_or_package_file_is_another_design(
+    tmp_path, store, monkeypatch
+):
+    path = FIXTURES / "dedup_gre_pair.seq"
+    package = tmp_path / "package"
+    package.mkdir()
+    module = package / "convert.py"
+    module.write_text("SPAN = 1\n")
+    monkeypatch.setattr(service, "_designing_packages", lambda: (package,))
+    first = generated(imported(store, path))
+    assert generated(imported(another_scan(store, "same"), path)) == first
+    monkeypatch.setattr(service, "__version__", f"{service.__version__}+other")
+    released = generated(imported(another_scan(store, "released"), path))
+    module.write_text("SPAN = 2\n")
+    edited = generated(imported(another_scan(store), path))
+    assert len({first, released, edited}) == 3
+
+
 def test_an_import_plays_its_main_sequence_as_many_times_as_its_averages(store):
     path = FIXTURES / "dedup_gre_pair.seq"
     averaged = another_scan(store)
@@ -1202,3 +1276,60 @@ def test_a_protocol_whose_segments_end_on_enough_silence_stays_valid():
     valid = Validation(True, 1.0, "", {})
 
     assert service._with_segment_timing(valid, _segment_trs(4e-4), TIMED) == valid
+
+
+def test_the_shortest_tr_is_lengthened_until_the_waves_stream_in_and_the_design_states_it(
+    tmp_path, store
+):
+    plugins = tmp_path / "streamed"
+    plugins.mkdir()
+    (plugins / "streamed.py").write_text(STREAMED)
+
+    reply = service.call(
+        "generate",
+        plugins=[plugins],
+        plugin="streamed",
+        limits=STREAMING,
+        block=block({"TR": TRPreset.MINIMUM}),
+        store=store,
+    )
+
+    directory = store.directory(generated(reply))
+    resolved = (directory / "resolved.protocol").read_text()
+    (tr,) = [
+        int(line.split(":")[1])
+        for line in resolved.splitlines()
+        if line.startswith("TR:")
+    ]
+    assert tr > 2000
+    seq = pp.Sequence()
+    seq.read(str(directory / "sequence.seq"))
+    assert seq.definitions["TR"][0] == pytest.approx(1e-6 * tr)
+    manifest = store.manifest(generated(reply))
+    assert manifest["scan_time"] == pytest.approx(6e-6 * tr)
+    # The validation states the shortest TR its evaluation finds.
+    status, validated = validate(
+        [plugins], "streamed", {"TR": TRPreset.MINIMUM}, STREAMING
+    )
+    assert status == 0, validated
+    assert "TR: 2000" in validated
+
+
+def test_a_tr_asked_for_too_short_to_stream_the_waves_in_is_refused_naming_one_that_is_not(
+    tmp_path, store
+):
+    plugins = tmp_path / "streamed"
+    plugins.mkdir()
+    (plugins / "streamed.py").write_text(STREAMED)
+
+    status, reply = service.call(
+        "generate",
+        plugins=[plugins],
+        plugin="streamed",
+        limits=STREAMING,
+        block=block({"TR": 2000}),
+        store=store,
+    )
+
+    assert status != 0
+    assert "the waves stream in at a TR of about" in reply

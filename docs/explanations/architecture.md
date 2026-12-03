@@ -30,9 +30,9 @@ both on the virtual scanner.
 - **Designs a request once, whether it arrives as typed or as resolved.**
 
   Code: {func}`~pulserver.host.design_identity`. Test: *a request is generated once whether or not it resolves to itself* (`test_design_service.py`).
-- **Identifies an imported Pulseq chain by its files and the prescription it is imported at.**
+- **Identifies an imported Pulseq chain by its files, the prescription it is imported at, and the Python files and versions of pypulseqpp and pulserver.**
 
-  Code: `pulserver design import`. Test: *importing the same files at the same prescription is one design* (`test_design_service.py`).
+  Code: `pulserver design import`. Tests: *importing the same files at the same prescription is one design*; *an import under another package version or package file is another design* (`test_design_service.py`).
 - **Gives each design a 72-bit identifier that travels in three float32 fields of the raw-data header.**
 
   Code: {func}`~pulserver.host.design_id`. Tests: *a design identifier is three integers a float32 holds exactly*; *a design identifier holding another identity is refused* (`test_design_service.py`).
@@ -85,8 +85,9 @@ The two services between the scanner and the engines, and the design store they 
 
 No design call keeps state; the store is all that persists. A changed plugin,
 sequence function, package version, Python file of pypulseqpp or pulserver, or
-VOP file is a new design of the same protocol, so a module replaced in place
-under an unchanged version is never served from an older design. The identifier is the first 18 hexadecimal digits of the identity,
+VOP file is a new design of the same protocol, and a changed package version or
+Python file a new design of the same imported chain, so a module replaced in
+place under an unchanged version is never served from an older design. The identifier is the first 18 hexadecimal digits of the identity,
 split into three float32 header fields because a float32 holds every integer
 below $2^{24}$ exactly.
 

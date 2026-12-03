@@ -2,7 +2,8 @@
 
 torch seeing a card does not make it usable: blochsim runs its kernels on one
 only with its CUDA build (``blochsim[cu12]``), and bartorch only with its own
-(``bartorch[cu12]``). Each library is asked through its own query.
+(``bartorch[cu12]``). Each library is asked through its own query. Where
+blochsim cannot, its execution policy keeps work on host tensors on the host.
 """
 
 from __future__ import annotations
@@ -10,15 +11,13 @@ from __future__ import annotations
 __all__ = [
     "RECONSTRUCTION",
     "SIMULATION",
-    "blochsim_held_to",
     "simulation_device",
     "unusable_cuda",
 ]
 
-import contextlib
 import functools
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -40,13 +39,12 @@ def _extra() -> str:
 
 
 def _blochsim() -> str | None:
-    # The query blochsim's fused EPG kernels are loaded by; it raises an
-    # ImportError (CudaBuildMismatch) naming the build to install where the
+    # It raises an ImportError naming the build to install where the
     # installed one is for another CUDA major version or release.
     try:
-        from blochsim import _gpu_launch
+        import blochsim
 
-        if _gpu_launch.available():
+        if blochsim.cuda_available():
             return None
     except ImportError as error:
         return str(error)
@@ -116,20 +114,3 @@ def simulation_device(device: torch.device | str | None = None) -> torch.device:
     if device.type == "cuda" and (reason := unusable_cuda(SIMULATION)) is not None:
         raise RuntimeError(f"cannot simulate on {device}: {reason}")
     return device
-
-
-@contextlib.contextmanager
-def blochsim_held_to(device: torch.device) -> Iterator[None]:
-    """Keep blochsim's per-voxel work inside the block on the host where ``device`` is the CPU.
-
-    blochsim's default policy deals a large problem to every CUDA device
-    torch sees where its CUDA kernels load, wherever the problem's tensors
-    are. On a CUDA ``device`` the policy is left as it is.
-    """
-    if device.type != "cpu":
-        yield
-        return
-    from blochsim._execution import execution
-
-    with execution("cpu"):
-        yield

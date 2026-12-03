@@ -43,9 +43,9 @@ its segments.
 - **Gives repetitions that differ in pulses, timing or arbitrary gradients their own segment variant.**
 
   Code: `src/cpp/ir/`. Tests: *repetitions that play different pulses each play their own*; *repetitions whose gradients differ in timing each play their own* (`test_ir_segments.py`).
-- **Streams waves through waveform memory, and refuses a conversion whose waves cannot load in time.**
+- **Streams waves through waveform memory, and refuses a conversion whose waves cannot load in time; a *Minimum* TR is lengthened until they do.**
 
-  Code: {class}`~pulserver.ir.WaveBudget`. Tests: *waves that do not fit at once stream through a ring of slots per position*; *an instance that cannot load while the one before it plays is refused* (`test_ir_waves.py`).
+  Code: {class}`~pulserver.ir.WaveBudget`, `generate` in `pulserver.host._service`. Tests: *waves that do not fit at once stream through a ring of slots per position*; *an instance that cannot load while the one before it plays is refused* (`test_ir_waves.py`); *the shortest tr is lengthened until the waves stream in and the design states it*; *a tr asked for too short to stream the waves in is refused naming one that is not* (`test_design_service.py`).
 - **Sets triggers, digital outputs and the `NOROT` exemption per block, as the labels state.**
 
   Code: `src/cpp/ir/`. Tests: *the scan waits for a cardiac trigger without driving an output*; *the scan pulses each output and leaves norot blocks unrotated* (`test_ir_playout.py`).
