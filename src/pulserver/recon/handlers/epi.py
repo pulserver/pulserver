@@ -860,6 +860,12 @@ class EpiRecon(PicsRecon):
         self.reference_echo_scale = _reference_echo_scale(
             getattr(context, "header", None)
         )
+        if self.reference_echo_scale != 1.0:
+            _log.info(
+                "full-k phase reference phase unwrapped and scaled by %.4f to "
+                "the train's echo time",
+                self.reference_echo_scale,
+            )
         self.slab_images = {}
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
@@ -982,10 +988,18 @@ class EpiRecon(PicsRecon):
         reference, then the forward volume of its field pair. Each shares the
         slab's contrast and distortion, and the field pair is played first, so
         every forward slab is posed in the frame its displacement field was
-        estimated in.
+        estimated in. A scan slab whose train is read at an echo time other
+        than the reference's (``reference_echo_scale`` not 1) takes neither,
+        as their contrast is not its own, and has no template until its first
+        image.
         """
         grid = tuple(volume.shape[1:])
         forward = unit_set not in REVERSED_SETS
+        if self.reference_echo_scale != 1.0 and unit_set not in (
+            *FIELD_PAIR_SETS,
+            FULL_K_REFERENCE_SET,
+        ):
+            forward = False
         for image in (
             self.slab_images.get((location, unit_set)),
             self.phase_references.get(location) if forward else None,

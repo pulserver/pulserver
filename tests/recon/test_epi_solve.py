@@ -1219,6 +1219,23 @@ def test_a_slab_takes_its_last_image_of_the_set_then_its_full_k_reference_then_i
     assert recon._slab_template(0, 0, volume[:, :2]) is None
 
 
+def test_a_scan_slab_at_another_echo_time_than_its_reference_takes_neither_the_reference_nor_the_field_pair_as_template():
+    from pulserver.recon.handlers import epi
+
+    recon = epi.EpiRecon(0.0, 20)
+    volume = torch.zeros((2, 4, 8, 8), dtype=torch.complex64)
+    field, reference, last = (k * torch.ones((4, 8, 8)) for k in (1, 2, 3))
+    forward_field, _ = epi.FIELD_PAIR_SETS
+    recon.phase_references = {0: reference}
+    recon.slab_images = {(0, forward_field): field}
+    recon.reference_echo_scale = 0.66
+
+    assert recon._slab_template(0, 0, volume) is None
+    assert recon._slab_template(0, forward_field, volume) is field
+    recon.slab_images[0, 0] = last
+    assert recon._slab_template(0, 0, volume) is last
+
+
 def test_a_full_k_reference_at_a_longer_echo_time_scaled_to_the_scans_fills_a_partial_fourier_unit_better(
     device,
 ):
