@@ -747,6 +747,7 @@ def test_a_series_reads_the_gpu_its_slot_holds(
 ):
     monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
     monkeypatch.setattr(concurrency, "_listed_gpus", lambda: listed)
+    monkeypatch.setattr(concurrency, "_unusable_gpus", lambda: None)
     _, series = bucket
     port = start_proxy(slots=2).port
     values = [
