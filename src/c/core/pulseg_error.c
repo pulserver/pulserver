@@ -24,20 +24,34 @@ void pulseg_diagnostic_init(pulseg_diagnostic *diag)
     diag->message[0] = '\0';
 }
 
+/* The text one call formats: fixed words and numbers, never a %s, so it
+ * stays well under this whatever the values. */
+#define PULSEG__DIAG_LINE_LEN (4 * PULSEG_DIAG_MSG_LEN)
+
 void pulseg__diag_printf(pulseg_diagnostic *diag, const char *fmt, ...)
 {
+    char line[PULSEG__DIAG_LINE_LEN];
     va_list ap;
-    int used;
+    size_t used, room, length;
+    int written;
+
     if (!diag)
         return;
-    /* Find current length so successive calls append */
-    used = (int)strlen(diag->message);
+    /* Successive calls append, and what does not fit is cut: a conversion
+     * leaves a note for each subsequence whose RF varies, so a chain's notes
+     * add up past the message. C89 has no vsnprintf. */
+    used = strlen(diag->message);
     if (used >= PULSEG_DIAG_MSG_LEN - 1)
         return;
     va_start(ap, fmt);
-    vsprintf(diag->message + used, fmt, ap);
+    written = vsprintf(line, fmt, ap);
     va_end(ap);
-    diag->message[PULSEG_DIAG_MSG_LEN - 1] = '\0';
+    if (written <= 0)
+        return;
+    room = PULSEG_DIAG_MSG_LEN - 1 - used;
+    length = (size_t)written < room ? (size_t)written : room;
+    memcpy(diag->message + used, line, length);
+    diag->message[used + length] = '\0';
 }
 
 /* ================================================================== */

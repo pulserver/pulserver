@@ -276,7 +276,7 @@ def test_an_edited_file_is_refused_when_verification_is_asked(tmp_path):
     assert convert(seq, SYSTEM, verify_signature=False).is_file()
 
 
-def _rf_train(path, flips):
+def _rf_sequence(flips):
     """A pulse and a gradient per repetition, with ``flips[i]`` in repetition i."""
     sequence = pp.Sequence(pp.Opts())
     gradient = pp.make_trapezoid("x", flat_area=1000, flat_time=1e-3)
@@ -285,7 +285,12 @@ def _rf_train(path, flips):
             pp.make_sinc_pulse(flip_angle=flip, duration=1e-3, use="excitation")
         )
         sequence.add_block(gradient)
-    sequence.write(path)
+    return sequence
+
+
+def _rf_train(path, flips):
+    """:func:`_rf_sequence` written to ``path``."""
+    _rf_sequence(flips).write(path)
     return path
 
 
@@ -304,6 +309,16 @@ def test_the_cache_carries_the_variable_rf_amplitude_flag(tmp_path):
     seq = _rf_train(tmp_path / "varying.seq", [0.1, 0.2, 0.3, 0.4])
     convert(seq, SYSTEM)
     assert summary(seq, SYSTEM, cache_ext=".pseg") == summary(seq, SYSTEM)
+
+
+def test_a_chain_of_many_files_whose_rf_amplitude_varies_converts(tmp_path):
+    """Each such file leaves a note in the conversion's diagnostic; six outgrow it."""
+    chain = [_rf_sequence([0.1, 0.2, 0.3, 0.4]) for _ in range(6)]
+    first = Path(sequences.write(tmp_path / "sequence.seq", chain)[0])
+    convert(first, SYSTEM)
+    loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
+    assert [unit["rf_amplitude_variable"] for unit in loaded] == [1] * len(chain)
+    assert len(ir.heaviest_repetitions(chain, SYSTEM)) == len(chain)
 
 
 def _prescan_chain(path):
@@ -441,6 +456,21 @@ def test_every_public_initializer_fills_the_structure_it_is_for(
     scanner_build(
         tmp_path, "check_initializers.c", "check_initializers", "-Wall", "-Werror"
     )
+
+
+def test_a_diagnostic_appended_past_its_capacity_is_cut_and_nothing_past_it_written(
+    tmp_path, scanner_build
+):
+    program = scanner_build(
+        tmp_path,
+        "check_diagnostic_append.c",
+        "check_diagnostic_append",
+        "-Wall",
+        "-Werror",
+    )
+    result = subprocess.run([str(program)], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert "ALL PASS" in result.stdout
 
 
 @pytest.fixture(name="scanner_reader", scope="module")

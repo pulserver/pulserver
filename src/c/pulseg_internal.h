@@ -785,6 +785,8 @@ typedef struct pulseg__grad_corner_arrays
 /* ================================================================== */
 
 /* --- pulseg_error.c --- */
+/* Append to the diagnostic's message, cut at its capacity.  A format carries
+ * no %s: one call's text has to fit a fixed scratch line. */
 void pulseg__diag_printf(pulseg_diagnostic *diag, const char *fmt, ...);
 
 /* --- pulseg_cache.c: binary-cache IO primitives.
