@@ -1,0 +1,30 @@
+name: Rerun release
+
+# A release whose build was cancelled because no hosted runner acquired one of
+# its jobs (macOS capacity) skips publishing. Rerun its failed and cancelled
+# jobs, at most twice; a job that failed on its own is left failed.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rerun the jobs no runner acquired
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          REPO: ${{ github.repository }}
+        run: |
+          failed=$(gh run view "$RUN" -R "$REPO" --json jobs --jq '[.jobs[] | select(.conclusion == "failure")] | length')
+          if [ "$failed" != "0" ]; then
+            echo "a job failed on its own: not rerunning"
+            exit 0
+          fi
+          gh run rerun "$RUN" -R "$REPO" --failed
