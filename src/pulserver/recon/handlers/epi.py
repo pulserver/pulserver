@@ -564,21 +564,28 @@ def _reference_echo_scale(header) -> float:
 def echo_scaled(reference, scale):
     """Return a full-k reference image with its phase brought from its echo time to ``scale`` times it.
 
-    The phase is unwrapped over each plane, or over the slab of a 3D
-    reference (:func:`bartorch.tools.laplacian_unwrap`), and multiplied by
-    ``scale``; where the field changes by more than a turn between voxels it
-    cannot be, and those voxels keep a wrong phase.
+    The phase is unwrapped over the slab of a 3D reference, or over each plane
+    (:func:`bartorch.tools.romeo_unwrap`, guided by the magnitude) and
+    multiplied by ``scale``; where the field changes by more than about half a
+    turn between voxels the whole turns are a guess, and those voxels can keep
+    a wrong phase.
     """
     import torch
     from bartorch import tools
 
     if scale == 1.0:
         return reference
-    ndim = 3 if reference.ndim == 3 and reference.shape[0] > 1 else 2
-    phase = tools.laplacian_unwrap(torch.angle(reference).to(torch.float64), ndim=ndim)
-    return torch.polar(reference.abs(), (scale * phase).to(torch.float32)).to(
-        reference.dtype
-    )
+    angle = torch.angle(reference).to(torch.float32)
+    magnitude = reference.abs().to(torch.float32)
+    if reference.ndim == 3 and reference.shape[0] > 1:
+        phase = tools.romeo_unwrap(angle, magnitude)
+    else:
+        planes = angle.reshape(-1, 1, *angle.shape[-2:])
+        weights = magnitude.reshape(planes.shape)
+        phase = torch.cat(
+            [tools.romeo_unwrap(plane, weight) for plane, weight in zip(planes, weights)]
+        ).reshape(angle.shape)
+    return torch.polar(magnitude, scale * phase).to(reference.dtype)
 
 
 #: Solve steps of an EPI unit, and of a 3D slab with its start image's. In a
