@@ -1231,7 +1231,9 @@ class EpiRecon(PicsRecon):
         constrained = None
         if partial:
             phase = self._phase(start, reference, sampled)
-            if phase is not None:
+            if phase is not None and PARTIAL_FOURIER_FILL == "pocs":
+                constrained = phase
+            elif phase is not None:
                 constrained = pics_image(
                     volume,
                     maps,
@@ -1245,10 +1247,10 @@ class EpiRecon(PicsRecon):
                     shots=segments,
                     motion=motion,
                 )
-                if not PARTIAL_FOURIER_KEEPS_ACQUIRED:
+                if PARTIAL_FOURIER_FILL == "constrained":
                     return constrained
         if wavelet <= 0:
-            return _filled(start, constrained, sampled)
+            return _partial_fourier_filled(start, constrained, sampled)
         phase = smooth_phase(start)
         image = phase * pics_image(
             volume,
@@ -1261,7 +1263,7 @@ class EpiRecon(PicsRecon):
             shots=segments,
             motion=motion,
         )
-        return _filled(image, constrained, sampled)
+        return _partial_fourier_filled(image, constrained, sampled)
 
     def _motion(self, context, data, volume):
         """Return the ``(masks, voxel_size)`` of a segmented slab whose shot poses are fitted, ``voxel_size`` ``(z, y, x)`` in metres from its encoded space; ``None`` where ``shot_motion`` is off, the unit has fewer than two shots or the header states no encoded field of view."""
@@ -2257,6 +2259,43 @@ def _fills_acquired_range(sampled: np.ndarray) -> bool:
     return bool(np.array_equal(lines, inside))
 
 
+def _partial_fourier_filled(image, constrained, sampled):
+    """Return ``image`` filled by ``PARTIAL_FOURIER_FILL``; ``constrained`` is the phase-constrained image, or under ``"pocs"`` the phase itself, ``None`` where there is none."""
+    if constrained is None or PARTIAL_FOURIER_FILL == "constrained":
+        return image
+    if PARTIAL_FOURIER_FILL == "pocs":
+        return pocs_filled(image, constrained, sampled)
+    return _filled(image, constrained, sampled)
+
+
+def pocs_filled(image, phase, sampled, iterations=None):
+    """Return ``image`` with the k-space outside its acquired range of lines filled by POCS against ``phase``.
+
+    Haacke et al., J Magn Reson 1991. The sweeps alternate the projection onto
+    images of ``phase`` (the real part along it) with the projection onto
+    images that keep ``image``'s k-space within the acquired range
+    (:func:`bartorch.optim.pocs`), ``PARTIAL_FOURIER_POCS_ITERATIONS`` of them
+    unless ``iterations`` is given; the result keeps the acquired range.
+    """
+    from bartorch import optim
+
+    phase = phase.to(image.dtype)
+    acquired = _within_acquired_range(image, sampled)
+
+    def along_phase(x):
+        return phase * (x * phase.conj()).real.to(x.dtype)
+
+    def consistent(x):
+        return acquired + x - _within_acquired_range(x, sampled)
+
+    return optim.pocs(
+        image,
+        [along_phase, consistent],
+        x0=image,
+        maxiter=PARTIAL_FOURIER_POCS_ITERATIONS if iterations is None else iterations,
+    )
+
+
 def _filled(image, constrained, sampled):
     """Return ``image`` with its k-space outside the acquired range of lines taken from ``constrained``; ``image`` itself where ``constrained`` is ``None``.
 
@@ -2698,11 +2737,15 @@ FULL_K_REFERENCE_SET = 4
 #: are distorted the other way, and no forward image is their template.
 REVERSED_SETS = (1, FIELD_PAIR_SETS[1], FULL_K_REFERENCE_SET + 1)
 
-#: Whether a partial-Fourier unit keeps, within its acquired range of lines,
-#: the k-space of its solve without a phase constraint, and takes only the
-#: lines outside it from the phase-constrained solve (:func:`_filled`), at the
-#: cost of a second solve; otherwise its image is the constrained solve.
-PARTIAL_FOURIER_KEEPS_ACQUIRED = False
+#: How a partial-Fourier unit with a phase is filled: ``"constrained"``, its
+#: image solved as a real image times the phase; ``"margosian"``, the solve
+#: without the constraint within the acquired range of lines and the
+#: constrained solve outside it (:func:`_filled`), at the cost of a second
+#: solve; ``"pocs"``, the solve without the constraint filled outside the
+#: acquired range by ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps against
+#: the phase (:func:`pocs_filled`).
+PARTIAL_FOURIER_FILL = "constrained"
+PARTIAL_FOURIER_POCS_ITERATIONS = 20
 
 #: Fraction of a partial-Fourier image's energy in quadrature to its smooth
 #: phase above which that phase does not describe the image. A spin echo
