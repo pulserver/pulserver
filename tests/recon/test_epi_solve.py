@@ -954,36 +954,6 @@ def test_every_template_is_tried_and_the_least_residual_kept(device, caplog):
     assert not any("constant shot phases" in m for m in messages)
 
 
-def test_the_next_volume_of_a_slice_starts_from_its_previous_phases_and_stops_at_the_first_template_that_clears(
-    device, caplog
-):
-    import logging
-
-    from pulserver.recon.handlers.epi import EpiRecon
-
-    first, second = _shot_phase(constant=2.5), _shot_phase(constant=2.7)
-    image, maps, kspace, masks = _segmented(first)
-    _, _, following, _ = _segmented(second)
-    plugin = EpiRecon(0.0)
-    context = SimpleNamespace(device=device)
-    plugin._solved(kspace, maps, context, torch.from_numpy(image), shots=masks)
-    _, previous = plugin.shot_phase_fit
-    templates = [
-        ("the object", torch.from_numpy(image), previous),
-        ("the object again", torch.from_numpy(image), previous),
-    ]
-
-    with caplog.at_level(logging.INFO, logger="pulserver.recon"):
-        solved = plugin._solved(
-            following, maps, context, None, shots=masks, templates=templates
-        )
-
-    messages = [r.getMessage() for r in caplog.records]
-    assert _magnitude_error(solved, np.abs(image)) < 0.03
-    assert any("kept, fitted against the object:" in m for m in messages)
-    assert not any("the object again" in m for m in messages)
-
-
 def test_the_shot_phases_are_removed_from_each_coil_of_a_fully_sampled_unit():
     from pulserver.recon.handlers.epi import shot_corrected
 

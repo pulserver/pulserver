@@ -789,8 +789,6 @@ class EpiRecon(PicsRecon):
         self.shot_poses = None
         self.phase_references = {}
         self.slab_images = {}
-        self.shot_phase_starts = {}
-        self.shot_phase_fit = None
         self._skips_logged = set()
         compression = (
             ()
@@ -827,8 +825,6 @@ class EpiRecon(PicsRecon):
         self.releasing = False
         self.phase_references = {}
         self.slab_images = {}
-        self.shot_phase_starts = {}
-        self.shot_phase_fit = None
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
         self.hysco = (
@@ -899,24 +895,18 @@ class EpiRecon(PicsRecon):
             else self._maps(context, data, volume, segmented=True)
         )
         location = int(data.counters.get("slice", 0))
-        unit_set = int(data.counters.get("set", 0))
         reference = self.phase_references.get(location)
         templates = None
         if shots is not None:
             templates = [("its full-k phase reference", reference)]
-            if unit_set not in REVERSED_SETS:
+            if int(data.counters.get("set", 0)) not in REVERSED_SETS:
                 templates.append(
                     (
                         "its field pair's forward planes",
                         self._pair_template(data, volume),
                     )
                 )
-            previous = self.shot_phase_starts.get((location, unit_set))
-            if previous is not None:
-                templates = [
-                    (f"{name}, from its previous volume's phases", image, previous)
-                    for name, image in templates
-                ]
+        unit_set = int(data.counters.get("set", 0))
         motion = self._motion(context, data, volume) if slab else None
         if motion is not None:
             motion = (*motion, self._slab_template(location, unit_set, volume))
@@ -925,11 +915,6 @@ class EpiRecon(PicsRecon):
         )
         if motion is not None:
             self.slab_images[location, unit_set] = image
-        if shots is not None:
-            if self.shot_phase_fit is None:
-                self.shot_phase_starts.pop((location, unit_set), None)
-            else:
-                self.shot_phase_starts[location, unit_set] = self.shot_phase_fit[1]
         if (
             shots is not None
             and unit_set == FULL_K_REFERENCE_SET
@@ -1321,15 +1306,10 @@ class EpiRecon(PicsRecon):
         The phase each shot adds to the image, relative to the first shot's,
         is fitted as a smooth function (:func:`fit_shot_phases`) against an
         image of the unit, from each start in turn: each of ``templates``,
-        ``(name, image)`` or ``(name, image, phases)``, whose image has the
-        unit's shape (its slice's full-k phase reference, then its field
-        pair's forward planes, :meth:`_pair_template`, each from the phases
-        kept for the previous volume of its slice and set where there are
-        any), scaled onto the unit's solve as one by :func:`matched_template`
-        and fitted from its phases, or from none; a start with phases that
-        lowers the residual by more than ``SHOT_PHASE_CLEAR_GAIN`` is the last
-        tried. The templates are fixed images, never an earlier volume's
-        solve, so no error carries from volume to volume. Then, for at most ``SHOT_PHASE_SEARCH_SHOTS``
+        ``(name, image)``, whose image has the unit's shape (its slice's full-k
+        phase reference, then its field pair's forward planes,
+        :meth:`_pair_template`), scaled onto the unit's solve as one by
+        :func:`matched_template`, then, for at most ``SHOT_PHASE_SEARCH_SHOTS``
         shots and unless a template lowered the residual by more than
         ``SHOT_PHASE_CLEAR_GAIN`` against the solve that ignores the phases,
         the unit solved with the constant phase per shot, out of
@@ -1342,15 +1322,12 @@ class EpiRecon(PicsRecon):
         is below that solve's. A unit whose solve as one leaves a residual
         of at most ``SHOT_PHASE_FLOOR``, or that no start improves, is solved
         as one. The fits and residuals run on ``context.device``, as the
-        solves do; the phases and the image are returned on the host, and kept
-        as ``shot_phase_fit``, ``(image, phases)``, ``None`` for a unit solved
-        as one.
+        solves do; the phases and the image are returned on the host.
         """
         import torch
         from bartorch import tools
 
         begin = time.perf_counter()
-        self.shot_phase_fit = None
         device = context.device
         on = torch.device(device) if device is not None else volume.device
         placed = (volume.to(on), maps.to(on), masks.to(on))
@@ -1374,26 +1351,22 @@ class EpiRecon(PicsRecon):
             ).to(on)
 
         starts = [
-            (name, image, start[0] if start else None)
-            for name, image, *start in templates
-            if image is not None
-            and tuple(image.shape) == tuple(volume.shape[1:])
-            and (not start or tuple(start[0].shape) == tuple(flat.shape))
+            (name, image)
+            for name, image in templates
+            if image is not None and tuple(image.shape) == tuple(volume.shape[1:])
         ]
         if count <= SHOT_PHASE_SEARCH_SHOTS:
-            starts.append(("a search of constant shot phases", None, None))
+            starts.append(("a search of constant shot phases", None))
         best = None
-        cleared = False
-        for against, template, warm in starts:
-            if cleared or (
+        for against, template in starts:
+            if (
                 template is None
                 and best is not None
                 and best[0] < (1.0 - SHOT_PHASE_CLEAR_GAIN) * before
             ):
                 break
             if template is not None:
-                image = matched_template(template.to(on), merged.to(on))
-                phases = flat if warm is None else warm.to(on)
+                image, phases = matched_template(template.to(on), merged.to(on)), flat
                 residual = math.inf
             else:
                 phases = shot_constants(volume, maps, sampled, masks, device).to(on)
@@ -1418,9 +1391,6 @@ class EpiRecon(PicsRecon):
             )
             if best is None or residual < best[0]:
                 best = (residual, phases, image, against)
-            cleared = (
-                warm is not None and best[0] < (1.0 - SHOT_PHASE_CLEAR_GAIN) * before
-            )
         seconds = time.perf_counter() - begin
         if best is None or not best[0] < before:
             _log.info(
@@ -1437,7 +1407,6 @@ class EpiRecon(PicsRecon):
             return None, merged
         residual, phases, image, against = best
         phases, image = phases.cpu(), image.cpu()
-        self.shot_phase_fit = (image, phases)
         _log.info(
             "shot phases of a unit of %d shots kept, fitted against %s: data "
             "residual %.3f, %.3f solved as one, in %.2f s",
