@@ -903,9 +903,7 @@ class EpiRecon(PicsRecon):
         reference = self.phase_references.get(location)
         templates = None
         if shots is not None:
-            previous = self.shot_phase_starts.get((location, unit_set))
-            templates = [] if previous is None else [("its previous volume", *previous)]
-            templates.append(("its full-k phase reference", reference))
+            templates = [("its full-k phase reference", reference)]
             if unit_set not in REVERSED_SETS:
                 templates.append(
                     (
@@ -913,6 +911,12 @@ class EpiRecon(PicsRecon):
                         self._pair_template(data, volume),
                     )
                 )
+            previous = self.shot_phase_starts.get((location, unit_set))
+            if previous is not None:
+                templates = [
+                    (f"{name}, from its previous volume's phases", image, previous)
+                    for name, image in templates
+                ]
         motion = self._motion(context, data, volume) if slab else None
         if motion is not None:
             motion = (*motion, self._slab_template(location, unit_set, volume))
@@ -925,7 +929,7 @@ class EpiRecon(PicsRecon):
             if self.shot_phase_fit is None:
                 self.shot_phase_starts.pop((location, unit_set), None)
             else:
-                self.shot_phase_starts[location, unit_set] = self.shot_phase_fit
+                self.shot_phase_starts[location, unit_set] = self.shot_phase_fit[1]
         if (
             shots is not None
             and unit_set == FULL_K_REFERENCE_SET
@@ -1318,12 +1322,14 @@ class EpiRecon(PicsRecon):
         is fitted as a smooth function (:func:`fit_shot_phases`) against an
         image of the unit, from each start in turn: each of ``templates``,
         ``(name, image)`` or ``(name, image, phases)``, whose image has the
-        unit's shape (the image and phases kept for the previous volume of its
-        slice and set, its slice's full-k phase reference, then its field
-        pair's forward planes, :meth:`_pair_template`), scaled onto the unit's
-        solve as one by :func:`matched_template` and fitted from its phases,
-        or from none; a start with phases that lowers the residual by more
-        than ``SHOT_PHASE_CLEAR_GAIN`` is the last tried. Then, for at most ``SHOT_PHASE_SEARCH_SHOTS``
+        unit's shape (its slice's full-k phase reference, then its field
+        pair's forward planes, :meth:`_pair_template`, each from the phases
+        kept for the previous volume of its slice and set where there are
+        any), scaled onto the unit's solve as one by :func:`matched_template`
+        and fitted from its phases, or from none; a start with phases that
+        lowers the residual by more than ``SHOT_PHASE_CLEAR_GAIN`` is the last
+        tried. The templates are fixed images, never an earlier volume's
+        solve, so no error carries from volume to volume. Then, for at most ``SHOT_PHASE_SEARCH_SHOTS``
         shots and unless a template lowered the residual by more than
         ``SHOT_PHASE_CLEAR_GAIN`` against the solve that ignores the phases,
         the unit solved with the constant phase per shot, out of
