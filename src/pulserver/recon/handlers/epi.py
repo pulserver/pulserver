@@ -583,7 +583,10 @@ def echo_scaled(reference, scale):
         planes = angle.reshape(-1, 1, *angle.shape[-2:])
         weights = magnitude.reshape(planes.shape)
         phase = torch.cat(
-            [tools.romeo_unwrap(plane, weight) for plane, weight in zip(planes, weights)]
+            [
+                tools.romeo_unwrap(plane, weight)
+                for plane, weight in zip(planes, weights)
+            ]
         ).reshape(angle.shape)
     return torch.polar(magnitude, scale * phase).to(reference.dtype)
 
