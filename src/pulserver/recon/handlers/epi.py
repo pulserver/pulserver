@@ -1228,10 +1228,11 @@ class EpiRecon(PicsRecon):
                 motion, start = self._shot_poses(
                     volume, maps, sampled, motion, start, begin, context, l2
                 )
+        constrained = None
         if partial:
             phase = self._phase(start, reference, sampled)
             if phase is not None:
-                return pics_image(
+                constrained = pics_image(
                     volume,
                     maps,
                     sampled,
@@ -1244,10 +1245,12 @@ class EpiRecon(PicsRecon):
                     shots=segments,
                     motion=motion,
                 )
+                if not PARTIAL_FOURIER_KEEPS_ACQUIRED:
+                    return constrained
         if wavelet <= 0:
-            return start
+            return _filled(start, constrained, sampled)
         phase = smooth_phase(start)
-        return phase * pics_image(
+        image = phase * pics_image(
             volume,
             maps * phase,
             sampled,
@@ -1258,6 +1261,7 @@ class EpiRecon(PicsRecon):
             shots=segments,
             motion=motion,
         )
+        return _filled(image, constrained, sampled)
 
     def _motion(self, context, data, volume):
         """Return the ``(masks, voxel_size)`` of a segmented slab whose shot poses are fitted, ``voxel_size`` ``(z, y, x)`` in metres from its encoded space; ``None`` where ``shot_motion`` is off, the unit has fewer than two shots or the header states no encoded field of view."""
@@ -2253,6 +2257,24 @@ def _fills_acquired_range(sampled: np.ndarray) -> bool:
     return bool(np.array_equal(lines, inside))
 
 
+def _filled(image, constrained, sampled):
+    """Return ``image`` with its k-space outside the acquired range of lines taken from ``constrained``; ``image`` itself where ``constrained`` is ``None``.
+
+    Within the range, the solve without a phase constraint keeps what the
+    data say; outside it, the phase-constrained solve supplies the lines the
+    scan left out (Margosian fill), so an error of the constraint's phase
+    reaches only those lines.
+    """
+    if constrained is None:
+        return image
+    constrained = constrained.to(image.dtype)
+    return (
+        _within_acquired_range(image, sampled)
+        + constrained
+        - _within_acquired_range(constrained, sampled)
+    )
+
+
 def _within_acquired_range(image, sampled):
     """Return ``image``, ``(z, y, x)``, with its k-space outside the range of lines ``sampled`` acquires along each axis removed."""
     import bartorch
@@ -2675,6 +2697,12 @@ FULL_K_REFERENCE_SET = 4
 #: calibration's second polarity, the field pair's and the reference's. They
 #: are distorted the other way, and no forward image is their template.
 REVERSED_SETS = (1, FIELD_PAIR_SETS[1], FULL_K_REFERENCE_SET + 1)
+
+#: Whether a partial-Fourier unit keeps, within its acquired range of lines,
+#: the k-space of its solve without a phase constraint, and takes only the
+#: lines outside it from the phase-constrained solve (:func:`_filled`), at the
+#: cost of a second solve; otherwise its image is the constrained solve.
+PARTIAL_FOURIER_KEEPS_ACQUIRED = False
 
 #: Fraction of a partial-Fourier image's energy in quadrature to its smooth
 #: phase above which that phase does not describe the image. A spin echo

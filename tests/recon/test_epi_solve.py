@@ -1285,3 +1285,25 @@ def test_the_reference_phase_scale_is_the_train_over_the_reference_echo_time_and
 
     assert _reference_echo_scale(header) == pytest.approx(0.65)
     assert _reference_echo_scale(None) == 1.0
+
+
+def test_a_margosian_fill_keeps_the_acquired_lines_and_takes_only_the_others_from_the_constrained_image():
+    import bartorch
+
+    from pulserver.recon.handlers import epi
+
+    generator = torch.Generator().manual_seed(0)
+    shape = (1, 16, 8)
+    image, constrained = (
+        torch.randn(shape, generator=generator, dtype=torch.complex64) for _ in range(2)
+    )
+    sampled = torch.zeros(shape, dtype=torch.bool)
+    sampled[:, 4:, :] = True
+    filled = epi._filled(image, constrained, sampled)
+
+    def kspace(x):
+        return bartorch.fft(x, (-1, -2), unitary=True).reshape(shape)
+
+    assert torch.allclose(kspace(filled)[:, 4:], kspace(image)[:, 4:], atol=1e-5)
+    assert torch.allclose(kspace(filled)[:, :4], kspace(constrained)[:, :4], atol=1e-5)
+    assert epi._filled(image, None, sampled) is image
