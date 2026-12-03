@@ -63,8 +63,8 @@ def user_parameter(metadata: Any, name: str, default: Any = None) -> Any:
 
 
 #: User parameter string holding the acceleration per joint solve of the main
-#: sequence: the in-plane line step times the partition step times the bands,
-#: divided by the shots of one imaging unit.
+#: sequence: the in-plane line step times the partition step times the bands
+#: of one imaging unit, over all its shots.
 ACCELERATION_PER_SOLVE = "pulserver_acceleration_per_solve"
 
 #: User parameter string an MRD header states a diffusion table in: one

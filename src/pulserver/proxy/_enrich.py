@@ -416,13 +416,13 @@ ENRICHED = "pulserver_enriched"
 
 
 def acceleration_per_solve(table: SequenceTable) -> float:
-    """Return the in-plane line step times the partition step times the bands, divided by the shots, of the main sequence's imaging unit.
+    """Return the in-plane line step times the partition step times the bands of the main sequence's imaging unit.
 
     The unit is the first slice group and repetition of the set that has the
     most readouts in the last imaging space of the chain; its line and
     partition steps are the most common spacings of its ``LIN`` and ``PAR``
-    counters, and its shots the ``SEG`` values it spans. A unit that varies
-    along no counter has an acceleration of 1.
+    counters over every shot (``SEG``) it holds, as its shots are solved
+    jointly. A unit that varies along no counter has an acceleration of 1.
 
     Parameters
     ----------
@@ -462,8 +462,7 @@ def acceleration_per_solve(table: SequenceTable) -> float:
 
     bands = table.spaces[imaging[-1]].bands
     partition_step = 1 if bands > 1 else step("PAR")
-    shots = np.unique(counter("SEG")[unit]).size
-    return step("LIN") * partition_step * bands / max(shots, 1)
+    return float(step("LIN") * partition_step * bands)
 
 
 def is_enriched(header: Any) -> bool:
