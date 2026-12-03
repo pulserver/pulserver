@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from .._devices import blochsim_held_to, simulation_device
 from ._girf import Girf
 from ._motion import RigidMotion
 from ._noise import ReceiveNoise
@@ -179,7 +180,10 @@ class FourierPlayer:
         isocentre by default. Pulse and receiver phases are taken in the frame
         of this centre.
     device : torch.device | str, default=None
-        Where the simulation runs; a card where there is one by default.
+        Where the simulation runs; by default a CUDA device where torch sees
+        one and blochsim and bartorch can both run on it, the CPU otherwise.
+        A CUDA device they cannot run on raises :class:`RuntimeError` naming
+        the package to install.
     tolerance : float, default=TOLERANCE
         Relative residual to which the temporal and readout bases span the
         signals; :data:`TOLERANCE` by default.
@@ -216,9 +220,7 @@ class FourierPlayer:
         noise: ReceiveNoise | None = None,
         physiology: PhysiologicalField | None = None,
     ) -> None:
-        if device is None:
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.device = torch.device(device)
+        self.device = simulation_device(device)
         self._timeline = timeline = Timeline(
             seq_path, cache_ext, rotation=rotation, device=self.device, girf=girf
         )
@@ -365,18 +367,19 @@ class FourierPlayer:
             parts = []
             for first in range(0, chosen.numel(), step):
                 some = chosen[first : first + step]
-                result = EpgEngine().simulate(
-                    description,
-                    TissueProperties(
-                        t1_ms=1e3 * held.t1[some],
-                        t2_ms=1e3 * held.t2[some],
-                        b0_hz=-held.frequency[some],
-                        b1=held.b1[some],
-                    ),
-                    record="all",
-                    device=self.device,
-                    events=packed,
-                )
+                with blochsim_held_to(self.device):
+                    result = EpgEngine().simulate(
+                        description,
+                        TissueProperties(
+                            t1_ms=1e3 * held.t1[some],
+                            t2_ms=1e3 * held.t2[some],
+                            b0_hz=-held.frequency[some],
+                            b1=held.b1[some],
+                        ),
+                        record="all",
+                        device=self.device,
+                        events=packed,
+                    )
                 signal = result.signal.reshape(count, -1, played).conj()
                 parts.append(signal if weigh is None else weigh(signal, some))
             return torch.cat(parts, dim=1)

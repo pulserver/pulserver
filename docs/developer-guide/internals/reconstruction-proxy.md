@@ -180,9 +180,12 @@ series.
 
 The number of series reconstructed concurrently is bounded by a number of
 slots, derived from the available memory unless it is specified. On a host with
-GPUs, which the proxy finds from `CUDA_VISIBLE_DEVICES` or `nvidia-smi` without
-importing a GPU library, each slot holds one of them, one series per GPU unless
-more are allowed, and the reconstruction finds its GPU in `context.device`. A
+GPUs, which the proxy finds from `CUDA_VISIBLE_DEVICES` or `nvidia-smi`, each
+slot holds one of them, one series per GPU unless more are allowed, and the
+reconstruction finds its GPU in `context.device`. The GPUs are held only where
+bartorch can run on them, which a child process asks bartorch once, so the
+proxy imports no GPU library; where it cannot, as with bartorch installed
+without `bartorch[cu12]`, the proxy logs why and every slot is on the host. A
 worker is an ordinary process, so a reconstruction may start processes of its
 own. A series' budget
 is the k-space its buffers hold at once, sized from its header

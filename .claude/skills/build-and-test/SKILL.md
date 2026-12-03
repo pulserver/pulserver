@@ -28,7 +28,9 @@ pre-commit and CI use, so a style failure in CI is reproducible here.
 - `tests/test_ir.py` compiles `src/c/` as a 32-bit scanner build and skips
   without a 32-bit toolchain (`gcc-multilib`). Report that skip; it is not a
   pass.
-- The CUDA leg of the `device` fixture skips without a device.
+- The CUDA leg of the `device` fixture skips without a device, and where
+  blochsim or bartorch lacks its CUDA build (`blochsim[cu12]`,
+  `bartorch[cu12]`); the skip reason names which. Report that skip.
 - The scanner-sequence plugins under `tests/plugins/` bind arguments of the
   installed pypulseqpp's sequence functions. A failure naming an argument the
   function does not take means the plugin and the installed pypulseqpp

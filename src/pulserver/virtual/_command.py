@@ -117,8 +117,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--device",
-        help="torch device the scan is simulated on, such as cuda; a card where "
-        "there is one without it",
+        help="torch device the scan is simulated on, such as cuda; without it, "
+        "a CUDA device where blochsim and bartorch can both run on one, the CPU "
+        "otherwise",
     )
     motion_arguments(parser)
     girf_arguments(parser)
@@ -335,6 +336,22 @@ def _received(items: Sequence[Any], output: Path) -> int:
     return status
 
 
+def check_device(parser: argparse.ArgumentParser, device: str | None) -> None:
+    """Exit through ``parser`` where ``device`` is not one a scan can be simulated on.
+
+    A CUDA device blochsim or bartorch cannot run on is refused with the
+    package to install.
+    """
+    if device is None:
+        return
+    from .._devices import simulation_device
+
+    try:
+        simulation_device(device)
+    except RuntimeError as error:
+        parser.error(str(error))
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run ``pulserver scan`` with ``argv``; return its exit status."""
     args = _parser().parse_args(argv)
@@ -348,6 +365,7 @@ def main(argv: list[str] | None = None) -> int:
             recon_plugin = reconstruction_plugin(args.plugin or "", args.reconstruction)
         except ValueError as error:
             _parser().error(str(error))
+    check_device(_parser(), args.device)
     from ..host._store import new_scan
 
     with tempfile.TemporaryDirectory() as temporary:

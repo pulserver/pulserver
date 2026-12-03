@@ -64,7 +64,13 @@ $\Delta$, or as $1/\Delta^3$ for a phantom that fills a volume.
 
 {func}`~pulserver.virtual.simulate` plays the cache on the cubes with the
 Fourier engine ({class}`~pulserver.virtual.FourierPlayer`), on a CUDA device
-where there is one and on the CPU otherwise; `device` names another. It returns
+where torch sees one and blochsim and bartorch can both run on it, and on the
+CPU otherwise; `device` names another. blochsim runs on a CUDA device only with
+its CUDA build, `pip install 'blochsim[cu12]'`, and bartorch only with
+`pip install 'bartorch[cu12]'` (`cu13` for a CUDA 13 torch). Without them, the
+default is the CPU, with a warning naming the package, and a CUDA `device` is
+refused with the same message. A simulation on the CPU keeps blochsim's work on
+the host, whatever devices torch sees. It returns
 one `(coils, samples)` array per readout, in play order, demodulated as the
 playout demodulates. `motion` takes a {class}`~pulserver.virtual.RigidMotion`
 and `girf` a {class}`~pulserver.virtual.Girf`; a tissue whose `diffusion` is set
@@ -251,7 +257,9 @@ line, is written to standard output, and the scan clock to standard error.
   simulation is far enough ahead, writing the time left before it is to
   standard error; without it, the scan runs as fast as the simulation.
 - `--device` names the torch device the Fourier engine runs on, such as `cpu`
-  or `cuda`; a CUDA device where there is one without it.
+  or `cuda`; without it, the device {func}`~pulserver.virtual.simulate` takes
+  by default. A CUDA device blochsim or bartorch cannot run on is refused
+  before the design call, naming the package to install.
 
 ## Console server
 

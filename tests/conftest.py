@@ -11,12 +11,11 @@ import pytest
 from pulserver import ir
 
 
-def _cuda_available():
-    try:
-        import torch
-    except ImportError:
-        return False
-    return torch.cuda.is_available()
+def _unusable_cuda():
+    """Why the CUDA leg is skipped: no device, or blochsim or bartorch without CUDA."""
+    from pulserver._devices import SIMULATION, unusable_cuda
+
+    return unusable_cuda(SIMULATION)
 
 
 @pytest.fixture(
@@ -26,13 +25,15 @@ def _cuda_available():
             "cuda",
             marks=[
                 pytest.mark.cuda,
-                pytest.mark.skipif(not _cuda_available(), reason="no CUDA device"),
+                pytest.mark.skipif(
+                    _unusable_cuda() is not None, reason=str(_unusable_cuda())
+                ),
             ],
         ),
     ]
 )
 def device(request):
-    """Device name, ``"cpu"`` or ``"cuda"``; the CUDA leg is skipped without a device."""
+    """Device name, ``"cpu"`` or ``"cuda"``; the CUDA leg is skipped where blochsim and bartorch cannot run on a device."""
     return request.param
 
 

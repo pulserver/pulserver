@@ -151,8 +151,8 @@ pytest with plain functions and fixtures — never `unittest.TestCase`. A test
 name states the invariant it protects, so a failure reads as a sentence.
 
 Anything numerical that can run on CPU and CUDA is parametrised over both, and
-the CUDA leg skips when no device is present. A check that passes on one device
-says nothing about the other. Some CUDA cases fail with a compilation error
+the CUDA leg skips when no device is present or blochsim or bartorch cannot run
+on it. A check that passes on one device says nothing about the other. Some CUDA cases fail with a compilation error
 from Triton on some machines, independently of any change: confirm a failure
 against a clean tree before chasing it.
 

@@ -11,6 +11,7 @@ def gpus(monkeypatch):
     """Make ``nvidia-smi`` list this many GPUs, with ample host memory."""
     monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
     monkeypatch.setattr(concurrency, "_available_ram_gb", lambda: 1000.0)
+    monkeypatch.setattr(concurrency, "_unusable_gpus", lambda: None)
 
     def listed(count):
         monkeypatch.setattr(concurrency, "_listed_gpus", lambda: count)
@@ -33,6 +34,21 @@ def test_host_memory_caps_the_slots_the_gpus_offer(gpus, monkeypatch):
     gpus(4)
     monkeypatch.setattr(concurrency, "_available_ram_gb", lambda: 125.0)
     assert slot_devices() == ("cuda:0", "cuda:1")
+
+
+def test_gpus_bartorch_cannot_run_on_hold_no_slot(gpus, monkeypatch, caplog):
+    gpus(2)
+    reason = "bartorch cannot run on a CUDA device: pip install 'bartorch[cu12]'"
+    monkeypatch.setattr(concurrency, "_unusable_gpus", lambda: reason)
+    assert gpu_devices() == ()
+    assert slot_devices(3) == (None, None, None)
+    assert "bartorch[cu12]" in caplog.text
+
+
+def test_the_proxy_asks_bartorch_in_a_child_what_it_would_ask_itself():
+    from pulserver._devices import RECONSTRUCTION, unusable_cuda
+
+    assert concurrency._unusable_gpus.__wrapped__() == unusable_cuda(RECONSTRUCTION)
 
 
 def test_cuda_visible_devices_names_the_gpus_numbered_from_zero(gpus, monkeypatch):

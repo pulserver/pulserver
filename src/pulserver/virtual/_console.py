@@ -18,7 +18,7 @@ from typing import Any
 import numpy as np
 
 from .._plugins import PluginPath, directories, names, recon_names
-from ._command import reconstruction_plugin
+from ._command import check_device, reconstruction_plugin
 from ._girf import Girf, girf_arguments, system_girf
 from ._motion import RigidMotion, motion_arguments, subject_motion
 
@@ -752,8 +752,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--device",
-        help="torch device a scan is simulated on, such as cuda; a card where "
-        "there is one without it",
+        help="torch device a scan is simulated on, such as cuda; without it, a "
+        "CUDA device where blochsim and bartorch can both run on one, the CPU "
+        "otherwise",
     )
     motion_arguments(parser)
     girf_arguments(parser)
@@ -763,6 +764,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     """Run ``pulserver console`` with ``argv`` until interrupted."""
     args = _parser().parse_args(argv)
+    check_device(_parser(), args.device)
     recon = None
     if args.recon is not None:
         host, _, port = args.recon.rpartition(":")

@@ -15,11 +15,13 @@ __all__ = [
 
 import contextlib
 import fcntl
+import functools
 import logging
 import math
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -27,6 +29,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+_log = logging.getLogger("pulserver.proxy")
 
 #: GiB budgeted for one reconstruction, the least a series is admitted with.
 DEFAULT_PER_RECON_GB: float = 48.0
@@ -178,17 +182,21 @@ def memory_holds(
 
 
 def gpu_devices() -> tuple[str, ...]:
-    """Return the CUDA devices a worker sees, as ``cuda:<index>``.
+    """Return the CUDA devices a worker reconstructs on, as ``cuda:<index>``.
 
     ``CUDA_VISIBLE_DEVICES``, when set, names them, numbered from 0 as CUDA
     numbers them; otherwise they are the GPUs ``nvidia-smi`` lists. Empty
-    without either, so the proxy never imports a GPU library to find out.
+    without either, and, with a warning, where bartorch cannot run on them,
+    which a child process is asked once: the proxy imports no GPU library.
     """
     visible = os.environ.get("CUDA_VISIBLE_DEVICES")
     if visible is not None:
         count = sum(1 for entry in visible.split(",") if entry.strip())
     else:
         count = _listed_gpus()
+    if count and (reason := _unusable_gpus()) is not None:
+        _log.warning("reconstructing on the host, not the GPUs listed: %s", reason)
+        return ()
     return tuple(f"cuda:{index}" for index in range(count))
 
 
@@ -325,6 +333,31 @@ class HostSlots:
             os.ftruncate(fd, 0)
             os.write(fd, f"{os.getpid()}\n".encode())
         return _HeldSlot(device, fd)
+
+
+_ASKED = (
+    "from pulserver._devices import RECONSTRUCTION, unusable_cuda; "
+    "print(unusable_cuda(RECONSTRUCTION) or '')"
+)
+
+
+@functools.cache
+def _unusable_gpus() -> str | None:
+    """Why bartorch cannot run on a GPU here, from :func:`pulserver._devices.unusable_cuda`; ``None`` where it can."""
+    try:
+        asked = subprocess.run(  # noqa: S603 -- a fixed query, no caller input
+            [sys.executable, "-c", _ASKED],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=True,
+        ).stdout
+    except subprocess.CalledProcessError as error:
+        return f"bartorch could not be asked: {error.stderr.strip()[-500:]}"
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"bartorch could not be asked: {error}"
+    lines = asked.strip().splitlines()
+    return lines[-1] if lines else None
 
 
 def _listed_gpus() -> int:
