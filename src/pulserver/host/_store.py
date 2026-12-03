@@ -43,7 +43,8 @@ def design_identity(
     ``limits`` the scanner limits, conversion options and check limits;
     ``values`` the resolved protocol, prescription included, or what
     identifies an imported chain; ``source`` a digest of the code that
-    designs. Independent of mapping order.
+    designs, or that checks and converts an imported chain. Independent of
+    mapping order.
     """
     canonical = json.dumps(
         {

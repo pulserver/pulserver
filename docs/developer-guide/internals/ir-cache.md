@@ -446,7 +446,13 @@ the per-block instances, the rotations and the execution stream, whose size
 scales with the scan length. Integer and float fields are 4 bytes. The byte
 order is recorded in the file, and a reader on a machine of the other byte order swaps on load. A
 cache whose format version differs from the reader's is rejected rather than
-read in part.
+read in part. The version's revision is raised whenever the conversion changes
+what a cache holds, whether or not the layout changes, so a cache an earlier
+build converted is refused rather than played with the values that build
+computed. A design store identifies every design, an imported chain included,
+by the versions and Python files of pypulseqpp and pulserver
+({doc}`../../explanations/architecture`), so the host converts a design again
+under a new release instead of serving the cache it stored under the last.
 
 A cache may be tagged with a vendor code (`PULSEG_VENDOR_*`), which selects the
 reader built for that vendor. {func}`~pulserver.ir.summary` reports the

@@ -32,8 +32,11 @@
 #define PULSEG_CACHE_VERSION_MINOR 0
 /* The full (major, minor, revision) triple must match exactly on read: a
  * cache at any other revision is rejected outright and the .seq is
- * re-parsed, never partially or heuristically read. */
-#define PULSEG_CACHE_VERSION_REVISION 7
+ * re-parsed, never partially or heuristically read. The revision is raised
+ * whenever the conversion changes what a cache holds, whether or not the
+ * layout changes, so a reader never plays values an earlier conversion
+ * computed differently. */
+#define PULSEG_CACHE_VERSION_REVISION 8
 
 /* Per-consumer sections. Each carries its own distinct payload.
  * COMMON establishes the collection + descriptor framing; the others

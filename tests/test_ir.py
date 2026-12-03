@@ -267,6 +267,20 @@ def test_a_reader_built_for_another_vendor_refuses_the_cache(tmp_path):
         summary(seq, SYSTEM, cache_ext=".pseg")
 
 
+def test_a_cache_an_earlier_revision_wrote_is_refused(tmp_path):
+    seq = _copy("gre_2d_3sl.seq", tmp_path)
+    cache = convert(seq, SYSTEM)
+    header = bytearray(cache.read_bytes())
+    revision = struct.unpack_from("<i", header, 12)[0]
+    assert revision >= 8
+    struct.pack_into("<i", header, 12, revision - 1)
+    cache.write_bytes(bytes(header))
+    with pytest.raises(ValueError, match="cannot load"):
+        summary(seq, SYSTEM, cache_ext=".pseg")
+    with pytest.raises(ValueError, match="cannot load"):
+        ir.play(seq)
+
+
 def test_an_edited_file_is_refused_when_verification_is_asked(tmp_path):
     seq = _copy("gre_2d_3sl.seq", tmp_path)
     # An edit the sequence survives, so what refuses it is the signature.

@@ -848,6 +848,24 @@ def test_importing_the_same_files_at_the_same_prescription_is_one_design(store):
     )
 
 
+def test_an_import_under_another_package_version_or_package_file_is_another_design(
+    tmp_path, store, monkeypatch
+):
+    path = FIXTURES / "dedup_gre_pair.seq"
+    package = tmp_path / "package"
+    package.mkdir()
+    module = package / "convert.py"
+    module.write_text("SPAN = 1\n")
+    monkeypatch.setattr(service, "_designing_packages", lambda: (package,))
+    first = generated(imported(store, path))
+    assert generated(imported(another_scan(store, "same"), path)) == first
+    monkeypatch.setattr(service, "__version__", f"{service.__version__}+other")
+    released = generated(imported(another_scan(store, "released"), path))
+    module.write_text("SPAN = 2\n")
+    edited = generated(imported(another_scan(store), path))
+    assert len({first, released, edited}) == 3
+
+
 def test_an_import_plays_its_main_sequence_as_many_times_as_its_averages(store):
     path = FIXTURES / "dedup_gre_pair.seq"
     averaged = another_scan(store)
