@@ -1637,7 +1637,7 @@ class EpiRecon(PicsRecon):
         self.field_pair = {}
         if not pairs or self.hysco is not None:
             return
-        self._estimate_field(pairs, "its field pair")
+        self._estimate_field(pairs, "its field pair", getattr(context, "device", None))
         if self.field is not None:
             self.field = self.field._replace(train=train)
             context.exam.set(SUSCEPTIBILITY_FIELD, self.field)
@@ -1674,7 +1674,7 @@ class EpiRecon(PicsRecon):
             )
         return results
 
-    def _estimate_field(self, pairs, against) -> None:
+    def _estimate_field(self, pairs, against, device=None) -> None:
         """Estimate the stack's displacement field from pairs of images of opposite phase-encode polarity.
 
         ``pairs`` holds ``(slice, space, acquisition, image, reference)`` per
@@ -1714,7 +1714,7 @@ class EpiRecon(PicsRecon):
             spacing = float(np.median(np.diff([plane[0] for plane in planes])))
             voxel = (spacing, *voxel)
         try:
-            field = susceptibility_field(image, reference, voxel)
+            field = susceptibility_field(image, reference, voxel, device)
         except ImportError as error:
             self.hysco = f"PyHySCO is not installed ({error})"
             return
@@ -2567,7 +2567,7 @@ def fit_shot_phases(kspace, maps, masks, image, phases, basis):
     )
 
 
-def susceptibility_field(image, reverse, voxel_size):
+def susceptibility_field(image, reverse, voxel_size, device=None):
     """Return the displacement field of ``image`` against its phase-encode-reversed ``reverse``.
 
     A slice is ``(phase encode, readout)`` and a volume ``(partition, phase
@@ -2577,7 +2577,8 @@ def susceptibility_field(image, reverse, voxel_size):
     (a volume: one phase-encode line) longer. A volume is corrected as one,
     its phase encode first, at the smoothness weight
     ``SLAB_FIELD_SMOOTHNESS``, and a slice in its plane, at
-    ``SLICE_FIELD_SMOOTHNESS``.
+    ``SLICE_FIELD_SMOOTHNESS``. The estimate runs on ``device``, the CPU
+    where it is ``None``.
 
     Raises
     ------
@@ -2607,6 +2608,7 @@ def susceptibility_field(image, reverse, voxel_size):
         torch.from_numpy(np.ascontiguousarray(down * scale)),
         voxel_size=voxel,
         phase_encoding_axis=0,
+        device=device,
         **smoothness,
     )
     field = corrected.field_map.detach().cpu().numpy()
