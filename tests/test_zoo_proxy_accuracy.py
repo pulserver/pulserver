@@ -185,12 +185,6 @@ KNOWN = {
     ("epi2d-default", "rf_peak"): (
         "0.31: the calibration's pulses peak below the TR's excitation"
     ),
-    # The representative's heaviest repetition is the design's, but the
-    # design once deduplicated, as it is written, has its heaviest
-    # repetition found at 0.90 of that energy, with the same gradients.
-    ("gre_stack_of_stars3d-changed", "grad_energy"): (
-        "1.12: the heaviest repetition of the deduplicated design reads lighter"
-    ),
 }
 
 

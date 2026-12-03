@@ -53,7 +53,7 @@ and two designs ({doc}`../../explanations/architecture`).
 | Execution stream | The segment instances of the whole scan, in play order |
 | Label table | The Pulseq labels in force at every readout, three of which fill the ADC label columns |
 | RF statistics | For each RF definition: its transmit channels, flip angle and energy, as pypulseqpp counts them; its duration from the envelope; and the bandwidth and bands of a multiband pulse from its spectrum |
-| Gradient statistics | For each gradient definition: the range of amplitudes its instances play; and for each shape it plays, the steepest slew rate and the integrals of the squared waveform and of its squared slew rate, pypulseqpp's `Sequence.gradient_statistics` over the amplitude that plays the shape |
+| Gradient statistics | For each gradient definition: the range of amplitudes its instances play; and for each shape it plays, the steepest slew rate, the integrals of the squared waveform and of its squared slew rate, and its first and last values, pypulseqpp's `Sequence.gradient_statistics` over the amplitude of the first event that plays the shape at a non-zero amplitude. A deduplicated file shares one shape between a zero encode and the encodes after it, and an event at zero amplitude has nothing to measure; a shape every event plays at zero keeps none |
 
 ### Segmentation rules
 

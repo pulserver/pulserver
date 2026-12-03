@@ -595,7 +595,11 @@ static int compute_grad_stats(
          * every shape of its sample count.  The statistics are pypulseqpp's,
          * measured on the waveform the event plays (seq->grad_statistics),
          * over the amplitude that plays it, so they belong to the normalised
-         * shape; the edge values are the ones the library row stores. */
+         * shape; the edge values are the ones the library row stores.  A row
+         * at zero amplitude plays nothing to measure them on, and a
+         * deduplicated file shares one shape between a zero encode and the
+         * encodes after it: the first row that plays the shape measures it,
+         * and a shape no row plays keeps none. */
         for (row = 0; row < grad_table_size; ++row)
         {
             float amplitude;
@@ -606,29 +610,26 @@ static int compute_grad_stats(
             shape_id = grad_table[row].shape_id;
             if (shape_id <= 0 || shape_id > seq->shapes_library_size)
                 continue;
+            amplitude = (float)seq->grad_library[row][1];
+            if (amplitude <= 1e-9f && amplitude >= -1e-9f)
+                continue;
             if (shape_def_seen && shape_def_seen[shape_id - 1] == def_idx)
                 continue;
             if (shape_def_seen)
                 shape_def_seen[shape_id - 1] = def_idx;
 
-            cand.first_value = 0.0f;
-            cand.last_value = 0.0f;
             cand.slew_rate = 0.0f;
             cand.energy = 0.0f;
             slew_energy = 0.0f;
-            amplitude = (float)seq->grad_library[row][1];
-            if (amplitude > 1e-9f || amplitude < -1e-9f)
+            abs_amp = amplitude < 0.0f ? -amplitude : amplitude;
+            cand.first_value = (float)seq->grad_library[row][2] / amplitude;
+            cand.last_value = (float)seq->grad_library[row][3] / amplitude;
+            if (seq->grad_statistics)
             {
-                abs_amp = amplitude < 0.0f ? -amplitude : amplitude;
-                cand.first_value = (float)seq->grad_library[row][2] / amplitude;
-                cand.last_value = (float)seq->grad_library[row][3] / amplitude;
-                if (seq->grad_statistics)
-                {
-                    measured = seq->grad_statistics[row];
-                    cand.slew_rate = (float)measured[0] / abs_amp;
-                    cand.energy = (float)(measured[1] / ((double)abs_amp * abs_amp));
-                    slew_energy = (float)(measured[2] / ((double)abs_amp * abs_amp));
-                }
+                measured = seq->grad_statistics[row];
+                cand.slew_rate = (float)measured[0] / abs_amp;
+                cand.energy = (float)(measured[1] / ((double)abs_amp * abs_amp));
+                slew_energy = (float)(measured[2] / ((double)abs_amp * abs_amp));
             }
             if (desc && desc->grad_shape_first && shape_id <= desc->num_grad_shape_stats)
             {
