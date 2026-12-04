@@ -549,6 +549,48 @@ def _navigator_echo_scale(header) -> float | None:
     return train / navigator
 
 
+def _reference_echo_scale(header) -> float:
+    """Return the header's ``TrainEchoTime`` over its ``ReferenceEchoTime``, 1 where either is missing or not positive."""
+    if header is None:
+        return 1.0
+    try:
+        train = float(user_parameter(header, "TrainEchoTime", 0.0))
+        reference = float(user_parameter(header, "ReferenceEchoTime", 0.0))
+    except (TypeError, ValueError):
+        return 1.0
+    return train / reference if train > 0.0 and reference > 0.0 else 1.0
+
+
+def echo_scaled(reference, scale):
+    """Return a full-k reference image with its phase brought from its echo time to ``scale`` times it.
+
+    The phase is unwrapped over the slab of a 3D reference, or over each plane
+    (:func:`bartorch.tools.romeo_unwrap`, guided by the magnitude) and
+    multiplied by ``scale``; where the field changes by more than about half a
+    turn between voxels the whole turns are a guess, and those voxels can keep
+    a wrong phase.
+    """
+    import torch
+    from bartorch import tools
+
+    if scale == 1.0:
+        return reference
+    angle = torch.angle(reference).to(torch.float32)
+    magnitude = reference.abs().to(torch.float32)
+    if reference.ndim == 3 and reference.shape[0] > 1:
+        phase = tools.romeo_unwrap(angle, magnitude)
+    else:
+        planes = angle.reshape(-1, 1, *angle.shape[-2:])
+        weights = magnitude.reshape(planes.shape)
+        phase = torch.cat(
+            [
+                tools.romeo_unwrap(plane, weight)
+                for plane, weight in zip(planes, weights, strict=True)
+            ]
+        ).reshape(angle.shape)
+    return torch.polar(magnitude, scale * phase).to(reference.dtype)
+
+
 #: Solve steps of an EPI unit, and of a 3D slab with its start image's. In a
 #: 7T simulation of a 128 mm slab with every physical effect, brain NRMSE at
 #: 60 steps from a 30-step start was 0.112 at R3 x 2 and 0.104 at R4 x 2,
@@ -788,6 +830,7 @@ class EpiRecon(PicsRecon):
         self.shot_segments = None
         self.shot_poses = None
         self.phase_references = {}
+        self.reference_echo_scale = 1.0
         self.slab_images = {}
         self._skips_logged = set()
         compression = (
@@ -824,6 +867,15 @@ class EpiRecon(PicsRecon):
         self.held_pairs = []
         self.releasing = False
         self.phase_references = {}
+        self.reference_echo_scale = _reference_echo_scale(
+            getattr(context, "header", None)
+        )
+        if self.reference_echo_scale != 1.0:
+            _log.info(
+                "full-k phase reference phase unwrapped and scaled by %.4f to "
+                "the train's echo time",
+                self.reference_echo_scale,
+            )
         self.slab_images = {}
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
@@ -924,7 +976,9 @@ class EpiRecon(PicsRecon):
         ):
             image = self._drawn_after_shots(volume, location, maps.dtype, context)
         if unit_set == FULL_K_REFERENCE_SET:
-            self.phase_references[location] = image
+            self.phase_references[location] = echo_scaled(
+                image, self.reference_echo_scale
+            )
         if unit_set == FIELD_PAIR_SETS[0] and volume.shape[1] == 1:
             self.pair_planes.append((_along_slice(data.data.reference), image))
         image = image.numpy()
@@ -944,10 +998,18 @@ class EpiRecon(PicsRecon):
         reference, then the forward volume of its field pair. Each shares the
         slab's contrast and distortion, and the field pair is played first, so
         every forward slab is posed in the frame its displacement field was
-        estimated in.
+        estimated in. A scan slab whose train is read at an echo time other
+        than the reference's (``reference_echo_scale`` not 1) takes neither,
+        as their contrast is not its own, and has no template until its first
+        image.
         """
         grid = tuple(volume.shape[1:])
         forward = unit_set not in REVERSED_SETS
+        if self.reference_echo_scale != 1.0 and unit_set not in (
+            *FIELD_PAIR_SETS,
+            FULL_K_REFERENCE_SET,
+        ):
+            forward = False
         for image in (
             self.slab_images.get((location, unit_set)),
             self.phase_references.get(location) if forward else None,
@@ -1166,10 +1228,13 @@ class EpiRecon(PicsRecon):
                 motion, start = self._shot_poses(
                     volume, maps, sampled, motion, start, begin, context, l2
                 )
+        constrained = None
         if partial:
             phase = self._phase(start, reference, sampled)
-            if phase is not None:
-                return pics_image(
+            if phase is not None and PARTIAL_FOURIER_FILL == "pocs":
+                constrained = phase
+            elif phase is not None:
+                constrained = pics_image(
                     volume,
                     maps,
                     sampled,
@@ -1182,10 +1247,12 @@ class EpiRecon(PicsRecon):
                     shots=segments,
                     motion=motion,
                 )
+                if PARTIAL_FOURIER_FILL == "constrained":
+                    return constrained
         if wavelet <= 0:
-            return start
+            return _partial_fourier_filled(start, constrained, sampled)
         phase = smooth_phase(start)
-        return phase * pics_image(
+        image = phase * pics_image(
             volume,
             maps * phase,
             sampled,
@@ -1196,6 +1263,7 @@ class EpiRecon(PicsRecon):
             shots=segments,
             motion=motion,
         )
+        return _partial_fourier_filled(image, constrained, sampled)
 
     def _motion(self, context, data, volume):
         """Return the ``(masks, voxel_size)`` of a segmented slab whose shot poses are fitted, ``voxel_size`` ``(z, y, x)`` in metres from its encoded space; ``None`` where ``shot_motion`` is off, the unit has fewer than two shots or the header states no encoded field of view."""
@@ -1226,10 +1294,12 @@ class EpiRecon(PicsRecon):
         ``SHOT_POSE_*``), from the previous slab's poses where it had as
         many shots. Without one, each shot's pose relative to the first's is
         fitted together with the image, from ``start``
-        (:func:`bartorch.tools.estimate_rigid_motion`, ``SHOT_MOTION_STEPS``
-        Gauss-Newton steps of ``SHOT_MOTION_ITERATIONS`` conjugate gradients on
-        the central ``SHOT_MOTION_CENTRE`` of k-space). The image returned is
-        then solved in the poses by ``steps`` conjugate-gradient steps.
+        (:func:`bartorch.tools.estimate_rigid_motion`, at most
+        ``SHOT_MOTION_STEPS`` Gauss-Newton steps of ``SHOT_MOTION_ITERATIONS``
+        conjugate gradients on the central ``SHOT_MOTION_CENTRE`` of k-space,
+        stopping once two steps move no voxel by ``SHOT_MOTION_TOLERANCE``).
+        The image returned is then solved in the poses by ``steps``
+        conjugate-gradient steps.
         """
         from bartorch import tools
 
@@ -1271,6 +1341,7 @@ class EpiRecon(PicsRecon):
                 steps=SHOT_MOTION_STEPS,
                 iterations=SHOT_MOTION_ITERATIONS,
                 centre=SHOT_MOTION_CENTRE,
+                tolerance=SHOT_MOTION_TOLERANCE,
                 device=context.device,
             )
         self.shot_poses = (rotations, shifts)
@@ -1426,10 +1497,11 @@ class EpiRecon(PicsRecon):
         share the blur of the lines the unit leaves out.
         """
         import torch
+        from bartorch import apps
 
         if reference is not None:
             unit = torch.exp(1j * torch.angle(reference)).to(torch.complex64)
-            cut = _within_acquired_range(reference.to(torch.complex64), sampled)
+            cut = apps.partial_fourier_acquired(reference.to(torch.complex64), sampled)
             return unit * smooth_phase(start * cut.conj())
         phase = smooth_phase(start)
         energy = float((start.abs() ** 2).sum())
@@ -1575,7 +1647,7 @@ class EpiRecon(PicsRecon):
         self.field_pair = {}
         if not pairs or self.hysco is not None:
             return
-        self._estimate_field(pairs, "its field pair")
+        self._estimate_field(pairs, "its field pair", getattr(context, "device", None))
         if self.field is not None:
             self.field = self.field._replace(train=train)
             context.exam.set(SUSCEPTIBILITY_FIELD, self.field)
@@ -1612,7 +1684,7 @@ class EpiRecon(PicsRecon):
             )
         return results
 
-    def _estimate_field(self, pairs, against) -> None:
+    def _estimate_field(self, pairs, against, device=None) -> None:
         """Estimate the stack's displacement field from pairs of images of opposite phase-encode polarity.
 
         ``pairs`` holds ``(slice, space, acquisition, image, reference)`` per
@@ -1652,7 +1724,7 @@ class EpiRecon(PicsRecon):
             spacing = float(np.median(np.diff([plane[0] for plane in planes])))
             voxel = (spacing, *voxel)
         try:
-            field = susceptibility_field(image, reference, voxel)
+            field = susceptibility_field(image, reference, voxel, device)
         except ImportError as error:
             self.hysco = f"PyHySCO is not installed ({error})"
             return
@@ -2191,27 +2263,22 @@ def _fills_acquired_range(sampled: np.ndarray) -> bool:
     return bool(np.array_equal(lines, inside))
 
 
-def _within_acquired_range(image, sampled):
-    """Return ``image``, ``(z, y, x)``, with its k-space outside the range of lines ``sampled`` acquires along each axis removed."""
-    import bartorch
-    import torch
+def _partial_fourier_filled(image, constrained, sampled):
+    """Return ``image`` filled by ``PARTIAL_FOURIER_FILL``; ``constrained`` is the phase-constrained image, or under ``"pocs"`` the phase itself, ``None`` where there is none.
+
+    ``"margosian"`` is :func:`bartorch.apps.partial_fourier_merge`, ``"pocs"``
+    :func:`bartorch.apps.partial_fourier_pocs` (``PARTIAL_FOURIER_POCS_ITERATIONS``
+    sweeps).
+    """
     from bartorch import apps
 
-    mask = sampled.cpu().numpy()
-    kept = np.ones(mask.shape, dtype=bool)
-    for axis in range(mask.ndim):
-        lines = apps.partial_fourier_range(mask, axis)
-        if lines is None:
-            continue
-        inside = np.zeros(mask.shape[axis], dtype=bool)
-        inside[lines[0] : lines[1] + 1] = True
-        shape = [1] * mask.ndim
-        shape[axis] = mask.shape[axis]
-        kept = kept & inside.reshape(shape)
-    axes = tuple(range(-1, -mask.ndim - 1, -1))
-    kspace = bartorch.fft(image, axes, unitary=True).reshape(image.shape)
-    kspace = kspace * torch.from_numpy(kept).to(kspace.device)
-    return bartorch.fft(kspace, axes, inverse=True, unitary=True).reshape(image.shape)
+    if constrained is None or PARTIAL_FOURIER_FILL == "constrained":
+        return image
+    if PARTIAL_FOURIER_FILL == "pocs":
+        return apps.partial_fourier_pocs(
+            image, constrained, sampled, maxiter=PARTIAL_FOURIER_POCS_ITERATIONS
+        )
+    return apps.partial_fourier_merge(image, constrained, sampled)
 
 
 def sense_combined(kspace, maps):
@@ -2292,15 +2359,28 @@ SHOT_PHASE_ORDER = 6
 SHOT_PHASE_ITERATIONS = 8
 SHOT_PHASE_TOLERANCE = 0.02
 
-#: Gauss-Newton steps of the joint fit of a segmented slab's image and shot
-#: poses, the conjugate gradients of each, and the central fraction of
-#: k-space the fit reads (:meth:`EpiRecon._shot_poses`). In a 7T simulation
-#: of a 4x2 slab nodding 0.3 deg over 4 s, 4 steps of 60 brought the fitted
-#: turns to 0.75 of the simulated ones, against 0.5 after 3 of 40, and 4-shot
-#: NRMSE to 0.066 against 0.068; 6 steps gained no more at 4 shots.
-SHOT_MOTION_STEPS = 4
-SHOT_MOTION_ITERATIONS = 60
-SHOT_MOTION_CENTRE = 1.0
+#: Most Gauss-Newton steps of the joint fit of a segmented slab's image and
+#: shot poses, the conjugate gradients of each, the central fraction of
+#: k-space the fit reads, and the largest displacement of a voxel, in voxels
+#: of the fit's grid, by each of two successive steps at which the steps stop
+#: (:meth:`EpiRecon._shot_poses`). At R 8 the conjugate gradients of a step
+#: are truncated well short of its solution, so the fitted fraction of the
+#: poses grows with the total number of iterations, not with the steps. On a
+#: 0.5 x 0.5 x 0.8 mm slab read at R 8 in 3 shots in a 7T simulation (drift
+#: plus jumps of about 0.3 mm and 0.3 deg), from an image solved at rest, the
+#: fit on the central half of k-space recovered 0.67 of the simulated turns
+#: in 4 steps of 60 (3.8 s on an A40) and 0.99 under this stopping rule, in
+#: 40-iteration steps (11.8 s); 0.05 voxel, at 60, stopped at 0.96. Through the whole
+#: reconstruction of that simulation, the scan's fitted turns came within
+#: 0.04 deg of the simulated ones against 0.20 in 4 steps of 60, shifts within
+#: 0.09 mm against 0.26, brain NRMSE 0.193 against 0.201 (0.187 without
+#: motion), for 37 s of pose setup against 29 s on an A40. All of k-space
+#: brought the turns to 0.27 of the simulated ones against 0.5 on its central
+#: half, in 6 times the time.
+SHOT_MOTION_STEPS = 30
+SHOT_MOTION_ITERATIONS = 40
+SHOT_MOTION_CENTRE = 0.5
+SHOT_MOTION_TOLERANCE = 0.02
 #: Gauss-Newton steps of each shot's pose against a template image
 #: (:meth:`EpiRecon._shot_poses`): at most ``SHOT_POSE_COARSE_STEPS`` on the
 #: central ``SHOT_POSE_CENTRE`` of k-space, then at most ``SHOT_POSE_STEPS``
@@ -2505,7 +2585,7 @@ def fit_shot_phases(kspace, maps, masks, image, phases, basis):
     )
 
 
-def susceptibility_field(image, reverse, voxel_size):
+def susceptibility_field(image, reverse, voxel_size, device=None):
     """Return the displacement field of ``image`` against its phase-encode-reversed ``reverse``.
 
     A slice is ``(phase encode, readout)`` and a volume ``(partition, phase
@@ -2515,7 +2595,8 @@ def susceptibility_field(image, reverse, voxel_size):
     (a volume: one phase-encode line) longer. A volume is corrected as one,
     its phase encode first, at the smoothness weight
     ``SLAB_FIELD_SMOOTHNESS``, and a slice in its plane, at
-    ``SLICE_FIELD_SMOOTHNESS``.
+    ``SLICE_FIELD_SMOOTHNESS``. The estimate runs on ``device``, the CPU
+    where it is ``None``.
 
     Raises
     ------
@@ -2545,6 +2626,7 @@ def susceptibility_field(image, reverse, voxel_size):
         torch.from_numpy(np.ascontiguousarray(down * scale)),
         voxel_size=voxel,
         phase_encoding_axis=0,
+        device=device,
         **smoothness,
     )
     field = corrected.field_map.detach().cpu().numpy()
@@ -2611,6 +2693,16 @@ FULL_K_REFERENCE_SET = 4
 #: calibration's second polarity, the field pair's and the reference's. They
 #: are distorted the other way, and no forward image is their template.
 REVERSED_SETS = (1, FIELD_PAIR_SETS[1], FULL_K_REFERENCE_SET + 1)
+
+#: How a partial-Fourier unit with a phase is filled: ``"constrained"``, its
+#: image solved as a real image times the phase; ``"margosian"``, the solve
+#: without the constraint within the acquired range of lines and the
+#: constrained solve outside it (:func:`bartorch.apps.partial_fourier_merge`), at the cost of a second
+#: solve; ``"pocs"``, the solve without the constraint filled outside the
+#: acquired range by ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps against
+#: the phase (:func:`bartorch.apps.partial_fourier_pocs`).
+PARTIAL_FOURIER_FILL = "margosian"
+PARTIAL_FOURIER_POCS_ITERATIONS = 20
 
 #: Fraction of a partial-Fourier image's energy in quadrature to its smooth
 #: phase above which that phase does not describe the image. A spin echo

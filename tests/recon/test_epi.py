@@ -327,7 +327,14 @@ class _Correction:
         self.blip_up = []
 
     def __call__(
-        self, blip_up, blip_down, *, voxel_size, phase_encoding_axis, alpha=None
+        self,
+        blip_up,
+        blip_down,
+        *,
+        voxel_size,
+        phase_encoding_axis,
+        alpha=None,
+        device=None,
     ):
         import torch
 
