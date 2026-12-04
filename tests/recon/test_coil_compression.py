@@ -727,7 +727,8 @@ def test_a_geometric_basis_resampled_onto_a_coarser_grid_gives_the_virtual_chann
     gram = resampled.matrix @ resampled.matrix.conj().transpose(0, 2, 1)
     np.testing.assert_allclose(gram, np.broadcast_to(np.eye(3), gram.shape), atol=1e-5)
     seen = _projected(coarse_sens, resampled)
-    expected = _projected(sens, basis)[..., np.clip(np.round(coarse).astype(int), 0, 31)]
+    nearest = np.clip(np.round(coarse).astype(int), 0, 31)
+    expected = _projected(sens, basis)[..., nearest]
     assert relative_difference(seen, expected) < 0.08
 
 
