@@ -2361,10 +2361,13 @@ SHOT_PHASE_TOLERANCE = 0.02
 #: k-space the fit reads (:meth:`EpiRecon._shot_poses`). In a 7T simulation
 #: of a 4x2 slab nodding 0.3 deg over 4 s, 4 steps of 60 brought the fitted
 #: turns to 0.75 of the simulated ones, against 0.5 after 3 of 40, and 4-shot
-#: NRMSE to 0.066 against 0.068; 6 steps gained no more at 4 shots.
+#: NRMSE to 0.066 against 0.068; 6 steps gained no more at 4 shots. On a
+#: 0.5 x 0.5 x 0.8 mm 4x2 slab read in 3 shots, the central half of k-space
+#: brought the fitted turns to 0.5 of the simulated ones against 0.27 on all
+#: of it, in 0.16 of the time.
 SHOT_MOTION_STEPS = 4
 SHOT_MOTION_ITERATIONS = 60
-SHOT_MOTION_CENTRE = 1.0
+SHOT_MOTION_CENTRE = 0.5
 #: Gauss-Newton steps of each shot's pose against a template image
 #: (:meth:`EpiRecon._shot_poses`): at most ``SHOT_POSE_COARSE_STEPS`` on the
 #: central ``SHOT_POSE_CENTRE`` of k-space, then at most ``SHOT_POSE_STEPS``
