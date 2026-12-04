@@ -593,6 +593,12 @@ subject adds and an off-resonance <span class="math notranslate nohighlight">\(\
 <div class="math notranslate nohighlight">
 \[f_j = 10^{-6}\sigma_j\gamma B_0 + \gamma\,\Delta B_j + \Delta f .\]</div>
 <p>Cubes of the same <span class="math notranslate nohighlight">\(T_1\)</span>, <span class="math notranslate nohighlight">\(T_2\)</span> and <span class="math notranslate nohighlight">\(T'_2\)</span> form a class of tissue.</p>
+<p>A cube precesses at one frequency, so the field is held over it. Sampled no
+finer than the voxel a scan encodes, the field steps from voxel to voxel, and
+an EPI that stretches the image along its phase encode parts the steps into a
+comb; the engine warns of such a tissue. BrainWeb sampled at a whole fraction
+of a millimetre splits each of its voxels into cubes, each at the field
+interpolated linearly at its centre.</p>
 </section>
 <section id="rf-pulses">
 <h3>RF pulses<a class="headerlink" href="#rf-pulses" title="Link to this heading">#</a></h3>

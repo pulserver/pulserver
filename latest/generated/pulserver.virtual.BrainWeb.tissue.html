@@ -503,11 +503,18 @@
 <dt class="sig sig-object py" id="pulserver.virtual.BrainWeb.tissue">
 <span class="sig-prename descclassname"><span class="pre">BrainWeb.</span></span><span class="sig-name descname"><span class="pre">tissue</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_brainweb.html#BrainWeb.tissue"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.BrainWeb.tissue" title="Link to this definition">#</a></dt>
 <dd><p>Return the brain sampled for the Fourier engine: each tissue of each cube <code class="docutils literal notranslate"><span class="pre">spacing</span></code> wide, at the cube’s centre.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">spacing</span></code> of a whole number of millimetres averages the model’s
+voxels in cubes. A whole fraction of a millimetre (0.5 mm, 1/3 mm, …)
+splits each voxel into cubes that keep its tissue fractions, each
+precessing at the field <a class="reference internal" href="pulserver.virtual.BrainWeb.field_ppm.html#pulserver.virtual.BrainWeb.field_ppm" title="pulserver.virtual.BrainWeb.field_ppm"><code class="xref py py-attr docutils literal notranslate"><span class="pre">field_ppm</span></code></a> interpolated (linearly,
+<code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.interpolate()</span></code>) at its own centre: a field repeated over
+a voxel’s cubes would step every millimetre, and where an EPI stretches
+the image the steps part into a comb along the phase encode.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">spacing</span></code> is not a whole number of millimetres, <code class="docutils literal notranslate"><span class="pre">field_t</span></code>
-    is not given, or the brain has coils of its own and <code class="docutils literal notranslate"><span class="pre">coil</span></code> is
-    given.</p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">spacing</span></code> is neither a whole number nor a whole fraction of a
+    millimetre, <code class="docutils literal notranslate"><span class="pre">field_t</span></code> is not given, or the brain has coils of
+    its own and <code class="docutils literal notranslate"><span class="pre">coil</span></code> is given.</p>
 </dd>
 </dl>
 </dd></dl>

@@ -74,6 +74,13 @@ $$
 
 Cubes of the same $T_1$, $T_2$ and $T'_2$ form a class of tissue.
 
+A cube precesses at one frequency, so the field is held over it. Sampled no
+finer than the voxel a scan encodes, the field steps from voxel to voxel, and
+an EPI that stretches the image along its phase encode parts the steps into a
+comb; the engine warns of such a tissue. BrainWeb sampled at a whole fraction
+of a millimetre splits each of its voxels into cubes, each at the field
+interpolated linearly at its centre.
+
 ### RF pulses
 
 Each RF pulse turns the magnetization as a rotation at its centre. On
