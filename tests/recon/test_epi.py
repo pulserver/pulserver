@@ -1056,3 +1056,85 @@ def test_each_readout_of_an_excitation_is_corrected_as_bartorch_corrects_it():
         ]
         got = gadget(_acquisition(AcquisitionFlag.IS_REVERSE), line)
         np.testing.assert_allclose(got, want.numpy(), atol=1e-5 * np.abs(line).max())
+
+
+def test_the_pair_echo_time_and_t2star_weight_the_field_and_the_unwarp_alike(
+    monkeypatch,
+):
+    import torch
+    from bartorch import tools
+
+    from pulserver.recon.handlers.epi import (
+        PAIR_T2STAR,
+        _pair_echo_time,
+        jacobian_options,
+        susceptibility_field,
+        undistorted,
+    )
+
+    seen = []
+
+    def fit(up, down, **options):
+        seen.append(
+            (
+                "fit",
+                {k: options.get(k) for k in ("jacobian_weight", "echo_time", "t2star")},
+            )
+        )
+        return SimpleNamespace(
+            field_map=torch.zeros(up.shape[0] + 1, *up.shape[1:], dtype=up.dtype)
+        )
+
+    def unwarp(image, field, **options):
+        seen.append(
+            (
+                "unwarp",
+                {k: options.get(k) for k in ("jacobian_weight", "echo_time", "t2star")},
+            )
+        )
+        return image
+
+    monkeypatch.setattr(tools, "correct_susceptibility", fit)
+    monkeypatch.setattr(tools, "apply_susceptibility", unwarp)
+    header = _timed_header(0.022, 0.005)
+    options = jacobian_options(None, PAIR_T2STAR, _pair_echo_time(header))
+    image = np.ones((6, 8))
+    field = susceptibility_field(image, image, (2.0, 3.0), **options)
+    undistorted(image, field, (2.0, 3.0), **options)
+
+    weighted = {"jacobian_weight": None, "echo_time": 0.022, "t2star": PAIR_T2STAR}
+    assert seen == [("fit", weighted), ("unwarp", weighted)]
+
+
+def test_the_jacobian_options_fall_back_to_the_full_jacobian_without_an_echo_time_or_t2star():
+    from pulserver.recon.handlers.epi import (
+        PAIR_T2STAR,
+        _pair_echo_time,
+        jacobian_options,
+    )
+
+    no_times = SimpleNamespace(
+        encoding=(),
+        userParameters=SimpleNamespace(
+            userParameterLong=[], userParameterDouble=[], userParameterString=[]
+        ),
+    )
+    assert _pair_echo_time(no_times) is None
+    assert jacobian_options(None, PAIR_T2STAR, None) == {}
+    assert jacobian_options(None, None, 0.022) == {}
+    assert jacobian_options(0.4, PAIR_T2STAR, 0.022) == {"jacobian_weight": 0.4}
+    with_te = SimpleNamespace(
+        **vars(no_times), sequenceParameters=SimpleNamespace(TE=[25.0])
+    )
+    assert _pair_echo_time(with_te) == pytest.approx(0.025)
+
+
+def test_epirecon_weights_the_jacobian_by_default_and_checks_its_options():
+    from pulserver.recon.handlers.epi import PAIR_T2STAR, EpiRecon
+
+    assert EpiRecon().t2star == PAIR_T2STAR
+    assert EpiRecon(t2star=None).t2star is None
+    with pytest.raises(ValueError, match="in \\(0, 1\\]"):
+        EpiRecon(jacobian_weight=1.5)
+    with pytest.raises(ValueError, match="positive"):
+        EpiRecon(t2star=0.0)
