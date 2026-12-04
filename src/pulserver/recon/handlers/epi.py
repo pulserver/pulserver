@@ -131,6 +131,10 @@ class RampSampling(Gadget):
             return data
         return self.resample(acquisition, data)
 
+    def space_geometry(self, space):
+        """Return the ``(columns, fov)`` of encoding space ``space``'s readout grid, ``fov`` in mm; ``None`` for a space without geometry."""
+        return self.geometry[space] if 0 <= space < len(self.geometry) else None
+
     def operator(self, acquisition, samples):
         """Return the matrix that takes a readout of ``samples`` samples onto its space's readout grid, as this gadget does, and whether the grid runs reversed.
 
@@ -893,7 +897,9 @@ class EpiRecon(PicsRecon):
         super().startup(context)
         self.gadget(EpiPhaseCorrection).ramp = self.gadget(RampSampling)
         if self.virtual_coils is not None:
-            self.gadget(CompressChannels).grid = self.gadget(RampSampling).operator
+            ramp = self.gadget(RampSampling)
+            self.gadget(CompressChannels).grid = ramp.operator
+            self.gadget(CompressChannels).geometry = ramp.space_geometry
             self.virtual_coils = virtual_coils_for(
                 self.virtual_coils,
                 float(user_parameter(context.header, ACCELERATION_PER_SOLVE, 1.0)),
