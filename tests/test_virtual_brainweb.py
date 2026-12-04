@@ -115,6 +115,35 @@ def test_each_entry_precesses_at_the_mean_field_its_head_adds_over_its_cube(mode
     )
 
 
+def test_a_voxel_split_in_half_keeps_its_tissue_and_its_field_has_no_millimetre_staircase(
+    model,
+):
+    model.fractions[..., WHITE] = 1.0
+    field = np.zeros(model.fractions.shape[:3], dtype=np.float32)
+    field[..., :] = np.arange(field.shape[2], dtype=np.float32)  # 1 ppm per mm along x
+    brain = virtual.BrainWeb()
+    brain.field_ppm = field
+
+    whole = brain.tissue(1e-3, field_t=3.0)
+    half = brain.tissue(0.5e-3, field_t=3.0)
+
+    assert len(half.positions) == 8 * len(whole.positions)
+    np.testing.assert_allclose(half.density.sum(), whole.density.sum(), rtol=1e-6)
+    per_ppm = 1e-6 * pp.Opts().gamma * 3.0
+    x_mm = -1e3 * half.positions[:, 0] - _brainweb._FIRST_VOXEL_MM["x"]
+    inner = (x_mm >= 0.0) & (x_mm <= field.shape[2] - 1.0)
+    # the field along x is the line through the voxels' fields, not a 1 mm staircase
+    np.testing.assert_allclose(half.frequency[inner], per_ppm * x_mm[inner], rtol=1e-5)
+    steps = np.unique(np.round(np.diff(np.unique(half.frequency[inner])) / per_ppm, 6))
+    np.testing.assert_allclose(steps, [0.5])
+
+
+@pytest.mark.parametrize("spacing", [0.4e-3, 0.7e-3])
+def test_a_spacing_that_does_not_split_a_millimetre_evenly_is_refused(model, spacing):
+    with pytest.raises(ValueError, match="whole fractions"):
+        virtual.BrainWeb().tissue(spacing, field_t=3.0)
+
+
 def test_a_sphere_of_tissue_in_air_has_no_field_inside_once_shimmed_and_a_dipole_outside():
     centre, radius = 23.5, 10.0
     z, y, x = np.indices((48, 48, 48)) - centre
