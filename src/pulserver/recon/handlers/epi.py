@@ -2685,7 +2685,7 @@ REVERSED_SETS = (1, FIELD_PAIR_SETS[1], FULL_K_REFERENCE_SET + 1)
 #: solve; ``"pocs"``, the solve without the constraint filled outside the
 #: acquired range by ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps against
 #: the phase (:func:`bartorch.apps.partial_fourier_pocs`).
-PARTIAL_FOURIER_FILL = "constrained"
+PARTIAL_FOURIER_FILL = "margosian"
 PARTIAL_FOURIER_POCS_ITERATIONS = 20
 
 #: Fraction of a partial-Fourier image's energy in quadrature to its smooth
