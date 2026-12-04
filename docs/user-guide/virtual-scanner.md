@@ -232,7 +232,9 @@ line, is written to standard output, and the scan clock to standard error.
 
   `--phantom brainweb` scans {class}`~pulserver.virtual.BrainWeb`, BrainWeb's
   normal brain, downloaded on first use; its
-  `--spacing` is a whole number of millimetres. Its grey and white matter and
+  `--spacing` is a whole number of millimetres, or a whole fraction of one
+  (0.5 mm), which splits each voxel into cubes at the field interpolated at
+  their centres. Its grey and white matter and
   CSF diffuse. Without `--phantom`, the phantom is seven vials of water around
   one of fat, with T1 from 0.3 s to 2.0 s and T2 from 0.04 s to 0.3 s.
 - `--spacing`, in mm, 1 mm by default, is the spacing at which the phantom is

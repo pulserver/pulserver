@@ -279,6 +279,25 @@ def test_the_fourier_engine_acquires_what_a_bloch_simulation_does_of_a_phantom_f
     assert np.linalg.norm(fourier - bloch) < agreement * np.linalg.norm(bloch)
 
 
+@pytest.mark.parametrize(
+    ("gradient", "spacing", "warned"),
+    [(True, 4e-3, True), (False, 4e-3, False), (True, 0.5e-3, False)],
+)
+def test_a_field_sampled_no_finer_than_the_encoded_voxel_is_warned_of(
+    gradient, spacing, warned, caplog
+):
+    tissue = SimpleNamespace(
+        spacing=spacing,
+        frequency=np.array([0.0, 50.0]) if gradient else np.array([10.0, 10.0]),
+    )
+    reach = np.array([0.5 / 1e-3, 0.5 / 1e-3, 0.0])  # 1 mm in plane
+
+    with caplog.at_level("WARNING", logger="pulserver.virtual"):
+        assert _fourier._warn_if_coarse(tissue, reach) is warned
+
+    assert ("sample the tissue finer" in caplog.text) is warned
+
+
 def test_a_scan_on_a_tissue_plays_through_the_fourier_engine(converted):
     sequence = converted / "gre_2d_3sl.seq"
     tissue = _slab(half_thickness=2e-3).tissue(4e-3, field_t=3.0)

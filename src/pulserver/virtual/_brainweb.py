@@ -317,23 +317,33 @@ class BrainWeb:
     ) -> Tissue:
         """Return the brain sampled for the Fourier engine: each tissue of each cube ``spacing`` wide, at the cube's centre.
 
+        A ``spacing`` of a whole number of millimetres averages the model's
+        voxels in cubes. A whole fraction of a millimetre (0.5 mm, 1/3 mm, ...)
+        splits each voxel into cubes that keep its tissue fractions, each
+        precessing at the field :attr:`field_ppm` interpolated (linearly,
+        :func:`bartorch.interpolate`) at its own centre: a field repeated over
+        a voxel's cubes would step every millimetre, and where an EPI stretches
+        the image the steps part into a comb along the phase encode.
+
         Raises
         ------
         ValueError
-            If ``spacing`` is not a whole number of millimetres, ``field_t``
-            is not given, or the brain has coils of its own and ``coil`` is
-            given.
+            If ``spacing`` is neither a whole number nor a whole fraction of a
+            millimetre, ``field_t`` is not given, or the brain has coils of
+            its own and ``coil`` is given.
         """
         from ._tissue import Tissue, transmitted
 
-        _whole_millimetres(spacing)
+        split = _split(spacing)
         if coil is not None and self.coils > 1:
             raise ValueError(
                 "a phantom received by coils of its own is not scanned with a coil"
             )
-        positions, density, t1, t2, frequency, t2_prime, diffusion = self._sampled(
-            spacing, field_t, off_resonance_hz, region
-        )
+        if split > 1:
+            sampled = self._split(split, field_t, off_resonance_hz, region)
+        else:
+            sampled = self._sampled(spacing, field_t, off_resonance_hz, region)
+        positions, density, t1, t2, frequency, t2_prime, diffusion = sampled
         return Tissue(
             positions=positions,
             density=density,
@@ -411,12 +421,81 @@ class BrainWeb:
                 )
         return (np.concatenate(points), *np.concatenate(rows).T)
 
+    def _split(
+        self,
+        split: int,
+        field_t: float | None,
+        off_resonance_hz: float,
+        region: Callable[[np.ndarray, np.ndarray], np.ndarray] | None,
+    ) -> tuple[np.ndarray, ...]:
+        """Return the entries of :meth:`_sampled` at 1 mm, each split into ``split``**3 cubes at the field interpolated at their centres."""
+        import bartorch
+        import torch
+
+        positions, density, t1, t2, frequency, t2_prime, diffusion = self._sampled(
+            1e-3, field_t, off_resonance_hz, None
+        )
+        step = (np.arange(split) + 0.5) / split - 0.5
+        offsets = np.stack(np.meshgrid(step, step, step, indexing="ij"), -1).reshape(
+            -1, 3
+        )
+        count = len(offsets)
+        positions = (positions[:, None, :] + 1e-3 * offsets[None]).reshape(-1, 3)
+        frequency = np.repeat(frequency, count)
+        if self.susceptibility:
+            field = np.asarray(self.field_ppm, dtype=np.float32)
+            voxel = np.column_stack(
+                [
+                    1e3 * positions[:, 2] - _FIRST_VOXEL_MM["z"],
+                    -1e3 * positions[:, 1] - _FIRST_VOXEL_MM["y"],
+                    -1e3 * positions[:, 0] - _FIRST_VOXEL_MM["x"],
+                ]
+            )
+            centre = np.repeat(np.round(voxel.reshape(-1, count, 3).mean(1)), count, 0)
+            # past the outermost voxel centres the field is held at theirs
+            at = np.clip(voxel, 0.0, np.array(field.shape) - 1.0)
+            sampled = (
+                bartorch.interpolate(
+                    torch.from_numpy(field),
+                    torch.from_numpy(at.astype(np.float32)).reshape(-1, 1, 1, 3),
+                    axes=(0, 1, 2),
+                )
+                .real.numpy()
+                .reshape(-1)
+            )
+            own = field[tuple(centre.astype(np.int64).T)]
+            frequency = frequency + 1e-6 * pp.Opts().gamma * field_t * (sampled - own)
+        density = np.repeat(density, count) / count
+        t1, t2, t2_prime, diffusion = (
+            np.repeat(v, count) for v in (t1, t2, t2_prime, diffusion)
+        )
+        if region is not None:
+            inside = region(positions, frequency)
+            positions, density, t1, t2, frequency, t2_prime, diffusion = (
+                v[inside]
+                for v in (positions, density, t1, t2, frequency, t2_prime, diffusion)
+            )
+        return positions, density, t1, t2, frequency, t2_prime, diffusion
+
 
 def _t2_prime(t2: float, t2_star: float) -> float:
     """Return the T2' that T2 and T2*, in s, leave, R2' = R2* - R2; infinite for a tissue without either."""
     if not 0.0 < t2_star < t2:
         return math.inf
     return 1.0 / (1.0 / t2_star - 1.0 / t2)
+
+
+def _split(spacing: float) -> int:
+    """Return how many cubes a voxel is split into along each axis at ``spacing``: 1 for a whole number of millimetres."""
+    if spacing < 1e-3:
+        split = round(1e-3 / spacing)
+        if split >= 2 and math.isclose(1e-3 / split, spacing, rel_tol=1e-6):
+            return split
+        raise ValueError(
+            f"BrainWeb is sampled in whole millimetres or whole fractions of one, not {spacing} m"
+        )
+    _whole_millimetres(spacing)
+    return 1
 
 
 def _whole_millimetres(spacing: float) -> None:

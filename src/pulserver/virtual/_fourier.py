@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["FourierPlayer", "simulate"]
 
+import logging
 import math
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -37,6 +38,8 @@ TOLERANCE = 1e-2
 
 #: Most terms of either basis.
 MAX_TERMS = 32
+
+_log = logging.getLogger("pulserver.virtual")
 
 #: Phase, in rad, an off-resonance accrues between neighbouring bins of the
 #: field over the longest time from an excitation to an echo.
@@ -236,6 +239,7 @@ class FourierPlayer:
         events = _events(timeline)
         everything = _Entries.of(tissue, self.device)
         voxel = _voxel(timeline, everything, tissue.spacing)
+        _warn_if_coarse(tissue, timeline.readouts.reach.max(axis=0, initial=0.0))
         spanned = _spanned(everything, tissue.axes, timeline.rotation, voxel)
         winds = np.linalg.norm((timeline.readouts.winding @ spanned) * voxel, axis=1)
         timeline.read_free_induction(np.flatnonzero(~_dephases(winds)))
@@ -930,6 +934,33 @@ def _events(timeline: Timeline) -> _Events:
     time_us = np.concatenate([pulses.time_us, readouts.echo_us])
     order = np.lexsort((kind, time_us))
     return _Events(kind[order], index[order], block[order], time_us[order])
+
+
+def _warn_if_coarse(tissue: Tissue, reach: np.ndarray) -> bool:
+    """Warn, and return True, where a tissue whose field varies is sampled no finer than the voxel the readouts encode.
+
+    Each entry precesses at one frequency, so its field is held over the
+    entry's cube: a lattice as coarse as the voxel steps the field from voxel
+    to voxel, and where an EPI's phase encode stretches the image the steps
+    part into a comb (``BrainWeb.tissue`` at a fraction of a millimetre
+    interpolates the field between its voxels).
+    """
+    frequency = np.asarray(tissue.frequency, dtype=float)
+    with np.errstate(divide="ignore"):
+        resolution = np.where(reach > 0.0, 0.5 / reach, np.inf)
+    finest = float(resolution.min(initial=np.inf))
+    if frequency.size < 2 or np.ptp(frequency) == 0.0:
+        return False
+    if tissue.spacing < finest * (1.0 - 1e-6):
+        return False
+    _log.warning(
+        "the tissue's entries are %.3g mm apart, no finer than the %.3g mm voxel "
+        "the readouts encode: its field steps from voxel to voxel, which an EPI "
+        "can stretch into a comb along its phase encode; sample the tissue finer",
+        1e3 * tissue.spacing,
+        1e3 * finest,
+    )
+    return True
 
 
 def _voxel(timeline: Timeline, entries: _Entries, spacing: float) -> np.ndarray:
