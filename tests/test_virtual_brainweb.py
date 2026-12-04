@@ -115,7 +115,7 @@ def test_each_entry_precesses_at_the_mean_field_its_head_adds_over_its_cube(mode
     )
 
 
-def test_a_voxel_split_in_half_keeps_its_tissue_and_steps_no_field_between_its_cubes(
+def test_a_voxel_split_in_half_keeps_its_tissue_and_its_field_has_no_millimetre_staircase(
     model,
 ):
     model.fractions[..., WHITE] = 1.0
