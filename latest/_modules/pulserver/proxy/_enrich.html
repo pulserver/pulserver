@@ -866,7 +866,11 @@
 <span class="sd">    most readouts in the last imaging space of the chain; its line and</span>
 <span class="sd">    partition steps are the most common spacings of its ``LIN`` and ``PAR``</span>
 <span class="sd">    counters over every shot (``SEG``) it holds, as its shots are solved</span>
-<span class="sd">    jointly. A unit that varies along no counter has an acceleration of 1.</span>
+<span class="sd">    jointly. A slab that reads each line on only some of the partitions it</span>
+<span class="sd">    reads at all, as a CAIPI pattern does (every partition read, each line on</span>
+<span class="sd">    every second one at R 4 x 2), is further accelerated by the lines and</span>
+<span class="sd">    partitions it reads over the line-partition pairs it reads. A unit that</span>
+<span class="sd">    varies along no counter has an acceleration of 1.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -905,8 +909,12 @@
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">distinct</span><span class="p">))</span><span class="o">.</span><span class="n">argmax</span><span class="p">())</span>
 
     <span class="n">bands</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">spaces</span><span class="p">[</span><span class="n">imaging</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span><span class="o">.</span><span class="n">bands</span>
-    <span class="n">partition_step</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">bands</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">step</span><span class="p">(</span><span class="s2">"PAR"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">step</span><span class="p">(</span><span class="s2">"LIN"</span><span class="p">)</span> <span class="o">*</span> <span class="n">partition_step</span> <span class="o">*</span> <span class="n">bands</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">bands</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">step</span><span class="p">(</span><span class="s2">"LIN"</span><span class="p">)</span> <span class="o">*</span> <span class="n">bands</span><span class="p">)</span>
+    <span class="n">lines</span><span class="p">,</span> <span class="n">partitions</span> <span class="o">=</span> <span class="n">counter</span><span class="p">(</span><span class="s2">"LIN"</span><span class="p">)[</span><span class="n">unit</span><span class="p">],</span> <span class="n">counter</span><span class="p">(</span><span class="s2">"PAR"</span><span class="p">)[</span><span class="n">unit</span><span class="p">]</span>
+    <span class="n">read</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">lines</span><span class="p">,</span> <span class="n">partitions</span><span class="p">]),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">partitions</span><span class="p">)</span><span class="o">.</span><span class="n">size</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">step</span><span class="p">(</span><span class="s2">"LIN"</span><span class="p">)</span> <span class="o">*</span> <span class="n">step</span><span class="p">(</span><span class="s2">"PAR"</span><span class="p">)</span> <span class="o">*</span> <span class="n">grid</span> <span class="o">/</span> <span class="n">read</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">is_enriched</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
