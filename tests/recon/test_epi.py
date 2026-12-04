@@ -325,6 +325,7 @@ class _Correction:
         self.calls = []
         self.smoothness = []
         self.blip_up = []
+        self.jacobian = []
 
     def __call__(
         self,
@@ -335,11 +336,13 @@ class _Correction:
         phase_encoding_axis,
         alpha=None,
         device=None,
+        **jacobian,
     ):
         import torch
 
         self.calls.append((tuple(blip_up.shape), voxel_size, phase_encoding_axis))
         self.smoothness.append(alpha)
+        self.jacobian.append(jacobian)
         self.blip_up.append(blip_up.numpy().copy())
         shape = list(blip_up.shape)
         shape[phase_encoding_axis] += 1
@@ -881,6 +884,105 @@ def test_a_plane_between_those_of_a_stack_field_takes_their_linear_interpolation
     assert reason is None
     np.testing.assert_allclose(displacement[:, 0, 0], [0.25, 2.0, 3.0])
     assert outside is None and "outside" in why
+
+
+def _geometry_header(**values):
+    """A header stating the user parameters ``values``, as strings, as the proxy writes them."""
+    return SimpleNamespace(
+        encoding=(),
+        userParameters=SimpleNamespace(
+            userParameterLong=[],
+            userParameterDouble=[],
+            userParameterString=[
+                SimpleNamespace(name=name, value=str(value))
+                for name, value in values.items()
+            ],
+        ),
+    )
+
+
+#: A pair at half the scan's per-line time: its field displaces half as far in the scan.
+DECOUPLED = {
+    "FieldPairEchoTime": 0.014,
+    "FieldPairEchoSpacing": 1e-3,
+    "FieldPairLineStep": 1,
+    "TrainEchoTime": 0.027,
+    "TrainEchoSpacing": 1e-3,
+    "TrainLineStep": 2,
+}
+
+
+def test_a_decoupled_pair_field_is_rescaled_and_resampled_onto_the_series_grid():
+    from pulserver.recon.handlers.epi import PlaneField
+
+    # A field linear in position (mm) on a 16 x 16 grid over 200 mm, the phase
+    # encode at its 17 voxel edges, sampled on a 32 x 40 grid over 200 x 160 mm.
+    def linear(edges, centres):
+        return 0.4 + 0.01 * edges[:, None] - 0.02 * centres[None, :]
+
+    def grid(n, fov):
+        return (np.arange(n) - n // 2) * fov / n
+
+    pair_edges = (np.arange(17) - 8 - 0.5) * 12.5
+    pair = linear(pair_edges, grid(16, 200.0))
+    field = PlaneField(
+        positions=np.array([0.0]),
+        fields=pair[None],
+        voxel=(12.5, 12.5),
+        slice_dir=(0.0, 0.0, 1.0),
+        train=((16, 16), (0.2, 0.2), 4e-6, 1),
+        mm_per_hz=0.2,
+        fov=(200.0, 200.0),
+    )
+
+    displacement, reason = field.at(
+        [0.0],
+        ((32, 40), (0.2, 0.16), 2e-6, 2),
+        (0, 0, 1),
+        (32, 40),
+        mm_per_hz=0.05,
+        fov=(200.0, 160.0),
+    )
+
+    assert reason is None and displacement.shape == (1, 33, 40)
+    edges = (np.arange(33) - 16 - 0.5) * 6.25
+    want = 0.25 * linear(edges, grid(40, 160.0))
+    # The series' last edges lie beyond the pair's, which hold their value.
+    inside = edges <= pair_edges[-1]
+    np.testing.assert_allclose(displacement[0][inside], want[inside], atol=1e-6)
+
+
+def test_a_series_sampled_otherwise_than_a_decoupled_pair_is_unwarped_by_its_rescaled_field(
+    monkeypatch, correction
+):
+    from pulserver.recon import ReconContext
+    from pulserver.recon.handlers.epi import PAIR_T2STAR
+
+    images = _images(1, polarities=(2, 3))
+    rng = np.random.default_rng(3)
+    images[(0, 0)] = rng.random((12, 16))
+    context = ReconContext.offline(_geometry_header(**DECOUPLED))
+    plugin, _ = _stack_recon(monkeypatch, images, context=context)
+    for set_index in (2, 3):
+        plugin.recon(context, "", _unit(0, set_index))
+    scan = _unit(0, 0)
+    scan.data.space = SimpleNamespace(
+        recon_fov=(0.005, 0.2, 0.2), recon_matrix=(1, 12, 16)
+    )
+    scan.data.mask = np.ones((1, 12, 16), dtype=bool)
+
+    (result,) = plugin.recon(context, "", scan)
+
+    # The stand-in displaces the pair's slice by one of its 33.3 mm voxels; at
+    # half the per-line time that is one of the scan's 16.7 mm voxels. The
+    # field is fitted at the pair's echo time, the unwarp at the scan's.
+    # (bartorch.interpolate samples in single precision)
+    np.testing.assert_allclose(
+        result.data, np.roll(images[(0, 0)], -1, axis=0), rtol=1e-5
+    )
+    assert "HYSCO" in result.attributes["ImageProcessingHistory"]
+    assert correction.jacobian == [{"echo_time": 0.014, "t2star": PAIR_T2STAR}]
+    assert plugin.jacobian == {"echo_time": 0.027, "t2star": PAIR_T2STAR}
 
 
 def _slab_maps(context, polarity, centre_mm, partitions):

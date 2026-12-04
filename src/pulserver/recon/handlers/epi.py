@@ -744,7 +744,15 @@ class EpiRecon(PicsRecon):
     in-plane matrix, field of view, dwell time and phase-encode line step,
     and so its distortion
     (:func:`bartorch.tools.apply_susceptibility`, as FSL's ``applytopup
-    --method=jac``), history ``HYSCO``. The correction is logged as the other
+    --method=jac``), history ``HYSCO``. A pair designed apart from the scan,
+    at its own matrix, sampling and echo time, states its geometry in the
+    header (``FieldPairEchoTime``, ``FieldPairEchoSpacing``,
+    ``FieldPairLineStep``) and the scan its own (``TrainEchoSpacing``,
+    ``TrainLineStep``): its field is fitted at the pair's echo time, and a
+    series sampled otherwise takes it rescaled by the ratio of the two
+    displacements per Hz (echo spacing over line step times the
+    phase-encode field of view) and resampled onto its grid
+    (:class:`PlaneField`, :func:`regridded`). The correction is logged as the other
     corrections are, and an image left uncorrected, for want of PyHySCO or of
     the field pair, is logged with the reason at ``WARNING``. Each image is
     Fermi filtered before its magnitude is taken, and corrected for gradient
@@ -811,7 +819,8 @@ class EpiRecon(PicsRecon):
         susceptibility field and of the unwarp by
         kappa = 1 - TE / T2* (:func:`jacobian_options`): a gradient-echo pair
         and a scan at its echo time pile up only 1 + kappa db/dy of the
-        displaced signal.
+        displaced signal. The field is weighted at the pair's own
+        ``FieldPairEchoTime`` where the header states one.
         ``None`` keeps the full Jacobian.
     jacobian_weight : float | None, default=None
         kappa in (0, 1] given directly, in place of ``t2star``.
@@ -858,6 +867,8 @@ class EpiRecon(PicsRecon):
             None if jacobian_weight is None else float(jacobian_weight)
         )
         self.jacobian = {}
+        self.pair_jacobian = {}
+        self.pair_geometry = PairGeometry()
         self.shot_segments = None
         self.shot_poses = None
         self.phase_references = {}
@@ -914,6 +925,16 @@ class EpiRecon(PicsRecon):
             self.jacobian_weight,
             self.t2star,
             None if self.diffusion is not None else _pair_echo_time(context.header),
+        )
+        self.pair_geometry = PairGeometry.from_header(context.header)
+        # The field is fitted at the pair's own echo time where the header
+        # states it; the unwarp weights the scan's at the scan's.
+        self.pair_jacobian = (
+            jacobian_options(
+                self.jacobian_weight, self.t2star, self.pair_geometry.echo_time
+            )
+            if self.diffusion is None and self.pair_geometry.echo_time is not None
+            else self.jacobian
         )
         _log.info(
             "susceptibility field and unwarp weighted by %s",
@@ -1766,7 +1787,7 @@ class EpiRecon(PicsRecon):
             voxel = (spacing, *voxel)
         try:
             field = susceptibility_field(
-                image, reference, voxel, device, **self.jacobian
+                image, reference, voxel, device, **self.pair_jacobian
             )
         except ImportError as error:
             self.hysco = f"PyHySCO is not installed ({error})"
@@ -1779,10 +1800,13 @@ class EpiRecon(PicsRecon):
             self.hysco = "its field could not be estimated"
             return
         field = field if field.ndim == 3 else field[None]
+        fov = tuple(1e3 * float(f) for f in space.recon_fov[-2:])
         self.field = PlaneField(
             positions=np.array([plane[0] for plane in planes]),
             fields=np.asarray(field),
             voxel=tuple(voxel[-2:]),
+            mm_per_hz=self.pair_geometry.pair_mm_per_hz(fov[0]),
+            fov=fov,
             slice_dir=tuple(
                 float(v) for v in getattr(pairs[0][2], "slice_dir", (0, 0, 1))
             ),
@@ -1804,11 +1828,20 @@ class EpiRecon(PicsRecon):
             field = context.exam.get(SUSCEPTIBILITY_FIELD)
         if field is not None and self.hysco is None:
             planes = image if image.ndim == 3 else image[None]
+            fov = tuple(1e3 * float(f) for f in buffer.space.recon_fov[-2:])
+            mm_per_hz = self.pair_geometry.train_mm_per_hz(fov[0])
             displacement, reason = field.at(
                 plane_positions(buffer.reference, buffer.space, planes.shape[0]),
                 _train(buffer),
                 getattr(buffer.reference, "slice_dir", (0, 0, 1)),
                 planes.shape[-2:],
+                mm_per_hz=mm_per_hz,
+                fov=fov,
+            )
+            voxel = (
+                field.voxel
+                if mm_per_hz is None
+                else (fov[0] / planes.shape[-2], fov[1] / planes.shape[-1])
             )
             if displacement is not None:
                 if self.corrections is not None:
@@ -1821,9 +1854,9 @@ class EpiRecon(PicsRecon):
                 if image.ndim == 3:
                     depth = 1e3 * float(buffer.space.recon_fov[0]) / image.shape[0]
                     return undistorted(
-                        image, displacement, (depth, *field.voxel), **self.jacobian
+                        image, displacement, (depth, *voxel), **self.jacobian
                     )
-                return undistorted(image, displacement[0], field.voxel, **self.jacobian)
+                return undistorted(image, displacement[0], voxel, **self.jacobian)
         elif self.hysco is not None:
             reason = self.hysco
         else:
@@ -1855,7 +1888,13 @@ class PlaneField(NamedTuple):
         Slice direction of the stack.
     train : tuple
         :func:`_train` of the field pair, which a series has to share to
-        take the field.
+        take the field, unless the pair states its geometry.
+    mm_per_hz : float | None
+        Displacement (mm) along the phase encode of the pair per Hz of
+        field, from the geometry the header states for it
+        (:class:`PairGeometry`); ``None`` where it states none.
+    fov : tuple of float | None
+        In-plane field of view (mm) of the pair, phase encode then readout.
     """
 
     positions: np.ndarray
@@ -1863,21 +1902,30 @@ class PlaneField(NamedTuple):
     voxel: tuple
     slice_dir: tuple
     train: tuple | None
+    mm_per_hz: float | None = None
+    fov: tuple | None = None
 
-    def at(self, positions, train, slice_dir, shape):
+    def at(self, positions, train, slice_dir, shape, *, mm_per_hz=None, fov=None):
         """Return the displacement at the planes ``positions`` (mm) along ``slice_dir``, linear between this field's planes, and ``None`` with the reason where it holds none.
 
         A plane takes the nearest plane of the field within half the field's
-        spacing beyond its end planes.
+        spacing beyond its end planes. A series sampled otherwise than the
+        pair (``train``) takes the field where both state their geometry: its
+        ``mm_per_hz`` along the phase encode and its in-plane ``fov`` (mm).
+        The displacement is then rescaled by the ratio of the two
+        ``mm_per_hz`` and resampled onto the series' grid of ``shape``
+        (:func:`regridded`).
         """
-        if self.train is not None and train != self.train:
+        stated = None not in (self.mm_per_hz, self.fov, mm_per_hz, fov)
+        resampled = stated and train != self.train
+        if self.train is not None and train != self.train and not stated:
             return (
                 None,
                 "its phase-encode sampling or geometry differs from the field pair's",
             )
         if abs(abs(float(np.dot(slice_dir, self.slice_dir))) - 1.0) > 1e-3:
             return None, "its slices are not parallel to the field pair's"
-        if self.fields.shape[-1] != shape[-1]:
+        if self.fields.shape[-1] != shape[-1] and not resampled:
             return None, "its matrix differs from the field pair's"
         positions = np.asarray(positions, float)
         if len(self.positions) == 1:
@@ -1889,16 +1937,108 @@ class PlaneField(NamedTuple):
         if np.any(positions < low - 1e-6) or np.any(positions > high + 1e-6):
             return None, "it lies outside the field pair's stack"
         if len(self.positions) == 1:
-            return np.repeat(self.fields[:1], len(positions), axis=0), None
-        upper = np.clip(
-            np.searchsorted(self.positions, positions), 1, len(self.positions) - 1
+            planes = np.repeat(self.fields[:1], len(positions), axis=0)
+        else:
+            upper = np.clip(
+                np.searchsorted(self.positions, positions), 1, len(self.positions) - 1
+            )
+            lower = upper - 1
+            weight = (positions - self.positions[lower]) / (
+                self.positions[upper] - self.positions[lower]
+            )
+            weight = np.clip(weight, 0.0, 1.0)[:, None, None]
+            planes = (1 - weight) * self.fields[lower] + weight * self.fields[upper]
+        if resampled:
+            planes = (mm_per_hz / self.mm_per_hz) * regridded(
+                planes, self.fov, fov, shape
+            )
+        return planes, None
+
+
+def regridded(fields, fov, to_fov, shape):
+    """Return the displacement ``fields`` ``(planes, n + 1, m)`` over the in-plane ``fov`` (mm) sampled on the grid of ``shape`` over ``to_fov``.
+
+    The phase encode is sampled at the voxel edges, as
+    :func:`susceptibility_field` gives it, the readout at the voxel centres,
+    both grids centred as an FFT centres them (voxel ``n // 2`` at the
+    centre); linear (:func:`bartorch.interpolate`), the field's outermost
+    samples held beyond its grid.
+    """
+    import bartorch
+    import torch
+
+    lines, columns = fields.shape[-2] - 1, fields.shape[-1]
+    edges = (np.arange(shape[-2] + 1) - shape[-2] // 2 - 0.5) * (to_fov[0] / shape[-2])
+    centres = (np.arange(shape[-1]) - shape[-1] // 2) * (to_fov[1] / shape[-1])
+    line = np.clip(edges * lines / fov[0] + lines // 2 + 0.5, 0, lines)
+    column = np.clip(centres * columns / fov[1] + columns // 2, 0, columns - 1)
+    coord = np.stack(np.broadcast_arrays(line[:, None], column[None, :]), axis=-1)
+    sampled = bartorch.interpolate(
+        torch.from_numpy(np.ascontiguousarray(fields, dtype=np.complex64)),
+        torch.from_numpy(coord.astype(np.float32)),
+        axes=(1, 2),
+    )
+    return sampled.real.numpy().astype(fields.dtype)
+
+
+class PairGeometry(NamedTuple):
+    """The geometry a field pair designed apart from its scan states, and the scan's own, from the header's user parameters.
+
+    Attributes
+    ----------
+    echo_time : float | None
+        ``FieldPairEchoTime`` (s), the pair's echo time, at which its field
+        is fitted.
+    echo_spacing, line_step : float | None
+        ``FieldPairEchoSpacing`` (s) and ``FieldPairLineStep``, the lines
+        between the pair's successive echoes.
+    train_echo_spacing, train_line_step : float | None
+        ``TrainEchoSpacing`` (s) and ``TrainLineStep``, the scan's.
+    """
+
+    echo_time: float | None = None
+    echo_spacing: float | None = None
+    line_step: float | None = None
+    train_echo_spacing: float | None = None
+    train_line_step: float | None = None
+
+    @classmethod
+    def from_header(cls, header) -> PairGeometry:
+        """Read the user parameters; each one absent or not positive is ``None``."""
+
+        def read(name):
+            if header is None:
+                return None
+            try:
+                value = float(user_parameter(header, name, 0.0))
+            except (TypeError, ValueError):
+                return None
+            return value if value > 0.0 else None
+
+        return cls(
+            echo_time=read("FieldPairEchoTime"),
+            echo_spacing=read("FieldPairEchoSpacing"),
+            line_step=read("FieldPairLineStep"),
+            train_echo_spacing=read("TrainEchoSpacing"),
+            train_line_step=read("TrainLineStep"),
         )
-        lower = upper - 1
-        weight = (positions - self.positions[lower]) / (
-            self.positions[upper] - self.positions[lower]
-        )
-        weight = np.clip(weight, 0.0, 1.0)[:, None, None]
-        return (1 - weight) * self.fields[lower] + weight * self.fields[upper], None
+
+    def pair_mm_per_hz(self, fov_mm) -> float | None:
+        """Return the pair's displacement (mm) per Hz over a phase-encode field of view of ``fov_mm``."""
+        if None in (self.echo_spacing, self.line_step):
+            return None
+        return self.echo_spacing / self.line_step * fov_mm
+
+    def train_mm_per_hz(self, fov_mm) -> float | None:
+        """Return the scan's displacement (mm) per Hz over ``fov_mm``, ``None`` unless the pair's is stated too."""
+        if None in (
+            self.echo_spacing,
+            self.line_step,
+            self.train_echo_spacing,
+            self.train_line_step,
+        ):
+            return None
+        return self.train_echo_spacing / self.train_line_step * fov_mm
 
 
 def _train(buffer) -> tuple:
