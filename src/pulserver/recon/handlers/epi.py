@@ -1294,10 +1294,12 @@ class EpiRecon(PicsRecon):
         ``SHOT_POSE_*``), from the previous slab's poses where it had as
         many shots. Without one, each shot's pose relative to the first's is
         fitted together with the image, from ``start``
-        (:func:`bartorch.tools.estimate_rigid_motion`, ``SHOT_MOTION_STEPS``
-        Gauss-Newton steps of ``SHOT_MOTION_ITERATIONS`` conjugate gradients on
-        the central ``SHOT_MOTION_CENTRE`` of k-space). The image returned is
-        then solved in the poses by ``steps`` conjugate-gradient steps.
+        (:func:`bartorch.tools.estimate_rigid_motion`, at most
+        ``SHOT_MOTION_STEPS`` Gauss-Newton steps of ``SHOT_MOTION_ITERATIONS``
+        conjugate gradients on the central ``SHOT_MOTION_CENTRE`` of k-space,
+        stopping once two steps move no voxel by ``SHOT_MOTION_TOLERANCE``).
+        The image returned is then solved in the poses by ``steps``
+        conjugate-gradient steps.
         """
         from bartorch import tools
 
@@ -1339,6 +1341,7 @@ class EpiRecon(PicsRecon):
                 steps=SHOT_MOTION_STEPS,
                 iterations=SHOT_MOTION_ITERATIONS,
                 centre=SHOT_MOTION_CENTRE,
+                tolerance=SHOT_MOTION_TOLERANCE,
                 device=context.device,
             )
         self.shot_poses = (rotations, shifts)
@@ -2356,18 +2359,28 @@ SHOT_PHASE_ORDER = 6
 SHOT_PHASE_ITERATIONS = 8
 SHOT_PHASE_TOLERANCE = 0.02
 
-#: Gauss-Newton steps of the joint fit of a segmented slab's image and shot
-#: poses, the conjugate gradients of each, and the central fraction of
-#: k-space the fit reads (:meth:`EpiRecon._shot_poses`). In a 7T simulation
-#: of a 4x2 slab nodding 0.3 deg over 4 s, 4 steps of 60 brought the fitted
-#: turns to 0.75 of the simulated ones, against 0.5 after 3 of 40, and 4-shot
-#: NRMSE to 0.066 against 0.068; 6 steps gained no more at 4 shots. On a
-#: 0.5 x 0.5 x 0.8 mm 4x2 slab read in 3 shots, the central half of k-space
-#: brought the fitted turns to 0.5 of the simulated ones against 0.27 on all
-#: of it, in 0.16 of the time.
-SHOT_MOTION_STEPS = 4
-SHOT_MOTION_ITERATIONS = 60
+#: Most Gauss-Newton steps of the joint fit of a segmented slab's image and
+#: shot poses, the conjugate gradients of each, the central fraction of
+#: k-space the fit reads, and the largest displacement of a voxel, in voxels
+#: of the fit's grid, by each of two successive steps at which the steps stop
+#: (:meth:`EpiRecon._shot_poses`). At R 8 the conjugate gradients of a step
+#: are truncated well short of its solution, so the fitted fraction of the
+#: poses grows with the total number of iterations, not with the steps. On a
+#: 0.5 x 0.5 x 0.8 mm slab read at R 8 in 3 shots in a 7T simulation (drift
+#: plus jumps of about 0.3 mm and 0.3 deg), from an image solved at rest, the
+#: fit on the central half of k-space recovered 0.67 of the simulated turns
+#: in 4 steps of 60 (3.8 s on an A40) and 0.99 under this stopping rule, in
+#: 40-iteration steps (11.8 s); 0.05 voxel, at 60, stopped at 0.96. Through the whole
+#: reconstruction of that simulation, the scan's fitted turns came within
+#: 0.04 deg of the simulated ones against 0.20 in 4 steps of 60, shifts within
+#: 0.09 mm against 0.26, brain NRMSE 0.193 against 0.201 (0.187 without
+#: motion), for 37 s of pose setup against 29 s on an A40. All of k-space
+#: brought the turns to 0.27 of the simulated ones against 0.5 on its central
+#: half, in 6 times the time.
+SHOT_MOTION_STEPS = 30
+SHOT_MOTION_ITERATIONS = 40
 SHOT_MOTION_CENTRE = 0.5
+SHOT_MOTION_TOLERANCE = 0.02
 #: Gauss-Newton steps of each shot's pose against a template image
 #: (:meth:`EpiRecon._shot_poses`): at most ``SHOT_POSE_COARSE_STEPS`` on the
 #: central ``SHOT_POSE_CENTRE`` of k-space, then at most ``SHOT_POSE_STEPS``
