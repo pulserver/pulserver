@@ -422,7 +422,11 @@ def acceleration_per_solve(table: SequenceTable) -> float:
     most readouts in the last imaging space of the chain; its line and
     partition steps are the most common spacings of its ``LIN`` and ``PAR``
     counters over every shot (``SEG``) it holds, as its shots are solved
-    jointly. A unit that varies along no counter has an acceleration of 1.
+    jointly. A slab that reads each line on only some of the partitions it
+    reads at all, as a CAIPI pattern does (every partition read, each line on
+    every second one at R 4 x 2), is further accelerated by the lines and
+    partitions it reads over the line-partition pairs it reads. A unit that
+    varies along no counter has an acceleration of 1.
 
     Parameters
     ----------
@@ -461,8 +465,12 @@ def acceleration_per_solve(table: SequenceTable) -> float:
         return int(np.bincount(np.diff(distinct)).argmax())
 
     bands = table.spaces[imaging[-1]].bands
-    partition_step = 1 if bands > 1 else step("PAR")
-    return float(step("LIN") * partition_step * bands)
+    if bands > 1:
+        return float(step("LIN") * bands)
+    lines, partitions = counter("LIN")[unit], counter("PAR")[unit]
+    read = np.unique(np.stack([lines, partitions]), axis=1).shape[1]
+    grid = np.unique(lines).size * np.unique(partitions).size
+    return float(step("LIN") * step("PAR") * grid / read)
 
 
 def is_enriched(header: Any) -> bool:

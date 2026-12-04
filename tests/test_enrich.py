@@ -893,6 +893,28 @@ def test_the_acceleration_per_solve_is_the_line_step_of_all_shots_together(
     assert acceleration_per_solve(written(seq, tmp_path)) == expected
 
 
+@pytest.mark.parametrize(
+    ("caipi", "expected"),
+    [(False, 8.0), (True, 8.0)],
+)
+def test_a_slab_at_r_4_by_2_is_accelerated_8_fold_with_or_without_a_caipi_shift(
+    tmp_path, caipi, expected
+):
+    from pulserver.proxy._enrich import acceleration_per_solve
+
+    seq = pp.Sequence(pp.Opts())
+    for step, lin in enumerate(range(0, 16, 4)):
+        for par in range(0, 4, 2):
+            par = par + (step % 2 if caipi else 0)
+            add_readout(
+                seq,
+                pp.make_label("LIN", "SET", lin),
+                pp.make_label("PAR", "SET", par),
+            )
+
+    assert acceleration_per_solve(written(seq, tmp_path)) == expected
+
+
 def test_the_header_states_the_acceleration_per_solve_of_the_main_sequence(tmp_path):
     from pulserver.mrd import ACCELERATION_PER_SOLVE, user_parameter
 
