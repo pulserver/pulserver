@@ -1367,7 +1367,10 @@ class EpiRecon(PicsRecon):
         conjugate gradients on the central ``SHOT_MOTION_CENTRE`` of k-space,
         stopping once two steps move no voxel by ``SHOT_MOTION_TOLERANCE``).
         The image returned is then solved in the poses by ``steps``
-        conjugate-gradient steps.
+        conjugate-gradient steps. Where that image leaves a relative data
+        residual (:func:`data_residual`) of 1 or more, or none that is finite,
+        it fits the data no better than no image: the poses are dropped with a
+        warning, and ``None`` and the image solved at rest are returned.
         """
         from bartorch import tools
 
@@ -1417,6 +1420,16 @@ class EpiRecon(PicsRecon):
         image = cg_sense(
             volume, maps, sampled, steps, context.device, l2=l2, motion=posed
         )
+        fit = data_residual(volume, maps, sampled, image, context.device, posed)
+        if not np.isfinite(fit) or fit >= 1.0:
+            _log.warning(
+                "EPI slab solved in its fitted shot poses leaves a relative data "
+                "residual of %.3g, no better than no image: the poses are dropped "
+                "and the slab is solved at rest",
+                fit,
+            )
+            self.shot_poses = None
+            return None, cg_sense(volume, maps, sampled, steps, context.device, l2=l2)
         turns = np.degrees(
             np.arccos(np.clip((np.einsum("sii->s", rotations.numpy()) - 1) / 2, -1, 1))
         )
@@ -2488,6 +2501,26 @@ def sense_combined(kspace, maps):
     weight = (maps.abs() ** 2).sum(dim=0)
     image = (maps.conj() * coils).sum(dim=0)
     return torch.where(weight > 0, image / weight.clamp_min(1e-12), 0)
+
+
+def data_residual(kspace, maps, sampled, image, device, motion=None):
+    """Return ``|E x - y| / |y|`` of ``image`` ``x`` under the encoding :func:`cg_sense` solves with, ``motion`` included, for the ``sampled`` lines ``y`` of ``kspace``.
+
+    The zero image leaves 1. A solve that leaves at least 1, or a residual
+    that is not finite, fits the data no better than no image.
+    """
+    import torch
+
+    grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
+    pattern = sampled.reshape(grid).to(torch.complex64)
+    encoding = sense_encoding(
+        maps.reshape(maps.shape[0], *grid), pattern, device, motion
+    )
+    on = torch.device(device) if device is not None else kspace.device
+    measured = (kspace * sampled).reshape(kspace.shape[0], *grid).to(on)
+    predicted = encoding.forward(image.reshape(grid).to(on).to(torch.complex64))
+    norm = float(torch.linalg.vector_norm(measured))
+    return float(torch.linalg.vector_norm(predicted - measured)) / max(norm, 1e-30)
 
 
 def cg_sense(
