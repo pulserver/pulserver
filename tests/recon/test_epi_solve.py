@@ -1322,7 +1322,7 @@ def test_a_slab_whose_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_r
     """A posed solve that diverged (here scaled by 1e14) is dropped for the solve at rest, and the poses with it."""
     from pulserver.recon.handlers import epi
 
-    kspace, maps, masks, image, voxel = _nodding_slab()
+    kspace, maps, masks, _image, voxel = _nodding_slab()
     context = SimpleNamespace(device=None)
     still = epi.EpiRecon(0.0, 20)._solved(kspace, maps, context)
     cg = epi.cg_sense
