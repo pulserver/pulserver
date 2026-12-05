@@ -503,6 +503,13 @@
     <span class="s2">"connective tissue"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.080</span><span class="p">,</span> <span class="mf">0.071</span><span class="p">,</span> <span class="mf">0.047</span><span class="p">),</span>
 <span class="p">}</span>
 
+<span class="c1">#: Fields, in T, at which Daoust et al. measured the T2 of ventricular CSF in</span>
+<span class="c1">#: vivo (Magn Reson Imaging 44:72, 2017), and that T2, in s, at each: free</span>
+<span class="c1">#: water's at 3 T, about half of it at 7 T, where exchange with the dissolved</span>
+<span class="c1">#: glucose shortens it. CSF T2 falls linearly with field between them.</span>
+<span class="n">CSF_T2_FIELDS_T</span> <span class="o">=</span> <span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">)</span>
+<span class="n">CSF_T2_MEASURED</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">)</span>
+
 <span class="c1">#: Fields, in T, at which Peters et al. measured brain T2* in vivo (Magn</span>
 <span class="c1">#: Reson Imaging 25:748, 2007), and the T2*, in s, of cortical grey matter and</span>
 <span class="c1">#: of white matter at each: T2* falls linearly with field between them. Grey</span>
@@ -682,7 +689,8 @@
 <span class="sd">        (:data:`T1_EXPONENTS`). T2 of the brain's tissue classes is Cox and</span>
 <span class="sd">        Gowland's, interpolated linearly in field between the fields they</span>
 <span class="sd">        measured at and held at the nearer end outside them</span>
-<span class="sd">        (:data:`T2_MEASURED`); of the other classes, BrainWeb's. T2' of the</span>
+<span class="sd">        (:data:`T2_MEASURED`); of CSF, Daoust et al.'s, interpolated alike</span>
+<span class="sd">        (:data:`CSF_T2_MEASURED`); of the other classes, BrainWeb's. T2' of the</span>
 <span class="sd">        brain's tissue classes is the one their T2 and Peters et al.'s T2*</span>
 <span class="sd">        leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is</span>
 <span class="sd">        (:data:`T2_STAR_MEASURED`); CSF has no mesoscopic inhomogeneity, so</span>
@@ -712,6 +720,8 @@
                 <span class="n">t1</span> <span class="o">*=</span> <span class="n">ratio</span> <span class="o">**</span> <span class="n">T1_EXPONENTS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">T2_MEASURED</span><span class="p">:</span>
                 <span class="n">t2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">field_t</span><span class="p">,</span> <span class="n">T2_FIELDS_T</span><span class="p">,</span> <span class="n">T2_MEASURED</span><span class="p">[</span><span class="n">name</span><span class="p">]))</span>
+            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"CSF"</span><span class="p">:</span>
+                <span class="n">t2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">field_t</span><span class="p">,</span> <span class="n">CSF_T2_FIELDS_T</span><span class="p">,</span> <span class="n">CSF_T2_MEASURED</span><span class="p">))</span>
             <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">t2_prime</span><span class="p">:</span>
                 <span class="k">pass</span>
             <span class="k">elif</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">T2_STAR_MEASURED</span><span class="p">:</span>
