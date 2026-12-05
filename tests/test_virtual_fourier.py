@@ -1280,32 +1280,14 @@ def test_an_inversion_recovery_with_one_dummy_nulls_a_long_t2_tissue_as_a_short_
 ):
     """Transverse magnetization a dummy excitation leaves is not refocused by the next inversion.
 
-    The dummy excitation of an interleaved inversion-recovery EPI saturates a
-    slice before its first inversion. Its transverse magnetization reaches the
-    inversion pulse; the moments of the slices played in between dephase that
+    The fixture is pypulseqpp's ``epi2D_sequence`` over 4 interleaved slices
+    with an inversion (TR 1.3 s, TI 0.58 s, one dummy cycle, 24 x 24 matrix).
+    Its dummy excitation saturates a slice before its first inversion; the
+    transverse magnetization it leaves reaches that inversion, and the moments of the slices played in between dephase that
     pathway, so the tissue sits at its null after one dummy whatever its T2.
     """
-    system = pp.Opts(
-        max_grad=30, grad_unit="mT/m", max_slew=120, slew_unit="T/m/s", B0=3.0
-    )
-    *_, seq = pp.sequences.epi2D_sequence(
-        system,
-        fov_x=0.12,
-        fov_y=0.12,
-        n_x=24,
-        n_y=24,
-        n_slices=4,
-        slice_thickness=4e-3,
-        slice_spacing=4e-3,
-        flip_angle_deg=90.0,
-        tr=1.3,
-        ti=0.58,
-        n_dummy=1,
-        full_k_reference=False,
-        field_pair=False,
-    )
-    path = tmp_path / "ir.seq"
-    seq.write(str(path))
+    path = tmp_path / "ir_epi_2d_4sl.seq"
+    shutil.copy(FIXTURES / path.name, path)
     ir.convert(path, SYSTEM)
 
     def peak(t2):
