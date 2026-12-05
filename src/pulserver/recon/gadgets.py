@@ -26,6 +26,7 @@ from ._calibration import (
     geometric_basis_of,
     geometric_basis_on,
     projected_readout,
+    projected_readouts,
 )
 from ._units import carries
 from .plugin import NOISE_COVARIANCE, Gadget
@@ -47,6 +48,20 @@ _FOLLOWING = NAVIGATOR | AcquisitionFlag.IS_PHASECORR_DATA
 CALIBRATION = (
     AcquisitionFlag.IS_PARALLEL_CALIBRATION
     | AcquisitionFlag.IS_PARALLEL_CALIBRATION_AND_IMAGING
+)
+
+#: The flags that end the readouts of an image or a segment, any of which a
+#: unit may close at: a :class:`CompressChannels` that batches its readouts
+#: gives on those it holds at each.
+_ENDS_IMAGE = (
+    AcquisitionFlag.LAST_IN_SLICE
+    | AcquisitionFlag.LAST_IN_CONTRAST
+    | AcquisitionFlag.LAST_IN_PHASE
+    | AcquisitionFlag.LAST_IN_REPETITION
+    | AcquisitionFlag.LAST_IN_SET
+    | AcquisitionFlag.LAST_IN_AVERAGE
+    | AcquisitionFlag.LAST_IN_SEGMENT
+    | AcquisitionFlag.LAST_IN_MEASUREMENT
 )
 
 
@@ -196,6 +211,19 @@ class CompressChannels(Gadget):
     ``(columns, fov)`` given by ``geometry(space)`` for their encoding
     spaces; without ``geometry`` it cannot be projected.
 
+    With ``batch`` above 1, readouts after the basis are held and given on
+    projected together, in the order they arrived, by one product on the
+    reconstruction's device (``context.device``, the host where ``None``;
+    :func:`projected_readouts`): once ``batch`` are held, and at a readout
+    that ends an image or a segment (``LAST_IN_SLICE``, ``CONTRAST``,
+    ``PHASE``, ``REPETITION``, ``SET``, ``AVERAGE``, ``SEGMENT`` or
+    ``MEASUREMENT``), so a unit closing at any of them waits for none. A
+    navigator or phase-reference readout, and the readout after a run of
+    them, is given on at once with those held before it: the fits later
+    gadgets make of it, such as a read-gradient delay, can change the grid
+    the next readouts are projected through. The readouts are those
+    ``batch`` 1 gives, to single-precision round-off.
+
     Corresponds to Gadgetron's ``PCACoilGadget`` and
     ``CoilReductionGadget``.
 
@@ -208,11 +236,13 @@ class CompressChannels(Gadget):
     leading : int, default=0
         Readouts that give the basis of a stream of a non-Cartesian encoding
         space that opens with no calibration readout.
+    batch : int, default=1
+        Most readouts projected together; 1 projects each as it arrives.
 
     Raises
     ------
     ValueError
-        If ``n_virtual`` is below 1 or ``leading`` is negative.
+        If ``n_virtual`` or ``batch`` is below 1, or ``leading`` is negative.
 
     Attributes
     ----------
@@ -228,24 +258,48 @@ class CompressChannels(Gadget):
     geometry = None
 
     def __init__(
-        self, n_virtual: int, geometric: bool = False, leading: int = 0
+        self, n_virtual: int, geometric: bool = False, leading: int = 0, batch: int = 1
     ) -> None:
         if n_virtual < 1:
             raise ValueError(f"n_virtual is {n_virtual}; it has to be at least 1")
         if leading < 0:
             raise ValueError(f"leading is {leading}; it cannot be negative")
+        if batch < 1:
+            raise ValueError(f"batch is {batch}; it has to be at least 1")
         self.n_virtual = int(n_virtual)
         self.geometric = bool(geometric)
         self.leading = int(leading)
+        self.batch = int(batch)
 
-    def _project(self, acquisition: Any, data: np.ndarray, basis: Any) -> np.ndarray:
+    def _placement(self, acquisition: Any, data: np.ndarray, basis: Any) -> tuple:
+        """Return the basis and the grid a readout is projected by (:func:`projected_readout`)."""
         if basis.matrix.ndim == 2:
-            return projected_readout(data, basis)
+            return basis, None
         grid = None if self.grid is None else self.grid(acquisition, data.shape[-1])
         columns = data.shape[-1] if grid is None else grid[0].shape[-1]
         if columns != basis.matrix.shape[0]:
             basis = self._resampled(acquisition, basis, columns)
-        return projected_readout(data, basis, grid)
+        return basis, grid
+
+    def _project(self, acquisition: Any, data: np.ndarray, basis: Any) -> np.ndarray:
+        return projected_readout(data, *self._placement(acquisition, data, basis))
+
+    def _projected(self, held: list, basis: Any) -> list[tuple[Any, np.ndarray]]:
+        """Return ``(acquisition, readout)`` pairs projected together, one call per basis."""
+        placed = [self._placement(a, d, basis) for a, d in held]
+        device = getattr(self.context, "device", None)
+        projected: list[Any] = [None] * len(held)
+        for chosen in {id(on): on for on, _ in placed}.values():
+            rows = [i for i, (on, _) in enumerate(placed) if on is chosen]
+            readouts = projected_readouts(
+                [held[i][1] for i in rows], chosen, [placed[i][1] for i in rows], device
+            )
+            for row, readout in zip(rows, readouts, strict=True):
+                projected[row] = readout
+        return [
+            (acquisition, readout)
+            for (acquisition, _), readout in zip(held, projected, strict=True)
+        ]
 
     def _resampled(self, acquisition: Any, basis: Any, columns: int) -> Any:
         """Return the geometric ``basis`` on the readout grid of the space of ``acquisition``, by :attr:`geometry`; ``basis`` where it cannot be placed."""
@@ -264,6 +318,8 @@ class CompressChannels(Gadget):
     def startup(self, context):
         super().startup(context)
         self._held: list[tuple[Any, np.ndarray]] = []
+        self._queued: list[tuple[Any, np.ndarray]] = []
+        self._after_following = False
         self._passing = False
         self._centres = _kspace_centres(getattr(context, "header", None))
         self._space = 0
@@ -271,10 +327,12 @@ class CompressChannels(Gadget):
 
     def __call__(self, acquisition: Any, data: np.ndarray) -> Any:
         if self._passing or carries(acquisition, AcquisitionFlag.IS_NOISE_MEASUREMENT):
-            return data
+            return [*self.release(), (acquisition, data)] if self._queued else data
         basis = self.context.coil_compression
         if basis is not None:
-            return self._project(acquisition, data, basis)
+            if self.batch == 1:
+                return self._project(acquisition, data, basis)
+            return self._batched(acquisition, data)
         if data.shape[0] <= self.n_virtual:
             self._passing = True
             return self._unchanged(acquisition, data)
@@ -315,12 +373,27 @@ class CompressChannels(Gadget):
         held, self._held = self._held, []
         return [*held, (acquisition, data)] if held else data
 
+    def _batched(self, acquisition: Any, data: np.ndarray) -> Any:
+        """Hold a readout to be projected with others, returning those held once they are given on."""
+        following = carries(acquisition, _FOLLOWING)
+        self._queued.append((acquisition, np.array(data)))
+        ends = (
+            following
+            or self._after_following
+            or len(self._queued) >= self.batch
+            or carries(acquisition, _ENDS_IMAGE)
+        )
+        self._after_following = following
+        return self.release() if ends else None
+
     def release(self) -> list[tuple[Any, np.ndarray]]:
         """Return the readouts held, projected onto the basis they give, in the order they arrived."""
-        if not self._held:
+        if not self._held and not self._queued:
             return []
         basis = self.context.coil_compression or self._basis()
-        held, self._held = self._held, []
+        held, self._held, self._queued = [*self._held, *self._queued], [], []
+        if self.batch > 1:
+            return self._projected(held, basis)
         return [
             (acquisition, self._project(acquisition, data, basis))
             for acquisition, data in held

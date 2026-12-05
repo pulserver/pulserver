@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import gc
+import threading
+import time
 import weakref
 from itertools import chain
 from types import SimpleNamespace
@@ -15,6 +17,7 @@ from pulserver.mrd import AcquisitionBucket, AcquisitionFlag
 from pulserver.recon import Gadget, ReconContext, ReconPlugin
 from pulserver.recon._runtime.application import _make_bucket, run_application
 from pulserver.recon._units import unit_key
+from pulserver.recon.plugin import RECON_BACKLOG
 
 N_X = 8
 LINES = 4
@@ -768,3 +771,75 @@ def test_two_flags_of_one_branch_are_declared_combined_in_triggers():
 def test_an_alias_and_its_replacement_are_not_both_accepted(options):
     with pytest.warns(DeprecationWarning), pytest.raises(TypeError, match="not both"):
         Recorder(**options)
+
+
+class Chained(ReconPlugin):
+    """Returns each repetition's k-space sum plus half its previous output, slowly, so a unit's output depends on the unit reconstructed before it."""
+
+    def __init__(self, worker, fail_at=None):
+        super().__init__(triggers={"imaging": AcquisitionFlag.LAST_IN_REPETITION})
+        self.recon_in_worker = worker
+        self.fail_at = fail_at
+
+    def startup(self, context):
+        super().startup(context)
+        self.previous = 0.0
+        self.threads = set()
+        self.backlog = []
+
+    def recon(self, context, branch, data):
+        time.sleep(0.005)
+        self.threads.add(threading.current_thread() is threading.main_thread())
+        repetition = int(data.counters.get("repetition", 0))
+        if repetition == self.fail_at:
+            raise RuntimeError(f"repetition {repetition} fails")
+        self.previous = float(np.abs(data.data.kspace).sum()) + 0.5 * self.previous
+        return np.full((2, 2), self.previous, dtype=np.float32)
+
+
+FRAMES = 6
+
+
+def repetitions():
+    """``FRAMES`` images, each of its own scale, each closing with ``LAST_IN_REPETITION``."""
+    readouts = []
+    for repetition in range(FRAMES):
+        for readout in frame(("ACQ_LAST_IN_REPETITION",), repetition=repetition):
+            readout.data[:] *= repetition + 1
+            readouts.append(readout)
+    return readouts
+
+
+def streamed(plugin):
+    """Return the started stream of ``plugin`` and ``(repetition, output)`` for everything it emitted, in order."""
+    plugin = plugin.spawn()
+    context = ReconContext.offline(header(space(repetition=FRAMES)))
+    plugin.startup(context)
+    emitted = []
+    for readout in repetitions():
+        emitted += plugin.receive(readout, context)
+        plugin.backlog.append(len(plugin._pending))
+    emitted += plugin.flush(context)
+    return plugin, [
+        (int(data.counters["repetition"]), float(output[0, 0]))
+        for data, output in emitted
+    ]
+
+
+def test_units_reconstructed_in_a_worker_give_the_outputs_of_the_stream_in_its_order():
+    inline, direct = streamed(Chained(worker=False))
+    worker, threaded = streamed(Chained(worker=True))
+
+    assert threaded == direct
+    assert [repetition for repetition, _ in direct] == list(range(FRAMES))
+    assert inline.threads == {True}
+    assert worker.threads == {False}
+    assert max(worker.backlog) <= RECON_BACKLOG
+    assert worker._worker is None
+
+
+def test_an_exception_raised_by_a_unit_in_the_worker_reaches_the_stream():
+    plugin = Chained(worker=True, fail_at=2)
+
+    with pytest.raises(RuntimeError, match="repetition 2 fails"):
+        streamed(plugin)

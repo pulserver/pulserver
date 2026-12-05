@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ismrmrd
 import numpy as np
 import pytest
 from conftest import (
@@ -771,3 +772,120 @@ def test_a_readout_on_another_grid_is_refused_without_the_geometry_of_its_space(
 
     with pytest.raises(ValueError, match="geometric basis"):
         gadget(pair, np.ones((8, 20), np.complex64))
+
+
+def _given_on(gadget, acquisitions):
+    """Every ``(acquisition, readout)`` the gadget gives on for ``acquisitions``, its held readouts released at the end."""
+    given = []
+    for acquisition in acquisitions:
+        out = gadget(acquisition, np.asarray(acquisition.data))
+        if isinstance(out, list):
+            given += out
+        elif out is not None:
+            given.append((acquisition, out))
+    return given + gadget.release()
+
+
+def _ramp_stream(coils=8, columns=32, samples=48, seed=3):
+    """Calibration lines on the grid, then ramp-sampled lines of alternating direction with navigators, a noise readout and an image end among them; and the grid of each."""
+    rng = np.random.default_rng(seed)
+    sens, obj = _readout_varying_array(coils=coils, columns=columns)
+    calibration = readouts(
+        _readout_kspace(sens * obj[None]),
+        "ACQ_IS_PARALLEL_CALIBRATION",
+        lines=range(24),
+    )
+    raw = (
+        rng.standard_normal((coils, 40, samples))
+        + 1j * rng.standard_normal((coils, 40, samples))
+    ).astype(np.complex64)
+    lines = readouts(raw)
+    for index in (3, 4, 5, 21, 22, 23):
+        lines[index].setFlag(ismrmrd.ACQ_IS_NAVIGATION_DATA)
+    lines[12].setFlag(ismrmrd.ACQ_LAST_IN_SLICE)
+    lines[30].setFlag(ismrmrd.ACQ_IS_NOISE_MEASUREMENT)
+    resample = (
+        rng.standard_normal((samples, columns))
+        + 1j * rng.standard_normal((samples, columns))
+    ).astype(np.complex64)
+
+    def grid(acquisition, length):
+        if length == columns:
+            return None
+        return resample, acquisition.idx.kspace_encode_step_1 % 2 == 1
+
+    return [*calibration, *lines], grid
+
+
+@pytest.mark.parametrize("geometric", [False, True])
+def test_readouts_projected_in_batches_are_those_projected_one_by_one_in_their_order(
+    device, geometric
+):
+    stream, grid = _ramp_stream()
+    given = {}
+    for batch in (1, 5):
+        context = recon.ReconContext(
+            header=calibration_header(8, MATRIX),
+            exam=recon.ExamCache("exam"),
+            device=device,
+        )
+        gadget = started(
+            recon.CompressChannels(3, geometric=geometric, batch=batch), context
+        )
+        gadget.grid = grid
+        given[batch] = _given_on(gadget, stream)
+
+    one, batched = given[1], given[5]
+    assert [a for a, _ in batched] == [a for a, _ in one] == stream
+    for (_, expected), (_, readout) in zip(one, batched, strict=True):
+        assert readout.shape == expected.shape
+        assert relative_difference(readout, expected) < ROUND_OFF
+
+
+def test_a_batch_is_given_on_at_a_navigator_after_it_at_an_image_end_and_when_full():
+    _, _, kspace = coil_phantom(8, MATRIX)
+    gadget = started(recon.CompressChannels(4, batch=3), streaming_context())
+    _given_on(
+        gadget, readouts(kspace, "ACQ_IS_PARALLEL_CALIBRATION", lines=range(8, 24))
+    )
+    lines = readouts(kspace, lines=range(9))
+    lines[2].setFlag(ismrmrd.ACQ_IS_NAVIGATION_DATA)
+    lines[8].setFlag(ismrmrd.ACQ_LAST_IN_SLICE)
+
+    given = [gadget(a, np.asarray(a.data)) for a in lines]
+
+    released = [None if out is None else [a for a, _ in out] for out in given]
+    assert released == [
+        None,
+        None,
+        lines[:3],
+        [lines[3]],
+        None,
+        None,
+        lines[4:7],
+        None,
+        lines[7:9],
+    ]
+    assert all(data.shape == (4, MATRIX) for out in given if out for _, data in out)
+
+
+def test_a_noise_readout_reached_while_readouts_are_batched_is_given_on_after_them():
+    _, _, kspace = coil_phantom(8, MATRIX)
+    gadget = started(recon.CompressChannels(4, batch=8), streaming_context())
+    _given_on(
+        gadget, readouts(kspace, "ACQ_IS_PARALLEL_CALIBRATION", lines=range(8, 24))
+    )
+    lines = readouts(kspace, lines=range(2))
+    (noise,) = readouts(kspace, "ACQ_IS_NOISE_MEASUREMENT", lines=[5])
+
+    held = [gadget(a, np.asarray(a.data)) for a in lines]
+    given = gadget(noise, np.asarray(noise.data))
+
+    assert held == [None, None]
+    assert [a for a, _ in given] == [*lines, noise]
+    assert given[-1][1].shape == (8, MATRIX)
+
+
+def test_a_batch_below_one_readout_is_refused():
+    with pytest.raises(ValueError, match="batch"):
+        recon.CompressChannels(4, batch=0)
