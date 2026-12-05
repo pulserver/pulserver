@@ -586,14 +586,17 @@ def _reference_echo_scale(header) -> float:
     return train / reference if train > 0.0 and reference > 0.0 else 1.0
 
 
-def echo_scaled(reference, scale):
+def echo_scaled(reference, scale, *, slab=False):
     """Return a full-k reference image with its phase brought from its echo time to ``scale`` times it.
 
-    The phase is unwrapped over the slab of a 3D reference, or over each plane
-    (:func:`bartorch.tools.romeo_unwrap`, guided by the magnitude) and
-    multiplied by ``scale``; where the field changes by more than about half a
-    turn between voxels the whole turns are a guess, and those voxels can keep
-    a wrong phase.
+    The phase is unwrapped (:func:`bartorch.tools.romeo_unwrap`, guided by the
+    magnitude) and multiplied by ``scale``. With ``slab`` the ``(z, y, x)``
+    planes are a 3D slab's contiguous partitions, unwrapped as one volume;
+    without it each plane, a slice or a band of a multiband unit, is unwrapped
+    on its own: the bands lie several slices apart, and the field is not
+    continuous from one to the next. Where the field changes by more than
+    about half a turn between voxels the whole turns are a guess, and those
+    voxels can keep a wrong phase.
     """
     import torch
     from bartorch import tools
@@ -602,7 +605,7 @@ def echo_scaled(reference, scale):
         return reference
     angle = torch.angle(reference).to(torch.float32)
     magnitude = reference.abs().to(torch.float32)
-    if reference.ndim == 3 and reference.shape[0] > 1:
+    if slab:
         phase = tools.romeo_unwrap(angle, magnitude)
     else:
         planes = angle.reshape(-1, 1, *angle.shape[-2:])
@@ -731,13 +734,16 @@ class EpiRecon(PicsRecon):
     (``pics_image`` with ``phase``), so the k-space it leaves unsampled is the
     conjugate of what it samples. The phase is that of the full-k phase
     reference volume of its slice (``SET`` 4, played at the echo time of the
-    scan, reconstructed and kept but sent as no image) times the smooth phase
-    of the unit's own image against it, which follows the drift of the field
-    from volume to volume. Without a reference it is the smooth phase of the
-    unit's image, the phase of a spin echo; where that image keeps more than
-    ``SMOOTH_PHASE_RESIDUAL`` of its energy in quadrature to it, as a
-    gradient echo at 7T does near air-tissue interfaces, the unit is left
-    zero-filled and a warning says why.
+    scan, or at the header's ``ReferenceEchoTime`` with its phase brought to
+    the ``TrainEchoTime`` by :func:`echo_scaled`, unwrapped plane by plane for
+    a slice or a multiband unit whose bands lie on calibrated slices and as
+    one volume for a slab; reconstructed and kept but sent as no image) times
+    the smooth phase of the unit's own image against it, which follows the
+    drift of the field from volume to volume. Without a reference it is the
+    smooth phase of the unit's image, the phase of a spin echo; where that
+    image keeps more than ``SMOOTH_PHASE_RESIDUAL`` of its energy in
+    quadrature to it, as a gradient echo at 7T does near air-tissue
+    interfaces, the unit is left zero-filled and a warning says why.
 
     A 3D slab is solved as one, the phase of each of its excitations removed
     from its navigator as its readouts arrive (:class:`EpiPhaseCorrection`). A
@@ -791,8 +797,13 @@ class EpiRecon(PicsRecon):
     filtered, unwarped and divided by its receive field band by band, each in its own plane, as a slice is: the
     bands lie several slices apart, and filtered or resampled across the
     stack a band takes in the others. One without that calibration is solved
-    at ``EPI_WAVELET_SLAB`` and filtered and corrected as one volume of its
-    bands.
+    at ``EPI_WAVELET_SLAB``, and filtered, corrected and, as a full-k
+    reference, unwrapped as one volume of its bands: the header states no
+    multiband factor to tell them from a slab's partitions. The proxy reads
+    the sequence's ``MultibandFactor`` into ``TableSpace.bands`` for the
+    geometry of the band group, and writes to the header only the
+    ``ACCELERATION_PER_SOLVE`` it scales; the factor itself is not a recon
+    parameter of the sequence.
 
     When PyHySCO is installed (bartorch's ``pyhysco`` extra, GPL-3.0), one
     susceptibility displacement field is estimated for the whole stack
@@ -1151,7 +1162,7 @@ class EpiRecon(PicsRecon):
             image = self._drawn_after_shots(volume, location, maps.dtype, context)
         if unit_set == FULL_K_REFERENCE_SET:
             self.phase_references[location] = echo_scaled(
-                image, self.reference_echo_scale
+                image, self.reference_echo_scale, slab=slab
             )
         if unit_set == FIELD_PAIR_SETS[0] and volume.shape[1] == 1:
             self.pair_planes.append((_along_slice(data.data.reference), image))
