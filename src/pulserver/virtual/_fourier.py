@@ -151,6 +151,11 @@ _PERIODS = 64
 #: The most classes of groups a station plays separate streams for.
 _CLASSES = 6
 
+#: What a cut of a class's stream costs, relative to the trains times events
+#: of the stream played uncut: the parts after it run on the complex
+#: kernel, which carries a state, and the state is copied to its children.
+_CUT_COST = 1.0 / 16.0
+
 # The cache's RF uses.
 _EXCITATION = 1
 _REFOCUSING = 2
@@ -173,7 +178,9 @@ class FourierPlayer:
 
     Entries a pulse turns alike form a group, and the groups an excitation
     turns form a station. A station's signals are simulated by blochsim's
-    extended phase graphs, a train per group, over each class of tissue, bin of
+    extended phase graphs, in parts that each play a train per pattern of the
+    groups' levels so far and continue from the states the part before kept,
+    over each class of tissue, bin of
     the field and bin of the transmit field the entries interpolate between,
     and spanned by a temporal basis at each readout's echo, the sample nearest
     the centre of k-space. Across a readout, each entry decays with its T2 from
@@ -400,7 +407,7 @@ class FourierPlayer:
 
     def _temporal(self, station: int, events, shifted, selector_of) -> _Basis | None:
         """Return the basis spanning the signals of a station's groups and atoms at its readouts' echoes; None where it excites no entry."""
-        from blochsim.sequence import EpgEngine, TissueProperties, pack_description
+        from blochsim.sequence import TissueProperties
 
         readouts = np.flatnonzero(self._station_of == station)
         members = np.flatnonzero(
@@ -451,15 +458,18 @@ class FourierPlayer:
             stream, column = _periodic(stream, settle_us)
             played = int(np.count_nonzero(stream.kind == 2))
             weigh, column = self._weighting(readouts, column, held)
-            description = _description(
+            parted = _Parts.of(
                 stream,
                 self._groups[members[index]],
                 self.device,
                 self._timeline.pulses.waveforms,
             )
-            across = _across(description, held.b1[atoms])
-            packed = pack_description(
-                description, repetitions=1, record="all", device=self.device
+            _log.debug(
+                "station %d: %d groups play %s trains over %s events",
+                station,
+                index.size,
+                [part.trains for part in parted.parts],
+                [len(part.description.events) for part in parted.parts],
             )
             classes.append(
                 (
@@ -467,9 +477,11 @@ class FourierPlayer:
                     column,
                     played,
                     weigh,
-                    description,
-                    packed,
-                    across,
+                    parted,
+                    _across(
+                        [part.description for part in parted.parts],
+                        held.b1[atoms],
+                    ),
                     used,
                 )
             )
@@ -485,7 +497,14 @@ class FourierPlayer:
         ]
         count = members.size
         widest = max(width, max(c[2] for c in classes))
-        step = max(1, _BUDGET // max(8 * count * widest, 1))
+        # A batch also holds the states its parts carry; whether every atom's
+        # signals fit is a question of the signals alone.
+        fits = max(1, _BUDGET // max(8 * count * widest, 1))
+        step = max(
+            1,
+            _BUDGET
+            // max(8 * count * widest + max(c[4].state_bytes for c in classes), 1),
+        )
 
         def simulated(chosen: torch.Tensor) -> torch.Tensor:
             """Return the signals of the chosen atoms, ``(groups, atoms, readouts)``."""
@@ -497,10 +516,9 @@ class FourierPlayer:
                 for (
                     index,
                     _,
-                    played,
+                    _,
                     weigh,
-                    description,
-                    packed,
+                    parted,
                     across,
                     used,
                 ), source in zip(classes, sources, strict=True):
@@ -508,22 +526,19 @@ class FourierPlayer:
                     if not taken.numel():
                         continue
                     these = some[taken]
-                    result = EpgEngine().simulate(
-                        description,
+                    part = parted.play(
                         TissueProperties(
                             t1_ms=1e3 * held.t1[these],
                             t2_ms=1e3 * held.t2[these],
                             b0_hz=-held.frequency[these],
                             b1=held.b1[these],
                         ),
-                        record="all",
-                        across_slice=across,
-                        device=self.device,
-                        events=packed,
-                    )
-                    part = result.signal.reshape(index.numel(), -1, played).conj()
+                        across,
+                        self.device,
+                    ).conj()
                     if weigh is not None:
                         part = weigh(part, these)
+                    part = part[parted.pattern]
                     if signal is None:
                         signal = torch.zeros(
                             (count, some.numel(), width),
@@ -536,7 +551,7 @@ class FourierPlayer:
 
         carried = self._carried(local, atoms)
         sketched = max(1, _SKETCH // count)
-        if atoms.numel() <= max(sketched, step):
+        if atoms.numel() <= max(sketched, fits):
             signals = simulated(atoms)
             right = self._spanning(signals, carried, width)
             coefficients = signals @ right.mH
@@ -1163,6 +1178,131 @@ class _Basis:
     coefficients: torch.Tensor
     temporal: torch.Tensor
     column: torch.Tensor
+
+
+@dataclass
+class _Part:
+    """A part of a class's stream, played once per pattern of its groups' levels over the selectors it and the parts before it play.
+
+    Attributes
+    ----------
+    description, packed
+        The part as blochsim plays it, a train per pattern, timed from the
+        end of the part before.
+    trains
+        Its patterns.
+    outputs
+        Its readouts.
+    parents
+        ``(trains,)`` per pattern, the one of the part before whose state
+        it continues; None for the first part.
+    rows
+        ``(patterns,)`` per pattern of the last part, its own among this
+        part's.
+    """
+
+    description: object
+    packed: object
+    trains: int
+    outputs: int
+    parents: torch.Tensor | None
+    rows: torch.Tensor
+
+
+@dataclass
+class _Parts:
+    """A class's stream as the parts it plays in, the first from equilibrium and each later one from the state the one before kept.
+
+    Attributes
+    ----------
+    parts
+        The parts, in play order.
+    pattern
+        ``(groups,)`` each group's pattern among the last part's.
+    nstates
+        The orders the stream keeps played whole, which a state carried from
+        one part to the next holds.
+    """
+
+    parts: list[_Part]
+    pattern: torch.Tensor
+    nstates: int
+
+    @classmethod
+    def of(
+        cls,
+        stream: _Stream,
+        levels: np.ndarray,
+        device,
+        waveforms: tuple[tuple[np.ndarray, float], ...] = (),
+    ) -> _Parts:
+        """Return a stream cut where :func:`_cuts` cuts it, for groups at ``levels`` ``(groups, selectors)``."""
+        from blochsim.sequence import EpgEngine, pack_description
+
+        cuts = _cuts(stream, levels)
+        last = np.unique(cuts[-1][1], return_index=True)[1]
+        parts, start, before = [], 0, None
+        for stop, pattern in cuts:
+            representative = np.unique(pattern, return_index=True)[1]
+            description = _description(
+                _part(stream, start, stop), levels[representative], device, waveforms
+            )
+            parts.append(
+                _Part(
+                    description=description,
+                    packed=pack_description(
+                        description, repetitions=1, record="all", device=device
+                    ),
+                    trains=representative.size,
+                    outputs=int(np.count_nonzero(stream.kind[start:stop] == 2)),
+                    parents=None
+                    if before is None
+                    else torch.as_tensor(before[representative], device=device),
+                    rows=torch.as_tensor(pattern[last], device=device),
+                )
+            )
+            start, before = stop, pattern
+        return cls(
+            parts=parts,
+            pattern=torch.as_tensor(cuts[-1][1], device=device),
+            nstates=EpgEngine().default_nstates(*(part.description for part in parts)),
+        )
+
+    @property
+    def state_bytes(self) -> int:
+        """Bytes per atom the states carried between parts take at once: kept, indexed by their parents, laid out for the kernel, and the next kept."""
+        if len(self.parts) < 2:
+            return 0
+        return 4 * 3 * 8 * self.nstates * max(part.trains for part in self.parts)
+
+    def play(self, tissue, across, device) -> torch.Tensor:
+        """Return the signals of the last part's patterns at ``tissue``'s atoms, ``(patterns, atoms, readouts)``."""
+        from blochsim.sequence import EpgEngine
+
+        atoms = int(tissue.t1_ms.numel())
+        state, pieces = None, []
+        for part in self.parts:
+            carrying = {}
+            if len(self.parts) > 1:
+                carrying["return_state"] = part is not self.parts[-1]
+                if state is None:
+                    carrying["nstates"] = self.nstates
+                else:
+                    carrying["initial_state"] = state[part.parents]
+            result = EpgEngine().simulate(
+                part.description,
+                tissue,
+                record="all",
+                across_slice=across,
+                device=device,
+                events=part.packed,
+                **carrying,
+            )
+            state = result.state
+            pieces.append(
+                result.signal.reshape(part.trains, atoms, part.outputs)[part.rows]
+            )
+        return torch.cat(pieces, dim=-1)
 
 
 @dataclass(frozen=True)
@@ -2049,7 +2189,7 @@ def _framed(
 def _stream(
     timeline, events, shifted, selector_of, acting, readouts, phases
 ) -> _Stream:
-    """Return the pulses that act on a station's groups, under the selectors ``acting`` marks, and its ``readouts``.
+    """Return the pulses that act on a station's groups, under the selectors ``acting`` marks, and its ``readouts``, up to the last of these.
 
     Between two of them, the states shift by as many orders as the interval
     between them does where they are consecutive in the scan, and by one
@@ -2067,10 +2207,15 @@ def _stream(
             own[np.where(pulse, 0, index)],
         )
     )
+    reading = np.flatnonzero(~pulse[kept])
+    if reading.size:
+        kept = kept[: reading[-1] + 1]
     passed = np.concatenate([[0], np.cumsum(shifted)])
     following = np.append(kept[1:], events.kind.size - 1)
     orders = passed[following] - passed[kept]
     orders = np.where(following - kept > 1, np.minimum(orders, 1), orders)
+    if reading.size:
+        orders[-1] = 0
     every = np.arange(shifted.size)
     first_shift = np.minimum.accumulate(
         np.where(shifted > 0, every, shifted.size)[::-1]
@@ -2366,6 +2511,69 @@ def _periodic(stream: _Stream, settle_us: float) -> tuple[_Stream, np.ndarray]:
     return played, column
 
 
+def _part(stream: _Stream, start: int, stop: int) -> _Stream:
+    """Return the events ``start:stop`` of a stream, timed from the last event blochsim plays before them: the event before, or the last shift after it."""
+    part = stream.subset(np.arange(start, stop))
+    if start == 0:
+        return part
+    before = start - 1
+    origin = (
+        stream.shift_us[before] if stream.orders[before] > 0 else stream.time_us[before]
+    )
+    return dataclasses.replace(
+        part, time_us=part.time_us - origin, shift_us=part.shift_us - origin
+    )
+
+
+def _cuts(stream: _Stream, levels: np.ndarray) -> list[tuple[int, np.ndarray]]:
+    """Return where a class's stream is cut into the parts it plays in and, per part, the pattern each group plays.
+
+    ``levels`` ``(groups, selectors)`` are the groups' levels. Groups whose
+    levels agree under every selector a part and those before it play
+    record the same signals there, so a part plays a train per pattern of
+    those levels, each continued from the state its pattern of the part
+    before kept. A cut falls where a selector first plays; the cuts are the
+    ones that least play trains times events, with each cut charged
+    :data:`_CUT_COST` of the stream played uncut.
+
+    Returns
+    -------
+    list of (int, numpy.ndarray)
+        Per part, the event it ends before, and ``(groups,)`` each group's
+        pattern among the part's.
+    """
+    pulses = np.flatnonzero(stream.kind == 1)
+    selectors = stream.selector[pulses]
+    first = np.sort(np.unique(selectors, return_index=True)[1])
+    pattern = np.zeros(levels.shape[0], dtype=np.int64)
+    patterns = []
+    for selector in selectors[first]:
+        pattern = np.unique(
+            pattern * _LEVELS.size + levels[:, selector], return_inverse=True
+        )[1].reshape(-1)
+        patterns.append(pattern)
+    count = stream.kind.size
+    if len(patterns) < 2:
+        return [(count, patterns[-1] if patterns else pattern)]
+    # The part ending at ``ends[b]`` plays the patterns of the first
+    # ``b + 1`` selectors.
+    ends = np.append(pulses[first[1:]], count)
+    events = np.concatenate([[0], np.cumsum(1 + stream.orders)])[ends]
+    trains = np.array([int(p.max()) + 1 for p in patterns], dtype=np.float64)
+    charge = _CUT_COST * trains[-1] * events[-1]
+    best = trains * events
+    back = np.full(ends.size, -1)
+    for b in range(1, ends.size):
+        through = best[:b] + charge + trains[b] * (events[b] - events[:b])
+        a = int(np.argmin(through))
+        if through[a] < best[b]:
+            best[b], back[b] = through[a], a
+    chain = [ends.size - 1]
+    while back[chain[-1]] >= 0:
+        chain.append(int(back[chain[-1]]))
+    return [(int(ends[b]), patterns[b]) for b in reversed(chain)]
+
+
 def _description(
     stream: _Stream,
     groups: np.ndarray,
@@ -2457,12 +2665,13 @@ def _description(
     )
 
 
-def _across(description, b1: torch.Tensor):
-    """Return where a description's swept pulses are integrated: at the centre of their band alone, over the effective flips the atoms' transmit fields drive them to; None when it has none."""
+def _across(descriptions, b1: torch.Tensor):
+    """Return where the swept pulses of descriptions played in turn are integrated: at the centre of their band alone, over the effective flips the atoms' transmit fields drive them to; None when they have none."""
     from blochsim.sequence import ExactSliceProfile
 
     swept = [
         event.params[2]
+        for description in descriptions
         for event in description.events
         if event.params and event.type.name == "RF" and event.params[0] != 0
     ]
