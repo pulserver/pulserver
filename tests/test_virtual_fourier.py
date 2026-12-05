@@ -1273,3 +1273,43 @@ def test_readouts_transformed_one_image_term_at_a_time_match_those_transformed_a
     np.testing.assert_allclose(
         one_by_one, at_once, rtol=1e-4, atol=1e-6 * np.abs(at_once).max()
     )
+
+
+def test_an_inversion_recovery_with_one_dummy_nulls_a_long_t2_tissue_as_a_short_t2_one(
+    tmp_path,
+):
+    """Transverse magnetization a dummy excitation leaves is not refocused by the next inversion.
+
+    The fixture is pypulseqpp's ``epi2D_sequence`` over 4 interleaved slices
+    with an inversion (TR 1.3 s, TI 0.58 s, one dummy cycle, 24 x 24 matrix).
+    Its dummy excitation saturates a slice before its first inversion; the
+    transverse magnetization it leaves reaches that inversion, and the moments of the slices played in between dephase that
+    pathway, so the tissue sits at its null after one dummy whatever its T2.
+    """
+    path = tmp_path / "ir_epi_2d_4sl.seq"
+    shutil.copy(Path(__file__).parent / "fixtures" / "virtual" / path.name, path)
+    ir.convert(path, SYSTEM)
+
+    def peak(t2):
+        plane = virtual.Phantom(
+            [virtual.Ellipse((0.0, 0.0, 0.0), (0.02, 0.02), t1=4.3, t2=t2)]
+        ).tissue(2e-3)
+        heights = np.arange(-16e-3, 16e-3, 0.5e-3)
+        count = len(plane.positions)
+        slab = dataclasses.replace(
+            plane,
+            positions=np.concatenate(
+                [
+                    np.column_stack([plane.positions[:, :2], np.full(count, z)])
+                    for z in heights
+                ]
+            ),
+            **{
+                name: np.tile(getattr(plane, name), heights.size)
+                for name in ("density", "t1", "t2", "t2_prime", "frequency")
+            },
+        )
+        readouts = virtual.simulate(path, slab, device="cpu")
+        return max(np.abs(np.asarray(readout)).max() for readout in readouts)
+
+    assert peak(2.0) < 1.5 * peak(0.07)

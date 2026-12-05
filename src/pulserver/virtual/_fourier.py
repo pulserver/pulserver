@@ -160,7 +160,8 @@ class FourierPlayer:
     order where it dephases by more than :data:`SHIFT_CYCLES` cycles along the
     axes the tissue spans; its part that changes from one repetition to the
     next counts where the intervals between two pulses do not cancel it, and
-    anything less is taken as balanced.
+    anything less is taken as balanced. Transverse magnetization reaching a
+    pulse tagged as an inversion is taken as spoiled.
 
     Entries a pulse turns alike form a group, and the groups an excitation
     turns form a station. A station's signals are simulated by blochsim's
@@ -2167,6 +2168,13 @@ def _description(
         strict=True,
     ):
         if kind == 1:
+            # The states shift by one order per interval whatever its moment,
+            # so moments either side of an inversion would cancel here though
+            # those played around it do not: what reaches it is spoiled.
+            if use == RfUse.INVERSION:
+                events.append(
+                    SequenceEvent(EventType.WAIT, when, (), EventAction.SPOIL_AFTER)
+                )
             events.append(
                 SequenceEvent.rf(
                     when,
