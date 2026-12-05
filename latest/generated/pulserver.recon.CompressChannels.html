@@ -541,7 +541,12 @@ returns <code class="docutils literal notranslate"><span class="pre">(matrix,</s
 grid, run backwards where <code class="docutils literal notranslate"><span class="pre">reverse</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> for a readout sampled
 on its grid; the projected readout is returned on its own samples, so the
 resampling that follows takes it onto the grid unchanged. Without
-<code class="docutils literal notranslate"><span class="pre">grid</span></code> every readout is taken as sampled on its grid.</p>
+<code class="docutils literal notranslate"><span class="pre">grid</span></code> every readout is taken as sampled on its grid. A readout whose
+grid is of another length than the basis’s, as that of a field pair
+sampled on its own matrix, is projected by the basis resampled onto its
+grid by physical position (<code class="xref py py-func docutils literal notranslate"><span class="pre">geometric_basis_on()</span></code>), the two grids’
+<code class="docutils literal notranslate"><span class="pre">(columns,</span> <span class="pre">fov)</span></code> given by <code class="docutils literal notranslate"><span class="pre">geometry(space)</span></code> for their encoding
+spaces; without <code class="docutils literal notranslate"><span class="pre">geometry</span></code> it cannot be projected.</p>
 <p>Corresponds to Gadgetron’s <code class="docutils literal notranslate"><span class="pre">PCACoilGadget</span></code> and
 <code class="docutils literal notranslate"><span class="pre">CoilReductionGadget</span></code>.</p>
 <dl class="field-list simple">
@@ -557,8 +562,12 @@ space that opens with no calibration readout.</p></li>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> is below 1 or <code class="docutils literal notranslate"><span class="pre">leading</span></code> is negative.</p>
 </dd>
 <dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>grid</strong> (<em>Callable or None</em>) – Takes <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">samples)</span></code> to the readout’s grid matrix and
-direction.</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> (<em>Callable or None</em>) – Takes <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">samples)</span></code> to the readout’s grid matrix and
+direction.</p></li>
+<li><p><strong>geometry</strong> (<em>Callable or None</em>) – Takes an encoding space to the <code class="docutils literal notranslate"><span class="pre">(columns,</span> <span class="pre">fov)</span></code> of its readout grid,
+<code class="docutils literal notranslate"><span class="pre">fov</span></code> in m, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -578,7 +587,10 @@ direction.</p>
 <p class="rubric">Attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.CompressChannels.grid.html#pulserver.recon.CompressChannels.grid" title="pulserver.recon.CompressChannels.grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grid</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.CompressChannels.geometry.html#pulserver.recon.CompressChannels.geometry" title="pulserver.recon.CompressChannels.geometry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">geometry</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.CompressChannels.grid.html#pulserver.recon.CompressChannels.grid" title="pulserver.recon.CompressChannels.grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grid</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>

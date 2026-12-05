@@ -25,4 +25,5 @@
    :toctree:
    :nosignatures:
 
+   ~CompressChannels.geometry
    ~CompressChannels.grid
