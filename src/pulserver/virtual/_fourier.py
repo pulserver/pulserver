@@ -428,19 +428,23 @@ class FourierPlayer:
         # groups none of the water's atoms, and the other way round.
         member_at = torch.searchsorted(member_t, self._group_of[local])
         atom_at = torch.searchsorted(atoms, held.index[local])
+        whole = _stream(
+            self._timeline,
+            events,
+            shifted,
+            selector_of,
+            rows.any(axis=0),
+            readouts,
+            self._phases,
+        )
         for index, acting in _acting_classes(rows, pulses_per):
             in_class = torch.zeros(members.size, dtype=torch.bool, device=self.device)
             in_class[torch.as_tensor(index, device=self.device)] = True
             used = torch.zeros(atoms.numel(), dtype=torch.bool, device=self.device)
             used[atom_at[in_class[member_at]]] = True
-            stream = _stream(
-                self._timeline,
-                events,
-                shifted,
-                selector_of,
-                acting,
-                readouts,
-                self._phases,
+            stream = _thinned(
+                whole,
+                (whole.kind != 1) | acting[np.maximum(whole.selector, 0)],
             )
             stream, column = _periodic(stream, settle_us)
             played = int(np.count_nonzero(stream.kind == 2))
@@ -1010,8 +1014,13 @@ def _selections(timeline: Timeline):
     return across
 
 
-def _slabs(timeline: Timeline) -> list:
-    """Return the slab each excitation selects, in play order: its logical unit axis and full width at half maximum in m, or None."""
+def _slabs(timeline: Timeline, bands: bool = False) -> list:
+    """Return the slab each excitation selects, in play order: its logical unit axis and full width at half maximum in m, or None.
+
+    With ``bands``, the width is that of the narrowest band of the profile
+    above half maximum, a single slice of a multiband pulse, rather than the
+    span of all of them.
+    """
     pulses, rotation = timeline.pulses, timeline.rotation
     excitations = np.flatnonzero(pulses.use == _EXCITATION)
     slabs = []
@@ -1027,8 +1036,14 @@ def _slabs(timeline: Timeline) -> list:
                 continue
             axis = gradient / strength
             detuning, ratio = pulses.profiles[pulses.profile[at]]
-            half = detuning[ratio >= 0.5]
-            width = float(half[-1] - half[0]) / strength if half.size else 0.0
+            above = np.flatnonzero(ratio >= 0.5)
+            if not above.size:
+                width = 0.0
+            elif bands:
+                runs = np.split(above, np.flatnonzero(np.diff(above) > 1) + 1)
+                width = min(float(detuning[r[-1]] - detuning[r[0]]) for r in runs) / strength
+            else:
+                width = float(detuning[above[-1]] - detuning[above[0]]) / strength
         slabs.append(None if not np.isfinite(width) else (rotation.T @ axis, width))
     return slabs
 
@@ -1484,8 +1499,9 @@ class _Selection:
 
         A subject at ``R p + s`` sees a gradient ``g`` as ``R^T g`` and an
         offset ``g . s``: the slab moves through the subject at rest as the
-        subject moves through the slab. The pose is held to ``steps``, a turn
-        in rad and a shift in m, as :func:`_pose_steps` gives them.
+        subject moves through the slab. Poses in the same whole ``steps``, a
+        turn in rad and a shift in m as :func:`_pose_steps` gives them, are
+        held in the first of them (:func:`_held_pose`).
         """
         gradients = _selecting(pulses).astype(np.float64)
         offsets = _offsets(pulses).astype(np.float64)
@@ -1494,8 +1510,11 @@ class _Selection:
         if motion is None:
             return cls(gradients, offsets, directions, along)
         selecting = np.flatnonzero(gradients.any(axis=1) | (pulses.trace >= 0))
+        held = {}
         for at in selecting:
-            turn, shift = _held_pose(motion, 1e-6 * float(pulses.time_us[at]), steps)
+            turn, shift = _held_pose(
+                motion, 1e-6 * float(pulses.time_us[at]), steps, held
+            )
             if pulses.trace[at] >= 0:
                 along[at] = float(directions[at] @ shift)
                 directions[at] = turn.T @ directions[at]
@@ -1506,33 +1525,41 @@ class _Selection:
 
 
 def _held_pose(
-    motion: RigidMotion, t: float, steps: tuple[float, float]
+    motion: RigidMotion, t: float, steps: tuple[float, float], held: dict
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return the subject's pose at ``t`` held to ``steps``, a turn in rad along its rotation vector and a shift in m."""
+    """Return the pose a subject at ``t`` is held in: the first pose ``held`` records in the same whole steps of ``steps``.
+
+    ``steps`` are a turn in rad along the rotation vector and a shift in m.
+    A pose in steps not yet held is recorded in ``held`` and returned as it
+    is, so a subject that keeps one pose is held in it exactly.
+    """
     from scipy.spatial.transform import Rotation
 
-    turn_step, shift_step = steps
     turn, shift = motion.transform(t)
-    vector = Rotation.from_matrix(turn).as_rotvec()
-    vector = turn_step * np.round(vector / turn_step)
-    return (
-        Rotation.from_rotvec(vector).as_matrix(),
-        shift_step * np.round(np.asarray(shift, dtype=np.float64) / shift_step),
+    turn = np.asarray(turn, dtype=np.float64)
+    shift = np.asarray(shift, dtype=np.float64)
+    key = tuple(
+        np.round(
+            np.concatenate(
+                [Rotation.from_matrix(turn).as_rotvec() / steps[0], shift / steps[1]]
+            )
+        ).astype(np.int64)
     )
+    return held.setdefault(key, (turn, shift))
 
 
 def _pose_steps(timeline: Timeline, step: float | None = None) -> tuple[float, float]:
     """Return the steps a moving subject's pose is held to where it moves what a pulse selects: a turn in rad and a shift in m.
 
     The shift is ``step``, by default :data:`_POSE_FRACTION` of the thinnest
-    of the slabs the excitations select and of the voxels the readouts
-    resolve along their axes; the turn moves a point at :data:`_POSE_RADIUS`
+    of the slices the excitations select, a band of a multiband pulse each,
+    and of the voxels the readouts resolve along their axes; the turn moves a point at :data:`_POSE_RADIUS`
     by as much. Without a slab, 0.1 mm.
     """
     if step is None:
         reach = timeline.readouts.reach.max(axis=0, initial=0.0)
         thinnest = math.inf
-        for slab in _slabs(timeline):
+        for slab in _slabs(timeline, bands=True):
             if slab is None:
                 continue
             direction, width = slab
@@ -2046,6 +2073,28 @@ def _stream(
         readout=readout,
         definition=np.where(is_pulse, pulses.waveform[rf] + 1, 0),
     )
+
+
+def _thinned(stream: _Stream, kept: np.ndarray) -> _Stream:
+    """Return the events ``kept`` of a stream, each with the shifts of every interval up to the next one kept.
+
+    A dropped pulse is one that turns none of the states the stream carries,
+    so the states shift between two kept events by the orders of every
+    interval between them, as they do in ``stream``. The shifts are taken at
+    the first interval that shifts any.
+    """
+    at = np.flatnonzero(kept)
+    if at.size == stream.kind.size:
+        return stream
+    passed = np.concatenate([[0], np.cumsum(stream.orders)])
+    following = np.append(at[1:], stream.kind.size)
+    orders = passed[following] - passed[at]
+    shifting = np.flatnonzero(stream.orders > 0)
+    first = np.searchsorted(shifting, at)
+    first_shift = shifting[np.minimum(first, max(shifting.size - 1, 0))] if shifting.size else at
+    shift_us = np.where(orders > 0, stream.shift_us[first_shift], stream.time_us[at])
+    thinned = stream.subset(at)
+    return dataclasses.replace(thinned, orders=orders, shift_us=shift_us)
 
 
 def _signatures(stream: _Stream) -> np.ndarray:

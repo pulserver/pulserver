@@ -220,9 +220,10 @@ taken in the plane the grid's centre is moved into, where the excited spins
 lie; a phantom placed in the pose at rest is received the same way.
 
 What a pulse selects follows the pose at its centre: the slab moves through the
-subject at rest as the subject moves through the slab. That pose is held to
-whole steps of a shift and of a turn that moves a point at `_POSE_RADIUS` by as
-much. The shift is `_POSE_FRACTION` of the thinnest of the slabs the
+subject at rest as the subject moves through the slab. Poses in the same whole
+steps of a shift and of a turn that moves a point at `_POSE_RADIUS` by as much
+are held in the first of them, so a subject that keeps one pose is selected in
+it exactly. The shift is `_POSE_FRACTION` of the thinnest of the slabs the
 excitations select and of the voxels the readouts resolve along their axes
 (`pose_step` of {class}`~pulserver.virtual.FourierPlayer` sets it). Each held
 pose of an excitation is a selector of its own, and the cubes at a slice's edge
