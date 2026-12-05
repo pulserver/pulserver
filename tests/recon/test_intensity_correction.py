@@ -299,3 +299,54 @@ def test_a_prescribed_field_divides_every_image_of_its_slice_in_place_of_n4():
         np.testing.assert_allclose(result.data, image, rtol=1e-5, atol=1e-6)
     other = correction(ReconResult(image * field), unit(slice=4, set=0))
     assert not np.allclose(other.data, image, atol=1e-3)
+
+
+def test_a_body_coil_image_gives_an_array_receive_field_steeper_than_n4_finds():
+    """A close array's field rises several fold to the edge of the head; N4 in the array image alone mistakes that for anatomy."""
+    y, x = np.mgrid[-1:1:96j, -1:1:96j]
+    head = (x**2 + y**2) < 0.8**2
+    anatomy = np.where(
+        head, 1.0 + 0.5 * ((np.hypot(x, y) < 0.25) | (abs(x) < 0.05)), 0.0
+    )
+    field = 1.0 + 4.0 * (x**2 + y**2)
+    array = anatomy * field
+
+    measured = _correct.body_coil_receive_field(array, anatomy)
+    alone = _correct.receive_field(array, _correct.CALIBRATION_FIELD_LEVELS)
+
+    inside = head & (np.hypot(x, y) < 0.7)
+
+    def flatness(estimate):
+        flattened = array[inside] / estimate[inside] / anatomy[inside]
+        return flattened.std() / flattened.mean()
+
+    assert flatness(measured) < 0.1
+    assert flatness(measured) < 0.5 * flatness(alone)
+
+
+def test_a_body_coil_field_follows_a_steep_array_field_across_a_dark_skull_and_a_bright_scalp():
+    """A helmet's field rises about sevenfold from the brain's centre to the scalp, and a calibration resolves the skull and scalp coarsely: the ratio's edges must not pull the field inside the brain."""
+    import torch
+    from bartorch import fft
+
+    rng = np.random.default_rng(0)
+    y, x = np.mgrid[-1:1:128j, -1:1:128j]
+    r = np.hypot(x, y)
+    anatomy = np.select([r < 0.6, r < 0.68, r < 0.78], [1.0, 0.05, 2.5], 0.0)
+    anatomy = anatomy * (1.0 + 0.3 * (abs(x) < 0.05))
+
+    def calibration(image):
+        kspace = fft(torch.from_numpy(image.astype(np.complex64)), (0, 1))
+        kspace[:40] = 0
+        kspace[88:] = 0
+        return fft(kspace, (0, 1), inverse=True).abs().numpy()
+
+    field = 0.4 + 4.0 * r**2
+    array = calibration(anatomy * field) + 0.01 * rng.standard_normal(r.shape)
+    body = calibration(anatomy) + 0.01 * rng.standard_normal(r.shape)
+
+    measured = _correct.body_coil_receive_field(array, body)
+
+    brain = r < 0.55
+    flattened = array[brain] / measured[brain] / calibration(anatomy)[brain]
+    assert flattened.std() / flattened.mean() < 0.1
