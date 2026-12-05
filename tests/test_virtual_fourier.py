@@ -1273,3 +1273,101 @@ def test_readouts_transformed_one_image_term_at_a_time_match_those_transformed_a
     np.testing.assert_allclose(
         one_by_one, at_once, rtol=1e-4, atol=1e-6 * np.abs(at_once).max()
     )
+
+
+def test_a_player_reimaged_under_another_transmit_phase_acquires_what_a_new_player_does(
+    tmp_path,
+):
+    path = _multiband_epi(tmp_path / "mb.seq")
+    tissue = virtual.Phantom(
+        [
+            virtual.Ellipse((0.0, 0.0, z), (0.06, 0.04), t1=1.0, t2=0.1)
+            for z in np.arange(-0.02, 0.0201, 1e-3)
+        ]
+    ).tissue(2e-3)
+    x = np.asarray(tissue.positions)[:, 0]
+    turned = dataclasses.replace(
+        tissue, transmit=np.exp(1j * 40.0 * x).astype(np.complex64)
+    )
+    player = _fourier.FourierPlayer(path, tissue, device="cpu", keep=True)
+    player.reimage(turned)
+    again = np.concatenate(list(player.readouts(0, player.blocks)), axis=1)
+    fresh = np.concatenate(virtual.simulate(path, turned, device="cpu"), axis=1)
+
+    assert np.linalg.norm(again - fresh) < 1e-4 * np.linalg.norm(fresh)
+
+
+def test_a_player_reimaged_under_another_transmit_magnitude_is_refused(tmp_path):
+    path = _multiband_epi(tmp_path / "mb.seq")
+    tissue = virtual.Phantom(
+        [virtual.Ellipse((0.0, 0.0, 0.0), (0.06, 0.04), t1=1.0, t2=0.1)]
+    ).tissue(2e-3)
+    stronger = dataclasses.replace(
+        tissue, transmit=np.full(len(tissue.density), 1.2, np.complex64)
+    )
+    player = _fourier.FourierPlayer(
+        path,
+        dataclasses.replace(
+            tissue, transmit=np.ones(len(tissue.density), np.complex64)
+        ),
+        device="cpu",
+        keep=True,
+    )
+
+    with pytest.raises(ValueError, match="magnitude"):
+        player.reimage(stronger)
+
+
+def test_classes_cover_every_group_once_and_play_every_selector_that_turns_them():
+    rows = np.array([[1, 0, 0], [1, 0, 0], [1, 1, 0], [1, 0, 1], [1, 1, 1]], dtype=bool)
+    classes = _fourier._acting_classes(rows, np.array([10.0, 100.0, 1000.0]), most=2)
+
+    assert len(classes) == 2
+    covered = np.sort(np.concatenate([groups for groups, _ in classes]))
+    np.testing.assert_array_equal(covered, np.arange(rows.shape[0]))
+    for groups, acting in classes:
+        assert (rows[groups] <= acting).all()
+
+
+def test_groups_played_in_classes_acquire_what_one_class_of_every_pulse_does(
+    tmp_path, monkeypatch
+):
+    main = sequences.epi2D_sequence(
+        n_x=32, n_y=16, n_slices=3, n_dummy=4, fat_saturation=True
+    )[-1]
+    path = tmp_path / "fs.seq"
+    sequences.write(path, main)
+    ir.convert(path, SYSTEM)
+    tissue = virtual.Phantom(
+        [
+            ellipse
+            for z in np.arange(-0.012, 0.0121, 1e-3)
+            for ellipse in (
+                virtual.Ellipse((0.0, 0.0, z), (0.05, 0.03), t1=1.0, t2=0.1),
+                virtual.Ellipse(
+                    (0.0, 0.035, z),
+                    (0.04, 0.008),
+                    t1=0.4,
+                    t2=0.06,
+                    shift_ppm=FAT_SHIFT_PPM,
+                ),
+            )
+        ]
+    ).tissue(2e-3, field_t=3.0)
+    classes = np.concatenate(virtual.simulate(path, tissue, device="cpu"), axis=1)
+    monkeypatch.setattr(_fourier, "_CLASSES", 1)
+    one = np.concatenate(virtual.simulate(path, tissue, device="cpu"), axis=1)
+
+    assert np.linalg.norm(classes - one) < 1e-2 * np.linalg.norm(one)
+
+
+def test_a_moving_subject_selects_in_poses_held_to_an_eighth_of_its_thinnest_slice(
+    tmp_path,
+):
+    path = _multiband_epi(tmp_path / "mb.seq")
+    timeline = Timeline(path, ".pseg")
+    turn, shift = _fourier._pose_steps(timeline)
+
+    assert shift == pytest.approx(5e-3 * _fourier._POSE_FRACTION, rel=0.2)
+    assert turn == pytest.approx(shift / _fourier._POSE_RADIUS)
+    assert _fourier._pose_steps(timeline, 1e-4) == pytest.approx((1e-3, 1e-4))

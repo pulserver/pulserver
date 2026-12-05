@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["FourierPlayer", "simulate"]
 
+import dataclasses
 import logging
 import math
 from collections.abc import Callable, Iterator
@@ -72,11 +73,16 @@ _RARE = 1e-3
 #: are.
 _GRADIENTS = 16
 
-# Steps a subject's pose is held to at each pulse, in rad and m: a turn moves
-# a point 0.1 m from the centre by 0.1 mm, an eighth of the thinnest slice or
-# partition held to this engine's resolution, while poses that differ by less
-# play one selector and keep the groups of entries few.
-_POSE_TURN, _POSE_SHIFT = 1e-3, 1e-4
+# The step a subject's pose is held to where it moves what a pulse selects,
+# as a fraction of the thinnest slab or slice the scan selects or resolves along
+# its selection axis, and the radius at which a turn moves a point by that step.
+# A pose held to it is off by half a step at most: 1/16 of the slice, against a
+# selection profile whose edge spans a good part of the slice. A finer step
+# gives every excitation of a moving subject a selector of its own and splits
+# the entries at the slices' edges into groups of their own, which costs the
+# Bloch simulation many times its at-rest groups.
+_POSE_FRACTION = 1.0 / 8.0
+_POSE_RADIUS = 0.1
 
 # Steps a subject's pose is held to where it places the points the receive
 # coils see, in rad and m: a turn moves a point 0.1 m from the isocentre by the
@@ -141,6 +147,9 @@ _B_STEP = 1e3
 
 #: Values a period is tried at, from those the stream's middle TR recurs at.
 _PERIODS = 64
+
+#: The most classes of groups a station plays separate streams for.
+_CLASSES = 6
 
 # The cache's RF uses.
 _EXCITATION = 1
@@ -214,6 +223,14 @@ class FourierPlayer:
     physiology : PhysiologicalField, default=None
         Field offset common to the object, taken at each readout's excitation;
         none by default.
+    keep : bool, default=False
+        Keep the phantom's entries after the images are formed, so that
+        :meth:`reimage` can form them under another transmit phase.
+    pose_step : float, default=None
+        Shift, in m, the pose that places each pulse's slab is held to; a turn
+        is held to the step that moves a point at :data:`_POSE_RADIUS` by as
+        much. By default :data:`_POSE_FRACTION` of the thinnest slab the
+        excitations select or voxel the readouts resolve along its axis.
 
     Attributes
     ----------
@@ -235,6 +252,8 @@ class FourierPlayer:
         girf: Girf | None = None,
         noise: ReceiveNoise | None = None,
         physiology: PhysiologicalField | None = None,
+        keep: bool = False,
+        pose_step: float | None = None,
     ) -> None:
         self.device = simulation_device(device)
         self._timeline = timeline = Timeline(
@@ -259,14 +278,16 @@ class FourierPlayer:
         shifted = _shifted(timeline, events, voxel, spanned)
         self._receive = tissue.receive
         self._poses = self._receiving = None
+        steps = None
         if motion is not None:
+            steps = _pose_steps(timeline, pose_step)
             echoes = _echo_poses(timeline, motion)
             self._poses = _poses(timeline, echoes, self.device)
             if tissue.receive(np.zeros((1, 3))) is not None:
                 self._receiving = _coil_poses(*echoes)
         at_rest = _Selection.of(pulses)
         station_of_pulse, _ = _selectors(pulses, at_rest)
-        selection = at_rest if motion is None else _Selection.of(pulses, motion)
+        selection = at_rest if motion is None else _Selection.of(pulses, motion, steps)
         selector_of, selectors = _selectors(pulses, selection)
         excitations = np.unique(selector_of[pulses.use == _EXCITATION])
         self._entries, groups, group_of = _grouped(
@@ -295,10 +316,40 @@ class FourierPlayer:
             None if basis is None else self._image(basis, tissue, timeline.rotation)
             for basis in self._bases
         ]
-        del self._entries, self._atoms, self._group_of
+        if not keep:
+            del self._entries, self._atoms, self._group_of
         self._ends = self._span_ends()
         self._batch = _SPAN_SAMPLES
         self._acquired_ahead: tuple[int, int, np.ndarray] | None = None
+
+    def reimage(self, tissue: Tissue) -> None:
+        """Acquire from now on the same phantom with the transmit phase of ``tissue``.
+
+        Only the phase of the transmit field may differ from the phantom the
+        player was built for: its magnitude sets the flip angles the temporal
+        bases hold, its phase only weighs each entry's image. The temporal and
+        readout bases are kept; the images are formed anew. Needs a player
+        built with ``keep=True``.
+        """
+        if not hasattr(self, "_entries"):
+            raise RuntimeError("reimage needs a FourierPlayer built with keep=True")
+        if tissue.transmit is not None:
+            transmit = torch.as_tensor(
+                np.asarray(tissue.transmit), dtype=torch.complex64, device=self.device
+            )[self._entries.origin]
+            if self._entries.transmit is not None and not torch.allclose(
+                transmit.abs(), self._entries.transmit.abs(), rtol=1e-4, atol=1e-6
+            ):
+                raise ValueError("reimage takes a transmit field of the same magnitude")
+            self._entries = dataclasses.replace(self._entries, transmit=transmit)
+        self._grids = [
+            None
+            if basis is None
+            else self._image(basis, tissue, self._timeline.rotation)
+            for basis in self._bases
+        ]
+        self._acquired_ahead = None
+        self._batch = _SPAN_SAMPLES
 
     @property
     def blocks(self) -> int:
@@ -361,53 +412,126 @@ class FourierPlayer:
             return None
         atoms = torch.unique(self._atoms.index[local])
         held = self._atoms
-        stream = _stream(
-            self._timeline,
-            events,
-            shifted,
-            selector_of,
-            (self._groups[members] > 0).any(axis=0),
-            readouts,
-            self._phases,
-        )
         settle_us = min(
             1e6 * float(held.t1[atoms].max()) * math.log(1.0 / _SETTLED),
             float(self._timeline.starts_us[-1]),
         )
-        stream, column = _periodic(stream, settle_us)
-        played = int(np.count_nonzero(stream.kind == 2))
-        weigh, column = self._weighting(readouts, column, held)
-        width = played if weigh is None else int(column.max()) + 1
-        description = _description(
-            stream, self._groups[members], self.device, self._timeline.pulses.waveforms
+        # Each class of groups plays only the pulses of the selectors that
+        # turn one of its groups: a pulse no group of a class sees leaves its
+        # states as the interval it sits in does, so the stream without it
+        # holds the same signals. The fat inversions of other slices, which
+        # every station's fat sees, then stay out of its water's stream.
+        rows = self._groups[members] > 0
+        pulses_per = np.bincount(selector_of, minlength=self._groups.shape[1]).astype(
+            np.float64
         )
-        across = _across(description, held.b1[atoms])
-        packed = pack_description(
-            description, repetitions=1, record="all", device=self.device
+        classes = []
+        # Each class plays only the atoms its own entries hold: the fat's
+        # groups none of the water's atoms, and the other way round.
+        member_at = torch.searchsorted(member_t, self._group_of[local])
+        atom_at = torch.searchsorted(atoms, held.index[local])
+        whole = _stream(
+            self._timeline,
+            events,
+            shifted,
+            selector_of,
+            rows.any(axis=0),
+            readouts,
+            self._phases,
         )
+        for index, acting in _acting_classes(rows, pulses_per):
+            in_class = torch.zeros(members.size, dtype=torch.bool, device=self.device)
+            in_class[torch.as_tensor(index, device=self.device)] = True
+            used = torch.zeros(atoms.numel(), dtype=torch.bool, device=self.device)
+            used[atom_at[in_class[member_at]]] = True
+            stream = _thinned(
+                whole,
+                (whole.kind != 1) | acting[np.maximum(whole.selector, 0)],
+            )
+            stream, column = _periodic(stream, settle_us)
+            played = int(np.count_nonzero(stream.kind == 2))
+            weigh, column = self._weighting(readouts, column, held)
+            description = _description(
+                stream,
+                self._groups[members[index]],
+                self.device,
+                self._timeline.pulses.waveforms,
+            )
+            across = _across(description, held.b1[atoms])
+            packed = pack_description(
+                description, repetitions=1, record="all", device=self.device
+            )
+            classes.append(
+                (
+                    torch.as_tensor(index, device=self.device),
+                    column,
+                    played,
+                    weigh,
+                    description,
+                    packed,
+                    across,
+                    used,
+                )
+            )
+        # Readouts that record the same played signal in every class share a column.
+        combos, column = np.unique(
+            np.stack([c[1] for c in classes], axis=1), axis=0, return_inverse=True
+        )
+        column = column.reshape(-1)
+        width = combos.shape[0]
+        sources = [
+            torch.as_tensor(combos[:, at], device=self.device)
+            for at in range(len(classes))
+        ]
         count = members.size
-        step = max(1, _BUDGET // max(8 * count * played, 1))
+        widest = max(width, max(c[2] for c in classes))
+        step = max(1, _BUDGET // max(8 * count * widest, 1))
 
         def simulated(chosen: torch.Tensor) -> torch.Tensor:
             """Return the signals of the chosen atoms, ``(groups, atoms, readouts)``."""
             parts = []
             for first in range(0, chosen.numel(), step):
                 some = chosen[first : first + step]
-                result = EpgEngine().simulate(
+                signal = None
+                place = torch.searchsorted(atoms, some)
+                for (
+                    index,
+                    _,
+                    played,
+                    weigh,
                     description,
-                    TissueProperties(
-                        t1_ms=1e3 * held.t1[some],
-                        t2_ms=1e3 * held.t2[some],
-                        b0_hz=-held.frequency[some],
-                        b1=held.b1[some],
-                    ),
-                    record="all",
-                    across_slice=across,
-                    device=self.device,
-                    events=packed,
-                )
-                signal = result.signal.reshape(count, -1, played).conj()
-                parts.append(signal if weigh is None else weigh(signal, some))
+                    packed,
+                    across,
+                    used,
+                ), source in zip(classes, sources, strict=True):
+                    taken = torch.nonzero(used[place]).reshape(-1)
+                    if not taken.numel():
+                        continue
+                    these = some[taken]
+                    result = EpgEngine().simulate(
+                        description,
+                        TissueProperties(
+                            t1_ms=1e3 * held.t1[these],
+                            t2_ms=1e3 * held.t2[these],
+                            b0_hz=-held.frequency[these],
+                            b1=held.b1[these],
+                        ),
+                        record="all",
+                        across_slice=across,
+                        device=self.device,
+                        events=packed,
+                    )
+                    part = result.signal.reshape(index.numel(), -1, played).conj()
+                    if weigh is not None:
+                        part = weigh(part, these)
+                    if signal is None:
+                        signal = torch.zeros(
+                            (count, some.numel(), width),
+                            dtype=part.dtype,
+                            device=self.device,
+                        )
+                    signal[index[:, None], taken[None, :]] = part[..., source]
+                parts.append(signal)
             return torch.cat(parts, dim=1)
 
         carried = self._carried(local, atoms)
@@ -779,6 +903,7 @@ def simulate(
     girf: Girf | None = None,
     noise: ReceiveNoise | None = None,
     physiology: PhysiologicalField | None = None,
+    pose_step: float | None = None,
 ) -> list[np.ndarray]:
     """Return every readout the cache beside a sequence file acquires of a phantom's tissue.
 
@@ -797,6 +922,7 @@ def simulate(
         girf=girf,
         noise=noise,
         physiology=physiology,
+        pose_step=pose_step,
     )
     return list(player.readouts(0, player.blocks))
 
@@ -899,6 +1025,25 @@ def _selections(timeline: Timeline):
     full width at half maximum, in m; None before the first excitation or
     where it selects none.
     """
+    pulses = timeline.pulses
+    excitations = np.flatnonzero(pulses.use == _EXCITATION)
+    slabs = _slabs(timeline)
+    times = pulses.time_us[excitations]
+
+    def across(time_us: float):
+        last = int(np.searchsorted(times, time_us, side="right")) - 1
+        return slabs[last] if last >= 0 else None
+
+    return across
+
+
+def _slabs(timeline: Timeline, bands: bool = False) -> list:
+    """Return the slab each excitation selects, in play order: its logical unit axis and full width at half maximum in m, or None.
+
+    With ``bands``, the width is that of the narrowest band of the profile
+    above half maximum, a single slice of a multiband pulse, rather than the
+    span of all of them.
+    """
     pulses, rotation = timeline.pulses, timeline.rotation
     excitations = np.flatnonzero(pulses.use == _EXCITATION)
     slabs = []
@@ -914,16 +1059,19 @@ def _selections(timeline: Timeline):
                 continue
             axis = gradient / strength
             detuning, ratio = pulses.profiles[pulses.profile[at]]
-            half = detuning[ratio >= 0.5]
-            width = float(half[-1] - half[0]) / strength if half.size else 0.0
+            above = np.flatnonzero(ratio >= 0.5)
+            if not above.size:
+                width = 0.0
+            elif bands:
+                runs = np.split(above, np.flatnonzero(np.diff(above) > 1) + 1)
+                width = (
+                    min(float(detuning[r[-1]] - detuning[r[0]]) for r in runs)
+                    / strength
+                )
+            else:
+                width = float(detuning[above[-1]] - detuning[above[0]]) / strength
         slabs.append(None if not np.isfinite(width) else (rotation.T @ axis, width))
-    times = pulses.time_us[excitations]
-
-    def across(time_us: float):
-        last = int(np.searchsorted(times, time_us, side="right")) - 1
-        return slabs[last] if last >= 0 else None
-
-    return across
+    return slabs
 
 
 def _b_values(
@@ -950,6 +1098,7 @@ class _Entries:
     t2_prime: torch.Tensor
     transmit: torch.Tensor | None
     diffusion: torch.Tensor | None = None
+    origin: torch.Tensor | None = None
 
     @classmethod
     def of(cls, tissue: Tissue, device: torch.device) -> _Entries:
@@ -967,6 +1116,7 @@ class _Entries:
             if tissue.transmit is None
             else put(tissue.transmit, torch.complex64),
             diffusion=None if tissue.diffusion is None else put(tissue.diffusion),
+            origin=torch.arange(len(tissue.density), device=device),
         )
 
     def subset(self, index: torch.Tensor) -> _Entries:
@@ -979,6 +1129,7 @@ class _Entries:
             t2_prime=self.t2_prime[index],
             transmit=None if self.transmit is None else self.transmit[index],
             diffusion=None if self.diffusion is None else self.diffusion[index],
+            origin=None if self.origin is None else self.origin[index],
         )
 
 
@@ -1364,13 +1515,19 @@ class _Selection:
     tables: dict = field(default_factory=dict)
 
     @classmethod
-    def of(cls, pulses, motion: RigidMotion | None = None) -> _Selection:
+    def of(
+        cls,
+        pulses,
+        motion: RigidMotion | None = None,
+        steps: tuple[float, float] = (1e-3, 1e-4),
+    ) -> _Selection:
         """Return what the pulses select, in a subject that moves as ``motion`` describes at each pulse's centre.
 
         A subject at ``R p + s`` sees a gradient ``g`` as ``R^T g`` and an
         offset ``g . s``: the slab moves through the subject at rest as the
-        subject moves through the slab. The pose is held to
-        :data:`_POSE_TURN` and :data:`_POSE_SHIFT`.
+        subject moves through the slab. Poses in the same whole ``steps``, a
+        turn in rad and a shift in m as :func:`_pose_steps` gives them, are
+        held in the first of them (:func:`_held_pose`).
         """
         gradients = _selecting(pulses).astype(np.float64)
         offsets = _offsets(pulses).astype(np.float64)
@@ -1379,8 +1536,11 @@ class _Selection:
         if motion is None:
             return cls(gradients, offsets, directions, along)
         selecting = np.flatnonzero(gradients.any(axis=1) | (pulses.trace >= 0))
+        held = {}
         for at in selecting:
-            turn, shift = _held_pose(motion, 1e-6 * float(pulses.time_us[at]))
+            turn, shift = _held_pose(
+                motion, 1e-6 * float(pulses.time_us[at]), steps, held
+            )
             if pulses.trace[at] >= 0:
                 along[at] = float(directions[at] @ shift)
                 directions[at] = turn.T @ directions[at]
@@ -1390,17 +1550,54 @@ class _Selection:
         return cls(gradients, offsets, directions, along)
 
 
-def _held_pose(motion: RigidMotion, t: float) -> tuple[np.ndarray, np.ndarray]:
-    """Return the subject's pose at ``t`` held to :data:`_POSE_TURN` and :data:`_POSE_SHIFT`."""
+def _held_pose(
+    motion: RigidMotion, t: float, steps: tuple[float, float], held: dict
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the pose a subject at ``t`` is held in: the first pose ``held`` records in the same whole steps of ``steps``.
+
+    ``steps`` are a turn in rad along the rotation vector and a shift in m.
+    A pose in steps not yet held is recorded in ``held`` and returned as it
+    is, so a subject that keeps one pose is held in it exactly.
+    """
     from scipy.spatial.transform import Rotation
 
     turn, shift = motion.transform(t)
-    vector = Rotation.from_matrix(turn).as_rotvec()
-    vector = _POSE_TURN * np.round(vector / _POSE_TURN)
-    return (
-        Rotation.from_rotvec(vector).as_matrix(),
-        _POSE_SHIFT * np.round(np.asarray(shift, dtype=np.float64) / _POSE_SHIFT),
+    turn = np.asarray(turn, dtype=np.float64)
+    shift = np.asarray(shift, dtype=np.float64)
+    key = tuple(
+        np.round(
+            np.concatenate(
+                [Rotation.from_matrix(turn).as_rotvec() / steps[0], shift / steps[1]]
+            )
+        ).astype(np.int64)
     )
+    return held.setdefault(key, (turn, shift))
+
+
+def _pose_steps(timeline: Timeline, step: float | None = None) -> tuple[float, float]:
+    """Return the steps a moving subject's pose is held to where it moves what a pulse selects: a turn in rad and a shift in m.
+
+    The shift is ``step``, by default :data:`_POSE_FRACTION` of the thinnest
+    of the slices the excitations select, a band of a multiband pulse each,
+    and of the voxels the readouts resolve along their axes; the turn moves a point at :data:`_POSE_RADIUS`
+    by as much. Without a slab, 0.1 mm.
+    """
+    if step is None:
+        reach = timeline.readouts.reach.max(axis=0, initial=0.0)
+        thinnest = math.inf
+        for slab in _slabs(timeline, bands=True):
+            if slab is None:
+                continue
+            direction, width = slab
+            resolved = float(reach @ np.abs(direction))
+            voxel = 0.5 / resolved if resolved * width >= 1.0 else math.inf
+            thinnest = min(thinnest, width, voxel)
+        step = (
+            _POSE_FRACTION * thinnest
+            if np.isfinite(thinnest) and thinnest > 0
+            else 1e-4
+        )
+    return float(step) / _POSE_RADIUS, float(step)
 
 
 def _selectors(
@@ -1639,6 +1836,48 @@ def _merged(
     return groups[torch.as_tensor(kept, device=groups.device)], renumbered[group_of]
 
 
+def _acting_classes(
+    rows: np.ndarray, pulses: np.ndarray, most: int | None = None
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Return classes of a station's groups and the selectors that act on each class, as ``(groups, acting)``.
+
+    ``rows`` ``(groups, selectors)`` marks the selectors that turn each group
+    and ``pulses`` ``(selectors,)`` how many pulses each plays. Groups that
+    the same selectors turn start in one class; the pair of classes whose
+    union costs least more, in groups times the pulses they play, joins until
+    at most ``most``, :data:`_CLASSES` by default, remain.
+    """
+    most = _CLASSES if most is None else most
+    patterns, of = np.unique(rows, axis=0, return_inverse=True)
+    of = of.reshape(-1)
+    sizes = np.bincount(of, minlength=patterns.shape[0]).astype(np.float64)
+    patterns = list(patterns)
+    members = [np.flatnonzero(of == at) for at in range(len(patterns))]
+
+    def cost(pattern: np.ndarray) -> float:
+        return float(pulses[pattern].sum())
+
+    while len(patterns) > most:
+        own = np.array([sizes[a] * cost(patterns[a]) for a in range(len(patterns))])
+        best, pair = np.inf, (0, 1)
+        for a in range(len(patterns)):
+            for b in range(a + 1, len(patterns)):
+                extra = (
+                    (sizes[a] + sizes[b]) * cost(patterns[a] | patterns[b])
+                    - own[a]
+                    - own[b]
+                )
+                if extra < best:
+                    best, pair = extra, (a, b)
+        a, b = pair
+        patterns[a] = patterns[a] | patterns[b]
+        members[a] = np.concatenate([members[a], members[b]])
+        sizes[a] += sizes[b]
+        del patterns[b], members[b]
+        sizes = np.delete(sizes, b)
+    return [(np.sort(m), p) for m, p in zip(members, patterns, strict=True)]
+
+
 def _stations(
     timeline: Timeline, selector_of: np.ndarray
 ) -> tuple[list[int], np.ndarray]:
@@ -1871,6 +2110,30 @@ def _stream(
         readout=readout,
         definition=np.where(is_pulse, pulses.waveform[rf] + 1, 0),
     )
+
+
+def _thinned(stream: _Stream, kept: np.ndarray) -> _Stream:
+    """Return the events ``kept`` of a stream, each with the shifts of every interval up to the next one kept.
+
+    A dropped pulse is one that turns none of the states the stream carries,
+    so the states shift between two kept events by the orders of every
+    interval between them, as they do in ``stream``. The shifts are taken at
+    the first interval that shifts any.
+    """
+    at = np.flatnonzero(kept)
+    if at.size == stream.kind.size:
+        return stream
+    passed = np.concatenate([[0], np.cumsum(stream.orders)])
+    following = np.append(at[1:], stream.kind.size)
+    orders = passed[following] - passed[at]
+    shifting = np.flatnonzero(stream.orders > 0)
+    first = np.searchsorted(shifting, at)
+    first_shift = (
+        shifting[np.minimum(first, max(shifting.size - 1, 0))] if shifting.size else at
+    )
+    shift_us = np.where(orders > 0, stream.shift_us[first_shift], stream.time_us[at])
+    thinned = stream.subset(at)
+    return dataclasses.replace(thinned, orders=orders, shift_us=shift_us)
 
 
 def _signatures(stream: _Stream) -> np.ndarray:
