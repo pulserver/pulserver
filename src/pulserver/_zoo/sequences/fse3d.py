@@ -59,16 +59,26 @@ from pulserver.protocol import (
 #: reconstruction states to the scan.
 NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
 
+#: Shared trains use Busse radial/PCLO; changing endpoint parameters uses
+#: Buonincontri joint shot/echo assignment, the shot index sweeping with the
+#: angle in each radial section. ``radial`` selects from the protocol;
+#: ``buonincontri_golden`` keeps each shot of a transition to one golden-ratio
+#: angle. Indices are released: a new choice goes last.
+ORDERINGS = ("radial", "shuffling", "busse_radial", "pclo", "buonincontri_golden")
+ORDERING = option("ordering", "radial", choices=ORDERINGS, **OPTIONS["ordering"])
+
 #: The refocusing trains: ``"constant"``, at the refocusing angle;
 #: ``"optimized"``, designed with blochsim's extended phase graphs around the
 #: refocusing angle at the TE echo, one train shared by every shot; or
 #: ``"dual_region"``, optimized trains individually parameterized for the
 #: centre and the periphery of k-space, each shot's train a cubic step between
 #: the two designs, which adds the TR and the echo train length at the
-#: periphery as user entries, TR and ETL being the centre's.
+#: periphery as user entries, TR and ETL being the centre's. A shuffled scan
+#: defaults to the Busse train: its echoes sample k-space all along the train,
+#: so every echo must keep signal (T2 shuffling).
 REFOCUSING = option(
     "refocusing",
-    "constant",
+    "busse" if ORDERING == "shuffling" else "constant",
     choices=("constant", "optimized", "dual_region", "busse", "busse_dual_region"),
     **OPTIONS["refocusing"],
 )
@@ -92,14 +102,6 @@ if OPTIMIZED and importlib.util.find_spec("blochsim") is None:
         "not installed",
         name="blochsim",
     )
-
-#: Shared trains use Busse radial/PCLO; changing endpoint parameters uses
-#: Buonincontri joint shot/echo assignment, the shot index sweeping with the
-#: angle in each radial section. ``radial`` selects from the protocol;
-#: ``buonincontri_golden`` keeps each shot of a transition to one golden-ratio
-#: angle. Indices are released: a new choice goes last.
-ORDERINGS = ("radial", "shuffling", "busse_radial", "pclo", "buonincontri_golden")
-ORDERING = option("ordering", "radial", choices=ORDERINGS, **OPTIONS["ordering"])
 
 
 def on_host(app):

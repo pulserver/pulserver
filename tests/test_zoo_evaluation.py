@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from _host import LIMITS, value_block
+from _host import LIMITS, shipped_options, value_block
 
 from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
@@ -2064,6 +2064,43 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time(mode):
     # User 18 was the RF dead-time overlap, which every train now plays.
     assert UIParam.user_value(18) not in plugin.protocol
     assert plugin.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
+
+
+@WITH_BLOCHSIM
+def test_a_shuffled_fse3d_plays_the_busse_train_unless_another_train_is_chosen():
+    shuffled = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"ordering": "shuffling"})
+    assert shuffled.options["refocusing"] == "busse"
+    assert shuffled.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
+    constant = load_plugin(
+        _plugins.SEQUENCES / "fse3d.py",
+        {"ordering": "shuffling", "refocusing": "constant"},
+    )
+    assert constant.options["refocusing"] == "constant"
+    assert (
+        load_plugin(_plugins.SEQUENCES / "fse3d.py").options["refocusing"] == "constant"
+    )
+
+
+@WITH_BLOCHSIM
+def test_a_request_stating_constant_refocusing_for_a_shuffled_fse3d_keeps_it():
+    from pulserver.host import _service as service
+
+    plugins = (_plugins.SEQUENCES,)
+    options = {
+        entry.name: (key, entry) for key, entry in shipped_options("fse3d").items()
+    }
+
+    def block(**chosen):
+        return value_block(
+            {options[n][0]: options[n][1].choices.index(c) for n, c in chosen.items()}
+        )
+
+    stated = service._variant(
+        plugins, "fse3d", block(ordering="shuffling", refocusing="constant")
+    )
+    assert dict(stated.options) == {"ordering": "shuffling", "refocusing": "constant"}
+    unstated = service._variant(plugins, "fse3d", block(ordering="shuffling"))
+    assert dict(unstated.options) == {"ordering": "shuffling"}
 
 
 @WITH_BLOCHSIM
