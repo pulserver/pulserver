@@ -41,6 +41,15 @@ units open at once, not that of the series. A unit still open at the last
 readout of the measurement or at the end of the stream is reconstructed then,
 under its own branch, in the order the units opened.
 
+A plugin with `recon_in_worker` set reconstructs closed units in one worker
+thread of its own, in the order they closed, while `receive` goes on placing
+readouts. Each `receive` returns the outputs of the units the worker has
+finished, oldest first; `flush` waits for the rest before `finish`. Up to
+`RECON_BACKLOG` closed units, the one being reconstructed included, wait for
+the worker, and the series holds their k-space as well as that of the open
+units. The output pairs keep the unit that produced them, so the runtime
+builds image headers from it as for a unit reconstructed inline.
+
 ## Images
 
 A {class}`~pulserver.recon.ReconResult` becomes an MRD image whose header the

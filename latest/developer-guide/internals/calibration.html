@@ -579,8 +579,12 @@ readouts of every unit are whitened alike.</p>
 <p>The basis <span class="math notranslate nohighlight">\(A\)</span> is that of the channel covariance
 <span class="math notranslate nohighlight">\(\sum_k \mathbf{y}_k\mathbf{y}_k^H\)</span> over calibration samples. Every
 readout or unit of a slice is projected onto the same basis, so the virtual
-channels of successive units of that slice are the same. The basis and the
-projection are computed on the host. It is estimated in one of two places:</p>
+channels of successive units of that slice are the same. The basis is
+computed on the host, and so is the projection, except of the readouts a
+<code class="docutils literal notranslate"><span class="pre">CompressChannels(n,</span> <span class="pre">batch=b)</span></code> holds after the basis: up to <code class="docutils literal notranslate"><span class="pre">b</span></code> of them are
+projected together on the reconstruction’s device, one product per basis,
+onto the channels each would have alone (<code class="docutils literal notranslate"><span class="pre">projected_readouts</span></code>). The basis
+is estimated in one of two places:</p>
 <ul class="simple">
 <li><p>as the readouts arrive, by the gadget
 <a class="reference internal" href="../../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>, from the calibration readouts

@@ -547,6 +547,18 @@ sampled on its own matrix, is projected by the basis resampled onto its
 grid by physical position (<code class="xref py py-func docutils literal notranslate"><span class="pre">geometric_basis_on()</span></code>), the two grids’
 <code class="docutils literal notranslate"><span class="pre">(columns,</span> <span class="pre">fov)</span></code> given by <code class="docutils literal notranslate"><span class="pre">geometry(space)</span></code> for their encoding
 spaces; without <code class="docutils literal notranslate"><span class="pre">geometry</span></code> it cannot be projected.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">batch</span></code> above 1, readouts after the basis are held and given on
+projected together, in the order they arrived, by one product on the
+reconstruction’s device (<code class="docutils literal notranslate"><span class="pre">context.device</span></code>, the host where <code class="docutils literal notranslate"><span class="pre">None</span></code>;
+<code class="xref py py-func docutils literal notranslate"><span class="pre">projected_readouts()</span></code>): once <code class="docutils literal notranslate"><span class="pre">batch</span></code> are held, and at a readout
+that ends an image or a segment (<code class="docutils literal notranslate"><span class="pre">LAST_IN_SLICE</span></code>, <code class="docutils literal notranslate"><span class="pre">CONTRAST</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PHASE</span></code>, <code class="docutils literal notranslate"><span class="pre">REPETITION</span></code>, <code class="docutils literal notranslate"><span class="pre">SET</span></code>, <code class="docutils literal notranslate"><span class="pre">AVERAGE</span></code>, <code class="docutils literal notranslate"><span class="pre">SEGMENT</span></code> or
+<code class="docutils literal notranslate"><span class="pre">MEASUREMENT</span></code>), so a unit closing at any of them waits for none. A
+navigator or phase-reference readout, and the readout after a run of
+them, is given on at once with those held before it: the fits later
+gadgets make of it, such as a read-gradient delay, can change the grid
+the next readouts are projected through. The readouts are those
+<code class="docutils literal notranslate"><span class="pre">batch</span></code> 1 gives, to single-precision round-off.</p>
 <p>Corresponds to Gadgetron’s <code class="docutils literal notranslate"><span class="pre">PCACoilGadget</span></code> and
 <code class="docutils literal notranslate"><span class="pre">CoilReductionGadget</span></code>.</p>
 <dl class="field-list simple">
@@ -556,10 +568,11 @@ spaces; without <code class="docutils literal notranslate"><span class="pre">geo
 <li><p><strong>geometric</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Keep a basis per position along the readout.</p></li>
 <li><p><strong>leading</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=0</em>) – Readouts that give the basis of a stream of a non-Cartesian encoding
 space that opens with no calibration readout.</p></li>
+<li><p><strong>batch</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – Most readouts projected together; 1 projects each as it arrives.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> is below 1 or <code class="docutils literal notranslate"><span class="pre">leading</span></code> is negative.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> or <code class="docutils literal notranslate"><span class="pre">batch</span></code> is below 1, or <code class="docutils literal notranslate"><span class="pre">leading</span></code> is negative.</p>
 </dd>
 <dt class="field-odd">Attributes<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

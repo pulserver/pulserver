@@ -452,6 +452,7 @@
     <span class="n">geometric_basis_of</span><span class="p">,</span>
     <span class="n">geometric_basis_on</span><span class="p">,</span>
     <span class="n">projected_readout</span><span class="p">,</span>
+    <span class="n">projected_readouts</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._units</span><span class="w"> </span><span class="kn">import</span> <span class="n">carries</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.plugin</span><span class="w"> </span><span class="kn">import</span> <span class="n">NOISE_COVARIANCE</span><span class="p">,</span> <span class="n">Gadget</span>
@@ -473,6 +474,20 @@
 <span class="n">CALIBRATION</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_PARALLEL_CALIBRATION</span>
     <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_PARALLEL_CALIBRATION_AND_IMAGING</span>
+<span class="p">)</span>
+
+<span class="c1">#: The flags that end the readouts of an image or a segment, any of which a</span>
+<span class="c1">#: unit may close at: a :class:`CompressChannels` that batches its readouts</span>
+<span class="c1">#: gives on those it holds at each.</span>
+<span class="n">_ENDS_IMAGE</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SLICE</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_CONTRAST</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_PHASE</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_REPETITION</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SET</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_AVERAGE</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SEGMENT</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_MEASUREMENT</span>
 <span class="p">)</span>
 
 
@@ -633,6 +648,19 @@
 <span class="sd">    ``(columns, fov)`` given by ``geometry(space)`` for their encoding</span>
 <span class="sd">    spaces; without ``geometry`` it cannot be projected.</span>
 
+<span class="sd">    With ``batch`` above 1, readouts after the basis are held and given on</span>
+<span class="sd">    projected together, in the order they arrived, by one product on the</span>
+<span class="sd">    reconstruction's device (``context.device``, the host where ``None``;</span>
+<span class="sd">    :func:`projected_readouts`): once ``batch`` are held, and at a readout</span>
+<span class="sd">    that ends an image or a segment (``LAST_IN_SLICE``, ``CONTRAST``,</span>
+<span class="sd">    ``PHASE``, ``REPETITION``, ``SET``, ``AVERAGE``, ``SEGMENT`` or</span>
+<span class="sd">    ``MEASUREMENT``), so a unit closing at any of them waits for none. A</span>
+<span class="sd">    navigator or phase-reference readout, and the readout after a run of</span>
+<span class="sd">    them, is given on at once with those held before it: the fits later</span>
+<span class="sd">    gadgets make of it, such as a read-gradient delay, can change the grid</span>
+<span class="sd">    the next readouts are projected through. The readouts are those</span>
+<span class="sd">    ``batch`` 1 gives, to single-precision round-off.</span>
+
 <span class="sd">    Corresponds to Gadgetron's ``PCACoilGadget`` and</span>
 <span class="sd">    ``CoilReductionGadget``.</span>
 
@@ -645,11 +673,13 @@
 <span class="sd">    leading : int, default=0</span>
 <span class="sd">        Readouts that give the basis of a stream of a non-Cartesian encoding</span>
 <span class="sd">        space that opens with no calibration readout.</span>
+<span class="sd">    batch : int, default=1</span>
+<span class="sd">        Most readouts projected together; 1 projects each as it arrives.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If ``n_virtual`` is below 1 or ``leading`` is negative.</span>
+<span class="sd">        If ``n_virtual`` or ``batch`` is below 1, or ``leading`` is negative.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -665,24 +695,48 @@
     <span class="n">geometry</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">geometric</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">leading</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">geometric</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">leading</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">n_virtual</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_virtual is </span><span class="si">{</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2">; it has to be at least 1"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">leading</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"leading is </span><span class="si">{</span><span class="n">leading</span><span class="si">}</span><span class="s2">; it cannot be negative"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">batch</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"batch is </span><span class="si">{</span><span class="n">batch</span><span class="si">}</span><span class="s2">; it has to be at least 1"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">n_virtual</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">geometric</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">geometric</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">leading</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">leading</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">batch</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_project</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_placement</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the basis and the grid a readout is projected by (:func:`projected_readout`)."""</span>
         <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">projected_readout</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">basis</span><span class="p">,</span> <span class="kc">None</span>
         <span class="n">grid</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
         <span class="n">columns</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">grid</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">columns</span> <span class="o">!=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
             <span class="n">basis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resampled</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">basis</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">projected_readout</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">,</span> <span class="n">grid</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">basis</span><span class="p">,</span> <span class="n">grid</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_project</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">projected_readout</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_placement</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_projected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">held</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Return ``(acquisition, readout)`` pairs projected together, one call per basis."""</span>
+        <span class="n">placed</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_placement</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">basis</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">held</span><span class="p">]</span>
+        <span class="n">device</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="s2">"device"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">projected</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">held</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">chosen</span> <span class="ow">in</span> <span class="p">{</span><span class="nb">id</span><span class="p">(</span><span class="n">on</span><span class="p">):</span> <span class="n">on</span> <span class="k">for</span> <span class="n">on</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">placed</span><span class="p">}</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">on</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">placed</span><span class="p">)</span> <span class="k">if</span> <span class="n">on</span> <span class="ow">is</span> <span class="n">chosen</span><span class="p">]</span>
+            <span class="n">readouts</span> <span class="o">=</span> <span class="n">projected_readouts</span><span class="p">(</span>
+                <span class="p">[</span><span class="n">held</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">],</span> <span class="n">chosen</span><span class="p">,</span> <span class="p">[</span><span class="n">placed</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">],</span> <span class="n">device</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">readout</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">readouts</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+                <span class="n">projected</span><span class="p">[</span><span class="n">row</span><span class="p">]</span> <span class="o">=</span> <span class="n">readout</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">readout</span><span class="p">)</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_</span><span class="p">),</span> <span class="n">readout</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">held</span><span class="p">,</span> <span class="n">projected</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_resampled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">columns</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the geometric ``basis`` on the readout grid of the space of ``acquisition``, by :attr:`geometry`; ``basis`` where it cannot be placed."""</span>
@@ -703,6 +757,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">startup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">startup</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_after_following</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_centres</span> <span class="o">=</span> <span class="n">_kspace_centres</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="s2">"header"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_space</span> <span class="o">=</span> <span class="mi">0</span>
@@ -711,10 +767,12 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="ow">or</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_NOISE_MEASUREMENT</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">data</span>
+            <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">release</span><span class="p">(),</span> <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span> <span class="k">else</span> <span class="n">data</span>
         <span class="n">basis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span>
         <span class="k">if</span> <span class="n">basis</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_project</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">batch</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_project</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">)</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_batched</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unchanged</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
@@ -755,14 +813,29 @@
         <span class="n">held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="p">[]</span>
         <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="n">held</span><span class="p">,</span> <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)]</span> <span class="k">if</span> <span class="n">held</span> <span class="k">else</span> <span class="n">data</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_batched</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Hold a readout to be projected with others, returning those held once they are given on."""</span>
+        <span class="n">following</span> <span class="o">=</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_FOLLOWING</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">)))</span>
+        <span class="n">ends</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">following</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_after_following</span>
+            <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">batch</span>
+            <span class="ow">or</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_ENDS_IMAGE</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_after_following</span> <span class="o">=</span> <span class="n">following</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">release</span><span class="p">()</span> <span class="k">if</span> <span class="n">ends</span> <span class="k">else</span> <span class="kc">None</span>
+
 <div class="viewcode-block" id="CompressChannels.release">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.CompressChannels.release.html#pulserver.recon.CompressChannels.release">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""Return the readouts held, projected onto the basis they give, in the order they arrived."""</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">[]</span>
         <span class="n">basis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_basis</span><span class="p">()</span>
-        <span class="n">held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="p">[]</span>
+        <span class="n">held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="p">],</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">batch</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_projected</span><span class="p">(</span><span class="n">held</span><span class="p">,</span> <span class="n">basis</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">[</span>
             <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_project</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">))</span>
             <span class="k">for</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">held</span>

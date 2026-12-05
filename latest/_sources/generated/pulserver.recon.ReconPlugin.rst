@@ -26,3 +26,11 @@
    ~ReconPlugin.startup
 
 
+
+.. rubric:: Attributes
+
+.. autosummary::
+   :toctree:
+   :nosignatures:
+
+   ~ReconPlugin.recon_in_worker
