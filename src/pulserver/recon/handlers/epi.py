@@ -14,6 +14,7 @@ import time
 
 import numpy as np
 
+from ...mrd._acquisitions import AcquisitionFlag
 from ...mrd._header import EncodingSpace
 from ...mrd._metadata import (
     ACCELERATION_PER_SOLVE,
@@ -626,6 +627,21 @@ EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 20
 #: projects onto the virtual channels at once, on the reconstruction's device.
 EPI_COMPRESSION_BATCH = 256
 
+#: The flags any of which closes an EPI unit. The proxy's enrichment sets each
+#: on the last readout of every combination of the image counters a chain file
+#: writes (navigators apart), so where the file writes the slice counter they
+#: fall where ``LAST_IN_SLICE`` does, and a 3D slab, whose file writes none,
+#: closes at the last readout of its repetition or set, not at the end of the
+#: stream.
+EPI_UNIT_ENDS = (
+    AcquisitionFlag.LAST_IN_SLICE
+    | AcquisitionFlag.LAST_IN_CONTRAST
+    | AcquisitionFlag.LAST_IN_PHASE
+    | AcquisitionFlag.LAST_IN_REPETITION
+    | AcquisitionFlag.LAST_IN_SET
+    | AcquisitionFlag.LAST_IN_AVERAGE
+)
+
 #: First trial delay of the read gradient (s), and the secant steps after it.
 DELAY_STEP_S, DELAY_ITERATIONS = 1e-6, 3
 
@@ -659,10 +675,12 @@ class EpiRecon(PicsRecon):
     has its odd/even phase removed (:class:`EpiPhaseCorrection`, from the
     blip-free reference train ``ACQ_IS_PHASECORR_DATA`` the sequence plays in
     a dummy shot, else from the navigator) on arrival, so the k-space is
-    Cartesian, forward-ordered and at the reconstruction matrix when its slice
-    closes. The readouts are projected up to ``EPI_COMPRESSION_BATCH`` at a
-    time on the reconstruction's device, and each closed unit is solved in a
-    worker thread while the readouts that follow are taken in
+    Cartesian, forward-ordered and at the reconstruction matrix when its unit
+    closes, at the last readout of its slice, or of its repetition or set for
+    a 3D slab (``EPI_UNIT_ENDS``). The readouts are projected up to
+    ``EPI_COMPRESSION_BATCH`` at a time on the reconstruction's device, and
+    each closed unit is solved in a worker thread while the readouts that
+    follow are taken in
     (:attr:`~pulserver.recon.ReconPlugin.recon_in_worker`).
 
     Coil sensitivities come from the calibration the scan opens with, once
@@ -890,6 +908,7 @@ class EpiRecon(PicsRecon):
             gradient_unwarp=gradient_unwarp,
             intensity_correction=intensity_correction,
         )
+        self.triggers = {"imaging": EPI_UNIT_ENDS}
         self.automatic_wavelet = wavelet is None
         self.l2 = float(l2)
         self.stated_iterations = iterations is not None
