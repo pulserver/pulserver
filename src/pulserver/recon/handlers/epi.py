@@ -2015,13 +2015,15 @@ def full_resolution_maps(kspace, calibration, maps, device):
     -------
     torch.Tensor
         ``(coils, y, x)`` maps, of unit root-sum-of-squares, on the device of
-        ``maps``.
+        ``maps``; ``maps`` itself where the calibration holds no signal.
     """
     import bartorch
     import torch
     from bartorch import linop, optim, tools
 
     lines = torch.nonzero(calibration.abs().sum(dim=(0, 2)) > 0)[:, 0]
+    if lines.numel() == 0:
+        return maps
     region = calibration[:, int(lines[0]) : int(lines[-1]) + 1].to(device).contiguous()
     kernel = tools.spirit_kernel(region.to(torch.complex64), SPIRIT_KERNEL)
     kspace = kspace.to(device, torch.complex64)

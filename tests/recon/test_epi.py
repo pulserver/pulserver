@@ -1138,3 +1138,18 @@ def test_epirecon_weights_the_jacobian_by_default_and_checks_its_options():
         EpiRecon(jacobian_weight=1.5)
     with pytest.raises(ValueError, match="positive"):
         EpiRecon(t2star=0.0)
+
+
+def test_full_resolution_maps_keep_the_calibration_maps_of_a_slice_without_signal(
+    device,
+):
+    import torch
+
+    from pulserver.recon.handlers.epi import full_resolution_maps
+
+    maps = torch.ones(2, 8, 8, dtype=torch.complex64) / np.sqrt(2)
+    empty = torch.zeros(2, 8, 8, dtype=torch.complex64)
+
+    refined = full_resolution_maps(empty, empty, maps, device)
+
+    assert refined is maps
