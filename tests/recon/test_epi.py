@@ -1394,3 +1394,14 @@ def test_full_resolution_maps_keep_the_calibration_maps_of_a_slice_without_signa
     refined = full_resolution_maps(empty, empty, maps, device)
 
     assert refined is maps
+
+
+def test_a_stream_of_calibrations_alone_is_calibrated_when_it_ends():
+    from pulserver.recon.handlers.epi import EpiRecon
+
+    recon = EpiRecon.__new__(EpiRecon)
+    recon.calibrations = {0: ["body-coil calibration"]}
+    calibrated = []
+    recon._calibrate = lambda context: calibrated.append(recon.calibrations)
+    recon.finish(context=None)
+    assert calibrated == [{0: ["body-coil calibration"]}]

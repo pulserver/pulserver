@@ -979,6 +979,11 @@ class EpiRecon(PicsRecon):
         image = self.image(averaged(buffer), buffer.image_shape, context, data)
         return buffer, data, image
 
+    def finish(self, context):
+        """Calibrate on the calibrations of a stream that holds no images, such as a body-coil calibration acquired on its own."""
+        if self.calibrations:
+            self._calibrate(context)
+
     def _awaits_slab_maps(self, context, data) -> bool:
         """Return whether a plane of a field pair has no coil maps yet and waits for the slab it is played for.
 
