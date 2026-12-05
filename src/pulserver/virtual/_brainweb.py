@@ -77,6 +77,13 @@ T2_MEASURED = {
     "connective tissue": (0.080, 0.071, 0.047),
 }
 
+#: Fields, in T, at which Daoust et al. measured the T2 of ventricular CSF in
+#: vivo (Magn Reson Imaging 44:72, 2017), and that T2, in s, at each: free
+#: water's at 3 T, about half of it at 7 T, where exchange with the dissolved
+#: glucose shortens it. CSF T2 falls linearly with field between them.
+CSF_T2_FIELDS_T = (3.0, 7.0)
+CSF_T2_MEASURED = (2.0, 0.9)
+
 #: Fields, in T, at which Peters et al. measured brain T2* in vivo (Magn
 #: Reson Imaging 25:748, 2007), and the T2*, in s, of cortical grey matter and
 #: of white matter at each: T2* falls linearly with field between them. Grey
@@ -252,7 +259,8 @@ class BrainWeb:
         (:data:`T1_EXPONENTS`). T2 of the brain's tissue classes is Cox and
         Gowland's, interpolated linearly in field between the fields they
         measured at and held at the nearer end outside them
-        (:data:`T2_MEASURED`); of the other classes, BrainWeb's. T2' of the
+        (:data:`T2_MEASURED`); of CSF, Daoust et al.'s, interpolated alike
+        (:data:`CSF_T2_MEASURED`); of the other classes, BrainWeb's. T2' of the
         brain's tissue classes is the one their T2 and Peters et al.'s T2*
         leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is
         (:data:`T2_STAR_MEASURED`); CSF has no mesoscopic inhomogeneity, so
@@ -282,6 +290,8 @@ class BrainWeb:
                 t1 *= ratio ** T1_EXPONENTS.get(name, 0.0)
             if name in T2_MEASURED:
                 t2 = float(np.interp(field_t, T2_FIELDS_T, T2_MEASURED[name]))
+            elif name == "CSF":
+                t2 = float(np.interp(field_t, CSF_T2_FIELDS_T, CSF_T2_MEASURED))
             if name in self.t2_prime:
                 pass
             elif name in T2_STAR_MEASURED:

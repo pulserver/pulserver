@@ -275,13 +275,19 @@ def test_tissues_without_in_vivo_fits_keep_brainweb_s_relaxation_at_1_5_t():
 
     for name in ("fat", "muscle and skin", "background", "skull"):
         assert relaxed[name][:2] == _brainweb.TISSUES[name][:2]
-    assert relaxed["CSF"][1] == _brainweb.TISSUES["CSF"][1]
     # R2' = R2* - R2 at BrainWeb's T2 and T2*, 70 ms and 30 ms for muscle.
     assert relaxed["muscle and skin"][2] == pytest.approx(
         1.0 / (1.0 / 0.030 - 1.0 / 0.047)
     )
     assert relaxed["skin"][2] == pytest.approx(1.0 / (1.0 / 0.058 - 1.0 / 0.329))
     assert relaxed["skull"][2] == math.inf
+
+
+@pytest.mark.parametrize(
+    ("field_t", "t2"), [(1.5, 2.0), (3.0, 2.0), (5.0, 1.45), (7.0, 0.9), (9.4, 0.9)]
+)
+def test_csf_t2_is_daoust_s_in_vivo_ventricular_t2_held_outside_3_to_7_t(field_t, t2):
+    assert virtual.BrainWeb().relaxation(field_t)["CSF"][1] == pytest.approx(t2)
 
 
 @pytest.mark.parametrize("field_t", [0.5, 1.5, 3.0, 7.0, 9.4])
