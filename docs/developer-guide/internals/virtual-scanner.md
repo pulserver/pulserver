@@ -219,6 +219,16 @@ Along an axis the images do not span, through a slice, the sensitivities are
 taken in the plane the grid's centre is moved into, where the excited spins
 lie; a phantom placed in the pose at rest is received the same way.
 
+What a pulse selects follows the pose at its centre: the slab moves through the
+subject at rest as the subject moves through the slab. That pose is held to
+whole steps of a shift and of a turn that moves a point at `_POSE_RADIUS` by as
+much. The shift is `_POSE_FRACTION` of the thinnest of the slabs the
+excitations select and of the voxels the readouts resolve along their axes
+(`pose_step` of {class}`~pulserver.virtual.FourierPlayer` sets it). Each held
+pose of an excitation is a selector of its own, and the cubes at a slice's edge
+split into groups under it, so a finer step multiplies the groups the
+extended phase graphs carry.
+
 A gradient impulse response, {class}`~pulserver.virtual.Girf`, filters the
 moment the gradients play on each physical axis, so the trajectory, the
 origins and the dephasing all follow the filtered gradients.
@@ -338,7 +348,15 @@ the intervals between two consecutive pulses do not sum it to less than that.
 ### Event streams
 
 A station's stream holds the pulses whose selectors turn its groups and the
-readouts its excitations precede, each readout at its echo. Each event is
+readouts its excitations precede, each readout at its echo. The groups are
+played in at most `_CLASSES` classes, each with the pulses of the selectors
+that turn its own groups and the atoms its own cubes hold: a pulse no group of
+a class sees leaves its states as the interval it sits in does, so a slice's
+water plays none of the fat inversions every other slice plays, and the fat
+none of the water's atoms. The classes start as the groups the same selectors
+turn; the two whose union adds least, in groups times pulses played, join until
+`_CLASSES` remain. Readouts that record the same played event in every class
+share a column of the station's signals. Each event is
 described to blochsim as an ideal rotation through its selector's flip angle
 at each group's level, and the stream is simulated by `EpgEngine` for each
 atom: a class of tissue, a bin of the field and a bin of the transmit field's
@@ -401,6 +419,12 @@ receiver phase relative to the echo's applied to each sample.
 Readouts are acquired in batches that run ahead of the range asked for,
 growing from $2^{18}$ samples to $2^{21}$, since a batch costs one transform of
 the images whatever its samples.
+
+A player built with `keep=True` acquires the same phantom again under another
+transmit phase through `FourierPlayer.reimage`: the phase only weighs each
+cube's image, so the temporal and readout bases are kept and the images formed
+anew. The transmit magnitude, which sets the flips the bases hold, must not
+change.
 
 ## External simulators
 
