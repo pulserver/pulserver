@@ -221,7 +221,7 @@ class CompressChannels(Gadget):
         direction.
     geometry : Callable or None
         Takes an encoding space to the ``(columns, fov)`` of its readout grid,
-        ``fov`` in mm, or ``None``.
+        ``fov`` in m, or ``None``.
     """
 
     grid = None

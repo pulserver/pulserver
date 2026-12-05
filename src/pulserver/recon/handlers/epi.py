@@ -73,7 +73,10 @@ class RampSampling(Gadget):
     resampled onto the grid in its own direction. The resampled readout is a
     full echo of the matrix's readout: its ``center_sample`` is the grid's
     centre, and it has no discards. A space that states no matrix, such as the
-    navigators', takes the geometry of the first space that does. Navigator
+    navigators', takes the geometry of the nearest space before it that does,
+    the space its navigators serve (the first that does where none precedes
+    it): the navigators of a field pair on its own matrix span the pair's
+    readout, not the scan's. Navigator
     and phase-reference readouts pass on as they were sampled, for
     :class:`EpiPhaseCorrection` to resample once it has fitted the delay to
     them. A readout without a trajectory, such as a line of the gradient-echo
@@ -104,19 +107,20 @@ class RampSampling(Gadget):
             EncodingSpace.from_header(context.header, index)
             for index in range(len(encodings))
         ]
-        stated = [
-            (space.recon_matrix[-1], space.recon_fov[-1])
-            for space in spaces
-            if space.recon_fov and space.recon_fov[-1] > 0
-        ]
-        self.geometry = [
+        own = [
             (space.recon_matrix[-1], space.recon_fov[-1])
             if space.recon_fov and space.recon_fov[-1] > 0
-            else stated[0]
-            if stated
             else None
             for space in spaces
         ]
+        stated = [geometry for geometry in own if geometry is not None]
+        self.geometry = []
+        for geometry in own:
+            if geometry is None and stated:
+                geometry = next(
+                    (g for g in reversed(self.geometry) if g is not None), stated[0]
+                )
+            self.geometry.append(geometry)
         self.operators = {}
 
     def __call__(self, acquisition, data):
@@ -132,7 +136,7 @@ class RampSampling(Gadget):
         return self.resample(acquisition, data)
 
     def space_geometry(self, space):
-        """Return the ``(columns, fov)`` of encoding space ``space``'s readout grid, ``fov`` in mm; ``None`` for a space without geometry."""
+        """Return the ``(columns, fov)`` of encoding space ``space``'s readout grid, ``fov`` in m; ``None`` for a space without geometry."""
         return self.geometry[space] if 0 <= space < len(self.geometry) else None
 
     def operator(self, acquisition, samples):

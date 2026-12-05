@@ -919,7 +919,7 @@ def geometric_basis_of(lines: np.ndarray, n_virtual: int) -> Basis:
 
 
 def geometric_basis_on(basis: Basis, fov: float, columns: int, to_fov: float) -> Basis:
-    """Return a geometric ``basis`` estimated on a readout grid over ``fov`` (mm) sampled at the ``columns`` positions of a grid over ``to_fov``.
+    """Return a geometric ``basis`` estimated on a readout grid over ``fov`` sampled at the ``columns`` positions of a grid over ``to_fov``.
 
     Both grids are centred as an FFT centres them (position ``n // 2`` at the
     centre). The projection at each new position is interpolated linearly

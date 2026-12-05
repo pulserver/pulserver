@@ -447,6 +447,36 @@ def _oversampled_header(columns, oversampling):
     )
 
 
+def test_a_navigator_space_takes_the_readout_grid_of_the_space_it_serves():
+    # A field pair on its own, coarser matrix: its navigators span the pair's
+    # readout, and the scan's grid would extrapolate them far past their ends.
+    from pulserver.recon import ReconContext
+
+    scan = _oversampled_header(COLUMNS, 2.0)
+    pair = _oversampled_header(COLUMNS // 2, 2.0)
+    navigator = _oversampled_header(1, 1.0).encoding[0]
+    navigator.reconSpace.fieldOfView_mm.x = 0.0
+    navigator.encodedSpace.fieldOfView_mm.x = 0.0
+    scan.encoding = [scan.encoding[0], navigator, pair.encoding[0], navigator]
+    gadget = RampSampling()
+    gadget.startup(ReconContext.offline(scan))
+
+    assert gadget.geometry[1] == gadget.geometry[0]
+    assert gadget.geometry[3] == gadget.geometry[2] == (COLUMNS // 2, FOV)
+
+    half = COLUMNS // 2
+    positions = 0.5 * np.sin(0.5 * np.pi * np.linspace(-1, 1, 2 * half))
+    x = np.arange(half) - half // 2
+    image = np.exp(-((x / 3.0) ** 2))
+    sampled = np.exp(-2j * np.pi * np.outer(positions, x)) @ image
+    acquisition = _acquisition(traj=(positions * half / FOV)[:, None], space=3)
+    matrix, _ = gadget.operator(acquisition, sampled.size)
+
+    grid = (np.arange(half) - half // 2) / half
+    expected = np.exp(-2j * np.pi * np.outer(grid, x)) @ image
+    np.testing.assert_allclose(sampled @ matrix, expected, atol=1e-2 * np.abs(expected).max())
+
+
 def test_a_readout_without_a_trajectory_is_cropped_to_the_epi_readout_grid():
     # A gradient-echo calibration line, uniformly sampled twice over: it has to
     # land on the grid the ramp-sampled EPI lines are resampled onto, or the
