@@ -305,7 +305,9 @@ def test_a_body_coil_image_gives_an_array_receive_field_steeper_than_n4_finds():
     """A close array's field rises several fold to the edge of the head; N4 in the array image alone mistakes that for anatomy."""
     y, x = np.mgrid[-1:1:96j, -1:1:96j]
     head = (x**2 + y**2) < 0.8**2
-    anatomy = np.where(head, 1.0 + 0.5 * ((np.hypot(x, y) < 0.25) | (abs(x) < 0.05)), 0.0)
+    anatomy = np.where(
+        head, 1.0 + 0.5 * ((np.hypot(x, y) < 0.25) | (abs(x) < 0.05)), 0.0
+    )
     field = 1.0 + 4.0 * (x**2 + y**2)
     array = anatomy * field
 
