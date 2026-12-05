@@ -798,7 +798,12 @@ class EpiRecon(PicsRecon):
     bands lie several slices apart, and filtered or resampled across the
     stack a band takes in the others. One without that calibration is solved
     at ``EPI_WAVELET_SLAB``, and filtered, corrected and, as a full-k
-    reference, unwrapped as one volume of its bands.
+    reference, unwrapped as one volume of its bands: the header states no
+    multiband factor to tell them from a slab's partitions. The proxy reads
+    the sequence's ``MultibandFactor`` into ``TableSpace.bands`` for the
+    geometry of the band group, and writes to the header only the
+    ``ACCELERATION_PER_SOLVE`` it scales; the factor itself is not a recon
+    parameter of the sequence.
 
     When PyHySCO is installed (bartorch's ``pyhysco`` extra, GPL-3.0), one
     susceptibility displacement field is estimated for the whole stack
