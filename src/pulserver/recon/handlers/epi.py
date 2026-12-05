@@ -736,7 +736,11 @@ class EpiRecon(PicsRecon):
     susceptibility displacement field is estimated for the whole stack
     (:func:`bartorch.tools.correct_susceptibility`) from its field pair
     (``SET`` 2 forward, 3 reversed), reconstructed and kept but sent as no
-    image of the series. The pair is an echo of the scan's kind: a
+    image of the series. A fully encoded pair is fitted as the root sum of
+    squares of its channels (:func:`channel_rss`), not its SENSE image: the
+    maps come from a calibration at the undistorted positions while each
+    polarity is displaced its own way, and SENSE images weighted by them bias
+    the field towards none. The pair is an echo of the scan's kind: a
     gradient-echo pair at the scan's echo time loses and piles up signal
     where the scan does, so the field is fitted to the intensity the scan
     has, and a spin-echo scan's pair is refocused. The FLEET calibration's
@@ -915,6 +919,7 @@ class EpiRecon(PicsRecon):
         self.full_resolution_maps = {}
         self.field = None
         self.field_pair = {}
+        self.pair_magnitudes = {}
         self.pair_planes = []
         self.held_pairs = []
         self.releasing = False
@@ -1053,6 +1058,22 @@ class EpiRecon(PicsRecon):
             )
         if unit_set == FIELD_PAIR_SETS[0] and volume.shape[1] == 1:
             self.pair_planes.append((_along_slice(data.data.reference), image))
+        if unit_set in FIELD_PAIR_SETS and not in_plane:
+            sampled = volume.abs().sum(dim=0) > 0
+            if bool(sampled.all()) and not partial_fourier_axes(sampled.numpy()):
+                # Each polarity of the pair is displaced its own way, and the
+                # maps, from a calibration at the undistorted positions, are
+                # not: the field is fitted to the channels' root sum of
+                # squares, which carries no maps (channel_rss).
+                combined = channel_rss(volume).numpy()
+                if kspace.ndim == 3:
+                    combined = combined[0]
+                self.pair_magnitudes[location, unit_set] = np.abs(
+                    self._filtered(
+                        np.array(center_crop(combined, shape[-combined.ndim :])),
+                        None,
+                    )
+                )
         image = image.numpy()
         if kspace.ndim == 3:
             image = image[0]
@@ -1715,7 +1736,7 @@ class EpiRecon(PicsRecon):
             self._release_pairs(context)
         if polarity in FIELD_PAIR_SETS:
             self.field_pair.setdefault(location, {})[polarity] = (
-                np.abs(image),
+                self.pair_magnitudes.pop((location, polarity), np.abs(image)),
                 buffer.space,
                 buffer.reference,
                 _train(buffer),
@@ -2518,6 +2539,21 @@ def sense_combined(kspace, maps):
     weight = (maps.abs() ** 2).sum(dim=0)
     image = (maps.conj() * coils).sum(dim=0)
     return torch.where(weight > 0, image / weight.clamp_min(1e-12), 0)
+
+
+def channel_rss(kspace):
+    """Return the root sum of squares (:func:`bartorch.rss`) of the channel images of fully sampled ``(coils, z, y, x)`` k-space, ``(z, y, x)``.
+
+    The transform is that of :func:`sense_combined`: centred and unitary over
+    ``(y, x)``, and over ``z`` where it has more than one point.
+    """
+    import bartorch
+    import torch
+
+    volume = torch.as_tensor(kspace).to(torch.complex64)
+    axes = (-1, -2, -3) if volume.shape[1] > 1 else (-1, -2)
+    coils = bartorch.fft(volume, axes, inverse=True, unitary=True).reshape(volume.shape)
+    return bartorch.rss(coils, 0).real
 
 
 def data_residual(kspace, maps, sampled, image, device, motion=None):

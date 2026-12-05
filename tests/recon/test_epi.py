@@ -365,6 +365,100 @@ def correction(monkeypatch):
     return stand_in
 
 
+def _displaced_pair_kspace(offset, gradient, n=48, coils=6, uniform=False):
+    """Channel k-space of a smooth object read forward and reversed in a field displacing it by ``offset + gradient * y`` voxels along the phase encode (axis 0), each channel weighted by its receive field at the undistorted position (one channel of unit sensitivity where ``uniform``); and the receive maps."""
+    y, x = np.meshgrid(np.arange(n) - n / 2, np.arange(n) - n / 2, indexing="ij")
+    density = np.exp(-((y / 14.0) ** 2) - (x / 16.0) ** 2) * (1 + 0.5 * np.cos(x / 3.0))
+    angles = 2 * np.pi * np.arange(coils) / coils
+    maps = np.stack(
+        [
+            np.exp(-(((y - 30 * np.sin(a)) / 22.0) ** 2) - ((x - 30 * np.cos(a)) / 22.0) ** 2)
+            * np.exp(1j * a)
+            for a in angles
+        ]
+    )
+    if uniform:
+        maps = np.ones_like(maps[:1])
+    rows = np.arange(n, dtype=np.float64)
+
+    def read(sign):
+        # A voxel at y is read at y + d(y); the one read at y' sat at
+        # (y' - sign * (offset + gradient * c)) / (1 + sign * gradient) about the centre c.
+        stretch = 1 + sign * gradient
+        source = (rows - n / 2 - sign * offset) / stretch + n / 2
+        weighted = maps * density
+        out = np.stack(
+            [
+                np.stack(
+                    [
+                        np.interp(source, rows, channel[:, column].real)
+                        + 1j * np.interp(source, rows, channel[:, column].imag)
+                        for column in range(n)
+                    ],
+                    axis=1,
+                )
+                for channel in weighted
+            ]
+        ) / stretch
+        return np.fft.fftshift(
+            np.fft.fft2(np.fft.ifftshift(out, axes=(-2, -1)), norm="ortho"), axes=(-2, -1)
+        )
+
+    return read(1.0)[:, None], read(-1.0)[:, None], maps[:, None]
+
+
+@pytest.mark.parametrize("offset, gradient", [(2.0, 0.0), (0.0, 0.08), (1.0, 0.06)])
+def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_coil_free_pair(
+    offset, gradient
+):
+    # Maps at the undistorted positions bias the field of a SENSE-combined
+    # pair (q43: a uniform 100 Hz read as 3-11 Hz); each channel on its own
+    # carries no maps and reads what the object alone, without coils, gives.
+    pytest.importorskip("EPI_MRI")
+    import torch
+
+    from pulserver.recon.handlers.epi import (
+        channel_rss,
+        sense_combined,
+        susceptibility_field,
+    )
+
+    forward, reversed_, maps = _displaced_pair_kspace(offset, gradient)
+    alone = _displaced_pair_kspace(offset, gradient, uniform=True)[:2]
+    n = forward.shape[-1]
+    inner = slice(n // 4, 3 * n // 4)
+    truth = (offset + gradient * (np.arange(n) - n / 2))[inner]
+
+    def field_of(up, down):
+        field = susceptibility_field(np.abs(up[0]), np.abs(down[0]), (1.0, 1.0))
+        return 0.5 * (field[1:] + field[:-1])[inner, inner].mean(axis=1)
+
+    def sense(kspace):
+        return sense_combined(
+            torch.from_numpy(kspace.astype(np.complex64)), torch.from_numpy(maps)
+        ).numpy()
+
+    ideal = field_of(*(channel_rss(k).numpy() for k in alone))
+    combined = field_of(channel_rss(forward).numpy(), channel_rss(reversed_).numpy())
+    biased = field_of(sense(forward), sense(reversed_))
+
+    def error(field):
+        return np.sqrt(np.mean((field - ideal) ** 2))
+
+    assert error(combined) < 0.05
+    assert error(combined) < error(biased)
+    if gradient:
+        assert 0.85 < np.polyfit(ideal, combined, 1)[0] < 1.15
+    else:
+        assert abs(np.median(combined) - offset) < 0.05 * offset
+        assert abs(np.median(biased) - offset) > 0.2 * offset
+    # HySCO's own reading of the gradient, at the slice smoothness, is what
+    # the object alone gives: the combination adds nothing to it.
+    assert np.sqrt(np.mean((combined - truth) ** 2)) <= np.sqrt(
+        np.mean((ideal - truth) ** 2)
+    ) + 0.05
+
+
 def test_a_slice_is_estimated_in_its_plane_its_phase_encode_first(
     correction,
 ):
