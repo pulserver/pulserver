@@ -198,7 +198,11 @@ no class diffuses, or where the largest $b$ of the scan times the largest $D$
 is below a hundredth.
 
 A subject in rigid motion, {class}`~pulserver.virtual.RigidMotion`, is held in
-the pose it has at each readout's echo for the whole readout. The pose turns
+the pose it has at each readout's echo for the whole readout. It is at rest
+until its `start`, from which it plays its model at the time since; a `start`
+of `"imaging"` is resolved when the player is built, to the last excitation at
+or before the first readout of the chain's last file that reads out
+(`_imaging_start`). The pose turns
 the readout's k-space and shifts its phase, as a phantom placed in that pose
 would be acquired; the transmit field and the relaxation move with the object.
 The receive coils stay fixed in the physical frame. A subject whose point

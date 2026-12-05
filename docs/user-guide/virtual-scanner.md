@@ -74,7 +74,9 @@ sees, its execution policy keeps the work of a simulation on the CPU on the
 host. It returns
 one `(coils, samples)` array per readout, in play order, demodulated as the
 playout demodulates. `motion` takes a {class}`~pulserver.virtual.RigidMotion`,
-a subject moving inside receive coils that stay in place,
+a subject moving inside receive coils that stay in place, at rest until its
+`start`: a time in s, or `"imaging"`, the first imaging excitation, which
+leaves the earlier files of a chain unmoved;
 and `girf` a {class}`~pulserver.virtual.Girf`; a tissue whose `diffusion` is set
 loses $e^{-bD}$ at each readout. The signal model is described in
 {doc}`../explanations/virtual-scanner`.

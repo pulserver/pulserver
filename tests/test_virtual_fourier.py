@@ -18,7 +18,7 @@ from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
 
 from pulserver import ir, virtual
 from pulserver.virtual import _fourier
-from pulserver.virtual._motion import _rotation
+from pulserver.virtual._motion import _rotation, subject_motion
 from pulserver.virtual._timeline import Timeline
 from pulserver.virtual._tissue import transmitted
 
@@ -879,6 +879,127 @@ def test_a_subject_that_jumps_holds_each_pose_until_its_next_move():
     assert 5 <= moved.sum() <= 40
     for turn, _ in poses:
         np.testing.assert_allclose(turn @ turn.T, np.eye(3), atol=1e-12)
+
+
+#: A motion model at rest at zero, turning about and drifting from a centre
+#: off the isocentre.
+_CENTRE = np.array([0.01, -0.02, 0.0])
+
+
+def _turning(t):
+    return _rotation(np.array([0.1 * t, 0.0, 0.05 * t]))
+
+
+def _drifting(t):
+    return np.array([1e-3 * t, 0.0, -2e-3 * t])
+
+
+def test_a_motion_without_a_start_plays_its_model_from_the_start_of_the_scan():
+    motion = virtual.RigidMotion(_turning, _drifting, _CENTRE)
+
+    assert motion.start == 0.0
+    for t in (0.0, 0.5, 7.0):
+        turn, shift = motion.transform(t)
+        np.testing.assert_array_equal(turn, _turning(t))
+        np.testing.assert_allclose(
+            shift, _CENTRE - _turning(t) @ _CENTRE + _drifting(t), atol=1e-15
+        )
+
+
+def test_a_motion_holds_the_subject_at_rest_before_its_start():
+    motion = virtual.RigidMotion(_turning, _drifting, _CENTRE, start=2.0)
+
+    for t in (0.0, 1.0, 2.0 - 1e-9):
+        turn, shift = motion.transform(t)
+        np.testing.assert_array_equal(turn, np.eye(3))
+        np.testing.assert_array_equal(shift, np.zeros(3))
+
+
+def test_a_motion_plays_its_model_from_its_start_continuously():
+    model = virtual.RigidMotion(_turning, _drifting, _CENTRE)
+    motion = virtual.RigidMotion(_turning, _drifting, _CENTRE, start=2.0)
+
+    for t in (2.0, 2.5, 7.0):
+        for moved, modelled in zip(
+            motion.transform(t), model.transform(t - 2.0), strict=True
+        ):
+            np.testing.assert_allclose(moved, modelled, atol=1e-15)
+    for rest, started in zip(
+        motion.transform(2.0 - 1e-9), motion.transform(2.0), strict=True
+    ):
+        np.testing.assert_allclose(started, rest, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        SimpleNamespace(nod=(2.0, 4.0), drift=None, jumps=None),
+        SimpleNamespace(nod=(2.0, 4.0), drift=(0.0, 0.0, 1.0), jumps=(0.5, 1.0, 1.0)),
+    ],
+    ids=["nod", "composed"],
+)
+def test_a_subjects_motion_from_a_start_is_its_motion_from_zero_delayed(options):
+    model, motion = subject_motion(options), subject_motion(options, start=3.0)
+
+    np.testing.assert_array_equal(motion.transform(1.0)[0], np.eye(3))
+    np.testing.assert_array_equal(motion.transform(1.0)[1], np.zeros(3))
+    for t in (3.0, 4.0, 9.5):
+        for moved, modelled in zip(
+            motion.transform(t), model.transform(t - 3.0), strict=True
+        ):
+            np.testing.assert_allclose(moved, modelled, atol=1e-15)
+
+
+def test_a_motion_starts_at_a_time_or_at_imaging():
+    with pytest.raises(ValueError, match="imaging"):
+        virtual.RigidMotion(start="later")
+    with pytest.raises(ValueError, match="takes its start from the sequence"):
+        virtual.RigidMotion(start="imaging").transform(0.0)
+
+
+def test_imaging_starts_at_the_excitation_of_the_last_files_first_readout(
+    converted,
+):
+    timeline = Timeline(converted / "dedup_gre_pair.seq")
+    readouts, played = timeline.readouts, timeline.played
+    files = played["subsequence"][readouts.block]
+    first = int(np.argmax(files == files.max()))
+    block = readouts.block[first]
+    dwell = 1e-9 * float(played["adc_dwell_ns"][block])
+
+    start = _fourier._imaging_start(timeline)
+
+    assert files.max() == 1
+    assert played["subsequence"][np.searchsorted(timeline.starts_us, 1e6 * start) - 1] == 1
+    # The fixture's echo time, TE in its definitions, is 5 ms.
+    assert 1e-6 * readouts.echo_us[first] - start == pytest.approx(5e-3, abs=dwell)
+
+
+def test_a_subject_at_rest_until_imaging_moves_only_in_the_last_file(converted):
+    path = converted / "dedup_gre_pair.seq"
+    tissue = virtual.Phantom(_POSED).tissue(1e-3)
+    turn, shift = _rotation(np.array([0.0, 0.0, 0.2])), (0.004, -0.003, 0.0)
+    timeline = Timeline(path)
+    last = timeline.played["subsequence"][timeline.readouts.block] == 1
+
+    def acquired(start=None):
+        motion = None
+        if start is not None:
+            motion = virtual.RigidMotion(lambda t: turn, lambda t: shift, start=start)
+        return virtual.simulate(path, tissue, device="cpu", motion=motion)
+
+    def joined(readouts, chosen):
+        return np.concatenate(list(itertools.compress(readouts, chosen)), axis=1)
+
+    still = acquired()
+    imaging = acquired("imaging")
+    timed = acquired(_fourier._imaging_start(timeline))
+
+    rest, moved = joined(still, ~last), joined(still, last)
+    assert np.linalg.norm(joined(imaging, ~last) - rest) <= 1e-6 * np.linalg.norm(rest)
+    assert np.linalg.norm(joined(imaging, last) - moved) > 1e-2 * np.linalg.norm(moved)
+    for resolved, given in zip(imaging, timed, strict=True):
+        np.testing.assert_array_equal(resolved, given)
 
 
 def test_a_delaying_girf_plays_the_moment_its_delay_later(converted):
