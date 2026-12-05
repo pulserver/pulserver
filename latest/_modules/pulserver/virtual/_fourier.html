@@ -588,7 +588,8 @@
 <span class="sd">    order where it dephases by more than :data:`SHIFT_CYCLES` cycles along the</span>
 <span class="sd">    axes the tissue spans; its part that changes from one repetition to the</span>
 <span class="sd">    next counts where the intervals between two pulses do not cancel it, and</span>
-<span class="sd">    anything less is taken as balanced.</span>
+<span class="sd">    anything less is taken as balanced. Transverse magnetization reaching a</span>
+<span class="sd">    pulse tagged as an inversion is taken as spoiled.</span>
 
 <span class="sd">    Entries a pulse turns alike form a group, and the groups an excitation</span>
 <span class="sd">    turns form a station. A station's signals are simulated by blochsim's</span>
@@ -2605,6 +2606,13 @@
         <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="c1"># The states shift by one order per interval whatever its moment,</span>
+            <span class="c1"># so moments either side of an inversion would cancel here though</span>
+            <span class="c1"># those played around it do not: what reaches it is spoiled.</span>
+            <span class="k">if</span> <span class="n">use</span> <span class="o">==</span> <span class="n">RfUse</span><span class="o">.</span><span class="n">INVERSION</span><span class="p">:</span>
+                <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">SequenceEvent</span><span class="p">(</span><span class="n">EventType</span><span class="o">.</span><span class="n">WAIT</span><span class="p">,</span> <span class="n">when</span><span class="p">,</span> <span class="p">(),</span> <span class="n">EventAction</span><span class="o">.</span><span class="n">SPOIL_AFTER</span><span class="p">)</span>
+                <span class="p">)</span>
             <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                 <span class="n">SequenceEvent</span><span class="o">.</span><span class="n">rf</span><span class="p">(</span>
                     <span class="n">when</span><span class="p">,</span>

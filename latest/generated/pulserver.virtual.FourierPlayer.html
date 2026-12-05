@@ -514,7 +514,8 @@ net gradient moment across a voxel shifts the configuration states by one
 order where it dephases by more than <code class="xref py py-data docutils literal notranslate"><span class="pre">SHIFT_CYCLES</span></code> cycles along the
 axes the tissue spans; its part that changes from one repetition to the
 next counts where the intervals between two pulses do not cancel it, and
-anything less is taken as balanced.</p>
+anything less is taken as balanced. Transverse magnetization reaching a
+pulse tagged as an inversion is taken as spoiled.</p>
 <p>Entries a pulse turns alike form a group, and the groups an excitation
 turns form a station. A station’s signals are simulated by blochsim’s
 extended phase graphs, a train per group, over each class of tissue, bin of
