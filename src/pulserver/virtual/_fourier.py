@@ -178,7 +178,9 @@ class FourierPlayer:
 
     Entries a pulse turns alike form a group, and the groups an excitation
     turns form a station. A station's signals are simulated by blochsim's
-    extended phase graphs, a train per group, over each class of tissue, bin of
+    extended phase graphs, in parts that each play a train per pattern of the
+    groups' levels so far and continue from the states the part before kept,
+    over each class of tissue, bin of
     the field and bin of the transmit field the entries interpolate between,
     and spanned by a temporal basis at each readout's echo, the sample nearest
     the centre of k-space. Across a readout, each entry decays with its T2 from
