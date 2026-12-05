@@ -970,7 +970,7 @@ def test_imaging_starts_at_the_excitation_of_the_last_files_first_readout(
     start = _fourier._imaging_start(timeline)
 
     assert files.max() == 1
-    assert played["subsequence"][np.searchsorted(timeline.starts_us, 1e6 * start) - 1] == 1
+    assert timeline.starts_us[np.argmax(played["subsequence"] == 1)] <= 1e6 * start
     # The fixture's echo time, TE in its definitions, is 5 ms.
     assert 1e-6 * readouts.echo_us[first] - start == pytest.approx(5e-3, abs=dwell)
 

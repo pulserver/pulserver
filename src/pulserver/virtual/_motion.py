@@ -79,7 +79,9 @@ class RigidMotion:
         start: float | Literal["imaging"] = 0.0,
     ) -> None:
         if isinstance(start, str) and start != "imaging":
-            raise ValueError(f"a motion starts at a time in s or at 'imaging', not {start!r}")
+            raise ValueError(
+                f"a motion starts at a time in s or at 'imaging', not {start!r}"
+            )
         self.rotation = rotation
         self.offset = offset
         self.centre = np.asarray(centre, dtype=float)
@@ -247,6 +249,4 @@ def subject_motion(
             turn, shift = r @ turn, r @ shift + s
         return turn, shift
 
-    return RigidMotion(
-        lambda t: composed(t)[0], lambda t: composed(t)[1], start=start
-    )
+    return RigidMotion(lambda t: composed(t)[0], lambda t: composed(t)[1], start=start)
