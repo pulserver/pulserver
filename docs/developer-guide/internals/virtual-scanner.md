@@ -349,7 +349,8 @@ the intervals between two consecutive pulses do not sum it to less than that.
 ### Event streams
 
 A station's stream holds the pulses whose selectors turn its groups and the
-readouts its excitations precede, each readout at its echo. The groups are
+readouts its excitations precede, each readout at its echo, up to the last of
+those readouts. The groups are
 played in at most `_CLASSES` classes, each with the pulses of the selectors
 that turn its own groups and the atoms its own cubes hold: a pulse no group of
 a class sees leaves its states as the interval it sits in does, so a slice's
@@ -388,6 +389,20 @@ $\exp(-t/T_{1,\mathrm{max}})$, falls below $10^{-3}$ of the equilibrium
 magnetization, and its readouts in later periods record what the same readout
 of the last period played records. Up to 64 periods are tried, from those at
 which the middle pulse of the stream recurs.
+
+Groups whose levels agree under every selector a class's stream has played up
+to an event record the same signals up to it. The stream is played in parts,
+cut where a selector first plays: each part plays one train per pattern of the
+groups' levels under the selectors played so far, the first from equilibrium
+and each later one from the states its pattern kept at the end of the part
+before (`return_state` and `initial_state` of blochsim's
+`EpgEngine.simulate`, at the orders `EpgEngine.default_nstates` gives the
+parts together). The cuts are those that play the fewest trains times events,
+each charged `_CUT_COST` of the stream played uncut, since a part that carries
+a state plays on blochsim's complex kernel. A subject that moves from the
+first imaging excitation on gives each held pose of an excitation a selector
+of its own, so the dummies, preparations and calibrations before it play once
+per pattern at rest and only the imaging once per group.
 
 ### Bases and images
 
@@ -512,6 +527,10 @@ relative $10^{-5}$ of its extent.
   last; a cube lattice finer than the image grid is read through the cubes'
   spectrum; and a group of flip angles holding too little of the density joins
   the nearest one the same pulses turn.
+- A stream played in parts, each from the states the part before kept,
+  records what it records played whole, on CPU and CUDA; a subject that
+  starts moving halfway through a multiband EPI is acquired as with every
+  stream played whole.
 - Played in spans, a gradient echo and an EPI play each block once: the
   spans' readouts are those of the whole scan, and their sound, joined across
   spans and stretches, is `Sequence.sound` of the design as the checks turn it,

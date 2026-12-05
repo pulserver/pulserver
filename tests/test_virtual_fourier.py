@@ -1371,3 +1371,108 @@ def test_a_moving_subject_selects_in_poses_held_to_an_eighth_of_its_thinnest_sli
     assert shift == pytest.approx(5e-3 * _fourier._POSE_FRACTION, rel=0.2)
     assert turn == pytest.approx(shift / _fourier._POSE_RADIUS)
     assert _fourier._pose_steps(timeline, 1e-4) == pytest.approx((1e-3, 1e-4))
+
+
+def _spoiled_stream(selectors):
+    """An RF-spoiled train, a pulse under each of ``selectors`` and a readout after it, the states shifted once per period."""
+    from blochsim.sequence import RfUse
+
+    count = len(selectors)
+    kind = np.tile([1, 2], count)
+    pulse = kind == 1
+    time_us = np.repeat(5000.0 * np.arange(count), 2) + np.tile([0.0, 2000.0], count)
+    increments = np.deg2rad(117.0) * np.arange(count) * (np.arange(count) + 1) / 2
+    return _fourier._Stream(
+        kind=kind,
+        time_us=time_us,
+        selector=np.where(pulse, np.repeat(selectors, 2), -1),
+        flip=np.where(pulse, np.deg2rad(40.0), 0.0),
+        use=np.where(pulse, int(RfUse.EXCITATION), 0),
+        phase=np.repeat(increments, 2),
+        orders=np.where(pulse, 0, 1),
+        shift_us=np.where(pulse, time_us, time_us + 1000.0),
+        readout=np.where(pulse, -1, np.repeat(np.arange(count), 2)),
+        definition=np.zeros(2 * count, dtype=np.int64),
+    )
+
+
+def test_a_stream_is_cut_where_its_groups_part_and_plays_one_train_per_pattern():
+    # Four groups agree under selector 0, which plays first and longest, and
+    # part under selector 1; selector 2 plays nowhere in the stream.
+    stream = _spoiled_stream([0] * 60 + [1] * 6)
+    levels = np.array([[20, 20, 1], [20, 21, 2], [20, 21, 3], [20, 22, 4]])
+
+    cuts = _fourier._cuts(stream, levels)
+
+    assert [stop for stop, _ in cuts] == [120, stream.kind.size]
+    np.testing.assert_array_equal(cuts[0][1], [0, 0, 0, 0])
+    np.testing.assert_array_equal(cuts[1][1], [0, 1, 1, 2])
+
+
+def test_a_stream_played_in_parts_records_what_it_records_played_whole(device):
+    from blochsim.sequence import EpgEngine, TissueProperties
+
+    stream = _spoiled_stream([0] * 30 + [1] * 10 + [0, 2] * 5)
+    levels = np.array([[20, 20, 0], [20, 30, 10], [25, 30, 10], [20, 30, 40]])
+    tissue = TissueProperties(
+        t1_ms=torch.tensor([300.0, 900.0, 1500.0], device=device),
+        t2_ms=torch.tensor([40.0, 80.0, 200.0], device=device),
+        b0_hz=torch.tensor([0.0, 11.0, -23.0], device=device),
+        b1=torch.tensor([1.0, 0.85, 1.1], device=device),
+    )
+    parted = _fourier._Parts.of(stream, levels, device)
+    whole = EpgEngine().simulate(
+        _fourier._description(stream, levels, device), tissue, device=device
+    )
+
+    assert len(parted.parts) > 1
+    assert parted.parts[0].trains == 2
+    played = parted.play(tissue, None, device)[parted.pattern]
+    torch.testing.assert_close(
+        played, whole.signal, rtol=0.0, atol=1e-5 * float(whole.signal.abs().max())
+    )
+
+
+def test_a_subject_that_starts_moving_mid_scan_acquires_what_its_stream_played_whole_does(
+    tmp_path, monkeypatch
+):
+    # A multiband pulse sweeps its phase, so its turn is integrated from its
+    # waveform through a table.
+    main = sequences.epi2D_sequence(
+        n_x=32,
+        n_y=16,
+        n_slices=2,
+        multiband=2,
+        n_dummy=4,
+        n_frames=16,
+        slice_spacing=8e-3,
+    )[-1]
+    path = tmp_path / "mb.seq"
+    sequences.write(path, main)
+    ir.convert(path, SYSTEM)
+    tissue = virtual.Phantom(
+        [
+            virtual.Ellipse((0.0, 0.0, z), (0.06, 0.04), t1=1.0, t2=0.1)
+            for z in np.arange(-0.02, 0.0201, 1e-3)
+        ]
+    ).tissue(2e-3)
+    start_s = 0.5 * Timeline(path, ".pseg").starts_us[-1] * 1e-6
+    motion = virtual.RigidMotion(offset=lambda t: [0.0, 0.0, 1.5e-3 * (t > start_s)])
+    cut, played_in = _fourier._cuts, []
+
+    def cuts(*args):
+        found = cut(*args)
+        played_in.append(len(found))
+        return found
+
+    monkeypatch.setattr(_fourier, "_cuts", cuts)
+    parts = np.concatenate(
+        virtual.simulate(path, tissue, device="cpu", motion=motion), axis=1
+    )
+    monkeypatch.setattr(_fourier, "_CUT_COST", np.inf)
+    whole = np.concatenate(
+        virtual.simulate(path, tissue, device="cpu", motion=motion), axis=1
+    )
+
+    assert max(played_in) > 1
+    assert np.linalg.norm(parts - whole) < 1e-4 * np.linalg.norm(whole)
