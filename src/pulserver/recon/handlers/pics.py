@@ -51,6 +51,10 @@ VIRTUAL_COILS = 6
 #: single precision the iterate grows without bound along them.
 CG_MIN_L2 = 1e-6
 
+#: The FISTA step of :func:`pics_image`, divided by the largest eigenvalue of
+#: the normal operator where that is given (bartorch's default step).
+FISTA_STEP = 0.95
+
 #: Least Tikhonov weight of the real-image conjugate-gradient solve, on data
 #: scaled as ``pics`` scales them. Two partial-Fourier axes leave out k-space
 #: whose conjugate is not sampled either, and without a weight the solve
@@ -531,6 +535,7 @@ def pics_image(
     l2: float = 0.0,
     shots: Any = None,
     motion: Any = None,
+    eigen: float | None = None,
 ) -> Any:
     """Return the complex image ``(z, y, x)`` of ``bart pics -S -R W`` over host k-space ``(coils, z, y, x)``.
 
@@ -563,24 +568,19 @@ def pics_image(
     With ``motion``, the ``(masks, voxel_size, rotations, shifts)`` of a
     segmented 3D unit, each shot's lines are encoded from the image in that
     shot's rigid pose (:func:`bartorch.tools.rigid_encoding`).
+
+    With ``eigen``, the largest eigenvalue of the encoding's normal operator
+    (:func:`pics_eigen`), the FISTA step is ``FISTA_STEP / eigen`` instead
+    of ``FISTA_STEP``.
     """
     import bartorch
     import torch
-    from bartorch import linop, optim, priors, tools
+    from bartorch import optim, priors
 
     grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
-    pattern = sampled.reshape(grid).to(torch.complex64)
     measured = kspace * sampled
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
-    if phase is not None:
-        maps = maps * phase.reshape(1, *maps.shape[1:])
-    encoding = sense_encoding(
-        maps.reshape(maps.shape[0], *grid), pattern, device, motion
-    )
-    if shots is not None:
-        encoding = tools.shot_encoding(encoding, *shots)
-    if phase is not None:
-        encoding = encoding @ linop.Real(grid)
+    encoding = pics_encoding(kspace, maps, sampled, device, phase, shots, motion)
     on = torch.device(device) if device is not None else kspace.device
     scaling = optim.data_scaling(shifted) or optim.data_scaling(
         shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
@@ -588,7 +588,10 @@ def pics_image(
     scaling = scaling or 1.0
     if wavelet > 0:
         axes = wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1)))
-        solve = optim.FISTA(priors.Wavelet(axes, wavelet), maxiter=iterations)
+        step = FISTA_STEP if eigen is None else FISTA_STEP / float(eigen)
+        solve = optim.FISTA(
+            priors.Wavelet(axes, wavelet), step=step, maxiter=iterations
+        )
     elif phase is not None:
         solve = optim.CG(
             lambda_=max(float(l2), REAL_SOLVE_MIN_L2), maxiter=int(iterations)
@@ -602,6 +605,33 @@ def pics_image(
     if phase is None:
         return image
     return image.real.to(torch.complex64) * phase.reshape(image.shape)
+
+
+def pics_encoding(kspace, maps, sampled, device, phase=None, shots=None, motion=None):
+    """Return the encoding :func:`pics_image` solves through for these arguments: the SENSE encoding of :func:`sense_encoding` with the maps times ``phase`` and the real unknown of ``linop.Real`` where ``phase`` is given, each shot's phase with ``shots`` (:func:`bartorch.tools.shot_encoding`)."""
+    import torch
+    from bartorch import linop, tools
+
+    grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
+    pattern = sampled.reshape(grid).to(torch.complex64)
+    if phase is not None:
+        maps = maps * phase.reshape(1, *maps.shape[1:])
+    encoding = sense_encoding(
+        maps.reshape(maps.shape[0], *grid), pattern, device, motion
+    )
+    if shots is not None:
+        encoding = tools.shot_encoding(encoding, *shots)
+    if phase is not None:
+        encoding = encoding @ linop.Real(grid)
+    return encoding
+
+
+def pics_eigen(kspace, maps, sampled, device, phase=None, shots=None, motion=None):
+    """Return the largest eigenvalue of the normal operator of :func:`pics_encoding` (:func:`bartorch.optim.maxeigen`), the ``eigen`` of :func:`pics_image`."""
+    from bartorch import optim
+
+    encoding = pics_encoding(kspace, maps, sampled, device, phase, shots, motion)
+    return float(optim.maxeigen(encoding))
 
 
 def sense_encoding(maps, pattern, device, motion=None):

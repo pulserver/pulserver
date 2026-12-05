@@ -1485,3 +1485,117 @@ def test_template_shot_poses_are_fitted_on_the_central_kspace_then_all_of_a_thin
     )
 
     assert stages == [getattr(epi, c) if isinstance(c, str) else c for c in centres]
+
+
+def _posed(rotations, shifts):
+    kspace, maps, masks, image, voxel = _nodding_slab()
+    sampled = masks.any(0)[..., None].expand(kspace.shape[1:])
+    return kspace, maps, sampled, image, (masks, voxel, rotations, shifts)
+
+
+def _turned(degrees):
+    angle = np.radians(degrees)
+    turn = torch.tensor(
+        [
+            [1, 0, 0],
+            [0, np.cos(angle), -np.sin(angle)],
+            [0, np.sin(angle), np.cos(angle)],
+        ],
+        dtype=torch.float64,
+    )
+    return torch.stack([torch.eye(3, dtype=torch.float64), turn])
+
+
+def test_the_eigenvalue_of_a_slab_in_its_poses_is_kept_until_a_shot_moves_past_the_tolerance(
+    monkeypatch,
+):
+    from pulserver.recon.handlers import epi
+
+    still = torch.zeros(2, 3, dtype=torch.float64)
+    kspace, maps, sampled, _image, motion = _posed(_turned(0.0), still)
+    estimated = []
+    pics_eigen = epi.pics_eigen
+
+    def counted(*args, **kwargs):
+        estimated.append(pics_eigen(*args, **kwargs))
+        return estimated[-1]
+
+    monkeypatch.setattr(epi, "pics_eigen", counted)
+    recon = epi.EpiRecon(1e-3)
+    context = SimpleNamespace(device=None)
+    masks, voxel = motion[:2]
+
+    def eigen(rotations, shifts, maps=maps):
+        return recon._posed_eigen(
+            kspace, maps, sampled, context, None, (masks, voxel, rotations, shifts)
+        )
+
+    first = eigen(_turned(0.0), still)
+    assert first > 0 and len(estimated) == 1
+    nudged = still.clone()
+    nudged[1, 1] = 0.5 * epi.POSED_EIGEN_SHIFT
+    assert eigen(_turned(0.5 * epi.POSED_EIGEN_TURN), nudged) == first
+    assert len(estimated) == 1
+    nudged[1, 1] = 2 * epi.POSED_EIGEN_SHIFT
+    eigen(_turned(0.0), nudged)
+    eigen(_turned(2 * epi.POSED_EIGEN_TURN), nudged)
+    eigen(_turned(2 * epi.POSED_EIGEN_TURN), nudged, 2 * maps)
+    assert len(estimated) == 4
+
+
+def test_a_posed_wavelet_solve_stepped_by_its_normals_eigenvalue_reaches_the_object_as_the_fixed_step_does():
+    from pulserver.recon.handlers import epi
+
+    still = torch.zeros(2, 3, dtype=torch.float64)
+    kspace, maps, sampled, image, motion = _posed(_turned(0.0), still)
+    eigen = epi.pics_eigen(kspace, maps, sampled, None, motion=motion)
+
+    def error(**kwargs):
+        solved = epi.pics_image(
+            kspace, maps, sampled, 1e-4, 30, None, motion=motion, **kwargs
+        )
+        return float((solved - image).norm() / image.norm())
+
+    assert error(eigen=eigen) <= 1.05 * error()
+
+
+def test_a_partial_fourier_slab_in_its_shot_poses_fills_from_its_start_image_in_one_solve(
+    monkeypatch,
+):
+    from bartorch import tools
+
+    from pulserver.recon.handlers import epi
+
+    _kspace_full, maps, masks, image, voxel = _nodding_slab()
+    shape = tuple(image.shape)
+    _z, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    phased = image * torch.from_numpy(
+        np.exp(1j * (0.5 * np.pi * x / 32 - 0.3 * np.pi * y / 32)).astype(np.complex64)
+    )
+    masks = masks.clone()
+    masks[:, :, : shape[1] // 4] = False
+    still = (
+        torch.stack([torch.eye(3, dtype=torch.float64)] * 2),
+        torch.zeros(2, 3, dtype=torch.float64),
+    )
+    kspace = tools.rigid_encoding(maps, masks, voxel, *still)(phased)
+    solves = []
+    pics = epi.pics_image
+
+    def counted(*args, **kwargs):
+        solves.append(kwargs.get("phase") is not None)
+        return pics(*args, **kwargs)
+
+    monkeypatch.setattr(epi, "pics_image", counted)
+    context = SimpleNamespace(device=None)
+    errors = {}
+    for solve in (False, True):
+        monkeypatch.setattr(epi, "PARTIAL_FOURIER_CONSTRAINED_SOLVE", solve)
+        solves.clear()
+        solved = epi.EpiRecon(1e-4, 30)._solved(
+            kspace, maps, context, motion=(masks, voxel, None)
+        )
+        assert solves == ([True, False] if solve else [False])
+        errors[solve] = float((solved.abs() - image.abs()).norm() / image.abs().norm())
+
+    assert errors[False] < 0.015 and errors[True] < 0.015

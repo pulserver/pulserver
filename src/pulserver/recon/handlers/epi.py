@@ -54,6 +54,7 @@ from .pics import (
     center_crop,
     nlinv_estimate,
     partial_fourier_axes,
+    pics_eigen,
     pics_image,
     sense_encoding,
     smooth_phase,
@@ -623,6 +624,16 @@ EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 30
 #: zero, a first volume at these steps had 3.23 px.
 EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 20
 
+#: Whether the wavelet solve of a slab in its shot poses steps by the largest
+#: eigenvalue of its normal operator (``pics_image(eigen=...)``), estimated
+#: once (``bartorch.optim.maxeigen``) and kept for later volumes while the
+#: poses stay within ``POSED_EIGEN_TURN`` degrees and ``POSED_EIGEN_SHIFT``
+#: metres of those it was estimated in. On the 7T col32 3D EPI gate the
+#: estimate took 4.4 s on an A40, once, and volume 2's NRMSE to the GRE went
+#: from 0.202 to 0.197 at the same steps.
+POSED_EIGEN_STEP = True
+POSED_EIGEN_TURN, POSED_EIGEN_SHIFT = 0.2, 0.2e-3
+
 #: Most readouts the stream's :class:`~pulserver.recon.CompressChannels`
 #: projects onto the virtual channels at once, on the reconstruction's device.
 EPI_COMPRESSION_BATCH = 256
@@ -930,6 +941,7 @@ class EpiRecon(PicsRecon):
         self.pair_geometry = PairGeometry()
         self.shot_segments = None
         self.shot_poses = None
+        self.posed_eigen = None
         self.phase_references = {}
         self.reference_echo_scale = 1.0
         self.slab_images = {}
@@ -1426,6 +1438,16 @@ class EpiRecon(PicsRecon):
             phase = self._phase(start, reference, sampled)
             if phase is not None and PARTIAL_FOURIER_FILL == "pocs":
                 constrained = phase
+            elif (
+                phase is not None
+                and wavelet > 0
+                and motion is not None
+                and PARTIAL_FOURIER_FILL == "margosian"
+                and not PARTIAL_FOURIER_CONSTRAINED_SOLVE
+            ):
+                # the start image's real part along the phase: the margosian
+                # fill takes only the lines outside the acquired range from it
+                constrained = (start * phase.conj()).real.to(start.dtype) * phase
             elif phase is not None:
                 constrained = pics_image(
                     volume,
@@ -1445,6 +1467,11 @@ class EpiRecon(PicsRecon):
         if wavelet <= 0:
             return _partial_fourier_filled(start, constrained, sampled)
         phase = smooth_phase(start)
+        eigen = None
+        if motion is not None and POSED_EIGEN_STEP:
+            eigen = self._posed_eigen(
+                volume, maps * phase, sampled, context, segments, motion
+            )
         image = phase * pics_image(
             volume,
             maps * phase,
@@ -1455,6 +1482,7 @@ class EpiRecon(PicsRecon):
             x0=start * phase.conj(),
             shots=segments,
             motion=motion,
+            eigen=eigen,
         )
         if motion is not None and segments is None:
             fit = data_residual(volume, maps, sampled, image, context.device, motion)
@@ -1470,6 +1498,40 @@ class EpiRecon(PicsRecon):
                     volume, maps, context, reference, bands, shots, templates
                 )
         return _partial_fourier_filled(image, constrained, sampled)
+
+    def _posed_eigen(self, volume, maps, sampled, context, segments, motion):
+        """Return the largest eigenvalue of the normal operator of a slab's wavelet solve in its shot poses (:func:`pics_eigen`), estimated once and kept (``posed_eigen``) while the slab's shape, sampling and coil sensitivities stay and no shot turns by more than ``POSED_EIGEN_TURN`` degrees or moves by more than ``POSED_EIGEN_SHIFT`` metres from the poses it was estimated in."""
+        import torch
+
+        rotations, shifts = (torch.as_tensor(pose).cpu() for pose in motion[2:4])
+        key = (
+            tuple(volume.shape),
+            int(sampled.sum()),
+            float(maps[..., ::4, ::4].abs().square().sum()),
+        )
+        kept = self.posed_eigen
+        if (
+            kept is not None
+            and kept[0][:2] == key[:2]
+            and math.isclose(kept[0][2], key[2], rel_tol=1e-3)
+            and kept[1].shape == rotations.shape
+        ):
+            cosine = (torch.einsum("sij,sij->s", kept[1], rotations) - 1) / 2
+            turn = torch.rad2deg(torch.arccos(cosine.clamp(-1, 1))).max()
+            shift = torch.linalg.vector_norm(kept[2] - shifts, dim=-1).max()
+            if turn <= POSED_EIGEN_TURN and shift <= POSED_EIGEN_SHIFT:
+                return kept[3]
+        start = time.perf_counter()
+        eigen = pics_eigen(
+            volume, maps, sampled, context.device, shots=segments, motion=motion
+        )
+        self.posed_eigen = (key, rotations, shifts, eigen)
+        _log.info(
+            "EPI slab normal in its shot poses: largest eigenvalue %.4g, estimated in %.2f s",
+            eigen,
+            time.perf_counter() - start,
+        )
+        return eigen
 
     def _motion(self, context, data, volume):
         """Return the ``(masks, voxel_size)`` of a segmented slab whose shot poses are fitted, ``voxel_size`` ``(z, y, x)`` in metres from its encoded space; ``None`` where ``shot_motion`` is off, the unit has fewer than two shots or the header states no encoded field of view."""
@@ -3158,12 +3220,27 @@ REVERSED_SETS = (1, FIELD_PAIR_SETS[1], FULL_K_REFERENCE_SET + 1)
 #: How a partial-Fourier unit with a phase is filled: ``"constrained"``, its
 #: image solved as a real image times the phase; ``"margosian"``, the solve
 #: without the constraint within the acquired range of lines and the
-#: constrained solve outside it (:func:`bartorch.apps.partial_fourier_merge`), at the cost of a second
-#: solve; ``"pocs"``, the solve without the constraint filled outside the
+#: constrained image outside it (:func:`bartorch.apps.partial_fourier_merge`), that image a
+#: second, constrained solve or, for a slab solved in its shot poses under
+#: the wavelet prior, the start image's real part along the phase (``PARTIAL_FOURIER_CONSTRAINED_SOLVE``); ``"pocs"``, the solve without the constraint filled outside the
 #: acquired range by ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps against
 #: the phase (:func:`bartorch.apps.partial_fourier_pocs`).
 PARTIAL_FOURIER_FILL = "margosian"
 PARTIAL_FOURIER_POCS_ITERATIONS = 20
+
+#: Whether the ``"margosian"`` fill of a slab solved in its shot poses under
+#: the wavelet prior takes its lines outside the acquired range from a second,
+#: phase-constrained wavelet solve. ``False`` takes them from the start image
+#: (the conjugate-gradient image in the shot poses) as its real part along the
+#: phase, so the slab runs one wavelet solve. That image's k-space outside the
+#: acquired range is half the conjugate of the lines mirrored into it, a taper
+#: of the unsampled edge. On the 7T col32 3D EPI gate (0.5 mm, R 4x2, PF 6/8,
+#: 3 shots) one solve gave volume NRMSE 0.202 against 0.204 for two, the same
+#: PE shift and less PE stripe energy, 5 s sooner per volume on an A40; the
+#: full completion by POCS against the phase
+#: (:func:`bartorch.apps.partial_fourier_pocs`) scored as the two solves did,
+#: with more stripe energy and 4 s more per volume.
+PARTIAL_FOURIER_CONSTRAINED_SOLVE = False
 
 #: Fraction of a partial-Fourier image's energy in quadrature to its smooth
 #: phase above which that phase does not describe the image. A spin echo
