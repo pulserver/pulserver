@@ -299,3 +299,24 @@ def test_a_prescribed_field_divides_every_image_of_its_slice_in_place_of_n4():
         np.testing.assert_allclose(result.data, image, rtol=1e-5, atol=1e-6)
     other = correction(ReconResult(image * field), unit(slice=4, set=0))
     assert not np.allclose(other.data, image, atol=1e-3)
+
+
+def test_a_body_coil_image_gives_an_array_receive_field_steeper_than_n4_finds():
+    """A close array's field rises several fold to the edge of the head; N4 in the array image alone mistakes that for anatomy."""
+    y, x = np.mgrid[-1:1:96j, -1:1:96j]
+    head = (x**2 + y**2) < 0.8**2
+    anatomy = np.where(head, 1.0 + 0.5 * ((np.hypot(x, y) < 0.25) | (abs(x) < 0.05)), 0.0)
+    field = 1.0 + 4.0 * (x**2 + y**2)
+    array = anatomy * field
+
+    measured = _correct.body_coil_receive_field(array, anatomy)
+    alone = _correct.receive_field(array, _correct.CALIBRATION_FIELD_LEVELS)
+
+    inside = head & (np.hypot(x, y) < 0.7)
+
+    def flatness(estimate):
+        flattened = array[inside] / estimate[inside] / anatomy[inside]
+        return flattened.std() / flattened.mean()
+
+    assert flatness(measured) < 0.1
+    assert flatness(measured) < 0.5 * flatness(alone)

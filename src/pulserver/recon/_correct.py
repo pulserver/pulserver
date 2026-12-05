@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 __all__ = [
+    "BODY_COIL_IMAGES",
     "CALIBRATION_FIELD_LEVELS",
     "GRADIENT_UNWARP",
     "INTENSITY_CORRECTION",
@@ -12,6 +13,7 @@ __all__ = [
     "Corrections",
     "IntensityCorrection",
     "ReceiveFields",
+    "body_coil_receive_field",
     "fermi_filtered",
     "gradient_unwarped",
     "states_gradient_coefficients",
@@ -776,6 +778,34 @@ CALIBRATION_FIELD_LEVELS = 5
 
 #: Key of the exam's :class:`ReceiveFields`.
 RECEIVE_FIELDS = "receive_fields"
+
+#: Key of the exam's body-coil calibration images, a :class:`ReceiveFields`
+#: of magnitude images: a calibration received by the body coil alone stores
+#: its image here, and a later array calibration of the same plane measures
+#: its receive field against it (:func:`body_coil_receive_field`).
+BODY_COIL_IMAGES = "body_coil_images"
+
+#: Fraction of the 99th percentile of a body-coil image below which a pixel
+#: holds too little signal for the array-to-body ratio.
+BODY_COIL_SIGNAL_FRACTION = 0.1
+
+
+def body_coil_receive_field(
+    array: np.ndarray, body: np.ndarray, levels: int = CALIBRATION_FIELD_LEVELS
+) -> np.ndarray | None:
+    """Return an array's receive field as the ratio of its image to a body-coil image of the same plane, mean 1 inside the object.
+
+    The ratio holds no anatomy where the body coil receives uniformly, as it
+    does at 3 T and below; N4's B-spline fit of the ratio (:func:`receive_field`)
+    smooths it and carries it over the pixels where the body coil sees too
+    little signal, :data:`BODY_COIL_SIGNAL_FRACTION` of its 99th percentile.
+    ``None`` where :func:`receive_field` finds no field.
+    """
+    body = np.abs(np.asarray(body, dtype=np.float64))
+    inside = body > BODY_COIL_SIGNAL_FRACTION * np.percentile(body, 99)
+    ratio = np.zeros_like(body)
+    ratio[inside] = np.abs(np.asarray(array, dtype=np.float64))[inside] / body[inside]
+    return receive_field(ratio, levels)
 
 
 class ReceiveFields:

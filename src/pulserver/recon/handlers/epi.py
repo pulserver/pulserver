@@ -29,9 +29,11 @@ from .._calibration import (
     coil_maps,
 )
 from .._correct import (
+    BODY_COIL_IMAGES,
     CALIBRATION_FIELD_LEVELS,
     RECEIVE_FIELDS,
     ReceiveFields,
+    body_coil_receive_field,
     receive_field,
 )
 from .._diffusion import DiffusionMaps
@@ -1202,7 +1204,14 @@ class EpiRecon(PicsRecon):
         self.calibrations = {}
 
     def _measure_receive_field(self, context, unit, kspace, maps) -> None:
-        """Keep the receive field N4 finds in the calibration image of a slice, for its images and the exam's later series to be divided by."""
+        """Keep the receive field of a slice's calibration, for its images and the exam's later series to be divided by.
+
+        A calibration received on one channel is taken for the body coil's:
+        its image is stored in the exam (:data:`BODY_COIL_IMAGES`) and no
+        field is measured. An array calibration of a plane the exam holds a
+        body-coil image of measures its field against it
+        (:func:`body_coil_receive_field`); any other, by N4 in its own image.
+        """
         import torch
 
         if self.corrections is None or self.corrections.intensity is None:
@@ -1212,15 +1221,32 @@ class EpiRecon(PicsRecon):
         )
         image = sense_combined(volume, maps.reshape(volume.shape)).abs().numpy()[0]
         image = np.array(center_crop(image, unit.ref.image_shape[-2:]))
-        start = time.perf_counter()
-        field = receive_field(image, CALIBRATION_FIELD_LEVELS)
         location = int(unit.counters.get("slice", 0))
+        if kspace.shape[0] == 1:
+            stored = ExamImage.measured(image, context, unit)
+            if stored.data.shape[-2:] == tuple(stored.geometry["matrix_size"][1::-1]):
+                images = context.exam.get(BODY_COIL_IMAGES) or ReceiveFields()
+                images.add(stored)
+                context.exam.set(BODY_COIL_IMAGES, images)
+                _log.info("body-coil calibration image of slice %d kept", location)
+            return
+        start = time.perf_counter()
+        bodies = context.exam.get(BODY_COIL_IMAGES)
+        body = None if bodies is None else bodies.on(context, unit)
+        if body is not None:
+            body = np.array(center_crop(body, image.shape))
+            field = body_coil_receive_field(image, body)
+            method = "against the body coil"
+        else:
+            field = receive_field(image, CALIBRATION_FIELD_LEVELS)
+            method = "by N4"
         _log.info(
-            "receive field of slice %d %s from its %s calibration image in %.1f s",
+            "receive field of slice %d %s %s from its %s calibration image in %.1f s",
             location,
             "estimated"
             if field is not None
             else "not estimated (its mask is too small)",
+            method,
             image.shape,
             time.perf_counter() - start,
         )
