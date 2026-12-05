@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["FourierPlayer", "simulate"]
 
+import copy
 import logging
 import math
 from collections.abc import Callable, Iterator
@@ -206,7 +207,8 @@ class FourierPlayer:
         the physical frame: each readout is received with the sensitivities
         at the places its pose, held to :data:`_COIL_TURN` and
         :data:`_COIL_SHIFT`, moves the subject's points to. Relaxation and the
-        transmit field follow the subject.
+        transmit field follow the subject. A ``start`` of ``'imaging'`` is
+        taken from this sequence's timeline.
     girf : Girf, default=None
         The impulse response the gradients play through.
     noise : ReceiveNoise, default=None
@@ -259,6 +261,13 @@ class FourierPlayer:
         shifted = _shifted(timeline, events, voxel, spanned)
         self._receive = tissue.receive
         self._poses = self._receiving = None
+        if motion is not None and motion.start == "imaging":
+            motion = copy.copy(motion)
+            motion.start = _imaging_start(timeline)
+            _log.info(
+                "the subject starts moving at the first imaging excitation, %.6f s",
+                motion.start,
+            )
         if motion is not None:
             echoes = _echo_poses(timeline, motion)
             self._poses = _poses(timeline, echoes, self.device)
@@ -814,6 +823,24 @@ def _physiological(
     fired_us = np.where(excited, excitations[np.clip(last, 0, None)], start_us)
     offset_hz = np.where(excited, field(1e-6 * fired_us), 0.0)
     return offset_hz, 1e-6 * (start_us - fired_us), dwell_s
+
+
+def _imaging_start(timeline: Timeline) -> float:
+    """Return the first imaging excitation, in s from the start of the scan, as :class:`RigidMotion` defines it; 0 where nothing reads out."""
+    readouts, pulses, played = timeline.readouts, timeline.pulses, timeline.played
+    if not len(readouts):
+        return 0.0
+    files = played["subsequence"].astype(np.int64)
+    reading = files[readouts.block]
+    block = readouts.block[np.argmax(reading == reading.max())]
+    start_us = timeline.starts_us[block] + float(played["adc_delay_us"][block])
+    excited = (
+        (pulses.use == _EXCITATION)
+        & (files[pulses.block] == files[block])
+        & (pulses.time_us <= start_us)
+    )
+    times_us = pulses.time_us[excited]
+    return 1e-6 * float(times_us[-1] if times_us.size else start_us)
 
 
 def _echo_poses(
