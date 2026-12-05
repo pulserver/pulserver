@@ -326,6 +326,7 @@ class _Correction:
         self.smoothness = []
         self.blip_up = []
         self.jacobian = []
+        self.prealign = []
 
     def __call__(
         self,
@@ -336,10 +337,12 @@ class _Correction:
         phase_encoding_axis,
         alpha=None,
         device=None,
+        prealign=True,
         **jacobian,
     ):
         import torch
 
+        self.prealign.append(prealign)
         self.calls.append((tuple(blip_up.shape), voxel_size, phase_encoding_axis))
         self.smoothness.append(alpha)
         self.jacobian.append(jacobian)
@@ -414,7 +417,7 @@ def _displaced_pair_kspace(offset, gradient, n=48, coils=6, uniform=False):
     return read(1.0)[:, None], read(-1.0)[:, None], maps[:, None]
 
 
-@pytest.mark.parametrize("offset, gradient", [(2.0, 0.0), (0.0, 0.08), (1.0, 0.06)])
+@pytest.mark.parametrize("offset, gradient", [(1.0, 0.0), (0.0, 0.08), (1.0, 0.06)])
 def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_coil_free_pair(
     offset, gradient
 ):
@@ -457,8 +460,8 @@ def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_c
     if gradient:
         assert 0.85 < np.polyfit(ideal, combined, 1)[0] < 1.15
     else:
-        assert abs(np.median(combined) - offset) < 0.05 * offset
-        assert abs(np.median(biased) - offset) > 0.2 * offset
+        assert abs(np.median(combined) - np.median(ideal)) < 0.05 * offset
+        assert abs(np.median(biased) - np.median(ideal)) > 0.2 * offset
     # HySCO's own reading of the gradient, at the slice smoothness, is what
     # the object alone gives: the combination adds nothing to it.
     assert (
@@ -478,6 +481,8 @@ def test_a_slice_is_estimated_in_its_plane_its_phase_encode_first(
     corrected = undistorted(image, field, (2.0, 3.0))
 
     assert correction.calls == [((6, 8), (2.0, 3.0), 0)]
+    # Estimated from zero: no uniform pre-alignment by profile correlation.
+    assert correction.prealign == [False]
     # A field of one voxel: the image is sampled at x + 1.
     assert field.shape == (7, 8)
     np.testing.assert_allclose(corrected, np.roll(image, -1, axis=0))

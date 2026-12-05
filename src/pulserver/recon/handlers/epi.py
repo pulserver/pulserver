@@ -2874,7 +2874,11 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
     ``SLAB_FIELD_SMOOTHNESS``, and a slice in its plane, at
     ``SLICE_FIELD_SMOOTHNESS``. The estimate runs on ``device``, the CPU
     where it is ``None``. ``jacobian`` (:func:`jacobian_options`) weights
-    the intensity term of the fit.
+    the intensity term of the fit. The field is estimated from zero, without
+    bartorch's uniform pre-alignment (``prealign=False``): the profiles it
+    cross-correlates are drawn by fat displaced each way and by what wraps
+    across the field of view, and on a 7T pair with fat its whole-voxel roll
+    put a constant of about 90 Hz into the field.
 
     Raises
     ------
@@ -2905,6 +2909,7 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
         voxel_size=voxel,
         phase_encoding_axis=0,
         device=device,
+        prealign=False,
         **smoothness,
         **jacobian,
     )
