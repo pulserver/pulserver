@@ -24,6 +24,7 @@ from ._calibration import (
     coil_labels,
     digest,
     geometric_basis_of,
+    geometric_basis_on,
     projected_readout,
 )
 from ._units import carries
@@ -188,7 +189,12 @@ class CompressChannels(Gadget):
     grid, run backwards where ``reverse``, or ``None`` for a readout sampled
     on its grid; the projected readout is returned on its own samples, so the
     resampling that follows takes it onto the grid unchanged. Without
-    ``grid`` every readout is taken as sampled on its grid.
+    ``grid`` every readout is taken as sampled on its grid. A readout whose
+    grid is of another length than the basis's, as that of a field pair
+    sampled on its own matrix, is projected by the basis resampled onto its
+    grid by physical position (:func:`geometric_basis_on`), the two grids'
+    ``(columns, fov)`` given by ``geometry(space)`` for their encoding
+    spaces; without ``geometry`` it cannot be projected.
 
     Corresponds to Gadgetron's ``PCACoilGadget`` and
     ``CoilReductionGadget``.
@@ -213,9 +219,13 @@ class CompressChannels(Gadget):
     grid : Callable or None
         Takes ``(acquisition, samples)`` to the readout's grid matrix and
         direction.
+    geometry : Callable or None
+        Takes an encoding space to the ``(columns, fov)`` of its readout grid,
+        ``fov`` in m, or ``None``.
     """
 
     grid = None
+    geometry = None
 
     def __init__(
         self, n_virtual: int, geometric: bool = False, leading: int = 0
@@ -232,13 +242,32 @@ class CompressChannels(Gadget):
         if basis.matrix.ndim == 2:
             return projected_readout(data, basis)
         grid = None if self.grid is None else self.grid(acquisition, data.shape[-1])
+        columns = data.shape[-1] if grid is None else grid[0].shape[-1]
+        if columns != basis.matrix.shape[0]:
+            basis = self._resampled(acquisition, basis, columns)
         return projected_readout(data, basis, grid)
+
+    def _resampled(self, acquisition: Any, basis: Any, columns: int) -> Any:
+        """Return the geometric ``basis`` on the readout grid of the space of ``acquisition``, by :attr:`geometry`; ``basis`` where it cannot be placed."""
+        space = int(acquisition_label(acquisition, "encoding_space_ref", 0) or 0)
+        key = (basis.id, space, columns)
+        if key not in self._on_spaces:
+            source = None if self.geometry is None else self.geometry(self._space)
+            target = None if self.geometry is None else self.geometry(space)
+            if source is None or target is None or target[0] != columns:
+                return basis
+            self._on_spaces[key] = geometric_basis_on(
+                basis, source[1], columns, target[1]
+            )
+        return self._on_spaces[key]
 
     def startup(self, context):
         super().startup(context)
         self._held: list[tuple[Any, np.ndarray]] = []
         self._passing = False
         self._centres = _kspace_centres(getattr(context, "header", None))
+        self._space = 0
+        self._on_spaces: dict[tuple, Any] = {}
 
     def __call__(self, acquisition: Any, data: np.ndarray) -> Any:
         if self._passing or carries(acquisition, AcquisitionFlag.IS_NOISE_MEASUREMENT):
@@ -325,6 +354,9 @@ class CompressChannels(Gadget):
                     for acquisition, data in lines
                     if int(acquisition_label(acquisition, "contrast", 0) or 0) == 0
                 ] or lines
+                self._space = int(
+                    acquisition_label(chosen[0][0], "encoding_space_ref", 0) or 0
+                )
                 self.context.coil_compression = geometric_basis_of(
                     np.stack([self._on_grid(a, d) for a, d in chosen], axis=1),
                     self.n_virtual,

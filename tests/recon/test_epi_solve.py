@@ -1298,3 +1298,71 @@ def test_every_partial_fourier_fill_leaves_an_image_without_a_constraint_as_it_i
     sampled = torch.ones((1, 8, 8), dtype=torch.bool)
 
     assert epi._partial_fourier_filled(image, None, sampled) is image
+
+
+def test_the_data_residual_of_the_object_in_its_poses_is_round_off_and_of_no_image_one():
+    from bartorch import tools
+
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, image, voxel = _nodding_slab()
+    rotations, shifts = tools.estimate_shot_poses(
+        kspace, maps, masks, image, voxel, steps=5
+    )[:2]
+    sampled = masks.any(0)[..., None].expand(kspace.shape[1:])
+    posed = (masks, voxel, rotations, shifts)
+
+    assert epi.data_residual(kspace, maps, sampled, image, None, posed) < 1e-2
+    assert epi.data_residual(kspace, maps, sampled, 0 * image, None, posed) == 1.0
+
+
+def test_a_slab_whose_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_rest(
+    monkeypatch, caplog
+):
+    """A posed solve that diverged (here scaled by 1e14) is dropped for the solve at rest, and the poses with it."""
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, _image, voxel = _nodding_slab()
+    context = SimpleNamespace(device=None)
+    still = epi.EpiRecon(0.0, 20)._solved(kspace, maps, context)
+    cg = epi.cg_sense
+
+    def diverged(*args, **kwargs):
+        solved = cg(*args, **kwargs)
+        return solved * 1e14 if kwargs.get("motion") is not None else solved
+
+    monkeypatch.setattr(epi, "cg_sense", diverged)
+    recon = epi.EpiRecon(0.0, 20)
+    with caplog.at_level("WARNING"):
+        solved = recon._solved(kspace, maps, context, motion=(masks, voxel, None))
+
+    assert recon.shot_poses is None
+    assert "no better than no image" in caplog.text
+    assert float((solved - still).norm() / still.norm()) < 1e-4
+
+
+def test_a_slab_whose_wavelet_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_rest(
+    monkeypatch, caplog
+):
+    """A wavelet solve in the fitted poses that diverged (here scaled by 1e14) is replaced by the slab solved at rest."""
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, _image, voxel = _nodding_slab()
+    kspace = kspace.clone()
+    kspace[:, :, : kspace.shape[2] // 4] = 0  # partial Fourier: the wavelet solve runs
+    context = SimpleNamespace(device=None)
+    still = epi.EpiRecon(0.003, 20)._solved(kspace, maps, context)
+    pics = epi.pics_image
+
+    def diverged(*args, **kwargs):
+        solved = pics(*args, **kwargs)
+        return solved * 1e14 if kwargs.get("motion") is not None else solved
+
+    monkeypatch.setattr(epi, "pics_image", diverged)
+    recon = epi.EpiRecon(0.003, 20)
+    with caplog.at_level("WARNING"):
+        solved = recon._solved(kspace, maps, context, motion=(masks, voxel, None))
+
+    assert recon.shot_poses is None
+    assert "with the wavelet prior" in caplog.text
+    assert float((solved - still).norm() / still.norm()) < 1e-4

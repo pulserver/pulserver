@@ -73,7 +73,10 @@ class RampSampling(Gadget):
     resampled onto the grid in its own direction. The resampled readout is a
     full echo of the matrix's readout: its ``center_sample`` is the grid's
     centre, and it has no discards. A space that states no matrix, such as the
-    navigators', takes the geometry of the first space that does. Navigator
+    navigators', takes the geometry of the nearest space before it that does,
+    the space its navigators serve (the first that does where none precedes
+    it): the navigators of a field pair on its own matrix span the pair's
+    readout, not the scan's. Navigator
     and phase-reference readouts pass on as they were sampled, for
     :class:`EpiPhaseCorrection` to resample once it has fitted the delay to
     them. A readout without a trajectory, such as a line of the gradient-echo
@@ -104,19 +107,20 @@ class RampSampling(Gadget):
             EncodingSpace.from_header(context.header, index)
             for index in range(len(encodings))
         ]
-        stated = [
-            (space.recon_matrix[-1], space.recon_fov[-1])
-            for space in spaces
-            if space.recon_fov and space.recon_fov[-1] > 0
-        ]
-        self.geometry = [
+        own = [
             (space.recon_matrix[-1], space.recon_fov[-1])
             if space.recon_fov and space.recon_fov[-1] > 0
-            else stated[0]
-            if stated
             else None
             for space in spaces
         ]
+        stated = [geometry for geometry in own if geometry is not None]
+        self.geometry = []
+        for geometry in own:
+            if geometry is None and stated:
+                geometry = next(
+                    (g for g in reversed(self.geometry) if g is not None), stated[0]
+                )
+            self.geometry.append(geometry)
         self.operators = {}
 
     def __call__(self, acquisition, data):
@@ -130,6 +134,10 @@ class RampSampling(Gadget):
         ) or has_acquisition_flag(acquisition, "ACQ_IS_NAVIGATION_DATA"):
             return data
         return self.resample(acquisition, data)
+
+    def space_geometry(self, space):
+        """Return the ``(columns, fov)`` of encoding space ``space``'s readout grid, ``fov`` in m; ``None`` for a space without geometry."""
+        return self.geometry[space] if 0 <= space < len(self.geometry) else None
 
     def operator(self, acquisition, samples):
         """Return the matrix that takes a readout of ``samples`` samples onto its space's readout grid, as this gadget does, and whether the grid runs reversed.
@@ -728,7 +736,11 @@ class EpiRecon(PicsRecon):
     susceptibility displacement field is estimated for the whole stack
     (:func:`bartorch.tools.correct_susceptibility`) from its field pair
     (``SET`` 2 forward, 3 reversed), reconstructed and kept but sent as no
-    image of the series. The pair is an echo of the scan's kind: a
+    image of the series. A fully encoded pair is fitted as the root sum of
+    squares of its channels (:func:`channel_rss`), not its SENSE image: the
+    maps come from a calibration at the undistorted positions while each
+    polarity is displaced its own way, and SENSE images weighted by them bias
+    the field towards none. The pair is an echo of the scan's kind: a
     gradient-echo pair at the scan's echo time loses and piles up signal
     where the scan does, so the field is fitted to the intensity the scan
     has, and a spin-echo scan's pair is refocused. The FLEET calibration's
@@ -744,7 +756,15 @@ class EpiRecon(PicsRecon):
     in-plane matrix, field of view, dwell time and phase-encode line step,
     and so its distortion
     (:func:`bartorch.tools.apply_susceptibility`, as FSL's ``applytopup
-    --method=jac``), history ``HYSCO``. The correction is logged as the other
+    --method=jac``), history ``HYSCO``. A pair designed apart from the scan,
+    at its own matrix, sampling and echo time, states its geometry in the
+    header (``FieldPairEchoTime``, ``FieldPairEchoSpacing``,
+    ``FieldPairLineStep``) and the scan its own (``TrainEchoSpacing``,
+    ``TrainLineStep``): its field is fitted at the pair's echo time, and a
+    series sampled otherwise takes it rescaled by the ratio of the two
+    displacements per Hz (echo spacing over line step times the
+    phase-encode field of view) and resampled onto its grid
+    (:class:`PlaneField`, :func:`regridded`). The correction is logged as the other
     corrections are, and an image left uncorrected, for want of PyHySCO or of
     the field pair, is logged with the reason at ``WARNING``. Each image is
     Fermi filtered before its magnitude is taken, and corrected for gradient
@@ -811,7 +831,8 @@ class EpiRecon(PicsRecon):
         susceptibility field and of the unwarp by
         kappa = 1 - TE / T2* (:func:`jacobian_options`): a gradient-echo pair
         and a scan at its echo time pile up only 1 + kappa db/dy of the
-        displaced signal.
+        displaced signal. The field is weighted at the pair's own
+        ``FieldPairEchoTime`` where the header states one.
         ``None`` keeps the full Jacobian.
     jacobian_weight : float | None, default=None
         kappa in (0, 1] given directly, in place of ``t2star``.
@@ -858,6 +879,8 @@ class EpiRecon(PicsRecon):
             None if jacobian_weight is None else float(jacobian_weight)
         )
         self.jacobian = {}
+        self.pair_jacobian = {}
+        self.pair_geometry = PairGeometry()
         self.shot_segments = None
         self.shot_poses = None
         self.phase_references = {}
@@ -882,7 +905,9 @@ class EpiRecon(PicsRecon):
         super().startup(context)
         self.gadget(EpiPhaseCorrection).ramp = self.gadget(RampSampling)
         if self.virtual_coils is not None:
-            self.gadget(CompressChannels).grid = self.gadget(RampSampling).operator
+            ramp = self.gadget(RampSampling)
+            self.gadget(CompressChannels).grid = ramp.operator
+            self.gadget(CompressChannels).geometry = ramp.space_geometry
             self.virtual_coils = virtual_coils_for(
                 self.virtual_coils,
                 float(user_parameter(context.header, ACCELERATION_PER_SOLVE, 1.0)),
@@ -894,6 +919,7 @@ class EpiRecon(PicsRecon):
         self.full_resolution_maps = {}
         self.field = None
         self.field_pair = {}
+        self.pair_magnitudes = {}
         self.pair_planes = []
         self.held_pairs = []
         self.releasing = False
@@ -914,6 +940,16 @@ class EpiRecon(PicsRecon):
             self.jacobian_weight,
             self.t2star,
             None if self.diffusion is not None else _pair_echo_time(context.header),
+        )
+        self.pair_geometry = PairGeometry.from_header(context.header)
+        # The field is fitted at the pair's own echo time where the header
+        # states it; the unwarp weights the scan's at the scan's.
+        self.pair_jacobian = (
+            jacobian_options(
+                self.jacobian_weight, self.t2star, self.pair_geometry.echo_time
+            )
+            if self.diffusion is None and self.pair_geometry.echo_time is not None
+            else self.jacobian
         )
         _log.info(
             "susceptibility field and unwarp weighted by %s",
@@ -1022,6 +1058,22 @@ class EpiRecon(PicsRecon):
             )
         if unit_set == FIELD_PAIR_SETS[0] and volume.shape[1] == 1:
             self.pair_planes.append((_along_slice(data.data.reference), image))
+        if unit_set in FIELD_PAIR_SETS and not in_plane:
+            sampled = volume.abs().sum(dim=0) > 0
+            if bool(sampled.all()) and not partial_fourier_axes(sampled.numpy()):
+                # Each polarity of the pair is displaced its own way, and the
+                # maps, from a calibration at the undistorted positions, are
+                # not: the field is fitted to the channels' root sum of
+                # squares, which carries no maps (channel_rss).
+                combined = channel_rss(volume).numpy()
+                if kspace.ndim == 3:
+                    combined = combined[0]
+                self.pair_magnitudes[location, unit_set] = np.abs(
+                    self._filtered(
+                        np.array(center_crop(combined, shape[-combined.ndim :])),
+                        None,
+                    )
+                )
         image = image.numpy()
         if kspace.ndim == 3:
             image = image[0]
@@ -1242,7 +1294,7 @@ class EpiRecon(PicsRecon):
         templates=None,
         motion=None,
     ):
-        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`)."""
+        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`); a slab whose wavelet solve in those poses fits its data no better than no image (:func:`data_residual` of 1 or more) is solved again at rest, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
@@ -1304,6 +1356,19 @@ class EpiRecon(PicsRecon):
             shots=segments,
             motion=motion,
         )
+        if motion is not None and segments is None:
+            fit = data_residual(volume, maps, sampled, image, context.device, motion)
+            if not np.isfinite(fit) or fit >= 1.0:
+                _log.warning(
+                    "EPI slab solved in its shot poses with the wavelet prior "
+                    "leaves a relative data residual of %.3g, no better than no "
+                    "image: the poses are dropped and the slab is solved at rest",
+                    fit,
+                )
+                self.shot_poses = None
+                return self._solved(
+                    volume, maps, context, reference, bands, shots, templates
+                )
         return _partial_fourier_filled(image, constrained, sampled)
 
     def _motion(self, context, data, volume):
@@ -1340,7 +1405,10 @@ class EpiRecon(PicsRecon):
         conjugate gradients on the central ``SHOT_MOTION_CENTRE`` of k-space,
         stopping once two steps move no voxel by ``SHOT_MOTION_TOLERANCE``).
         The image returned is then solved in the poses by ``steps``
-        conjugate-gradient steps.
+        conjugate-gradient steps. Where that image leaves a relative data
+        residual (:func:`data_residual`) of 1 or more, or none that is finite,
+        it fits the data no better than no image: the poses are dropped with a
+        warning, and ``None`` and the image solved at rest are returned.
         """
         from bartorch import tools
 
@@ -1390,6 +1458,16 @@ class EpiRecon(PicsRecon):
         image = cg_sense(
             volume, maps, sampled, steps, context.device, l2=l2, motion=posed
         )
+        fit = data_residual(volume, maps, sampled, image, context.device, posed)
+        if not np.isfinite(fit) or fit >= 1.0:
+            _log.warning(
+                "EPI slab solved in its fitted shot poses leaves a relative data "
+                "residual of %.3g, no better than no image: the poses are dropped "
+                "and the slab is solved at rest",
+                fit,
+            )
+            self.shot_poses = None
+            return None, cg_sense(volume, maps, sampled, steps, context.device, l2=l2)
         turns = np.degrees(
             np.arccos(np.clip((np.einsum("sii->s", rotations.numpy()) - 1) / 2, -1, 1))
         )
@@ -1658,7 +1736,7 @@ class EpiRecon(PicsRecon):
             self._release_pairs(context)
         if polarity in FIELD_PAIR_SETS:
             self.field_pair.setdefault(location, {})[polarity] = (
-                np.abs(image),
+                self.pair_magnitudes.pop((location, polarity), np.abs(image)),
                 buffer.space,
                 buffer.reference,
                 _train(buffer),
@@ -1766,7 +1844,7 @@ class EpiRecon(PicsRecon):
             voxel = (spacing, *voxel)
         try:
             field = susceptibility_field(
-                image, reference, voxel, device, **self.jacobian
+                image, reference, voxel, device, **self.pair_jacobian
             )
         except ImportError as error:
             self.hysco = f"PyHySCO is not installed ({error})"
@@ -1779,10 +1857,13 @@ class EpiRecon(PicsRecon):
             self.hysco = "its field could not be estimated"
             return
         field = field if field.ndim == 3 else field[None]
+        fov = tuple(1e3 * float(f) for f in space.recon_fov[-2:])
         self.field = PlaneField(
             positions=np.array([plane[0] for plane in planes]),
             fields=np.asarray(field),
             voxel=tuple(voxel[-2:]),
+            mm_per_hz=self.pair_geometry.pair_mm_per_hz(fov[0]),
+            fov=fov,
             slice_dir=tuple(
                 float(v) for v in getattr(pairs[0][2], "slice_dir", (0, 0, 1))
             ),
@@ -1804,11 +1885,20 @@ class EpiRecon(PicsRecon):
             field = context.exam.get(SUSCEPTIBILITY_FIELD)
         if field is not None and self.hysco is None:
             planes = image if image.ndim == 3 else image[None]
+            fov = tuple(1e3 * float(f) for f in buffer.space.recon_fov[-2:])
+            mm_per_hz = self.pair_geometry.train_mm_per_hz(fov[0])
             displacement, reason = field.at(
                 plane_positions(buffer.reference, buffer.space, planes.shape[0]),
                 _train(buffer),
                 getattr(buffer.reference, "slice_dir", (0, 0, 1)),
                 planes.shape[-2:],
+                mm_per_hz=mm_per_hz,
+                fov=fov,
+            )
+            voxel = (
+                field.voxel
+                if mm_per_hz is None
+                else (fov[0] / planes.shape[-2], fov[1] / planes.shape[-1])
             )
             if displacement is not None:
                 if self.corrections is not None:
@@ -1821,9 +1911,9 @@ class EpiRecon(PicsRecon):
                 if image.ndim == 3:
                     depth = 1e3 * float(buffer.space.recon_fov[0]) / image.shape[0]
                     return undistorted(
-                        image, displacement, (depth, *field.voxel), **self.jacobian
+                        image, displacement, (depth, *voxel), **self.jacobian
                     )
-                return undistorted(image, displacement[0], field.voxel, **self.jacobian)
+                return undistorted(image, displacement[0], voxel, **self.jacobian)
         elif self.hysco is not None:
             reason = self.hysco
         else:
@@ -1855,7 +1945,13 @@ class PlaneField(NamedTuple):
         Slice direction of the stack.
     train : tuple
         :func:`_train` of the field pair, which a series has to share to
-        take the field.
+        take the field, unless the pair states its geometry.
+    mm_per_hz : float | None
+        Displacement (mm) along the phase encode of the pair per Hz of
+        field, from the geometry the header states for it
+        (:class:`PairGeometry`); ``None`` where it states none.
+    fov : tuple of float | None
+        In-plane field of view (mm) of the pair, phase encode then readout.
     """
 
     positions: np.ndarray
@@ -1863,21 +1959,30 @@ class PlaneField(NamedTuple):
     voxel: tuple
     slice_dir: tuple
     train: tuple | None
+    mm_per_hz: float | None = None
+    fov: tuple | None = None
 
-    def at(self, positions, train, slice_dir, shape):
+    def at(self, positions, train, slice_dir, shape, *, mm_per_hz=None, fov=None):
         """Return the displacement at the planes ``positions`` (mm) along ``slice_dir``, linear between this field's planes, and ``None`` with the reason where it holds none.
 
         A plane takes the nearest plane of the field within half the field's
-        spacing beyond its end planes.
+        spacing beyond its end planes. A series sampled otherwise than the
+        pair (``train``) takes the field where both state their geometry: its
+        ``mm_per_hz`` along the phase encode and its in-plane ``fov`` (mm).
+        The displacement is then rescaled by the ratio of the two
+        ``mm_per_hz`` and resampled onto the series' grid of ``shape``
+        (:func:`regridded`).
         """
-        if self.train is not None and train != self.train:
+        stated = None not in (self.mm_per_hz, self.fov, mm_per_hz, fov)
+        resampled = stated and train != self.train
+        if self.train is not None and train != self.train and not stated:
             return (
                 None,
                 "its phase-encode sampling or geometry differs from the field pair's",
             )
         if abs(abs(float(np.dot(slice_dir, self.slice_dir))) - 1.0) > 1e-3:
             return None, "its slices are not parallel to the field pair's"
-        if self.fields.shape[-1] != shape[-1]:
+        if self.fields.shape[-1] != shape[-1] and not resampled:
             return None, "its matrix differs from the field pair's"
         positions = np.asarray(positions, float)
         if len(self.positions) == 1:
@@ -1889,16 +1994,108 @@ class PlaneField(NamedTuple):
         if np.any(positions < low - 1e-6) or np.any(positions > high + 1e-6):
             return None, "it lies outside the field pair's stack"
         if len(self.positions) == 1:
-            return np.repeat(self.fields[:1], len(positions), axis=0), None
-        upper = np.clip(
-            np.searchsorted(self.positions, positions), 1, len(self.positions) - 1
+            planes = np.repeat(self.fields[:1], len(positions), axis=0)
+        else:
+            upper = np.clip(
+                np.searchsorted(self.positions, positions), 1, len(self.positions) - 1
+            )
+            lower = upper - 1
+            weight = (positions - self.positions[lower]) / (
+                self.positions[upper] - self.positions[lower]
+            )
+            weight = np.clip(weight, 0.0, 1.0)[:, None, None]
+            planes = (1 - weight) * self.fields[lower] + weight * self.fields[upper]
+        if resampled:
+            planes = (mm_per_hz / self.mm_per_hz) * regridded(
+                planes, self.fov, fov, shape
+            )
+        return planes, None
+
+
+def regridded(fields, fov, to_fov, shape):
+    """Return the displacement ``fields`` ``(planes, n + 1, m)`` over the in-plane ``fov`` (mm) sampled on the grid of ``shape`` over ``to_fov``.
+
+    The phase encode is sampled at the voxel edges, as
+    :func:`susceptibility_field` gives it, the readout at the voxel centres,
+    both grids centred as an FFT centres them (voxel ``n // 2`` at the
+    centre); linear (:func:`bartorch.interpolate`), the field's outermost
+    samples held beyond its grid.
+    """
+    import bartorch
+    import torch
+
+    lines, columns = fields.shape[-2] - 1, fields.shape[-1]
+    edges = (np.arange(shape[-2] + 1) - shape[-2] // 2 - 0.5) * (to_fov[0] / shape[-2])
+    centres = (np.arange(shape[-1]) - shape[-1] // 2) * (to_fov[1] / shape[-1])
+    line = np.clip(edges * lines / fov[0] + lines // 2 + 0.5, 0, lines)
+    column = np.clip(centres * columns / fov[1] + columns // 2, 0, columns - 1)
+    coord = np.stack(np.broadcast_arrays(line[:, None], column[None, :]), axis=-1)
+    sampled = bartorch.interpolate(
+        torch.from_numpy(np.ascontiguousarray(fields, dtype=np.complex64)),
+        torch.from_numpy(coord.astype(np.float32)),
+        axes=(1, 2),
+    )
+    return sampled.real.numpy().astype(fields.dtype)
+
+
+class PairGeometry(NamedTuple):
+    """The geometry a field pair designed apart from its scan states, and the scan's own, from the header's user parameters.
+
+    Attributes
+    ----------
+    echo_time : float | None
+        ``FieldPairEchoTime`` (s), the pair's echo time, at which its field
+        is fitted.
+    echo_spacing, line_step : float | None
+        ``FieldPairEchoSpacing`` (s) and ``FieldPairLineStep``, the lines
+        between the pair's successive echoes.
+    train_echo_spacing, train_line_step : float | None
+        ``TrainEchoSpacing`` (s) and ``TrainLineStep``, the scan's.
+    """
+
+    echo_time: float | None = None
+    echo_spacing: float | None = None
+    line_step: float | None = None
+    train_echo_spacing: float | None = None
+    train_line_step: float | None = None
+
+    @classmethod
+    def from_header(cls, header) -> PairGeometry:
+        """Read the user parameters; each one absent or not positive is ``None``."""
+
+        def read(name):
+            if header is None:
+                return None
+            try:
+                value = float(user_parameter(header, name, 0.0))
+            except (TypeError, ValueError):
+                return None
+            return value if value > 0.0 else None
+
+        return cls(
+            echo_time=read("FieldPairEchoTime"),
+            echo_spacing=read("FieldPairEchoSpacing"),
+            line_step=read("FieldPairLineStep"),
+            train_echo_spacing=read("TrainEchoSpacing"),
+            train_line_step=read("TrainLineStep"),
         )
-        lower = upper - 1
-        weight = (positions - self.positions[lower]) / (
-            self.positions[upper] - self.positions[lower]
-        )
-        weight = np.clip(weight, 0.0, 1.0)[:, None, None]
-        return (1 - weight) * self.fields[lower] + weight * self.fields[upper], None
+
+    def pair_mm_per_hz(self, fov_mm) -> float | None:
+        """Return the pair's displacement (mm) per Hz over a phase-encode field of view of ``fov_mm``."""
+        if None in (self.echo_spacing, self.line_step):
+            return None
+        return self.echo_spacing / self.line_step * fov_mm
+
+    def train_mm_per_hz(self, fov_mm) -> float | None:
+        """Return the scan's displacement (mm) per Hz over ``fov_mm``, ``None`` unless the pair's is stated too."""
+        if None in (
+            self.echo_spacing,
+            self.line_step,
+            self.train_echo_spacing,
+            self.train_line_step,
+        ):
+            return None
+        return self.train_echo_spacing / self.train_line_step * fov_mm
 
 
 def _train(buffer) -> tuple:
@@ -2346,6 +2543,41 @@ def sense_combined(kspace, maps):
     return torch.where(weight > 0, image / weight.clamp_min(1e-12), 0)
 
 
+def channel_rss(kspace):
+    """Return the root sum of squares (:func:`bartorch.rss`) of the channel images of fully sampled ``(coils, z, y, x)`` k-space, ``(z, y, x)``.
+
+    The transform is that of :func:`sense_combined`: centred and unitary over
+    ``(y, x)``, and over ``z`` where it has more than one point.
+    """
+    import bartorch
+    import torch
+
+    volume = torch.as_tensor(kspace).to(torch.complex64)
+    axes = (-1, -2, -3) if volume.shape[1] > 1 else (-1, -2)
+    coils = bartorch.fft(volume, axes, inverse=True, unitary=True).reshape(volume.shape)
+    return bartorch.rss(coils, 0).real
+
+
+def data_residual(kspace, maps, sampled, image, device, motion=None):
+    """Return ``|E x - y| / |y|`` of ``image`` ``x`` under the encoding :func:`cg_sense` solves with, ``motion`` included, for the ``sampled`` lines ``y`` of ``kspace``.
+
+    The zero image leaves 1. A solve that leaves at least 1, or a residual
+    that is not finite, fits the data no better than no image.
+    """
+    import torch
+
+    grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
+    pattern = sampled.reshape(grid).to(torch.complex64)
+    encoding = sense_encoding(
+        maps.reshape(maps.shape[0], *grid), pattern, device, motion
+    )
+    on = torch.device(device) if device is not None else kspace.device
+    measured = (kspace * sampled).reshape(kspace.shape[0], *grid).to(on)
+    predicted = encoding.forward(image.reshape(grid).to(on).to(torch.complex64))
+    norm = float(torch.linalg.vector_norm(measured))
+    return float(torch.linalg.vector_norm(predicted - measured)) / max(norm, 1e-30)
+
+
 def cg_sense(
     kspace, maps, sampled, iterations, device, *, l2=0.0, shots=None, motion=None
 ):
@@ -2644,7 +2876,11 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
     ``SLAB_FIELD_SMOOTHNESS``, and a slice in its plane, at
     ``SLICE_FIELD_SMOOTHNESS``. The estimate runs on ``device``, the CPU
     where it is ``None``. ``jacobian`` (:func:`jacobian_options`) weights
-    the intensity term of the fit.
+    the intensity term of the fit. The field is estimated from zero, without
+    bartorch's uniform pre-alignment (``prealign=False``): the profiles it
+    cross-correlates are drawn by fat displaced each way and by what wraps
+    across the field of view, and on a 7T pair with fat its whole-voxel roll
+    put a constant of about 90 Hz into the field.
 
     Raises
     ------
@@ -2675,6 +2911,7 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
         voxel_size=voxel,
         phase_encoding_axis=0,
         device=device,
+        prealign=False,
         **smoothness,
         **jacobian,
     )

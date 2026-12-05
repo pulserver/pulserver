@@ -325,6 +325,8 @@ class _Correction:
         self.calls = []
         self.smoothness = []
         self.blip_up = []
+        self.jacobian = []
+        self.prealign = []
 
     def __call__(
         self,
@@ -335,11 +337,15 @@ class _Correction:
         phase_encoding_axis,
         alpha=None,
         device=None,
+        prealign=True,
+        **jacobian,
     ):
         import torch
 
+        self.prealign.append(prealign)
         self.calls.append((tuple(blip_up.shape), voxel_size, phase_encoding_axis))
         self.smoothness.append(alpha)
+        self.jacobian.append(jacobian)
         self.blip_up.append(blip_up.numpy().copy())
         shape = list(blip_up.shape)
         shape[phase_encoding_axis] += 1
@@ -362,6 +368,108 @@ def correction(monkeypatch):
     return stand_in
 
 
+def _displaced_pair_kspace(offset, gradient, n=48, coils=6, uniform=False):
+    """Channel k-space of a smooth object read forward and reversed in a field displacing it by ``offset + gradient * y`` voxels along the phase encode (axis 0), each channel weighted by its receive field at the undistorted position (one channel of unit sensitivity where ``uniform``); and the receive maps."""
+    y, x = np.meshgrid(np.arange(n) - n / 2, np.arange(n) - n / 2, indexing="ij")
+    density = np.exp(-((y / 14.0) ** 2) - (x / 16.0) ** 2) * (1 + 0.5 * np.cos(x / 3.0))
+    angles = 2 * np.pi * np.arange(coils) / coils
+    maps = np.stack(
+        [
+            np.exp(
+                -(((y - 30 * np.sin(a)) / 22.0) ** 2)
+                - ((x - 30 * np.cos(a)) / 22.0) ** 2
+            )
+            * np.exp(1j * a)
+            for a in angles
+        ]
+    )
+    if uniform:
+        maps = np.ones_like(maps[:1])
+    rows = np.arange(n, dtype=np.float64)
+
+    def read(sign):
+        # A voxel at y is read at y + d(y); the one read at y' sat at
+        # (y' - sign * (offset + gradient * c)) / (1 + sign * gradient) about the centre c.
+        stretch = 1 + sign * gradient
+        source = (rows - n / 2 - sign * offset) / stretch + n / 2
+        weighted = maps * density
+        out = (
+            np.stack(
+                [
+                    np.stack(
+                        [
+                            np.interp(source, rows, channel[:, column].real)
+                            + 1j * np.interp(source, rows, channel[:, column].imag)
+                            for column in range(n)
+                        ],
+                        axis=1,
+                    )
+                    for channel in weighted
+                ]
+            )
+            / stretch
+        )
+        return np.fft.fftshift(
+            np.fft.fft2(np.fft.ifftshift(out, axes=(-2, -1)), norm="ortho"),
+            axes=(-2, -1),
+        )
+
+    return read(1.0)[:, None], read(-1.0)[:, None], maps[:, None]
+
+
+@pytest.mark.parametrize("offset, gradient", [(1.0, 0.0), (0.0, 0.08), (1.0, 0.06)])
+def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_coil_free_pair(
+    offset, gradient
+):
+    # Maps at the undistorted positions bias the field of a SENSE-combined
+    # pair (q43: a uniform 100 Hz read as 3-11 Hz); each channel on its own
+    # carries no maps and reads what the object alone, without coils, gives.
+    pytest.importorskip("EPI_MRI")
+    import torch
+
+    from pulserver.recon.handlers.epi import (
+        channel_rss,
+        sense_combined,
+        susceptibility_field,
+    )
+
+    forward, reversed_, maps = _displaced_pair_kspace(offset, gradient)
+    alone = _displaced_pair_kspace(offset, gradient, uniform=True)[:2]
+    n = forward.shape[-1]
+    inner = slice(n // 4, 3 * n // 4)
+    truth = (offset + gradient * (np.arange(n) - n / 2))[inner]
+
+    def field_of(up, down):
+        field = susceptibility_field(np.abs(up[0]), np.abs(down[0]), (1.0, 1.0))
+        return 0.5 * (field[1:] + field[:-1])[inner, inner].mean(axis=1)
+
+    def sense(kspace):
+        return sense_combined(
+            torch.from_numpy(kspace.astype(np.complex64)), torch.from_numpy(maps)
+        ).numpy()
+
+    ideal = field_of(*(channel_rss(k).numpy() for k in alone))
+    combined = field_of(channel_rss(forward).numpy(), channel_rss(reversed_).numpy())
+    biased = field_of(sense(forward), sense(reversed_))
+
+    def error(field):
+        return np.sqrt(np.mean((field - ideal) ** 2))
+
+    assert error(combined) < 0.05
+    assert error(combined) < error(biased)
+    if gradient:
+        assert 0.85 < np.polyfit(ideal, combined, 1)[0] < 1.15
+    else:
+        assert abs(np.median(combined) - np.median(ideal)) < 0.05 * offset
+        assert abs(np.median(biased) - np.median(ideal)) > 0.2 * offset
+    # HySCO's own reading of the gradient, at the slice smoothness, is what
+    # the object alone gives: the combination adds nothing to it.
+    assert (
+        np.sqrt(np.mean((combined - truth) ** 2))
+        <= np.sqrt(np.mean((ideal - truth) ** 2)) + 0.05
+    )
+
+
 def test_a_slice_is_estimated_in_its_plane_its_phase_encode_first(
     correction,
 ):
@@ -373,6 +481,8 @@ def test_a_slice_is_estimated_in_its_plane_its_phase_encode_first(
     corrected = undistorted(image, field, (2.0, 3.0))
 
     assert correction.calls == [((6, 8), (2.0, 3.0), 0)]
+    # Estimated from zero: no uniform pre-alignment by profile correlation.
+    assert correction.prealign == [False]
     # A field of one voxel: the image is sampled at x + 1.
     assert field.shape == (7, 8)
     np.testing.assert_allclose(corrected, np.roll(image, -1, axis=0))
@@ -441,6 +551,38 @@ def _oversampled_header(columns, oversampling):
     return SimpleNamespace(
         encoding=[space],
         acquisitionSystemInformation=SimpleNamespace(receiverChannels=1),
+    )
+
+
+def test_a_navigator_space_takes_the_readout_grid_of_the_space_it_serves():
+    # A field pair on its own, coarser matrix: its navigators span the pair's
+    # readout, and the scan's grid would extrapolate them far past their ends.
+    from pulserver.recon import ReconContext
+
+    scan = _oversampled_header(COLUMNS, 2.0)
+    pair = _oversampled_header(COLUMNS // 2, 2.0)
+    navigator = _oversampled_header(1, 1.0).encoding[0]
+    navigator.reconSpace.fieldOfView_mm.x = 0.0
+    navigator.encodedSpace.fieldOfView_mm.x = 0.0
+    scan.encoding = [scan.encoding[0], navigator, pair.encoding[0], navigator]
+    gadget = RampSampling()
+    gadget.startup(ReconContext.offline(scan))
+
+    assert gadget.geometry[1] == gadget.geometry[0]
+    assert gadget.geometry[3] == gadget.geometry[2] == (COLUMNS // 2, FOV)
+
+    half = COLUMNS // 2
+    positions = 0.5 * np.sin(0.5 * np.pi * np.linspace(-1, 1, 2 * half))
+    x = np.arange(half) - half // 2
+    image = np.exp(-((x / 3.0) ** 2))
+    sampled = np.exp(-2j * np.pi * np.outer(positions, x)) @ image
+    acquisition = _acquisition(traj=(positions * half / FOV)[:, None], space=3)
+    matrix, _ = gadget.operator(acquisition, sampled.size)
+
+    grid = (np.arange(half) - half // 2) / half
+    expected = np.exp(-2j * np.pi * np.outer(grid, x)) @ image
+    np.testing.assert_allclose(
+        sampled @ matrix, expected, atol=1e-2 * np.abs(expected).max()
     )
 
 
@@ -881,6 +1023,105 @@ def test_a_plane_between_those_of_a_stack_field_takes_their_linear_interpolation
     assert reason is None
     np.testing.assert_allclose(displacement[:, 0, 0], [0.25, 2.0, 3.0])
     assert outside is None and "outside" in why
+
+
+def _geometry_header(**values):
+    """A header stating the user parameters ``values``, as strings, as the proxy writes them."""
+    return SimpleNamespace(
+        encoding=(),
+        userParameters=SimpleNamespace(
+            userParameterLong=[],
+            userParameterDouble=[],
+            userParameterString=[
+                SimpleNamespace(name=name, value=str(value))
+                for name, value in values.items()
+            ],
+        ),
+    )
+
+
+#: A pair at half the scan's per-line time: its field displaces half as far in the scan.
+DECOUPLED = {
+    "FieldPairEchoTime": 0.014,
+    "FieldPairEchoSpacing": 1e-3,
+    "FieldPairLineStep": 1,
+    "TrainEchoTime": 0.027,
+    "TrainEchoSpacing": 1e-3,
+    "TrainLineStep": 2,
+}
+
+
+def test_a_decoupled_pair_field_is_rescaled_and_resampled_onto_the_series_grid():
+    from pulserver.recon.handlers.epi import PlaneField
+
+    # A field linear in position (mm) on a 16 x 16 grid over 200 mm, the phase
+    # encode at its 17 voxel edges, sampled on a 32 x 40 grid over 200 x 160 mm.
+    def linear(edges, centres):
+        return 0.4 + 0.01 * edges[:, None] - 0.02 * centres[None, :]
+
+    def grid(n, fov):
+        return (np.arange(n) - n // 2) * fov / n
+
+    pair_edges = (np.arange(17) - 8 - 0.5) * 12.5
+    pair = linear(pair_edges, grid(16, 200.0))
+    field = PlaneField(
+        positions=np.array([0.0]),
+        fields=pair[None],
+        voxel=(12.5, 12.5),
+        slice_dir=(0.0, 0.0, 1.0),
+        train=((16, 16), (0.2, 0.2), 4e-6, 1),
+        mm_per_hz=0.2,
+        fov=(200.0, 200.0),
+    )
+
+    displacement, reason = field.at(
+        [0.0],
+        ((32, 40), (0.2, 0.16), 2e-6, 2),
+        (0, 0, 1),
+        (32, 40),
+        mm_per_hz=0.05,
+        fov=(200.0, 160.0),
+    )
+
+    assert reason is None and displacement.shape == (1, 33, 40)
+    edges = (np.arange(33) - 16 - 0.5) * 6.25
+    want = 0.25 * linear(edges, grid(40, 160.0))
+    # The series' last edges lie beyond the pair's, which hold their value.
+    inside = edges <= pair_edges[-1]
+    np.testing.assert_allclose(displacement[0][inside], want[inside], atol=1e-6)
+
+
+def test_a_series_sampled_otherwise_than_a_decoupled_pair_is_unwarped_by_its_rescaled_field(
+    monkeypatch, correction
+):
+    from pulserver.recon import ReconContext
+    from pulserver.recon.handlers.epi import PAIR_T2STAR
+
+    images = _images(1, polarities=(2, 3))
+    rng = np.random.default_rng(3)
+    images[(0, 0)] = rng.random((12, 16))
+    context = ReconContext.offline(_geometry_header(**DECOUPLED))
+    plugin, _ = _stack_recon(monkeypatch, images, context=context)
+    for set_index in (2, 3):
+        plugin.recon(context, "", _unit(0, set_index))
+    scan = _unit(0, 0)
+    scan.data.space = SimpleNamespace(
+        recon_fov=(0.005, 0.2, 0.2), recon_matrix=(1, 12, 16)
+    )
+    scan.data.mask = np.ones((1, 12, 16), dtype=bool)
+
+    (result,) = plugin.recon(context, "", scan)
+
+    # The stand-in displaces the pair's slice by one of its 33.3 mm voxels; at
+    # half the per-line time that is one of the scan's 16.7 mm voxels. The
+    # field is fitted at the pair's echo time, the unwarp at the scan's.
+    # (bartorch.interpolate samples in single precision)
+    np.testing.assert_allclose(
+        result.data, np.roll(images[(0, 0)], -1, axis=0), rtol=1e-5
+    )
+    assert "HYSCO" in result.attributes["ImageProcessingHistory"]
+    assert correction.jacobian == [{"echo_time": 0.014, "t2star": PAIR_T2STAR}]
+    assert plugin.jacobian == {"echo_time": 0.027, "t2star": PAIR_T2STAR}
 
 
 def _slab_maps(context, polarity, centre_mm, partitions):

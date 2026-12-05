@@ -693,3 +693,81 @@ def test_leading_readouts_held_when_a_non_cartesian_stream_ends_are_given_on_pro
 
     assert [acquisition for acquisition, _ in given] == acquisitions
     assert all(readout.shape == (4, MATRIX) for _, readout in given)
+
+
+def _readout_array_at(positions, coils=8, lines=24, seed=0):
+    """``_readout_varying_array``'s coils at ``positions`` along the readout, in the units of its 32 columns: (sensitivities (c, y, x), object (y, x))."""
+    rng = np.random.default_rng(seed)
+    centres = np.linspace(0, 31, coils)
+    sens = np.exp(-((positions[None, :] - centres[:, None]) ** 2) / 30.0)[
+        :, None, :
+    ] * np.exp(1j * rng.uniform(0, 2 * np.pi, (coils, 1, 1)))
+    sens = sens * (1 + 0.3 * np.cos(np.arange(lines) / lines * np.pi))[None, :, None]
+    obj = rng.standard_normal((lines, positions.size)) + 1j * rng.standard_normal(
+        (lines, positions.size)
+    )
+    return sens.astype(np.complex64), obj.astype(np.complex64)
+
+
+def test_a_geometric_basis_resampled_onto_a_coarser_grid_gives_the_virtual_channels_of_the_same_positions():
+    """20 columns over the 32-column grid's extent: each projection is orthonormal and sees the coils as the basis does at that position."""
+    from pulserver.recon._calibration import (
+        _projected,
+        geometric_basis_of,
+        geometric_basis_on,
+    )
+
+    fine = np.arange(32, dtype=float)
+    sens, obj = _readout_array_at(fine)
+    basis = geometric_basis_of(_readout_kspace(sens * obj[None]), 3)
+    coarse = (np.arange(20) - 10) * 32 / 20 + 16
+    resampled = geometric_basis_on(basis, 230.0, 20, 230.0)
+    coarse_sens, _ = _readout_array_at(coarse)
+
+    gram = resampled.matrix @ resampled.matrix.conj().transpose(0, 2, 1)
+    np.testing.assert_allclose(gram, np.broadcast_to(np.eye(3), gram.shape), atol=1e-5)
+    seen = _projected(coarse_sens, resampled)
+    nearest = np.clip(np.round(coarse).astype(int), 0, 31)
+    expected = _projected(sens, basis)[..., nearest]
+    assert relative_difference(seen, expected) < 0.08
+
+
+def test_a_readout_on_another_grid_than_the_basis_is_projected_by_the_basis_on_its_grid():
+    """A field pair's 20-column readout (space 1) after a 32-column calibration (space 0), both over 230 mm."""
+    from pulserver.recon._calibration import geometric_basis_on, projected_readout
+
+    sens, obj = _readout_varying_array()
+    kspace = _readout_kspace(sens * obj[None])
+    gadget = started(
+        recon.CompressChannels(3, geometric=True), streaming_context(coils=8)
+    )
+    gadget.geometry = {0: (32, 230.0), 1: (20, 230.0)}.get
+    calibration = readouts(kspace, "ACQ_IS_PARALLEL_CALIBRATION", lines=range(24))
+    for acquisition in calibration:
+        gadget(acquisition, np.asarray(acquisition.data))
+    gadget.release()
+    pair = readouts(np.ones((8, 1, 20), np.complex64), lines=[0])[0]
+    pair.encoding_space_ref = 1
+    data = np.random.default_rng(2).standard_normal((8, 20)).astype(np.complex64)
+
+    projected = gadget(pair, data)
+
+    on_grid = geometric_basis_on(gadget.context.coil_compression, 230.0, 20, 230.0)
+    np.testing.assert_allclose(
+        projected, projected_readout(data, on_grid), rtol=1e-5, atol=1e-6
+    )
+
+
+def test_a_readout_on_another_grid_is_refused_without_the_geometry_of_its_space():
+    sens, obj = _readout_varying_array()
+    kspace = _readout_kspace(sens * obj[None])
+    gadget = started(
+        recon.CompressChannels(3, geometric=True), streaming_context(coils=8)
+    )
+    for acquisition in readouts(kspace, "ACQ_IS_PARALLEL_CALIBRATION", lines=range(24)):
+        gadget(acquisition, np.asarray(acquisition.data))
+    gadget.release()
+    pair = readouts(np.ones((8, 1, 20), np.complex64), lines=[0])[0]
+
+    with pytest.raises(ValueError, match="geometric basis"):
+        gadget(pair, np.ones((8, 20), np.complex64))
