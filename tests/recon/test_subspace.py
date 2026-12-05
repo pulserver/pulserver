@@ -15,7 +15,9 @@ from blochsim import sequence as S  # noqa: E402
 from pulserver.proxy._seqdesc import describe, waveforms  # noqa: E402
 from pulserver.recon import ExamCache, ReconContext  # noqa: E402
 from pulserver.recon.handlers.subspace import (  # noqa: E402
+    SETTLED_FRACTION,
     FseSubspaceRecon,
+    MprageSubspaceRecon,
     _by_contrast,
     _by_echo,
     _calibration_lines,
@@ -80,6 +82,46 @@ def test_the_basis_simulated_from_the_streamed_train_is_that_of_the_ideal_cpmg_t
 
     assert streamed.shape == (4, ECHOES)
     assert float(shared.min()) > 0.999
+
+
+def inversion_recovery_train(readouts=64, spacing=8e-3, ti=0.1, tr=2.5):
+    """An inversion-prepared train of ``readouts`` 8-degree excitations ``spacing`` apart, its first ``ti`` after the inversion."""
+    seq = pp.Sequence(SYSTEM)
+    inversion = pp.make_block_pulse(
+        np.pi, duration=1e-3, system=SYSTEM, use="inversion"
+    )
+    excitation = pp.make_block_pulse(
+        np.deg2rad(8), duration=0.2e-3, system=SYSTEM, use="excitation"
+    )
+    adc = pp.make_adc(num_samples=32, duration=1e-3, system=SYSTEM)
+    seq.add_block(inversion)
+    seq.add_block(pp.make_delay(ti))
+    for _ in range(readouts):
+        seq.add_block(excitation)
+        seq.add_block(adc)
+        seq.add_block(pp.make_delay(spacing - 1.2e-3))
+    seq.add_block(pp.make_delay(tr - seq.duration()[0]))
+    return seq
+
+
+def test_calibration_of_an_inversion_prepared_train_is_kept_from_after_most_nulls():
+    plugin = MprageSubspaceRecon()
+    streamed = tuple(waveforms([describe(inversion_recovery_train())]))
+    settled = plugin.settled_echo(context(), streamed)
+    dictionary = plugin._subspace(context(), streamed).dictionary
+    aligned = (dictionary * torch.exp(-1j * dictionary[:, -1:].angle())).real
+    late = aligned[:, settled:]
+    keeps_sign = ((late >= 0) | (late.abs() < 0.05 * aligned.abs().amax(-1, True))).all(
+        -1
+    )
+
+    assert 0 < settled < dictionary.shape[-1]
+    assert float(keeps_sign.double().mean()) >= SETTLED_FRACTION
+
+
+def test_a_refocused_train_keeps_its_calibration_from_the_first_echo():
+    streamed = tuple(waveforms([describe(cpmg_train())]))
+    assert FseSubspaceRecon().settled_echo(context(), streamed) == 0
 
 
 def test_a_stream_without_a_description_is_refused_with_its_reason():

@@ -11,6 +11,7 @@ __all__ = [
 ]
 
 import contextlib
+import copy
 import dataclasses
 from types import SimpleNamespace
 from typing import Any
@@ -48,6 +49,15 @@ B1 = (0.25, 1.25, 21)
 #: TRs simulated before the train the basis is taken from, so the basis is of
 #: the steady state the scan reaches.
 REPETITIONS = 3
+
+#: Fraction of an atom's largest signal below which a sample of it counts as
+#: at its null rather than of either sign.
+SIGN_FLOOR = 0.05
+
+#: Fraction of the dictionary's atoms that must have passed their last null
+#: by the echo calibration readouts are kept from: the longest T1 at the
+#: weakest transmit field null too late to leave calibration readouts.
+SETTLED_FRACTION = 0.95
 
 
 class SubspaceRecon(PicsRecon):
@@ -161,6 +171,39 @@ class SubspaceRecon(PicsRecon):
         ValueError
             If the waveforms carry no sequence description.
         """
+        return self._subspace(context, waveforms).basis[:, : self.rank].T.contiguous()
+
+    def settled_echo(self, context: ReconContext, waveforms: tuple[Any, ...]) -> int:
+        """Return the first echo from which the signals of most of the dictionary's atoms keep their sign.
+
+        An inversion-prepared train passes each tissue through its null at its
+        own echo, so calibration readouts from either side of the nulls fill
+        one k-space with images of opposite sign, which no set of coil maps
+        explains. Maps are fitted to the readouts from the echo by which
+        ``SETTLED_FRACTION`` of the atoms have passed their last null, by
+        ``SIGN_FLOOR`` of their own peak.
+
+        Raises
+        ------
+        ValueError
+            If the waveforms carry no sequence description.
+        """
+        import torch
+
+        dictionary = self._subspace(context, waveforms).dictionary
+        if dictionary is None or dictionary.shape[-1] < 2:
+            return 0
+        aligned = (dictionary * torch.exp(-1j * dictionary[:, -1:].angle())).real
+        floor = SIGN_FLOOR * aligned.abs().amax(dim=-1, keepdim=True)
+        flipped = (torch.sign(aligned) != torch.sign(aligned[:, -1:])) & (
+            aligned.abs() > floor
+        )
+        echo = torch.arange(1, aligned.shape[-1] + 1, device=aligned.device)
+        last = (flipped * echo).amax(dim=-1)
+        return int(torch.quantile(last.double(), SETTLED_FRACTION).floor())
+
+    def _subspace(self, context: ReconContext, waveforms: tuple[Any, ...]) -> Any:
+        """Return the subspace simulated from the sequence the waveforms describe, memoized for the scan."""
         import blochsim
         from blochsim.sequence import simulate_subspace
 
@@ -171,16 +214,29 @@ class SubspaceRecon(PicsRecon):
                     "the stream carries no sequence description, which the "
                     "temporal basis of a subspace reconstruction is simulated from"
                 )
-            subspace = simulate_subspace(
+            return simulate_subspace(
                 self.interpret(descriptions[0]),
                 self.tissue(),
                 rank=self.rank,
                 repetitions=REPETITIONS,
             )
-            return subspace.basis[:, : self.rank].T.contiguous()
 
-        key = ("subspace basis", type(self).__name__, self.rank, len(waveforms))
+        key = ("subspace", type(self).__name__, self.rank, len(waveforms))
         return context.memoized(key, simulated)
+
+    def _settled_calibration(self, context: ReconContext, data: ReconData) -> ReconData:
+        """Return the unit with its calibration k-space kept from :meth:`settled_echo` on."""
+        if data.ref is None or not self._described:
+            return data
+        settled = self.settled_echo(context, self._described)
+        if settled == 0:
+            return data
+        ref = copy.copy(data.ref)
+        echo_of = _echoes(ref, data.acquisitions)
+        keep = ~((echo_of >= 0) & (echo_of < settled))
+        ref.mask = ref.mask & keep[..., None]
+        ref.kspace = ref.kspace * keep[None, ..., None]
+        return dataclasses.replace(data, ref=ref)
 
     def recon(
         self, context: ReconContext, branch: str, data: ReconData
@@ -191,7 +247,11 @@ class SubspaceRecon(PicsRecon):
         data = compressed(context, data, self.virtual_coils)
         if data.data is None:
             if data.ref is not None:
-                coil_maps(context, data, estimate=nlinv_estimate)
+                coil_maps(
+                    context,
+                    self._settled_calibration(context, data),
+                    estimate=nlinv_estimate,
+                )
             return None
         echoes = self.echo_images(context, data)
         attributes = {"ImageProcessingHistory": ["PULSERVER", "PYTHON", "SUBSPACE"]}
@@ -243,10 +303,11 @@ class SubspaceRecon(PicsRecon):
             calibration = _calibration_lines(data, frames)
         shape = buffer.image_shape
         cartesian = buffer.space.cartesian
+        fitted = self._settled_calibration(context, data)
         if cartesian:
-            maps = self._maps(context, data, buffer)
+            maps = self._maps(context, fitted, buffer)
         else:
-            reference = _volume(_first_contrast(data.ref), shape)
+            reference = _volume(_first_contrast(fitted.ref), shape)
             maps = center_crop(
                 nlinv_estimate(torch.from_numpy(reference.astype(np.complex64))),
                 shape[-1:],
