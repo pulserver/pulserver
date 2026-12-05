@@ -118,6 +118,9 @@ REQUESTS = (
 
 #: The toggled sequences whose refocusing trains blochsim designs.
 OPTIMIZED = ("fse3d+OPTIMIZED", "fse3d+DUAL_REGION")
+#: The toggled sequences that design with blochsim: the optimized trains and a
+#: shuffled fse3d, which plays the Busse train.
+BLOCHSIM_DESIGNED = (*OPTIMIZED, "fse3d+SHUFFLING")
 WITH_BLOCHSIM = pytest.mark.skipif(
     importlib.util.find_spec("blochsim") is None, reason="needs blochsim"
 )
@@ -129,6 +132,7 @@ WITH_BLOCHSIM = pytest.mark.skipif(
 PRESCRIBED = {
     "fse_pd3d": "pd_maximum_angle_deg",
     "fse_pd3d+PD_TARGET": "pd_target_maximum_angle_deg",
+    "fse3d+SHUFFLING": "busse_maximum_angle_deg",
 }
 
 # The defaults, and prescriptions that change what the repetitions of a scan
@@ -140,7 +144,7 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
         name,
         changes,
         id=f"{name}-{label}",
-        marks=WITH_BLOCHSIM if name in OPTIMIZED else (),
+        marks=WITH_BLOCHSIM if name in BLOCHSIM_DESIGNED else (),
     )
     for name, label, changes in (
         ("bssfp2d", "slices", {"nslices": 3, "TR": 6000, "ny": 64}),
@@ -529,7 +533,7 @@ def zoo():
     """The shipped scanner sequences by name, and those of ``TOGGLED`` loaded with their options."""
     plugins = {name: load_plugin(_plugins.SEQUENCES / f"{name}.py") for name in SHIPPED}
     for key, (name, options) in TOGGLED.items():
-        if key in OPTIMIZED and importlib.util.find_spec("blochsim") is None:
+        if key in BLOCHSIM_DESIGNED and importlib.util.find_spec("blochsim") is None:
             continue
         plugins[key] = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     return plugins
@@ -1120,11 +1124,12 @@ def test_changing_the_flip_angle_scales_exactly_the_instances_a_zoo_layout_marks
     assert ratio[~marked] == pytest.approx(1.0, rel=1e-9)
 
 
+@WITH_BLOCHSIM
 def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_protocol(
     zoo,
 ):
     shuffled = zoo["fse3d+SHUFFLING"]
-    radial = zoo["fse3d"]
+    radial = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": "busse"})
 
     layout = shuffled.evaluate(SYSTEM, _protocol(shuffled)).rf_layout
     expected = radial.evaluate(SYSTEM, _protocol(radial)).rf_layout
@@ -1139,13 +1144,18 @@ def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_pro
 @pytest.mark.parametrize(
     ("name", "changes"),
     [
-        (
+        pytest.param(
             "fse3d+SHUFFLING",
             {"nslices": 32, "etl": 10, "nx": 64, "ny": 64, "Ry": 2, "Rz": 2},
+            id="fse3d",
+            marks=WITH_BLOCHSIM,
         ),
-        ("mprage3d+SHUFFLING", {"nslices": 48, "nx": 64, "ny": 96, "Ry": 2, "Rz": 2}),
+        pytest.param(
+            "mprage3d+SHUFFLING",
+            {"nslices": 48, "nx": 64, "ny": 96, "Ry": 2, "Rz": 2},
+            id="mprage3d",
+        ),
     ],
-    ids=["fse3d", "mprage3d"],
 )
 def test_an_undersampled_shuffled_scan_states_the_scan_time_of_its_draw(
     zoo, name, changes

@@ -141,7 +141,10 @@ class Fse3D(SequencePlugin):
             on_host(app),
             te=None,
             flip_modulation="busse",
-            busse_optimize=True,
+            # The fit narrows the point-spread function of a view order whose
+            # echoes each hold one band of k-space; a shuffled scan resolves
+            # every echo, so its train keeps the prescribed controls.
+            busse_optimize=ORDERING != "shuffling",
         )
     elif OPTIMIZED:
         app = functools.partial(on_host(app), flip_modulation="optimized")
