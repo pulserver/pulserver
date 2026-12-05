@@ -1273,3 +1273,61 @@ def test_readouts_transformed_one_image_term_at_a_time_match_those_transformed_a
     np.testing.assert_allclose(
         one_by_one, at_once, rtol=1e-4, atol=1e-6 * np.abs(at_once).max()
     )
+
+
+def test_an_inversion_recovery_with_one_dummy_nulls_a_long_t2_tissue_as_a_short_t2_one(
+    tmp_path,
+):
+    """Transverse magnetization a dummy excitation leaves is not refocused by the next inversion.
+
+    The dummy excitation of an interleaved inversion-recovery EPI saturates a
+    slice before its first inversion. Its transverse magnetization reaches the
+    inversion pulse; the moments of the slices played in between dephase that
+    pathway, so the tissue sits at its null after one dummy whatever its T2.
+    """
+    system = pp.Opts(
+        max_grad=30, grad_unit="mT/m", max_slew=120, slew_unit="T/m/s", B0=3.0
+    )
+    *_, seq = pp.sequences.epi2D_sequence(
+        system,
+        fov_x=0.12,
+        fov_y=0.12,
+        n_x=24,
+        n_y=24,
+        n_slices=4,
+        slice_thickness=4e-3,
+        slice_spacing=4e-3,
+        flip_angle_deg=90.0,
+        tr=1.3,
+        ti=0.58,
+        n_dummy=1,
+        full_k_reference=False,
+        field_pair=False,
+    )
+    path = tmp_path / "ir.seq"
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+
+    def peak(t2):
+        plane = virtual.Phantom(
+            [virtual.Ellipse((0.0, 0.0, 0.0), (0.02, 0.02), t1=4.3, t2=t2)]
+        ).tissue(2e-3)
+        heights = np.arange(-16e-3, 16e-3, 0.5e-3)
+        count = len(plane.positions)
+        slab = dataclasses.replace(
+            plane,
+            positions=np.concatenate(
+                [
+                    np.column_stack([plane.positions[:, :2], np.full(count, z)])
+                    for z in heights
+                ]
+            ),
+            **{
+                name: np.tile(getattr(plane, name), heights.size)
+                for name in ("density", "t1", "t2", "t2_prime", "frequency")
+            },
+        )
+        readouts = virtual.simulate(path, slab, device="cpu")
+        return max(np.abs(np.asarray(readout)).max() for readout in readouts)
+
+    assert peak(2.0) < 1.5 * peak(0.07)
