@@ -372,7 +372,10 @@ def _displaced_pair_kspace(offset, gradient, n=48, coils=6, uniform=False):
     angles = 2 * np.pi * np.arange(coils) / coils
     maps = np.stack(
         [
-            np.exp(-(((y - 30 * np.sin(a)) / 22.0) ** 2) - ((x - 30 * np.cos(a)) / 22.0) ** 2)
+            np.exp(
+                -(((y - 30 * np.sin(a)) / 22.0) ** 2)
+                - ((x - 30 * np.cos(a)) / 22.0) ** 2
+            )
             * np.exp(1j * a)
             for a in angles
         ]
@@ -387,21 +390,25 @@ def _displaced_pair_kspace(offset, gradient, n=48, coils=6, uniform=False):
         stretch = 1 + sign * gradient
         source = (rows - n / 2 - sign * offset) / stretch + n / 2
         weighted = maps * density
-        out = np.stack(
-            [
-                np.stack(
-                    [
-                        np.interp(source, rows, channel[:, column].real)
-                        + 1j * np.interp(source, rows, channel[:, column].imag)
-                        for column in range(n)
-                    ],
-                    axis=1,
-                )
-                for channel in weighted
-            ]
-        ) / stretch
+        out = (
+            np.stack(
+                [
+                    np.stack(
+                        [
+                            np.interp(source, rows, channel[:, column].real)
+                            + 1j * np.interp(source, rows, channel[:, column].imag)
+                            for column in range(n)
+                        ],
+                        axis=1,
+                    )
+                    for channel in weighted
+                ]
+            )
+            / stretch
+        )
         return np.fft.fftshift(
-            np.fft.fft2(np.fft.ifftshift(out, axes=(-2, -1)), norm="ortho"), axes=(-2, -1)
+            np.fft.fft2(np.fft.ifftshift(out, axes=(-2, -1)), norm="ortho"),
+            axes=(-2, -1),
         )
 
     return read(1.0)[:, None], read(-1.0)[:, None], maps[:, None]
@@ -454,9 +461,10 @@ def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_c
         assert abs(np.median(biased) - offset) > 0.2 * offset
     # HySCO's own reading of the gradient, at the slice smoothness, is what
     # the object alone gives: the combination adds nothing to it.
-    assert np.sqrt(np.mean((combined - truth) ** 2)) <= np.sqrt(
-        np.mean((ideal - truth) ** 2)
-    ) + 0.05
+    assert (
+        np.sqrt(np.mean((combined - truth) ** 2))
+        <= np.sqrt(np.mean((ideal - truth) ** 2)) + 0.05
+    )
 
 
 def test_a_slice_is_estimated_in_its_plane_its_phase_encode_first(
