@@ -166,7 +166,11 @@ class CompressChannels(Gadget):
     """Project the receive channels of each readout onto ``n_virtual`` virtual channels as it arrives.
 
     The calibration readouts (``REF`` or ``IMA``) that lead a scan are held
-    until the first readout that is not one: the basis is the eigenvectors of
+    until the first readout that is not one, and, where the header's encoding
+    limits state several slices, until every slice has given calibration
+    readouts, as a stack of single-shot trains each carrying its own does: a
+    basis from one slice of a stack leaves out the sensitivities of a
+    close-fitting array at the others. The basis is the eigenvectors of
     the channel covariance of every sample of the held readouts of the first
     contrast, of all of them where none is of the first contrast
     (:func:`bartorch.tools.cc`), of which the ``n_virtual`` with the largest
@@ -181,8 +185,9 @@ class CompressChannels(Gadget):
     given on with the readouts around them, so every readout of a buffer or a
     phase fit has the same channels; they give no basis. A Cartesian stream
     whose first readout of neither kind is not a calibration readout holds
-    its readouts up to the k-space centre line of their encoding space, the
-    header's ``center``, and they give the basis. A stream of an encoding
+    its readouts until every slice its header's encoding limits state has
+    read the k-space centre line of their encoding space, the header's
+    ``center``, and they give the basis. A stream of an encoding
     space the header does not state as Cartesian that opens without
     calibration holds its first ``leading`` readouts of neither kind, as a
     non-Cartesian scan whose every readout crosses the k-space centre does,
@@ -322,6 +327,8 @@ class CompressChannels(Gadget):
         self._after_following = False
         self._passing = False
         self._centres = _kspace_centres(getattr(context, "header", None))
+        self._slices = _slice_counts(getattr(context, "header", None))
+        self._centred: set[int] = set()
         self._space = 0
         self._on_spaces: dict[tuple, Any] = {}
 
@@ -339,11 +346,24 @@ class CompressChannels(Gadget):
         self._held.append((acquisition, np.array(data)))
         if carries(acquisition, CALIBRATION | _FOLLOWING):
             return None
-        if not any(carries(a, CALIBRATION) for a, _ in self._held):
+        space = int(acquisition_label(acquisition, "encoding_space_ref", 0) or 0)
+        calibrated = {
+            int(acquisition_label(a, "slice", 0) or 0)
+            for a, _ in self._held
+            if carries(a, CALIBRATION)
+        }
+        if calibrated and len(calibrated) < self._slices.get(space, 1):
+            # Calibration read slice by slice, as a single-shot train carries
+            # it: the basis waits for every slice's.
+            return None
+        if not calibrated:
             # A Cartesian scan that opens with no calibration gives the basis
-            # from its own readouts, up to its k-space centre; any other from
-            # its first ``leading`` readouts.
+            # from its own readouts, up to the k-space centre of every slice;
+            # any other from its first ``leading`` readouts.
             centre = self._at_centre(acquisition)
+            if centre:
+                self._centred.add(int(acquisition_label(acquisition, "slice", 0) or 0))
+                centre = len(self._centred) >= self._slices.get(space, 1)
             if centre is None:
                 if not self.leading:
                     self._passing = True
@@ -571,6 +591,18 @@ def _kspace_centres(header: Any) -> dict[int, tuple[int | None, int | None]]:
             partition = space.partitions // 2 if partition is None else partition
         centres[space.index] = (line, partition)
     return centres
+
+
+def _slice_counts(header: Any) -> dict[int, int]:
+    """Return the slices each encoding space of ``header`` states in its encoding limits; 1 where it states none."""
+    encodings = getattr(header, "encoding", None) or () if header is not None else ()
+    counts = {}
+    for index, encoding in enumerate(encodings):
+        limits = getattr(encoding, "encodingLimits", None)
+        entry = getattr(limits, "slice", None) if limits is not None else None
+        maximum = getattr(entry, "maximum", None) if entry is not None else None
+        counts[index] = 1 if maximum is None else int(maximum) + 1
+    return counts
 
 
 def _off_line(acquisition: Any) -> bool:

@@ -447,6 +447,30 @@ def test_a_stream_led_by_imaging_readouts_is_held_to_its_kspace_centre_and_gives
     assert context.coil_compression.n_virtual == 4
 
 
+def test_a_stack_whose_slices_each_carry_calibration_gives_one_basis_from_every_slice():
+    """Two slices seen by disjoint channels: a basis from the first slice alone would keep nothing of the second."""
+    _, _, kspace = coil_phantom(8, MATRIX)
+    first, second = np.zeros_like(kspace), np.zeros_like(kspace)
+    first[:2], second[2:4] = kspace[:2], kspace[2:4]
+    context = recon.ReconContext(
+        header=calibration_header(8, MATRIX, slices=2), exam=recon.ExamCache("exam")
+    )
+    gadget = started(recon.CompressChannels(4), context)
+    stack = led_by_calibration(first)
+    later = led_by_calibration(second)
+    for acquisition in later:
+        acquisition.idx.slice = 1
+
+    held = [gadget(a, np.asarray(a.data)) for a in [*stack, *later[:ACS]]]
+    given = gadget(later[ACS], np.asarray(later[ACS].data))
+
+    assert held == [None] * (len(stack) + ACS)
+    assert [acquisition for acquisition, _ in given] == [*stack, *later[: ACS + 1]]
+    samples = np.concatenate([np.asarray(a.data) for a in later[:ACS]], axis=1)
+    kept = context.coil_compression.matrix[:4].conj() @ samples
+    np.testing.assert_allclose(np.linalg.norm(kept), np.linalg.norm(samples), rtol=1e-4)
+
+
 @pytest.mark.parametrize(
     "flag",
     ["ACQ_IS_NAVIGATION_DATA", "ACQ_IS_RTFEEDBACK_DATA", "ACQ_IS_PHASECORR_DATA"],
