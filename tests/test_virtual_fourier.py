@@ -1287,7 +1287,7 @@ def test_an_inversion_recovery_with_one_dummy_nulls_a_long_t2_tissue_as_a_short_
     pathway, so the tissue sits at its null after one dummy whatever its T2.
     """
     path = tmp_path / "ir_epi_2d_4sl.seq"
-    shutil.copy(FIXTURES / path.name, path)
+    shutil.copy(Path(__file__).parent / "fixtures" / "virtual" / path.name, path)
     ir.convert(path, SYSTEM)
 
     def peak(t2):
