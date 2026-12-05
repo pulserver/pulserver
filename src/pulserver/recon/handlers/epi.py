@@ -46,6 +46,7 @@ from ..gadgets import (
     RemoveReadoutOversampling,
 )
 from ..plugin import Gadget, ReconContext, ReconResult
+from . import pics as _pics
 from .pics import (
     CG_MIN_L2,
     VIRTUAL_COILS,
@@ -57,6 +58,7 @@ from .pics import (
     pics_eigen,
     pics_image,
     sense_encoding,
+    shot_sense_base,
     smooth_phase,
 )
 
@@ -1472,11 +1474,11 @@ class EpiRecon(PicsRecon):
         eigen = None
         if motion is not None and POSED_EIGEN_STEP:
             eigen = self._posed_eigen(
-                volume, maps * phase, sampled, context, segments, motion
+                volume, maps, sampled, context, segments, motion, phase
             )
         image = phase * pics_image(
             volume,
-            maps * phase,
+            maps,
             sampled,
             wavelet,
             steps,
@@ -1485,6 +1487,7 @@ class EpiRecon(PicsRecon):
             shots=segments,
             motion=motion,
             eigen=eigen,
+            smooth=phase,
         )
         if motion is not None and segments is None:
             fit = data_residual(volume, maps, sampled, image, context.device, motion)
@@ -1503,7 +1506,9 @@ class EpiRecon(PicsRecon):
             image, constrained, sampled, fill, context.device
         )
 
-    def _posed_eigen(self, volume, maps, sampled, context, segments, motion):
+    def _posed_eigen(
+        self, volume, maps, sampled, context, segments, motion, smooth=None
+    ):
         """Return the largest eigenvalue of the normal operator of a slab's wavelet solve in its shot poses (:func:`pics_eigen`), estimated once and kept (``posed_eigen``) while the slab's shape, sampling and coil sensitivities stay and no shot turns by more than ``POSED_EIGEN_TURN`` degrees or moves by more than ``POSED_EIGEN_SHIFT`` metres from the poses it was estimated in."""
         import torch
 
@@ -1527,7 +1532,13 @@ class EpiRecon(PicsRecon):
                 return kept[3]
         start = time.perf_counter()
         eigen = pics_eigen(
-            volume, maps, sampled, context.device, shots=segments, motion=motion
+            volume,
+            maps,
+            sampled,
+            context.device,
+            shots=segments,
+            motion=motion,
+            smooth=smooth,
         )
         self.posed_eigen = (key, rotations, shifts, eigen)
         _log.info(
@@ -1536,6 +1547,32 @@ class EpiRecon(PicsRecon):
             time.perf_counter() - start,
         )
         return eigen
+
+    def _shot_base(self, context, maps, masks, voxel):
+        """Return the shot SENSE base of a slab (:func:`shot_sense_base`), built once per series for its maps, shot lines, voxel and device and kept in the stream (:meth:`~pulserver.recon.ReconContext.memoized`); each volume only poses it."""
+        from .._calibration import digest
+
+        # The maps come as a new tensor for every volume (reshaped from the
+        # series' calibration), so they enter the key by the bytes of a
+        # strided sample, not by identity: keyed by id, every volume built
+        # and kept a base of its own.
+        key = (
+            "epi shot sense base",
+            tuple(maps.shape),
+            digest(maps[..., ::8, ::8].cpu().numpy()),
+            digest(masks.cpu().numpy()),
+            tuple(float(v) for v in voxel),
+            str(context.device),
+            _pics.POSED_MOVING_PHASE,
+        )
+        memoized = getattr(context, "memoized", None)
+        if memoized is None:  # a bare context (offline calls, tests) keeps nothing
+            return shot_sense_base(maps, masks, voxel, context.device)
+        return memoized(
+            key,
+            lambda: shot_sense_base(maps, masks, voxel, context.device),
+            what="EPI shot SENSE base",
+        )
 
     def _motion(self, context, data, volume):
         """Return the ``(masks, voxel_size)`` of a segmented slab whose shot poses are fitted, ``voxel_size`` ``(z, y, x)`` in metres from its encoded space; ``None`` where ``shot_motion`` is off, the unit has fewer than two shots or the header states no encoded field of view."""
@@ -1625,6 +1662,8 @@ class EpiRecon(PicsRecon):
             )
         self.shot_poses = (rotations, shifts)
         posed = (masks, voxel, rotations, shifts)
+        if _pics.POSED_ENCODING == "shear":
+            posed = (*posed, self._shot_base(context, maps, masks, voxel))
         image = cg_sense(
             volume,
             maps,

@@ -55,6 +55,19 @@ CG_MIN_L2 = 1e-6
 #: the normal operator where that is given (bartorch's default step).
 FISTA_STEP = 0.95
 
+#: How a segmented slab is encoded in its shot poses. ``"nufft"``: each
+#: shot's lines turned in k-space (:func:`bartorch.tools.rigid_encoding`),
+#: which turns the coil sensitivities with the object. ``"shear"``: the
+#: object turned and shifted in image space inside fixed coils by Fourier
+#: shears (:func:`bartorch.tools.shot_sense`), each shot read on its own
+#: Cartesian lines; the at-rest part is built once per series.
+POSED_ENCODING = "shear"
+
+#: Under ``POSED_ENCODING = "shear"``, ``"coil0"`` takes the phase of the
+#: first coil's sensitivity out of the maps and moves it with the object
+#: (``shot_sense(moving_phase=maps[0])``); ``None`` keeps the maps as given.
+POSED_MOVING_PHASE = "coil0"
+
 #: Least Tikhonov weight of the real-image conjugate-gradient solve, on data
 #: scaled as ``pics`` scales them. Two partial-Fourier axes leave out k-space
 #: whose conjugate is not sampled either, and without a weight the solve
@@ -536,6 +549,7 @@ def pics_image(
     shots: Any = None,
     motion: Any = None,
     eigen: float | None = None,
+    smooth: Any = None,
 ) -> Any:
     """Return the complex image ``(z, y, x)`` of ``bart pics -S -R W`` over host k-space ``(coils, z, y, x)``.
 
@@ -569,6 +583,12 @@ def pics_image(
     segmented 3D unit, each shot's lines are encoded from the image in that
     shot's rigid pose (:func:`bartorch.tools.rigid_encoding`).
 
+    With ``smooth``, a unit-magnitude ``(z, y, x)`` image, the unknown is the
+    image over that phase: the encoding is that of the image times
+    ``smooth`` (the maps times it, or with a shot SENSE base, a phase that
+    moves with the object), and the image returned is the unknown, not
+    multiplied back.
+
     With ``eigen``, the largest eigenvalue of the encoding's normal operator
     (:func:`pics_eigen`), the FISTA step is ``FISTA_STEP / eigen`` instead
     of ``FISTA_STEP``.
@@ -580,7 +600,9 @@ def pics_image(
     grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     measured = kspace * sampled
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
-    encoding = pics_encoding(kspace, maps, sampled, device, phase, shots, motion)
+    encoding = pics_encoding(
+        kspace, maps, sampled, device, phase, shots, motion, smooth
+    )
     on = torch.device(device) if device is not None else kspace.device
     scaling = optim.data_scaling(shifted) or optim.data_scaling(
         shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
@@ -607,18 +629,30 @@ def pics_image(
     return image.real.to(torch.complex64) * phase.reshape(image.shape)
 
 
-def pics_encoding(kspace, maps, sampled, device, phase=None, shots=None, motion=None):
-    """Return the encoding :func:`pics_image` solves through for these arguments: the SENSE encoding of :func:`sense_encoding` with the maps times ``phase`` and the real unknown of ``linop.Real`` where ``phase`` is given, each shot's phase with ``shots`` (:func:`bartorch.tools.shot_encoding`)."""
+def pics_encoding(
+    kspace, maps, sampled, device, phase=None, shots=None, motion=None, smooth=None
+):
+    """Return the encoding :func:`pics_image` solves through for these arguments: the SENSE encoding of :func:`sense_encoding` of the image times ``phase`` and ``smooth`` -- the maps times them, or with a shot SENSE base in ``motion`` its posed encoding with them as a phase that moves with the object -- the real unknown of ``linop.Real`` where ``phase`` is given, each shot's phase with ``shots`` (:func:`bartorch.tools.shot_encoding`)."""
     import torch
     from bartorch import linop, tools
 
     grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     pattern = sampled.reshape(grid).to(torch.complex64)
-    if phase is not None:
-        maps = maps * phase.reshape(1, *maps.shape[1:])
-    encoding = sense_encoding(
-        maps.reshape(maps.shape[0], *grid), pattern, device, motion
-    )
+    phases = [p.reshape(grid) for p in (phase, smooth) if p is not None]
+    base = motion[4] if motion is not None and len(motion) > 4 else None
+    if base is not None:
+        moving = None
+        for p in phases:
+            moving = p if moving is None else moving * p
+        if moving is not None and device is not None:
+            moving = moving.to(device)
+        encoding = base.posed(motion[2], motion[3], phase=moving)
+    else:
+        for p in phases:
+            maps = maps * p.reshape(1, *maps.shape[1:])
+        encoding = sense_encoding(
+            maps.reshape(maps.shape[0], *grid), pattern, device, motion
+        )
     if shots is not None:
         encoding = tools.shot_encoding(encoding, *shots)
     if phase is not None:
@@ -626,16 +660,20 @@ def pics_encoding(kspace, maps, sampled, device, phase=None, shots=None, motion=
     return encoding
 
 
-def pics_eigen(kspace, maps, sampled, device, phase=None, shots=None, motion=None):
+def pics_eigen(
+    kspace, maps, sampled, device, phase=None, shots=None, motion=None, smooth=None
+):
     """Return the largest eigenvalue of the normal operator of :func:`pics_encoding` (:func:`bartorch.optim.maxeigen`), the ``eigen`` of :func:`pics_image`."""
     from bartorch import optim
 
-    encoding = pics_encoding(kspace, maps, sampled, device, phase, shots, motion)
+    encoding = pics_encoding(
+        kspace, maps, sampled, device, phase, shots, motion, smooth
+    )
     return float(optim.maxeigen(encoding))
 
 
 def sense_encoding(maps, pattern, device, motion=None):
-    """Return the SENSE encoding of ``maps`` ``(coils, *grid)`` over ``pattern``, or, with ``motion`` ``(masks, voxel_size, rotations, shifts)``, of each shot's lines in its rigid pose (:func:`bartorch.tools.rigid_encoding`).
+    """Return the SENSE encoding of ``maps`` ``(coils, *grid)`` over ``pattern``, or, with ``motion`` ``(masks, voxel_size, rotations, shifts)``, of each shot's lines in its rigid pose (:func:`bartorch.tools.rigid_encoding`), or, where ``motion`` carries a fifth item, a shot SENSE base (:func:`shot_sense_base`), that base posed (``maps`` and ``pattern`` are then the base's).
 
     The maps and pattern are moved to ``device`` once: an operator on a card
     given host maps copies them at every application, which on an A40 more
@@ -649,7 +687,9 @@ def sense_encoding(maps, pattern, device, motion=None):
         pattern = torch.as_tensor(pattern).to(device)
     grid = tuple(pattern.shape)
     if motion is not None:
-        masks, voxel, rotations, shifts = motion
+        masks, voxel, rotations, shifts, *base = motion
+        if base and base[0] is not None:
+            return base[0].posed(rotations, shifts)
         return tools.rigid_encoding(
             maps, masks, voxel, rotations, shifts, device=device
         )
@@ -660,6 +700,14 @@ def sense_encoding(maps, pattern, device, motion=None):
         device=device,
         coil_batch=sense_coil_batch(maps.shape[0], grid),
     )
+
+
+def shot_sense_base(maps, masks, voxel, device):
+    """Return the at-rest shot SENSE base of a segmented slab (:func:`bartorch.tools.shot_sense`), posed per volume: the maps on ``device``, each shot's lines and their transforms, with the first coil's phase moving with the object under ``POSED_MOVING_PHASE = "coil0"``."""
+    from bartorch import tools
+
+    moving = maps[0] if POSED_MOVING_PHASE == "coil0" else None
+    return tools.shot_sense(maps, masks, voxel, device=device, moving_phase=moving)
 
 
 def sense_coil_batch(coils: int, grid: tuple[int, ...]) -> int:

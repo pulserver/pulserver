@@ -1599,3 +1599,89 @@ def test_a_partial_fourier_slab_in_its_shot_poses_is_filled_by_pocs_after_one_wa
         errors[solve] = float((solved.abs() - image.abs()).norm() / image.abs().norm())
 
     assert errors[False] < 0.015 and errors[True] < 0.015
+
+
+def _shear_slab(monkeypatch):
+    from bartorch import tools
+
+    from pulserver.recon.handlers import pics
+
+    monkeypatch.setattr(pics, "POSED_ENCODING", "shear")
+    kspace, maps, masks, image, voxel = _nodding_slab()
+    half = 0.04 / 2
+    turn = torch.tensor(
+        [[1, 0, 0], [0, np.cos(half), -np.sin(half)], [0, np.sin(half), np.cos(half)]],
+        dtype=torch.float64,
+    )
+    rotations = torch.stack([torch.eye(3, dtype=torch.float64), turn @ turn])
+    shifts = torch.tensor([[0, 0, 0], [0, 0.6e-3, -0.8e-3]], dtype=torch.float64)
+    base = tools.shot_sense(maps, masks, voxel)
+    kspace = base.posed(rotations, shifts)(image)
+    sampled = masks.any(0)[..., None].expand(kspace.shape[1:])
+    return (
+        kspace,
+        maps,
+        masks,
+        image,
+        voxel,
+        sampled,
+        (masks, voxel, rotations, shifts, base),
+    )
+
+
+def test_the_object_in_its_poses_fits_a_slab_read_inside_fixed_coils_under_the_shear_encoding(
+    monkeypatch,
+):
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, _masks, image, _voxel, sampled, posed = _shear_slab(monkeypatch)
+
+    assert epi.data_residual(kspace, maps, sampled, image, None, posed) < 1e-4
+    assert epi.data_residual(kspace, maps, sampled, image, None, posed[:4]) > 1e-3
+
+
+def test_the_shot_sense_base_of_a_series_is_built_once_for_every_volume(monkeypatch):
+    from pulserver.recon import ReconContext
+    from pulserver.recon.handlers import epi
+
+    _kspace, maps, masks, _image, voxel, _sampled, _posed = _shear_slab(monkeypatch)
+    built = []
+    base = epi.shot_sense_base
+
+    def counted(*args):
+        built.append(1)
+        return base(*args)
+
+    monkeypatch.setattr(epi, "shot_sense_base", counted)
+    recon = epi.EpiRecon(1e-3)
+    context = ReconContext(header=None, exam=None, device=None)
+
+    # Every volume hands the maps over as a new tensor, as EpiRecon._maps does.
+    first = recon._shot_base(context, maps.reshape(maps.shape), masks, voxel)
+    second = recon._shot_base(context, maps.reshape(maps.shape), masks, voxel)
+    other = recon._shot_base(context, maps * 2, masks, voxel)
+
+    assert first is second and other is not first and len(built) == 2
+    assert len(context.memos) == 2
+
+
+def test_a_wavelet_solve_over_a_smooth_phase_is_the_solve_over_the_maps_times_it():
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, _image, voxel = _nodding_slab()
+    sampled = masks.any(0)[..., None].expand(kspace.shape[1:])
+    _z, y, x = np.meshgrid(
+        *(np.arange(n) - n // 2 for n in kspace.shape[1:]), indexing="ij"
+    )
+    smooth = torch.from_numpy(np.exp(0.3j * x / 8 - 0.2j * y / 8).astype(np.complex64))
+    still = torch.stack([torch.eye(3, dtype=torch.float64)] * 2)
+    motion = (masks, voxel, still, torch.zeros(2, 3, dtype=torch.float64))
+
+    by_maps = epi.pics_image(
+        kspace, maps * smooth, sampled, 1e-4, 10, None, motion=motion
+    )
+    by_smooth = epi.pics_image(
+        kspace, maps, sampled, 1e-4, 10, None, motion=motion, smooth=smooth
+    )
+
+    assert (by_maps - by_smooth).norm() < 1e-5 * by_maps.norm()
