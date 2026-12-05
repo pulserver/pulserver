@@ -28,6 +28,10 @@ _PROFILE_REACH = 64.0
 # the band it selects, side lobes included.
 _IN_BAND = 1.0 / 128.0
 
+# Quadrature part of an envelope, relative to its peak, above which a pulse
+# counts as frequency-swept.
+_SWEPT = 1e-3
+
 # Largest change of a gradient during a pulse, relative to its largest axis,
 # at which it is held, and the fractions of the pulse it is read at.
 _HELD = 1e-6
@@ -89,6 +93,14 @@ class Pulses:
         ``(n,)`` which of ``traces`` it plays, -1 where ``direction`` is zero.
     traces
         The pulses played under a gradient that changes along one axis.
+    waveform
+        ``(n,)`` which of ``waveforms`` it plays, -1 for a pulse whose envelope
+        keeps one phase, whose turn scales with the transmit field.
+    waveforms
+        Per frequency-swept pulse, as an adiabatic one, ``(b1_hz, dwell_s)``:
+        the field it plays at its nominal amplitude, on a uniform raster. Its
+        turn is not proportional to the transmit field, so it is integrated
+        sample by sample at each entry's transmit field.
     """
 
     block: np.ndarray
@@ -103,6 +115,8 @@ class Pulses:
     direction: np.ndarray
     trace: np.ndarray
     traces: tuple[Trace, ...]
+    waveform: np.ndarray
+    waveforms: tuple[tuple[np.ndarray, float], ...]
 
 
 @dataclass(frozen=True)
@@ -520,8 +534,26 @@ class Timeline:
             for at in first
         ]
         kind_of = kind_of.reshape(-1)
+        swept = [
+            _swept(
+                self._prepared,
+                int(self._position[blocks[at]]),
+                float(played["rf_amp_hz"][blocks[at]]),
+                int(played["rf_channels"][blocks[at]]),
+                float(played["rf_delay_us"][blocks[at]]),
+            )
+            for at in first
+        ]
+        waveforms = tuple(found for found in swept if found is not None)
+        numbered = np.cumsum([found is not None for found in swept]) - 1
+        waveform = np.where(
+            [found is not None for found in swept], numbered, -1
+        ).astype(np.int64)[kind_of]
         flips = np.array([turn[0] for turn in turns])[kind_of]
-        axes = np.array([turn[1] for turn in turns])[kind_of]
+        # A swept pulse plays its own phase; its axis is not added to it.
+        axes = np.where(
+            waveform >= 0, 0.0, np.array([turn[1] for turn in turns])[kind_of]
+        )
         # Pulses of one shape at one amplitude share a profile wherever in the
         # repetition they play.
         shared: dict[bytes, int] = {}
@@ -578,6 +610,8 @@ class Timeline:
             direction=direction,
             trace=trace,
             traces=tuple(traces),
+            waveform=waveform,
+            waveforms=waveforms,
         )
 
     def _held(self, blocks: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -902,6 +936,26 @@ def _rotation(b1_hz: np.ndarray, dt: float) -> np.ndarray:
             for row in pauli
         ]
     )
+
+
+def _swept(
+    prepared: dict, at: int, amplitude: float, channels: int, delay_us: float
+) -> tuple[np.ndarray, float] | None:
+    """Return the field of a pulse whose envelope's phase changes while it plays, and its raster in s; None for one of a single phase.
+
+    A pulse of one phase turns about one axis through an angle proportional
+    to its amplitude, so the transmit field scales its flip angle. A
+    frequency-swept pulse, as an adiabatic inversion, does not: its turn is
+    integrated from its samples.
+    """
+    b1, step_us, _ = _raster(prepared, at, amplitude, channels, delay_us)
+    peak = float(np.abs(b1).max()) if b1.size else 0.0
+    if peak == 0.0:
+        return None
+    rotated = b1 * np.exp(-1j * np.angle(b1[int(np.argmax(np.abs(b1)))]))
+    if float(np.abs(rotated.imag).max()) <= _SWEPT * peak:
+        return None
+    return b1, 1e-6 * step_us
 
 
 def _raster(

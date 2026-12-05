@@ -378,7 +378,10 @@ class FourierPlayer:
         played = int(np.count_nonzero(stream.kind == 2))
         weigh, column = self._weighting(readouts, column, held)
         width = played if weigh is None else int(column.max()) + 1
-        description = _description(stream, self._groups[members], self.device)
+        description = _description(
+            stream, self._groups[members], self.device, self._timeline.pulses.waveforms
+        )
+        across = _across(description, held.b1[atoms])
         packed = pack_description(
             description, repetitions=1, record="all", device=self.device
         )
@@ -399,6 +402,7 @@ class FourierPlayer:
                         b1=held.b1[some],
                     ),
                     record="all",
+                    across_slice=across,
                     device=self.device,
                     events=packed,
                 )
@@ -1754,7 +1758,9 @@ class _Stream:
     ``selector`` is a pulse's selector and ``flip`` its nominal flip angle in
     rad, -1 and 0 for a readout; ``phase`` is a pulse's phase or a readout's
     receiver phase, in rad; ``orders`` shift the states at ``shift_us``;
-    ``readout`` is a readout's index among the timeline's, -1 for a pulse.
+    ``readout`` is a readout's index among the timeline's, -1 for a pulse;
+    ``definition`` is one plus the swept waveform a pulse plays, 0 for one
+    turned as a whole and for a readout.
     """
 
     kind: np.ndarray
@@ -1766,6 +1772,7 @@ class _Stream:
     orders: np.ndarray
     shift_us: np.ndarray
     readout: np.ndarray
+    definition: np.ndarray
 
     def subset(self, chosen: np.ndarray) -> _Stream:
         return _Stream(
@@ -1862,6 +1869,7 @@ def _stream(
         orders=orders,
         shift_us=shift_us,
         readout=readout,
+        definition=np.where(is_pulse, pulses.waveform[rf] + 1, 0),
     )
 
 
@@ -1894,7 +1902,7 @@ def _signatures(stream: _Stream) -> np.ndarray:
             stream.kind,
             stream.selector,
             np.round(stream.flip * 1e7).astype(np.int64),
-            stream.use,
+            stream.use + 16 * stream.definition,
             increase,
             stream.orders,
             step_ns,
@@ -2095,11 +2103,18 @@ def _periodic(stream: _Stream, settle_us: float) -> tuple[_Stream, np.ndarray]:
     return played, column
 
 
-def _description(stream: _Stream, groups: np.ndarray, device) -> object:
+def _description(
+    stream: _Stream,
+    groups: np.ndarray,
+    device,
+    waveforms: tuple[tuple[np.ndarray, float], ...] = (),
+) -> object:
     """Return a stream as a TorchSim description, a train per group.
 
     Each pulse turns a group through its flip angle times the group's profile
-    under the pulse's selector.
+    under the pulse's selector. A frequency-swept pulse plays its waveform
+    instead, scaled by the group's profile, and blochsim integrates it at each
+    atom's transmit field.
     """
     from blochsim.sequence import (
         AdcRole,
@@ -2109,11 +2124,19 @@ def _description(stream: _Stream, groups: np.ndarray, device) -> object:
         SequenceDescription,
         SequenceEvent,
         ideal_rf_definition,
+        rf_definition,
     )
 
     count = groups.shape[0]
     flips = _LEVELS[groups].astype(np.float32)
     amplitudes: dict[tuple[int, float], object] = {}
+    definitions = {0: ideal_rf_definition()}
+    areas = [0.0]
+    for number, (b1_hz, dwell_s) in enumerate(waveforms, start=1):
+        definitions[number] = rf_definition(
+            b1_hz, dwell_s=dwell_s, bandwidth_hz=1.0, definition_id=number
+        )
+        areas.append(2.0 * math.pi * abs(complex(np.sum(b1_hz))) * dwell_s)
 
     def amplitude(selector: int, flip: float):
         key = (selector, flip)
@@ -2131,7 +2154,7 @@ def _description(stream: _Stream, groups: np.ndarray, device) -> object:
     # profile gives, so a spectrally selective inversion leaves water alone.
     uses = {int(use) for use in RfUse} - {int(RfUse.INVERSION)}
     events = []
-    for kind, when, selector, flip, use, phase, orders, shift_us in zip(
+    for kind, when, selector, flip, use, phase, orders, shift_us, swept in zip(
         stream.kind.tolist(),
         stream.time_us.tolist(),
         stream.selector.tolist(),
@@ -2140,19 +2163,20 @@ def _description(stream: _Stream, groups: np.ndarray, device) -> object:
         stream.phase.tolist(),
         stream.orders.tolist(),
         stream.shift_us.tolist(),
+        stream.definition.tolist(),
         strict=True,
     ):
         if kind == 1:
             events.append(
                 SequenceEvent.rf(
                     when,
-                    0,
+                    swept,
                     RfUse(use)
                     if use in uses
                     else RfUse.OTHER
                     if use == RfUse.INVERSION
                     else RfUse.UNKNOWN,
-                    amplitude(selector, flip),
+                    amplitude(selector, areas[swept] if swept else flip),
                     phase,
                 )
             )
@@ -2166,7 +2190,26 @@ def _description(stream: _Stream, groups: np.ndarray, device) -> object:
         subsequence_index=0,
         tr_duration_us=float(stream.time_us[-1]) if stream.time_us.size else 0.0,
         events=tuple(events),
-        rf_definitions={0: ideal_rf_definition()},
+        rf_definitions=definitions,
+    )
+
+
+def _across(description, b1: torch.Tensor):
+    """Return where a description's swept pulses are integrated: at the centre of their band alone, over the effective flips the atoms' transmit fields drive them to; None when it has none."""
+    from blochsim.sequence import ExactSliceProfile
+
+    swept = [
+        event.params[2]
+        for event in description.events
+        if event.params and event.type.name == "RF" and event.params[0] != 0
+    ]
+    if not swept:
+        return None
+    largest = max(float(torch.as_tensor(amp).abs().max()) for amp in swept)
+    strongest = float(b1.max()) if b1.numel() else 1.0
+    return ExactSliceProfile(
+        points=torch.zeros(1),
+        theta_max=max(2.0 * math.pi, 1.05 * largest * strongest),
     )
 
 

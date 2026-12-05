@@ -990,6 +990,7 @@ def test_a_played_inversion_turns_each_group_by_its_profile_not_as_an_ideal_inve
         orders=np.zeros(3, dtype=np.int64),
         shift_us=np.zeros(3),
         readout=np.array([-1, -1, 0]),
+        definition=np.zeros(3, dtype=np.int64),
     )
 
     description = _fourier._description(stream, np.zeros((1, 1), dtype=np.int64), "cpu")
@@ -1034,6 +1035,56 @@ def test_an_inversion_far_off_the_water_resonance_leaves_the_water_signal_alone(
     plain = signal(None, "plain.seq")
     assert signal(-1500.0, "off.seq") / plain == pytest.approx(1.0, abs=0.02)
     assert (signal(0.0, "on.seq") / plain).real < -0.8
+
+
+def _inverted_under(tmp_path, scale, adiabatic):
+    """Signal after an inversion, over the signal without one, with the transmit field at ``scale`` of nominal."""
+    tissue = virtual.Phantom(
+        [virtual.Ellipse((0.0, 0.0, 0.0), (0.02, 0.02), t1=1e3, t2=0.1)]
+    ).tissue(4e-3)
+    weak = dataclasses.replace(
+        tissue, transmit=np.full(len(tissue.positions), scale, complex)
+    )
+    system = pp.Opts(
+        max_grad=30, grad_unit="mT/m", max_slew=120, slew_unit="T/m/s", B0=3.0
+    )
+
+    def read(name, inverted):
+        seq = pp.Sequence(system)
+        if inverted:
+            seq.add_block(
+                pp.make_adiabatic_pulse(
+                    "hypsec", duration=10e-3, beta=800.0, system=system
+                )
+                if adiabatic
+                else pp.make_block_pulse(
+                    np.pi, duration=1e-3, system=system, use="inversion"
+                )
+            )
+            seq.add_block(pp.make_trapezoid("x", area=4.0 / 1e-3, system=system))
+        seq.add_block(pp.make_delay(10e-3))
+        seq.add_block(pp.make_block_pulse(np.pi / 2, duration=2e-4, system=system))
+        seq.add_block(pp.make_adc(64, duration=3.2e-3, system=system))
+        path = tmp_path / name
+        seq.write(str(path))
+        ir.convert(path, SYSTEM)
+        (readout,) = virtual.simulate(path, weak, device="cpu")
+        return complex(np.asarray(readout).sum())
+
+    tag = f"{'adiabatic' if adiabatic else 'hard'}-{scale}"
+    return (read(f"inv-{tag}.seq", True) / read(f"plain-{tag}.seq", False)).real
+
+
+def test_an_adiabatic_inversion_still_inverts_where_the_transmit_field_is_weak(
+    tmp_path,
+):
+    assert _inverted_under(tmp_path, 0.7, adiabatic=True) < -0.9
+
+
+def test_a_hard_inversion_turns_by_its_flip_times_the_transmit_field(tmp_path):
+    assert _inverted_under(tmp_path, 0.7, adiabatic=False) == pytest.approx(
+        np.cos(0.7 * np.pi), abs=0.03
+    )
 
 
 def test_a_constant_physiological_field_shifts_the_readouts_as_a_frequency_offset_of_the_object_does(
