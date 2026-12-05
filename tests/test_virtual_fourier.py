@@ -18,6 +18,7 @@ from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
 
 from pulserver import ir, virtual
 from pulserver.virtual import _fourier
+from pulserver.virtual._motion import _rotation
 from pulserver.virtual._timeline import Timeline
 from pulserver.virtual._tissue import transmitted
 
@@ -508,7 +509,7 @@ def test_finer_than_its_cubes_a_scan_reads_their_spectrum_off_the_lattice_they_l
     at = torch.as_tensor(k, device=device)
     spectrum = grid.spectrum(at).cpu().numpy()
     traj = grid.trajectory(at).to(torch.float32)
-    held = grid.sensitivity(1, 2) * grid.images[:1]
+    held = grid.sensitivity(grid.sensitivities, 1, 2) * grid.images[:1]
     read = linop.NUFFT(traj[None], (1, *grid.shape), toeplitz=False)(held)
     read = read.reshape(-1).cpu().numpy() * np.sqrt(grid.points) * spectrum
     read *= np.exp(-2j * np.pi * (k @ grid.centre))
@@ -764,6 +765,100 @@ def test_a_subject_held_in_a_pose_acquires_what_a_phantom_placed_in_it_does(
 
     placed, held = np.concatenate(placed, axis=1), np.concatenate(held, axis=1)
     assert np.linalg.norm(held - placed) < 1e-2 * np.linalg.norm(placed)
+
+
+#: Waves, in 1/m, of four receive coils fixed in the physical frame: 0.1 m
+#: long in the plane of the slices, at four angles, and 0.05 m along z.
+_WAVES = (
+    np.stack(
+        [
+            np.cos(np.pi / 2 * np.arange(4)),
+            np.sin(np.pi / 2 * np.arange(4)),
+            np.full(4, 2.0),
+        ]
+    )
+    / 0.1
+)
+
+#: An object posed in the tests of coils that stay in place.
+_POSED = [
+    virtual.Ellipse((0.01, 0.0, 0.0), (0.05, 0.03), t1=1.0, t2=0.1),
+    virtual.Ellipse((0.02, 0.01, 0.0), (0.01, 0.01), t1=0.5, t2=0.05, intensity=0.5),
+]
+
+
+def _fixed_coils(points: np.ndarray) -> np.ndarray:
+    """Return four coils' sensitivities, ``1 + cos(2 pi q . r) / 2`` for each of :data:`_WAVES`, at ``(n, 3)`` physical points."""
+    return 1.0 + 0.5 * np.cos(2.0 * np.pi * (np.asarray(points) @ _WAVES))
+
+
+def _received_by(tissue, receive):
+    """Return ``tissue`` received by four coils of sensitivities ``receive``."""
+    return dataclasses.replace(tissue, receive=receive, coils=4)
+
+
+@pytest.mark.parametrize(
+    ("vector", "shift"),
+    [
+        ((0.0, 0.0, 0.0), (0.004, -0.003, 0.0)),
+        ((0.0, 0.0, 0.2), (0.004, -0.003, 0.0)),
+        ((0.1, 0.0, 0.0), (0.0, 0.0, 0.0)),
+    ],
+    ids=["translated", "turned", "tilted"],
+)
+def test_a_moved_subject_is_received_by_coils_that_stay_in_place(
+    converted, vector, shift
+):
+    turn = _rotation(np.array(vector))
+    path = converted / "gre_2d_3sl.seq"
+
+    def acquired(tissue, motion=None):
+        readouts = virtual.simulate(path, tissue, device="cpu", motion=motion)
+        return np.concatenate(readouts, axis=1)
+
+    placed = virtual.Phantom(_POSED, rotation=turn, position=shift).tissue(1e-3)
+    fixed = acquired(_received_by(placed, _fixed_coils))
+    carried = acquired(
+        _received_by(placed, lambda p: _fixed_coils((np.asarray(p) - shift) @ turn))
+    )
+    held = acquired(
+        _received_by(virtual.Phantom(_POSED).tissue(1e-3), _fixed_coils),
+        virtual.RigidMotion(lambda t: turn, lambda t: shift),
+    )
+
+    apart = np.linalg.norm(fixed - carried)
+    assert apart > 3e-2 * np.linalg.norm(fixed)
+    assert np.linalg.norm(held - fixed) < 1e-2 * np.linalg.norm(fixed)
+    assert np.linalg.norm(held - carried) == pytest.approx(apart, rel=0.1)
+
+
+def test_a_subject_held_still_is_received_as_one_without_motion(converted):
+    path = converted / "gre_2d_3sl.seq"
+    tissue = _received_by(virtual.Phantom(_POSED).tissue(1e-3), _fixed_coils)
+
+    still = np.concatenate(virtual.simulate(path, tissue, device="cpu"), axis=1)
+    held = np.concatenate(
+        virtual.simulate(path, tissue, device="cpu", motion=virtual.RigidMotion()),
+        axis=1,
+    )
+
+    assert np.linalg.norm(held - still) <= 1e-6 * np.linalg.norm(still)
+
+
+def test_readouts_whose_poses_round_to_the_same_steps_share_one_set_of_coils():
+    turn, shift = _fourier._COIL_TURN, _fourier._COIL_SHIFT
+    turns = np.stack(
+        [_rotation(np.array([0.0, 0.0, a])) for a in (0.0, 0.4 * turn, 1.6 * turn)]
+    )
+    shifts = np.array([[0.0, 0.0, 0.0], [0.4 * shift, 0.0, 0.0], [0.0, 0.0, 0.0]])
+
+    held, turned, shifted = _fourier._coil_poses(turns, shifts)
+
+    assert held[0] == held[1] != held[2]
+    np.testing.assert_allclose(
+        turned[held[2]], _rotation(np.array([0.0, 0.0, 2.0 * turn])), atol=1e-12
+    )
+    np.testing.assert_array_equal(shifted[held[1]], 0.0)
 
 
 def test_a_subject_that_jumps_holds_each_pose_until_its_next_move():

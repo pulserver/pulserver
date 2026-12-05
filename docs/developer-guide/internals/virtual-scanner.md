@@ -200,8 +200,24 @@ is below a hundredth.
 A subject in rigid motion, {class}`~pulserver.virtual.RigidMotion`, is held in
 the pose it has at each readout's echo for the whole readout. The pose turns
 the readout's k-space and shifts its phase, as a phantom placed in that pose
-would be acquired; the coils, the transmit field and the relaxation move with
-the object.
+would be acquired; the transmit field and the relaxation move with the object.
+The receive coils stay fixed in the physical frame. A subject whose point
+$\mathbf{p}$ lies at $R\mathbf{p} + \mathbf{s}$ is received by coil $c$ as
+
+$$
+S_c(n) = e^{i\psi_n}\, e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{s}} \sum_t w_t(n)
+\int s_c(R\mathbf{p} + \mathbf{s})\, m_t(\mathbf{p})\,
+e^{-2\pi i\,(R^T\mathbf{k}(n))\cdot\mathbf{p}}\, d\mathbf{p},
+$$
+
+so the images, which lie in the subject's frame, are weighted by the
+sensitivities at the places the pose moves their points to. Each set of
+sensitivities costs a transform of the images of its own, so each readout's
+pose is held to whole steps of `_COIL_TURN` along its rotation vector and
+`_COIL_SHIFT` along its shift, and the readouts held to one pose share one set.
+Along an axis the images do not span, through a slice, the sensitivities are
+taken in the plane the grid's centre is moved into, where the excited spins
+lie; a phantom placed in the pose at rest is received the same way.
 
 A gradient impulse response, {class}`~pulserver.virtual.Girf`, filters the
 moment the gradients play on each physical axis, so the trajectory, the
@@ -445,6 +461,11 @@ relative $10^{-5}$ of its extent.
   the isocentre, EPI and spiral readouts, whose curvature the proxy's phase
   completes, and readouts turned by a rotation extension included; an object
   away from the offset, or turned otherwise than prescribed, is not.
+- A subject held in a pose is acquired as a phantom placed in it at rest.
+  Through receive coils fixed in the physical frame, a translated subject, one
+  turned in the slices' plane and one tilted through them are received as the
+  same subject placed there at rest, and not as one whose coils moved with it;
+  a subject held still is received as one without motion.
 - A series streamed through the proxy under an axial, an oblique and a
   reflected prescription is reconstructed into the image of the phantom at the
   isocentre, and the image carries the prescribed centre and the columns of
