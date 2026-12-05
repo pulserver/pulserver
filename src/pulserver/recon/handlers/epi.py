@@ -1269,7 +1269,7 @@ class EpiRecon(PicsRecon):
         templates=None,
         motion=None,
     ):
-        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`)."""
+        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`); a slab whose wavelet solve in those poses fits its data no better than no image (:func:`data_residual` of 1 or more) is solved again at rest, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
@@ -1331,6 +1331,19 @@ class EpiRecon(PicsRecon):
             shots=segments,
             motion=motion,
         )
+        if motion is not None and segments is None:
+            fit = data_residual(volume, maps, sampled, image, context.device, motion)
+            if not np.isfinite(fit) or fit >= 1.0:
+                _log.warning(
+                    "EPI slab solved in its shot poses with the wavelet prior "
+                    "leaves a relative data residual of %.3g, no better than no "
+                    "image: the poses are dropped and the slab is solved at rest",
+                    fit,
+                )
+                self.shot_poses = None
+                return self._solved(
+                    volume, maps, context, reference, bands, shots, templates
+                )
         return _partial_fourier_filled(image, constrained, sampled)
 
     def _motion(self, context, data, volume):

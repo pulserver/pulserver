@@ -1339,3 +1339,30 @@ def test_a_slab_whose_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_r
     assert recon.shot_poses is None
     assert "no better than no image" in caplog.text
     assert float((solved - still).norm() / still.norm()) < 1e-4
+
+
+def test_a_slab_whose_wavelet_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_rest(
+    monkeypatch, caplog
+):
+    """A wavelet solve in the fitted poses that diverged (here scaled by 1e14) is replaced by the slab solved at rest."""
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, _image, voxel = _nodding_slab()
+    kspace = kspace.clone()
+    kspace[:, :, : kspace.shape[2] // 4] = 0  # partial Fourier: the wavelet solve runs
+    context = SimpleNamespace(device=None)
+    still = epi.EpiRecon(0.003, 20)._solved(kspace, maps, context)
+    pics = epi.pics_image
+
+    def diverged(*args, **kwargs):
+        solved = pics(*args, **kwargs)
+        return solved * 1e14 if kwargs.get("motion") is not None else solved
+
+    monkeypatch.setattr(epi, "pics_image", diverged)
+    recon = epi.EpiRecon(0.003, 20)
+    with caplog.at_level("WARNING"):
+        solved = recon._solved(kspace, maps, context, motion=(masks, voxel, None))
+
+    assert recon.shot_poses is None
+    assert "with the wavelet prior" in caplog.text
+    assert float((solved - still).norm() / still.norm()) < 1e-4
