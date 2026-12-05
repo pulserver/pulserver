@@ -20,9 +20,14 @@ _EXCITATION = 1
 _REFOCUSING = 2
 
 # Detunings, per 1/T of a pulse of duration T, its spectral profile is found
-# at, and their reach either side of its frequency, in 1/T.
+# at, and their least reach either side of its frequency, in 1/T. The reach
+# grows to the farthest band a coarse pass, one detuning per 1/T out to
+# _PROFILE_SCAN (or the raster's Nyquist frequency), finds the pulse exciting:
+# a multiband pulse's outer bands sit beyond _PROFILE_REACH.
 _PROFILE_POINTS = 16.0
 _PROFILE_REACH = 64.0
+_PROFILE_SCAN = 1024.0
+_PROFILE_MARGIN = 4.0
 
 # Fraction of a pulse's flip angle on resonance from which a field lies in
 # the band it selects, side lobes included.
@@ -884,8 +889,13 @@ def _turn(
         )
     axis = float(np.arctan2(axis_vector[1], axis_vector[0])) if flip > 1e-6 else 0.0
     duration = step_us * 1e-6 * b1.size
+    scan = math.floor(min(_PROFILE_SCAN, 0.5 * duration / dt))
+    coarse = np.arange(-scan, scan + 1) / duration
+    swept = np.arccos(np.clip(_longitudinal(b1, coarse[:, None], dt), -1.0, 1.0))
+    excited = np.flatnonzero(swept / max(float(swept[scan]), 1e-12) >= _IN_BAND)
+    farthest = float(np.abs(coarse[excited]).max()) * duration if excited.size else 0.0
     step = 1.0 / (_PROFILE_POINTS * duration)
-    reach = math.ceil(_PROFILE_REACH * _PROFILE_POINTS)
+    reach = math.ceil(max(_PROFILE_REACH, farthest + _PROFILE_MARGIN) * _PROFILE_POINTS)
     detunings = step * np.arange(-reach, reach + 1)
     tipped = np.arccos(np.clip(_longitudinal(b1, detunings[:, None], dt), -1.0, 1.0))
     ratio = tipped / max(float(tipped[reach]), 1e-12)
