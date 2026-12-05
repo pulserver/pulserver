@@ -626,11 +626,13 @@ EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 20
 
 #: Whether the wavelet solve of a slab in its shot poses steps by the largest
 #: eigenvalue of its normal operator (``pics_image(eigen=...)``), estimated
-#: once (``bartorch.optim.maxeigen``) and kept for later volumes while the
-#: poses stay within ``POSED_EIGEN_TURN`` degrees and ``POSED_EIGEN_SHIFT``
-#: metres of those it was estimated in. On the 7T col32 3D EPI gate the
-#: estimate took 4.4 s on an A40, once, and volume 2's NRMSE to the GRE went
-#: from 0.202 to 0.197 at the same steps.
+#: (``bartorch.optim.maxeigen``) and kept for later volumes while the slab's
+#: shape, sampling and maps stay and its poses stay within
+#: ``POSED_EIGEN_TURN`` degrees and ``POSED_EIGEN_SHIFT`` metres of those it was
+#: estimated in. On the 7T col32 3D EPI gate an estimate took 4.3-4.8 s on an
+#: A40, made for the full-k reference and the first imaging volume and for no
+#: later volume, and volume 2's NRMSE to the GRE went from 0.2045 to 0.1989 at
+#: the same steps.
 POSED_EIGEN_STEP = True
 POSED_EIGEN_TURN, POSED_EIGEN_SHIFT = 0.2, 0.2e-3
 
@@ -1434,29 +1436,18 @@ class EpiRecon(PicsRecon):
                         volume, maps, context, reference, bands, shots, templates
                     )
         constrained = None
+        fill = PARTIAL_FOURIER_FILL
+        if (
+            fill == "margosian"
+            and wavelet > 0
+            and motion is not None
+            and not PARTIAL_FOURIER_CONSTRAINED_SOLVE
+        ):
+            fill = "pocs"
         if partial:
             phase = self._phase(start, reference, sampled)
-            if phase is not None and PARTIAL_FOURIER_FILL == "pocs":
+            if phase is not None and fill == "pocs":
                 constrained = phase
-            elif (
-                phase is not None
-                and wavelet > 0
-                and motion is not None
-                and PARTIAL_FOURIER_FILL == "margosian"
-                and not PARTIAL_FOURIER_CONSTRAINED_SOLVE
-            ):
-                # the start image completed against the phase on the
-                # reconstruction's device: the margosian fill takes only the
-                # lines outside the acquired range from it
-                from bartorch import apps
-
-                on = context.device if context.device is not None else start.device
-                constrained = apps.partial_fourier_pocs(
-                    start.to(on),
-                    phase.to(on),
-                    sampled.to(on),
-                    maxiter=PARTIAL_FOURIER_POCS_ITERATIONS,
-                ).to(start.device)
             elif phase is not None:
                 constrained = pics_image(
                     volume,
@@ -1474,7 +1465,9 @@ class EpiRecon(PicsRecon):
                 if PARTIAL_FOURIER_FILL == "constrained":
                     return constrained
         if wavelet <= 0:
-            return _partial_fourier_filled(start, constrained, sampled)
+            return _partial_fourier_filled(
+                start, constrained, sampled, fill, context.device
+            )
         phase = smooth_phase(start)
         eigen = None
         if motion is not None and POSED_EIGEN_STEP:
@@ -1506,7 +1499,9 @@ class EpiRecon(PicsRecon):
                 return self._solved(
                     volume, maps, context, reference, bands, shots, templates
                 )
-        return _partial_fourier_filled(image, constrained, sampled)
+        return _partial_fourier_filled(
+            image, constrained, sampled, fill, context.device
+        )
 
     def _posed_eigen(self, volume, maps, sampled, context, segments, motion):
         """Return the largest eigenvalue of the normal operator of a slab's wavelet solve in its shot poses (:func:`pics_eigen`), estimated once and kept (``posed_eigen``) while the slab's shape, sampling and coil sensitivities stay and no shot turns by more than ``POSED_EIGEN_TURN`` degrees or moves by more than ``POSED_EIGEN_SHIFT`` metres from the poses it was estimated in."""
@@ -2695,21 +2690,27 @@ def _fills_acquired_range(sampled: np.ndarray) -> bool:
     return bool(np.array_equal(lines, inside))
 
 
-def _partial_fourier_filled(image, constrained, sampled):
-    """Return ``image`` filled by ``PARTIAL_FOURIER_FILL``; ``constrained`` is the phase-constrained image, or under ``"pocs"`` the phase itself, ``None`` where there is none.
+def _partial_fourier_filled(image, constrained, sampled, fill=None, device=None):
+    """Return ``image`` filled by ``fill`` (``PARTIAL_FOURIER_FILL`` where ``None``); ``constrained`` is the phase-constrained image, or under ``"pocs"`` the phase itself, ``None`` where there is none.
 
     ``"margosian"`` is :func:`bartorch.apps.partial_fourier_merge`, ``"pocs"``
     :func:`bartorch.apps.partial_fourier_pocs` (``PARTIAL_FOURIER_POCS_ITERATIONS``
-    sweeps).
+    sweeps) on ``device`` (``None``: where ``image`` is), the image returned
+    where it was given.
     """
     from bartorch import apps
 
-    if constrained is None or PARTIAL_FOURIER_FILL == "constrained":
+    fill = PARTIAL_FOURIER_FILL if fill is None else fill
+    if constrained is None or fill == "constrained":
         return image
-    if PARTIAL_FOURIER_FILL == "pocs":
+    if fill == "pocs":
+        on = image.device if device is None else device
         return apps.partial_fourier_pocs(
-            image, constrained, sampled, maxiter=PARTIAL_FOURIER_POCS_ITERATIONS
-        )
+            image.to(on),
+            constrained.to(on),
+            sampled.to(on),
+            maxiter=PARTIAL_FOURIER_POCS_ITERATIONS,
+        ).to(image.device)
     return apps.partial_fourier_merge(image, constrained, sampled)
 
 
@@ -3230,27 +3231,28 @@ REVERSED_SETS = (1, FIELD_PAIR_SETS[1], FULL_K_REFERENCE_SET + 1)
 #: image solved as a real image times the phase; ``"margosian"``, the solve
 #: without the constraint within the acquired range of lines and the
 #: constrained image outside it (:func:`bartorch.apps.partial_fourier_merge`), that image a
-#: second, constrained solve or, for a slab solved in its shot poses under
-#: the wavelet prior, the start image completed against the phase by POCS (``PARTIAL_FOURIER_CONSTRAINED_SOLVE``); ``"pocs"``, the solve without the constraint filled outside the
+#: second, constrained solve (a slab in its shot poses takes ``"pocs"``
+#: unless ``PARTIAL_FOURIER_CONSTRAINED_SOLVE``); ``"pocs"``, the solve without the constraint filled outside the
 #: acquired range by ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps against
 #: the phase (:func:`bartorch.apps.partial_fourier_pocs`).
 PARTIAL_FOURIER_FILL = "margosian"
 PARTIAL_FOURIER_POCS_ITERATIONS = 20
 
-#: Whether the ``"margosian"`` fill of a slab solved in its shot poses under
-#: the wavelet prior takes its lines outside the acquired range from a second,
-#: phase-constrained wavelet solve. ``False`` takes them from the start image
-#: (the conjugate-gradient image in the shot poses) completed against the
-#: phase by ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps on the
-#: reconstruction's device (:func:`bartorch.apps.partial_fourier_pocs`), so
-#: the slab runs one wavelet solve. On the 7T col32 3D EPI gate (0.5 mm,
-#: R 4x2, PF 6/8, 3 shots) the one solve kept the two solves' PE signal
-#: transfer (cross-spectrum with the GRE) in every quarter of k-space, their
-#: NRMSE (0.204) and PE shift (p90 2.56 against 2.55 px), 5 s sooner per
-#: volume on an A40. The start image's real part along the phase, without
-#: POCS, fills that edge at half amplitude and lost 8-10 % of the transfer
-#: in the outer half of k-space; the phase-constrained solve alone, without
-#: the merge, moved the PE shift to p90 3.5 px.
+#: Whether a slab solved in its shot poses under the wavelet prior keeps the
+#: ``"margosian"`` fill, whose constrained image is a second wavelet solve.
+#: ``False`` fills it as ``"pocs"`` does instead: one wavelet solve, then
+#: ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps against the phase on the
+#: reconstruction's device (:func:`bartorch.apps.partial_fourier_pocs`). On the
+#: 7T col32 3D EPI gate (0.5 mm, R 4x2, PF 6/8, 3 shots) this kept the two
+#: solves' PE signal transfer (cross-spectrum with the GRE) in every quarter
+#: of k-space and their PE shift (p90 2.54 against 2.55 px), lowered the NRMSE
+#: to the GRE (0.199 against 0.204) and raised the energy above 0.9 k_max
+#: (1.65 against 1.37 of the GRE's), 5 s sooner per volume on an A40. Over 8
+#: warm volumes NRMSE and shift level off. Two cheaper fills lost: the
+#: conjugate-gradient image's real part along the phase fills the edge at
+#: half amplitude (8-10 % less transfer in the outer half of k-space), and
+#: POCS from the conjugate-gradient image carried each volume's fill into the
+#: next (energy above 0.9 k_max 1.7 to 3.5 over 8 volumes).
 PARTIAL_FOURIER_CONSTRAINED_SOLVE = False
 
 #: Fraction of a partial-Fourier image's energy in quadrature to its smooth

@@ -1559,7 +1559,7 @@ def test_a_posed_wavelet_solve_stepped_by_its_normals_eigenvalue_reaches_the_obj
     assert error(eigen=eigen) <= 1.05 * error()
 
 
-def test_a_partial_fourier_slab_in_its_shot_poses_fills_from_its_start_image_in_one_solve(
+def test_a_partial_fourier_slab_in_its_shot_poses_is_filled_by_pocs_after_one_wavelet_solve(
     monkeypatch,
 ):
     from bartorch import tools
