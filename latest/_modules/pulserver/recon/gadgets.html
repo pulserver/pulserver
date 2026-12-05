@@ -603,7 +603,11 @@
 <span class="w">    </span><span class="sd">"""Project the receive channels of each readout onto ``n_virtual`` virtual channels as it arrives.</span>
 
 <span class="sd">    The calibration readouts (``REF`` or ``IMA``) that lead a scan are held</span>
-<span class="sd">    until the first readout that is not one: the basis is the eigenvectors of</span>
+<span class="sd">    until the first readout that is not one, and, where the header's encoding</span>
+<span class="sd">    limits state several slices, until every slice has given calibration</span>
+<span class="sd">    readouts, as a stack of single-shot trains each carrying its own does: a</span>
+<span class="sd">    basis from one slice of a stack leaves out the sensitivities of a</span>
+<span class="sd">    close-fitting array at the others. The basis is the eigenvectors of</span>
 <span class="sd">    the channel covariance of every sample of the held readouts of the first</span>
 <span class="sd">    contrast, of all of them where none is of the first contrast</span>
 <span class="sd">    (:func:`bartorch.tools.cc`), of which the ``n_virtual`` with the largest</span>
@@ -618,8 +622,9 @@
 <span class="sd">    given on with the readouts around them, so every readout of a buffer or a</span>
 <span class="sd">    phase fit has the same channels; they give no basis. A Cartesian stream</span>
 <span class="sd">    whose first readout of neither kind is not a calibration readout holds</span>
-<span class="sd">    its readouts up to the k-space centre line of their encoding space, the</span>
-<span class="sd">    header's ``center``, and they give the basis. A stream of an encoding</span>
+<span class="sd">    its readouts until every slice its header's encoding limits state has</span>
+<span class="sd">    read the k-space centre line of their encoding space, the header's</span>
+<span class="sd">    ``center``, and they give the basis. A stream of an encoding</span>
 <span class="sd">    space the header does not state as Cartesian that opens without</span>
 <span class="sd">    calibration holds its first ``leading`` readouts of neither kind, as a</span>
 <span class="sd">    non-Cartesian scan whose every readout crosses the k-space centre does,</span>
@@ -761,6 +766,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_after_following</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_centres</span> <span class="o">=</span> <span class="n">_kspace_centres</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="s2">"header"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_slices</span> <span class="o">=</span> <span class="n">_slice_counts</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="s2">"header"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_centred</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_space</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_on_spaces</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span></div>
 
@@ -779,11 +786,24 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">)))</span>
         <span class="k">if</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">CALIBRATION</span> <span class="o">|</span> <span class="n">_FOLLOWING</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">carries</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">CALIBRATION</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">):</span>
+        <span class="n">space</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">calibrated</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span>
+            <span class="k">if</span> <span class="n">carries</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">CALIBRATION</span><span class="p">)</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">calibrated</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">calibrated</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_slices</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="c1"># Calibration read slice by slice, as a single-shot train carries</span>
+            <span class="c1"># it: the basis waits for every slice's.</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">calibrated</span><span class="p">:</span>
             <span class="c1"># A Cartesian scan that opens with no calibration gives the basis</span>
-            <span class="c1"># from its own readouts, up to its k-space centre; any other from</span>
-            <span class="c1"># its first ``leading`` readouts.</span>
+            <span class="c1"># from its own readouts, up to the k-space centre of every slice;</span>
+            <span class="c1"># any other from its first ``leading`` readouts.</span>
             <span class="n">centre</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_at_centre</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">centre</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_centred</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">))</span>
+                <span class="n">centre</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_centred</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_slices</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">centre</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">leading</span><span class="p">:</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">True</span>
@@ -1024,6 +1044,18 @@
             <span class="n">partition</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">partitions</span> <span class="o">//</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">partition</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">partition</span>
         <span class="n">centres</span><span class="p">[</span><span class="n">space</span><span class="o">.</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">partition</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">centres</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_slice_counts</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the slices each encoding space of ``header`` states in its encoding limits; 1 where it states none."""</span>
+    <span class="n">encodings</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="s2">"encoding"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()</span> <span class="k">if</span> <span class="n">header</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">()</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">encoding</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">encodings</span><span class="p">):</span>
+        <span class="n">limits</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">encoding</span><span class="p">,</span> <span class="s2">"encodingLimits"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">entry</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">limits</span><span class="p">,</span> <span class="s2">"slice"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">if</span> <span class="n">limits</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">maximum</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="s2">"maximum"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">counts</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">maximum</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">maximum</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">counts</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_off_line</span><span class="p">(</span><span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>

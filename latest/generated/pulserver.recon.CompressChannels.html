@@ -505,7 +505,11 @@
 <dd><p>Bases: <a class="reference internal" href="pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.plugin.Gadget"><code class="xref py py-class docutils literal notranslate"><span class="pre">Gadget</span></code></a></p>
 <p>Project the receive channels of each readout onto <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> virtual channels as it arrives.</p>
 <p>The calibration readouts (<code class="docutils literal notranslate"><span class="pre">REF</span></code> or <code class="docutils literal notranslate"><span class="pre">IMA</span></code>) that lead a scan are held
-until the first readout that is not one: the basis is the eigenvectors of
+until the first readout that is not one, and, where the header’s encoding
+limits state several slices, until every slice has given calibration
+readouts, as a stack of single-shot trains each carrying its own does: a
+basis from one slice of a stack leaves out the sensitivities of a
+close-fitting array at the others. The basis is the eigenvectors of
 the channel covariance of every sample of the held readouts of the first
 contrast, of all of them where none is of the first contrast
 (<code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.cc()</span></code>), of which the <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> with the largest
@@ -519,8 +523,9 @@ by <a class="reference internal" href="pulserver.recon.CompressChannels.release.
 given on with the readouts around them, so every readout of a buffer or a
 phase fit has the same channels; they give no basis. A Cartesian stream
 whose first readout of neither kind is not a calibration readout holds
-its readouts up to the k-space centre line of their encoding space, the
-header’s <code class="docutils literal notranslate"><span class="pre">center</span></code>, and they give the basis. A stream of an encoding
+its readouts until every slice its header’s encoding limits state has
+read the k-space centre line of their encoding space, the header’s
+<code class="docutils literal notranslate"><span class="pre">center</span></code>, and they give the basis. A stream of an encoding
 space the header does not state as Cartesian that opens without
 calibration holds its first <code class="docutils literal notranslate"><span class="pre">leading</span></code> readouts of neither kind, as a
 non-Cartesian scan whose every readout crosses the k-space centre does,
