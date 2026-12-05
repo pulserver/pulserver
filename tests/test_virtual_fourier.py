@@ -1273,3 +1273,33 @@ def test_readouts_transformed_one_image_term_at_a_time_match_those_transformed_a
     np.testing.assert_allclose(
         one_by_one, at_once, rtol=1e-4, atol=1e-6 * np.abs(at_once).max()
     )
+
+
+def test_a_multiband_pulses_profile_reaches_bands_farther_than_64_over_its_duration(
+    tmp_path,
+):
+    system = pp.Opts(
+        max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s", B0=7.0
+    )
+    duration = 3e-3
+    excitation = sequences.SmsExcitation(
+        system,
+        60.0,
+        thickness_m=2e-3,
+        slice_gap_m=40e-3,
+        n_bands=3,
+        duration_s=duration,
+    )
+    seq = pp.Sequence(system)
+    seq.add_block(excitation.rf, excitation.gz)
+    seq.add_block(pp.make_adc(64, duration=3.2e-3, system=system))
+    path = tmp_path / "multiband.seq"
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+
+    detuning, ratio = Timeline(path).pulses.profiles[0]
+    bands = np.asarray(excitation.band_positions_m) * excitation.gz.amplitude
+
+    assert np.abs(bands).max() * duration > 64.0
+    for band in bands:
+        assert ratio[np.argmin(np.abs(detuning - band))] > 0.5

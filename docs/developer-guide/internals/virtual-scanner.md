@@ -291,8 +291,10 @@ Each RF pulse is reduced to a flip angle and the phase of its axis, from
 `pypulseqpp.sim_bloch` of its samples on a uniform raster with the channels of
 a pTx pulse summed, and to a profile: the angle it tips magnetization at rest
 through, over the angle on resonance, at detunings $1/(16T)$ apart within
-$\pm 64/T$ of its frequency, for a pulse of duration $T$, cut where it falls
-below $1/128$. Pulses of the same samples at the same amplitude share one
+$\pm 64/T$ of its frequency, for a pulse of duration $T$, or out to the
+farthest band a pass at $1/T$ apart finds it exciting, up to $\pm 1024/T$ or
+the raster's Nyquist frequency, as the outer bands of a multiband pulse lie
+beyond $64/T$; cut where it falls below $1/128$. Pulses of the same samples at the same amplitude share one
 profile. A pulse plays under the gradient read at five points of its duration
 when the gradient changes by less than $10^{-6}$ of its largest axis. A
 gradient that changes but keeps one direction across the pulse's raster, as
