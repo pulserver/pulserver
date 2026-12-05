@@ -849,6 +849,85 @@ def projected_readout(
     return virtual.astype(data.dtype, copy=False)
 
 
+def projected_readouts(
+    readouts: list[np.ndarray],
+    basis: Basis,
+    grids: list[tuple[np.ndarray, bool] | None] | None = None,
+    device: Any = None,
+) -> list[np.ndarray]:
+    """Return ``(coils, samples)`` readouts on the virtual channels of ``basis``, as :func:`projected_readout` gives each, projected together on ``device``.
+
+    Readouts that share their shape and their grid, ``grids[i]`` as
+    :func:`projected_readout` takes it, are stacked and projected by one
+    batched product (``None``: the host); an SVD basis is applied by
+    :func:`bartorch.tools.ccapply_readout`. The results are host arrays in the
+    order of ``readouts``.
+
+    Raises
+    ------
+    ValueError
+        If a geometric basis has another length than a readout's grid.
+    """
+    import torch
+    from bartorch import tools
+
+    grids = [None] * len(readouts) if grids is None else grids
+    on = torch.device("cpu") if device is None else torch.device(device)
+    groups: dict[tuple, list[int]] = {}
+    for index, (data, grid) in enumerate(zip(readouts, grids, strict=True)):
+        matrix, reverse = grid if grid is not None else (None, False)
+        key = (data.shape, data.dtype.str, id(matrix), bool(reverse))
+        groups.setdefault(key, []).append(index)
+    projected: list[Any] = [None] * len(readouts)
+    for indices in groups.values():
+        first = readouts[indices[0]]
+        stacked = torch.from_numpy(
+            np.stack([readouts[i] for i in indices]).astype(np.complex64, copy=False)
+        ).to(on)
+        if basis.matrix.ndim == 2:
+            virtual = tools.ccapply_readout(
+                stacked.transpose(0, 1),
+                _on_device(basis.matrix, on),
+                p=basis.n_virtual,
+            ).transpose(0, 1)
+        else:
+            matrix, reverse = grids[indices[0]] or (None, False)
+            columns = basis.matrix.shape[0]
+            length = first.shape[-1] if matrix is None else matrix.shape[-1]
+            if length != columns:
+                raise ValueError(
+                    f"a readout of {length} grid points cannot be projected onto a "
+                    f"geometric basis of {columns}"
+                )
+            into, out_of = _grid_transforms(matrix, reverse, columns)
+            hybrid = stacked @ _on_device(into, on)
+            virtual = torch.einsum(
+                "xvc,bcx->bvx", _on_device(basis.matrix, on), hybrid
+            ) @ _on_device(out_of, on)
+        result = virtual.contiguous().cpu().numpy().astype(first.dtype, copy=False)
+        for row, index in enumerate(indices):
+            projected[index] = result[row]
+    return projected
+
+
+_ON_DEVICE: dict[tuple, tuple] = {}
+
+
+def _on_device(array: np.ndarray, device: Any) -> Any:
+    """Return ``array`` as a complex64 tensor on ``device``, copied once for as long as ``array`` is kept."""
+    import torch
+
+    key = (id(array), str(device))
+    held = _ON_DEVICE.get(key)
+    if held is None or held[0] is not array:
+        if len(_ON_DEVICE) > 64:
+            _ON_DEVICE.clear()
+        tensor = torch.from_numpy(np.ascontiguousarray(array, dtype=np.complex64))
+        held = (array, tensor.to(device))
+        _ON_DEVICE[key] = held
+    return held[1]
+
+
 _GRID_TRANSFORMS: dict[tuple, tuple] = {}
 
 

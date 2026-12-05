@@ -34,6 +34,9 @@ write such a plugin.
 - **Holds only the units open at once, not the series.**
 
   Code: {class}`~pulserver.recon.ReconData`. Test: *the bytes held stay those of one frame over a hundred frames* (`test_units.py`).
+- **Reconstructs closed units in a worker thread while the next readouts arrive, its outputs in the order the units closed.**
+
+  Code: `recon_in_worker` of {class}`~pulserver.recon.ReconPlugin`. Tests: *units reconstructed in a worker give the outputs of the stream in its order*; *an exception raised by a unit in the worker reaches the stream* (`test_units.py`).
 - **Writes each image header from the acquisition nearest the k-space centre, and keeps the values your plugin returns.**
 
   Code: {class}`~pulserver.recon.ReconResult`. Tests: *the position and physiology are those of the acquisition nearest the k space centre*; *the ratios between the images of a series survive to the mrd images and the dicom pixels* (`test_images.py`).
@@ -42,7 +45,7 @@ write such a plugin.
   Code: {class}`~pulserver.recon.Prewhiten`. Test: *noise readouts whiten the imaging readouts* (`test_prewhiten.py`).
 - **Compresses coils as the readouts arrive, with one basis per stream, or as a unit closes, with one basis per slice location.**
 
-  Code: {class}`~pulserver.recon.CompressChannels`, {class}`~pulserver.recon.CoilCompression`. Tests: *virtual channels are uncorrelated and carry the leading eigenvalues*; *compressed data and maps reconstruct the uncompressed image*; *calibration readouts are held then given on projected ahead of the first imaging readout*; *the basis comes from the calibration readouts of the first contrast*; *a slice seen by channels the first slice does not see keeps its signal*; *a non-Cartesian stream with no calibration takes its basis from its leading readouts* (`test_coil_compression.py`); *channels beyond the virtual coils are compressed before the solve* (`test_nufft.py`); *contrasts open together are buffered with the virtual channels and lose nothing* (`test_pics.py`).
+  Code: {class}`~pulserver.recon.CompressChannels`, {class}`~pulserver.recon.CoilCompression`. Tests: *virtual channels are uncorrelated and carry the leading eigenvalues*; *compressed data and maps reconstruct the uncompressed image*; *calibration readouts are held then given on projected ahead of the first imaging readout*; *readouts projected in batches are those projected one by one in their order*; *the basis comes from the calibration readouts of the first contrast*; *a slice seen by channels the first slice does not see keeps its signal*; *a non-Cartesian stream with no calibration takes its basis from its leading readouts* (`test_coil_compression.py`); *channels beyond the virtual coils are compressed before the solve* (`test_nufft.py`); *contrasts open together are buffered with the virtual channels and lose nothing* (`test_pics.py`).
 - **Finds coil maps in the unit, the stream or the exam, and refuses maps that differ in any recorded field.**
 
   Code: {func}`~pulserver.recon.coil_maps`, {class}`~pulserver.recon.CoilSensitivities`. Tests: *a later unit without calibration readouts is given the maps of its slice*; *maps that differ in a field are refused naming it with both values*; *exam maps at another matrix are refused not resampled* (`test_calibration.py`).

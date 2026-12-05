@@ -14,6 +14,7 @@ import time
 
 import numpy as np
 
+from ...mrd._acquisitions import AcquisitionFlag
 from ...mrd._header import EncodingSpace
 from ...mrd._metadata import (
     ACCELERATION_PER_SOLVE,
@@ -96,7 +97,6 @@ class RampSampling(Gadget):
     """
 
     delay_s = 0.0
-    last_operator = None
 
     def startup(self, context):
         super().startup(context)
@@ -151,6 +151,13 @@ class RampSampling(Gadget):
         it was. ``None`` for a readout already on its grid, or of a space without
         geometry.
         """
+        traj = getattr(acquisition, "traj", None)
+        if traj is not None and np.size(traj) != 0:
+            ramp = self._ramp(acquisition)
+            if ramp is None:
+                return None
+            k = np.asarray(traj, dtype=np.float64)[:, 0]
+            return np.asarray(ramp[0]), bool(k[-1] < k[0])
         fields = ("center_sample", "discard_pre", "discard_post")
         saved = {
             name: getattr(acquisition, name)
@@ -158,19 +165,10 @@ class RampSampling(Gadget):
             if hasattr(acquisition, name)
         }
         identity = np.eye(int(samples), dtype=np.complex64)
-        traj = getattr(acquisition, "traj", None)
         try:
-            if traj is None or np.size(traj) == 0:
-                matrix = identity
-                for gadget in self.uniform:
-                    matrix = gadget(acquisition, matrix)
-                reverse = False
-            else:
-                self.last_operator = None
-                self.resample(acquisition, identity[:1])
-                matrix = identity if self.last_operator is None else self.last_operator
-                k = np.asarray(traj, dtype=np.float64)[:, 0]
-                reverse = bool(k[-1] < k[0])
+            matrix = identity
+            for gadget in self.uniform:
+                matrix = gadget(acquisition, matrix)
         finally:
             for name in fields:
                 if name in saved:
@@ -179,7 +177,7 @@ class RampSampling(Gadget):
                     delattr(acquisition, name)
         if matrix is identity:
             return None
-        return np.asarray(matrix), reverse
+        return np.asarray(matrix), False
 
     def resample(self, acquisition, data, delay_s=None):
         """Return one readout resampled onto its space's readout grid, the trajectory delayed by ``delay_s``.
@@ -188,12 +186,25 @@ class RampSampling(Gadget):
         discards are set to those of the grid. A readout of a space without
         geometry, or without a trajectory, is returned as it is.
         """
+        ramp = self._ramp(acquisition, delay_s)
+        if ramp is None:
+            return data
+        matrix, reverse = ramp
+        columns = matrix.shape[1]
+        acquisition.center_sample = (
+            columns - 1 - columns // 2 if reverse else columns // 2
+        )
+        acquisition.discard_pre = acquisition.discard_post = 0
+        return data @ matrix
+
+    def _ramp(self, acquisition, delay_s=None):
+        """Return the ``(samples, columns)`` matrix onto the readout grid of the space of ``acquisition``, its trajectory delayed by ``delay_s`` (``None``: :attr:`delay_s`), and whether the grid runs reversed; ``None`` for a readout of a space without geometry, or without a trajectory."""
         traj = getattr(acquisition, "traj", None)
         space = int(acquisition_label(acquisition, "encoding_space_ref", 0) or 0)
         if traj is None or np.size(traj) == 0 or space >= len(self.geometry):
-            return data
+            return None
         if self.geometry[space] is None:
-            return data
+            return None
         columns, fov = self.geometry[space]
         delay = self.delay_s if delay_s is None else float(delay_s)
         k = np.asarray(traj, dtype=np.float64)[:, 0]
@@ -216,12 +227,7 @@ class RampSampling(Gadget):
                 .numpy()
                 .T.astype(np.complex64)
             )
-        acquisition.center_sample = (
-            columns - 1 - columns // 2 if positions[-1] < positions[0] else columns // 2
-        )
-        acquisition.discard_pre = acquisition.discard_post = 0
-        self.last_operator = self.operators[key]
-        return data @ self.operators[key]
+        return self.operators[key], bool(positions[-1] < positions[0])
 
 
 def delayed(k: np.ndarray, samples: float) -> np.ndarray:
@@ -608,6 +614,34 @@ def echo_scaled(reference, scale):
 EPI_ITERATIONS = 30
 EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 30
 
+#: Solve steps, and its start image's, of a segmented slab whose shot poses
+#: are fitted against the previous image of its slab and set, the start image
+#: solved in those poses from that image (:meth:`EpiRecon._shot_poses`). In a
+#: 7T simulation of a 440 x 440 x 32 slab at R 4 x 2 in 3 shots, the second
+#: volume solved so had a 90th-percentile local shift of 2.64 px against 2.62
+#: and a brain NRMSE of 0.211 against 0.206 at the slab steps; solved from
+#: zero, a first volume at these steps had 3.23 px.
+EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 20
+
+#: Most readouts the stream's :class:`~pulserver.recon.CompressChannels`
+#: projects onto the virtual channels at once, on the reconstruction's device.
+EPI_COMPRESSION_BATCH = 256
+
+#: The flags any of which closes an EPI unit. The proxy's enrichment sets each
+#: on the last readout of every combination of the image counters a chain file
+#: writes (navigators apart), so where the file writes the slice counter they
+#: fall where ``LAST_IN_SLICE`` does, and a 3D slab, whose file writes none,
+#: closes at the last readout of its repetition or set, not at the end of the
+#: stream.
+EPI_UNIT_ENDS = (
+    AcquisitionFlag.LAST_IN_SLICE
+    | AcquisitionFlag.LAST_IN_CONTRAST
+    | AcquisitionFlag.LAST_IN_PHASE
+    | AcquisitionFlag.LAST_IN_REPETITION
+    | AcquisitionFlag.LAST_IN_SET
+    | AcquisitionFlag.LAST_IN_AVERAGE
+)
+
 #: First trial delay of the read gradient (s), and the secant steps after it.
 DELAY_STEP_S, DELAY_ITERATIONS = 1e-6, 3
 
@@ -641,8 +675,13 @@ class EpiRecon(PicsRecon):
     has its odd/even phase removed (:class:`EpiPhaseCorrection`, from the
     blip-free reference train ``ACQ_IS_PHASECORR_DATA`` the sequence plays in
     a dummy shot, else from the navigator) on arrival, so the k-space is
-    Cartesian, forward-ordered and at the reconstruction matrix when its slice
-    closes.
+    Cartesian, forward-ordered and at the reconstruction matrix when its unit
+    closes, at the last readout of its slice, or of its repetition or set for
+    a 3D slab (``EPI_UNIT_ENDS``). The readouts are projected up to
+    ``EPI_COMPRESSION_BATCH`` at a time on the reconstruction's device, and
+    each closed unit is solved in a worker thread while the readouts that
+    follow are taken in
+    (:attr:`~pulserver.recon.ReconPlugin.recon_in_worker`).
 
     Coil sensitivities come from the calibration the scan opens with, once
     for the whole stack: the calibration units of every slice, held until the
@@ -801,13 +840,16 @@ class EpiRecon(PicsRecon):
         for a slice or a slab.
     iterations : int | None, default=None
         Conjugate-gradient steps, or ``pics`` iterations with ``wavelet``.
-        ``None`` takes ``EPI_SLAB_ITERATIONS`` for a 3D slab and
-        ``EPI_ITERATIONS`` for any other unit.
+        ``None`` takes ``EPI_SLAB_ITERATIONS`` for a 3D slab,
+        ``EPI_SLAB_WARM_ITERATIONS`` for a segmented slab whose shot poses are
+        fitted against its last image of its set, and ``EPI_ITERATIONS`` for
+        any other unit.
     start_iterations : int | None, default=None
         Conjugate-gradient steps of the image a wavelet or partial-Fourier
         solve starts from and takes its phase from. ``None`` takes
         ``EPI_SLAB_START_ITERATIONS`` for a 3D slab where ``iterations`` is
-        ``None``, else the unit's ``iterations``.
+        ``None`` (``EPI_SLAB_WARM_START_ITERATIONS`` where it is posed against
+        its last image), else the unit's ``iterations``.
     l2 : float, default=0.0
         Tikhonov weight ``lambda`` of the conjugate-gradient solve, on data
         scaled as ``pics`` scales them.
@@ -840,6 +882,8 @@ class EpiRecon(PicsRecon):
         kappa in (0, 1] given directly, in place of ``t2star``.
     """
 
+    recon_in_worker = True
+
     def __init__(
         self,
         wavelet: float | None = None,
@@ -864,6 +908,7 @@ class EpiRecon(PicsRecon):
             gradient_unwarp=gradient_unwarp,
             intensity_correction=intensity_correction,
         )
+        self.triggers = {"imaging": EPI_UNIT_ENDS}
         self.automatic_wavelet = wavelet is None
         self.l2 = float(l2)
         self.stated_iterations = iterations is not None
@@ -892,7 +937,11 @@ class EpiRecon(PicsRecon):
         compression = (
             ()
             if self.virtual_coils is None
-            else (CompressChannels(self.virtual_coils, geometric=True),)
+            else (
+                CompressChannels(
+                    self.virtual_coils, geometric=True, batch=EPI_COMPRESSION_BATCH
+                ),
+            )
         )
         self.gadgets = (
             Prewhiten(),
@@ -1044,10 +1093,23 @@ class EpiRecon(PicsRecon):
                 )
         unit_set = int(data.counters.get("set", 0))
         motion = self._motion(context, data, volume) if slab else None
+        previous = False
         if motion is not None:
-            motion = (*motion, self._slab_template(location, unit_set, volume))
+            template = self._slab_template(location, unit_set, volume)
+            motion = (*motion, template)
+            previous = template is not None and template is self.slab_images.get(
+                (location, unit_set)
+            )
         image = self._solved(
-            volume, maps, context, reference, in_plane, shots, templates, motion
+            volume,
+            maps,
+            context,
+            reference,
+            in_plane,
+            shots,
+            templates,
+            motion,
+            previous=previous,
         )
         if motion is not None:
             self.slab_images[location, unit_set] = image
@@ -1324,8 +1386,10 @@ class EpiRecon(PicsRecon):
         shots=None,
         templates=None,
         motion=None,
+        *,
+        previous=False,
     ):
-        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`); a slab whose wavelet solve in those poses fits its data no better than no image (:func:`data_residual` of 1 or more) is solved again at rest, with a warning."""
+        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), and with ``previous``, the template being the slab's last image of its set, the start image solved in those poses from the template and both solves at the warm steps (:meth:`_steps`); a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
@@ -1343,15 +1407,20 @@ class EpiRecon(PicsRecon):
         self.shot_segments = segments
         if fills and motion is None:
             return sense_combined(volume, maps) if segments is None else start
-        steps, start_steps = self._steps(volume.shape[1] > 1 and not bands)
+        warm = previous and motion is not None and motion[2] is not None
+        steps, start_steps = self._steps(volume.shape[1] > 1 and not bands, warm)
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
             if motion is None or motion[2] is None:
                 start = cg_sense(volume, maps, sampled, begin, context.device, l2=l2)
             if motion is not None:
                 motion, start = self._shot_poses(
-                    volume, maps, sampled, motion, start, begin, context, l2
+                    volume, maps, sampled, motion, start, begin, context, l2, warm
                 )
+                if motion is None and warm:
+                    return self._solved(
+                        volume, maps, context, reference, bands, shots, templates
+                    )
         constrained = None
         if partial:
             phase = self._phase(start, reference, sampled)
@@ -1421,22 +1490,26 @@ class EpiRecon(PicsRecon):
         )
         return None if min(voxel) <= 0 else (masks, voxel)
 
-    def _shot_poses(self, volume, maps, sampled, motion, start, steps, context, l2):
+    def _shot_poses(
+        self, volume, maps, sampled, motion, start, steps, context, l2, warm=False
+    ):
         """Return the ``(masks, voxel_size, rotations, shifts)`` of a segmented slab and its conjugate-gradient image in those poses.
 
         ``motion`` is ``(masks, voxel_size, template)``. Against a template
         (:meth:`_slab_template`), every shot's rigid pose relative to the
-        template's is fitted from the data of that shot alone
-        (:func:`bartorch.tools.estimate_shot_poses`, coarse to fine,
-        ``SHOT_POSE_*``), from the previous slab's poses where it had as
-        many shots. Without one, each shot's pose relative to the first's is
-        fitted together with the image, from ``start``
-        (:func:`bartorch.tools.estimate_rigid_motion`, at most
-        ``SHOT_MOTION_STEPS`` Gauss-Newton steps of ``SHOT_MOTION_ITERATIONS``
-        conjugate gradients on the central ``SHOT_MOTION_CENTRE`` of k-space,
-        stopping once two steps move no voxel by ``SHOT_MOTION_TOLERANCE``).
-        The image returned is then solved in the poses by ``steps``
-        conjugate-gradient steps. Where that image leaves a relative data
+        template's is fitted from the data of that shot alone on the central
+        ``SHOT_POSE_CENTRE`` of k-space, then on all of it where that centre
+        keeps fewer than ``SHOT_POSE_CENTRE_POINTS`` points along an axis
+        (:func:`bartorch.tools.estimate_shot_poses`, ``SHOT_POSE_*``), from
+        the previous slab's poses where it had as many shots. Without one,
+        each shot's pose relative to the first's is fitted together with the
+        image, from ``start`` (:func:`bartorch.tools.estimate_rigid_motion`,
+        at most ``SHOT_MOTION_STEPS`` Gauss-Newton steps of
+        ``SHOT_MOTION_ITERATIONS`` conjugate gradients on the central
+        ``SHOT_MOTION_CENTRE`` of k-space, stopping once two steps move no
+        voxel by ``SHOT_MOTION_TOLERANCE``). The image returned is then solved
+        in the poses by ``steps`` conjugate-gradient steps, from the template
+        where ``warm``, else from zero. Where that image leaves a relative data
         residual (:func:`data_residual`) of 1 or more, or none that is finite,
         it fits the data no better than no image: the poses are dropped with a
         warning, and ``None`` and the image solved at rest are returned.
@@ -1450,11 +1523,11 @@ class EpiRecon(PicsRecon):
         if previous is not None and previous[0].shape[0] == masks.shape[0]:
             rotations, shifts = previous
         if template is not None:
-            against = "its template"
-            for centre, steps_at in (
-                (SHOT_POSE_CENTRE, SHOT_POSE_COARSE_STEPS),
-                (1.0, SHOT_POSE_STEPS),
-            ):
+            against = "its last image" if warm else "its template"
+            centres = [SHOT_POSE_CENTRE]
+            if min(volume.shape[1:]) * SHOT_POSE_CENTRE < SHOT_POSE_CENTRE_POINTS:
+                centres.append(1.0)
+            for centre in centres:
                 rotations, shifts, residual = tools.estimate_shot_poses(
                     volume,
                     maps,
@@ -1463,7 +1536,7 @@ class EpiRecon(PicsRecon):
                     voxel,
                     rotations,
                     shifts,
-                    steps=steps_at,
+                    steps=SHOT_POSE_STEPS,
                     centre=centre,
                     tolerance=SHOT_POSE_TOLERANCE,
                     device=context.device,
@@ -1487,7 +1560,14 @@ class EpiRecon(PicsRecon):
         self.shot_poses = (rotations, shifts)
         posed = (masks, voxel, rotations, shifts)
         image = cg_sense(
-            volume, maps, sampled, steps, context.device, l2=l2, motion=posed
+            volume,
+            maps,
+            sampled,
+            steps,
+            context.device,
+            l2=l2,
+            motion=posed,
+            x0=template if warm else None,
         )
         fit = data_residual(volume, maps, sampled, image, context.device, posed)
         if not np.isfinite(fit) or fit >= 1.0:
@@ -1504,19 +1584,25 @@ class EpiRecon(PicsRecon):
         )
         _log.info(
             "EPI slab shot poses fitted against %s: turn %s deg, shift %s mm, "
-            "residual %.4f, %.1f s",
+            "residual %.4f, %.1f s; image solved in them in %d steps from %s",
             against,
             np.round(turns, 3).tolist(),
             np.round(np.linalg.norm(shifts.numpy(), axis=1) * 1e3, 3).tolist(),
             residual,
             time.perf_counter() - begin,
+            steps,
+            "that image" if warm else "zero",
         )
         return posed, image
 
-    def _steps(self, slab: bool) -> tuple[int, int]:
-        """Return the solve's steps and its start image's for a unit, a 3D slab or not."""
+    def _steps(self, slab: bool, warm: bool = False) -> tuple[int, int]:
+        """Return the solve's steps and its start image's for a unit, a 3D slab or not, ``warm`` for a slab posed against its last image of its set."""
         if slab and not self.stated_iterations:
-            steps, start = EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS
+            steps, start = (
+                (EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS)
+                if warm
+                else (EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS)
+            )
         else:
             steps, start = self.iterations, self.iterations
         return steps, start if self.start_iterations is None else self.start_iterations
@@ -2610,9 +2696,18 @@ def data_residual(kspace, maps, sampled, image, device, motion=None):
 
 
 def cg_sense(
-    kspace, maps, sampled, iterations, device, *, l2=0.0, shots=None, motion=None
+    kspace,
+    maps,
+    sampled,
+    iterations,
+    device,
+    *,
+    l2=0.0,
+    shots=None,
+    motion=None,
+    x0=None,
 ):
-    """Return the image ``(z, y, x)`` minimising ``|P F S x - y|^2 + l2 |x|^2``, ``l2`` at least ``CG_MIN_L2``, by conjugate gradients from zero.
+    """Return the image ``(z, y, x)`` minimising ``|P F S x - y|^2 + l2 |x|^2``, ``l2`` at least ``CG_MIN_L2``, by conjugate gradients from the image ``x0``, zero where ``None``.
 
     The encoding is :class:`bartorch.linop.CartesianSense` of ``maps`` over
     the ``sampled`` lines, with ``shots``, the ``(masks, phases)`` of a
@@ -2644,8 +2739,13 @@ def cg_sense(
     )
     scaling = scaling or 1.0
     data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid)
+    start = (
+        {}
+        if x0 is None
+        else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on, torch.complex64)}
+    )
     solve = optim.CG(lambda_=max(float(l2), CG_MIN_L2), maxiter=int(iterations))
-    image = scaling * solve(data.to(on), encoding)
+    image = scaling * solve(data.to(on), encoding, **start)
     return image.to(kspace.device).reshape(kspace.shape[1:])
 
 
@@ -2692,16 +2792,20 @@ SHOT_MOTION_ITERATIONS = 40
 SHOT_MOTION_CENTRE = 0.5
 SHOT_MOTION_TOLERANCE = 0.02
 #: Gauss-Newton steps of each shot's pose against a template image
-#: (:meth:`EpiRecon._shot_poses`): at most ``SHOT_POSE_COARSE_STEPS`` on the
-#: central ``SHOT_POSE_CENTRE`` of k-space, then at most ``SHOT_POSE_STEPS``
-#: on all of it, each stage stopping once a step moves no voxel by
-#: ``SHOT_POSE_TOLERANCE`` voxels. On a 32 x 96 x 96 slab of 8 coils read in 4
-#: shots at R = 8, this reached the turn and shift errors of 5 steps on all of
-#: k-space (4 thousandths of a degree) in 0.4 of their time.
+#: (:meth:`EpiRecon._shot_poses`): at most ``SHOT_POSE_STEPS`` on the central
+#: ``SHOT_POSE_CENTRE`` of k-space, stopping once a step moves no voxel by
+#: ``SHOT_POSE_TOLERANCE`` voxels, then as many on all of it where that centre
+#: keeps fewer than ``SHOT_POSE_CENTRE_POINTS`` points along an axis. In a 7T
+#: simulation of a 440 x 440 x 32 slab at R 4 x 2 in 3 shots, the steps on all
+#: of k-space left the second volume's local shifts and brain NRMSE as they
+#: were and took 0.6 s of the 1.6 s of the fit on an A40. On noise-free
+#: 8-coil slabs with no motion against the template, the centre alone fitted
+#: turns of 0.11 at 8 x 32 x 32 (4 partitions in the centre), 1.6e-3 at
+#: 16 x 32 x 32 and 2.2e-4 at 32 x 64 x 64 (largest rotation-matrix error).
 SHOT_POSE_CENTRE = 0.5
-SHOT_POSE_COARSE_STEPS = 5
 SHOT_POSE_STEPS = 5
 SHOT_POSE_TOLERANCE = 0.05
+SHOT_POSE_CENTRE_POINTS = 8
 
 #: Gauss-Newton steps of each shot-phase fit, and their Levenberg damping, a
 #: fraction of the mean curvature.

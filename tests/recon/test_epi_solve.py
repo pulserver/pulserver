@@ -1366,3 +1366,122 @@ def test_a_slab_whose_wavelet_solve_in_its_poses_fits_worse_than_no_image_is_sol
     assert recon.shot_poses is None
     assert "with the wavelet prior" in caplog.text
     assert float((solved - still).norm() / still.norm()) < 1e-4
+
+
+@pytest.mark.parametrize(
+    ("previous", "expected"),
+    [
+        (True, ["EPI_SLAB_WARM_START_ITERATIONS", "EPI_SLAB_WARM_ITERATIONS"]),
+        (False, ["EPI_SLAB_START_ITERATIONS", "EPI_SLAB_ITERATIONS"]),
+    ],
+)
+def test_a_slab_posed_against_its_last_image_solves_from_it_in_the_warm_steps(
+    monkeypatch, previous, expected
+):
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, image, voxel = _nodding_slab()
+    for name, steps in (
+        ("EPI_SLAB_ITERATIONS", 9),
+        ("EPI_SLAB_START_ITERATIONS", 5),
+        ("EPI_SLAB_WARM_ITERATIONS", 7),
+        ("EPI_SLAB_WARM_START_ITERATIONS", 3),
+    ):
+        monkeypatch.setattr(epi, name, steps)
+    calls = []
+    cg, pics = epi.cg_sense, epi.pics_image
+
+    def counted_cg(*args, **kwargs):
+        calls.append((args[3], kwargs.get("x0")))
+        return cg(*args, **kwargs)
+
+    def counted_pics(*args, **kwargs):
+        calls.append((args[4], None))
+        return pics(*args, **kwargs)
+
+    monkeypatch.setattr(epi, "cg_sense", counted_cg)
+    monkeypatch.setattr(epi, "pics_image", counted_pics)
+
+    epi.EpiRecon(0.003)._solved(
+        kspace,
+        maps,
+        SimpleNamespace(device=None),
+        motion=(masks, voxel, image),
+        previous=previous,
+    )
+
+    assert [steps for steps, _ in calls] == [getattr(epi, name) for name in expected]
+    assert (calls[0][1] is image) == previous
+
+
+def test_a_stated_iteration_count_holds_for_a_slab_posed_against_its_last_image(
+    monkeypatch,
+):
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, image, voxel = _nodding_slab()
+    steps = []
+    cg = epi.cg_sense
+
+    def counted(*args, **kwargs):
+        steps.append(args[3])
+        return cg(*args, **kwargs)
+
+    monkeypatch.setattr(epi, "cg_sense", counted)
+
+    epi.EpiRecon(0.0, 11)._solved(
+        kspace,
+        maps,
+        SimpleNamespace(device=None),
+        motion=(masks, voxel, image),
+        previous=True,
+    )
+
+    assert steps == [11]
+
+
+def test_conjugate_gradients_started_from_the_object_stay_at_it(device):
+    from pulserver.recon.handlers.epi import cg_sense
+
+    image, maps = _phantom(), _maps(coils=8)
+    sampled = torch.zeros(1, 16, 16, dtype=torch.bool)
+    sampled[:, ::2] = True
+    kspace = _kspace(image, maps) * sampled
+    maps = torch.from_numpy(maps)
+
+    def error(solved):
+        return np.linalg.norm(solved.numpy() - image) / np.linalg.norm(image)
+
+    from_zero = cg_sense(kspace, maps, sampled, 1, device)
+    from_object = cg_sense(kspace, maps, sampled, 1, device, x0=torch.from_numpy(image))
+
+    assert error(from_object) < 1e-3
+    assert error(from_object) < 0.01 * error(from_zero)
+
+
+@pytest.mark.parametrize(
+    ("partitions", "centres"),
+    [(16, ["SHOT_POSE_CENTRE"]), (8, ["SHOT_POSE_CENTRE", 1.0])],
+)
+def test_template_shot_poses_are_fitted_on_the_central_kspace_then_all_of_a_thin_slabs(
+    monkeypatch, partitions, centres
+):
+    from bartorch import tools
+
+    from pulserver.recon.handlers import epi
+
+    kspace, maps, masks, image, voxel = _nodding_slab(shape=(partitions, 32, 32))
+    stages = []
+    fit = tools.estimate_shot_poses
+
+    def recorded(*args, **kwargs):
+        stages.append(kwargs["centre"])
+        return fit(*args, **kwargs)
+
+    monkeypatch.setattr(tools, "estimate_shot_poses", recorded)
+
+    epi.EpiRecon(0.0, 20)._solved(
+        kspace, maps, SimpleNamespace(device=None), motion=(masks, voxel, image)
+    )
+
+    assert stages == [getattr(epi, c) if isinstance(c, str) else c for c in centres]

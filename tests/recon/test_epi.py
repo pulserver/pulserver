@@ -1405,3 +1405,145 @@ def test_a_stream_of_calibrations_alone_is_calibrated_when_it_ends():
     recon._calibrate = lambda context: calibrated.append(recon.calibrations)
     recon.finish(context=None)
     assert calibrated == [{0: ["body-coil calibration"]}]
+
+
+VOLUMES, PARTITIONS, LINES, SAMPLES, COILS = 3, 3, 4, 8, 2
+
+
+def _slab_header():
+    """One 3D encoding space of ``VOLUMES`` repetitions."""
+    matrix = SimpleNamespace(
+        matrixSize=SimpleNamespace(x=SAMPLES, y=LINES, z=PARTITIONS),
+        fieldOfView_mm=None,
+    )
+
+    def limit(extent):
+        return SimpleNamespace(minimum=0, maximum=extent - 1, center=extent // 2)
+
+    space = SimpleNamespace(
+        encodedSpace=matrix,
+        reconSpace=matrix,
+        encodingLimits=SimpleNamespace(
+            repetition=limit(VOLUMES),
+            kspace_encoding_step_1=limit(LINES),
+            kspace_encoding_step_2=limit(PARTITIONS),
+        ),
+        trajectory="cartesian",
+    )
+    return SimpleNamespace(
+        encoding=[space],
+        acquisitionSystemInformation=SimpleNamespace(receiverChannels=COILS),
+    )
+
+
+def _slab_volumes():
+    """The readouts of ``VOLUMES`` repetitions of a 3D slab, each partition a navigator then its lines, flagged as the proxy flags a chain file that writes no slice counter."""
+    import ismrmrd
+
+    from pulserver.proxy._enrich import _mark_boundaries
+
+    rows = [
+        (volume, partition, line)
+        for volume in range(VOLUMES)
+        for partition in range(PARTITIONS)
+        for line in range(-1, LINES)
+    ]
+    counters = {
+        "REP": np.array([volume for volume, _, _ in rows], np.int32),
+        "PAR": np.array([partition for _, partition, _ in rows], np.int32),
+        "LIN": np.array([max(line, 0) for _, _, line in rows], np.int32),
+    }
+    navigator = np.array([line < 0 for _, _, line in rows])
+    flags = np.where(
+        navigator,
+        np.uint64(AcquisitionFlag.IS_NAVIGATION_DATA.value),
+        np.uint64(0),
+    )
+    _mark_boundaries(flags, counters, navigator.astype(np.int32), set(counters))
+    rng = np.random.default_rng(0)
+    readouts = []
+    for (volume, partition, line), flag in zip(rows, flags, strict=True):
+        acquisition = ismrmrd.Acquisition()
+        acquisition.resize(SAMPLES, COILS)
+        acquisition.data[:] = rng.standard_normal((COILS, SAMPLES))
+        acquisition.center_sample = SAMPLES // 2
+        acquisition.flags = int(flag)
+        acquisition.idx.repetition = volume
+        acquisition.idx.kspace_encode_step_2 = partition
+        acquisition.idx.kspace_encode_step_1 = max(line, 0)
+        readouts.append(acquisition)
+    return readouts
+
+
+def _slab_stream(worker, triggers=None):
+    """Return the units left open when the slab's readouts end, the outputs ``receive`` and ``flush`` emit as ``(repetition, value)``, and the threads ``recon`` ran in.
+
+    Each volume's output is its k-space sum plus half the previous output, so
+    a unit's output depends on the units reconstructed before it.
+    """
+    import threading
+
+    from pulserver.recon import ReconContext, ReconPlugin
+    from pulserver.recon.handlers.epi import EpiRecon
+
+    model = EpiRecon()
+
+    class Volumes(ReconPlugin):
+        def __init__(self):
+            super().__init__(
+                triggers=model.triggers if triggers is None else triggers,
+                axes=model.axes,
+                merge=model.merge,
+                reject_flags=AcquisitionFlag.IS_NAVIGATION_DATA,
+            )
+            self.recon_in_worker = worker
+
+        def startup(self, context):
+            super().startup(context)
+            self.previous = 0.0
+            self.threads = set()
+
+        def recon(self, context, branch, data):
+            self.threads.add(threading.current_thread() is threading.main_thread())
+            self.previous = float(np.abs(data.data.kspace).sum()) + 0.5 * self.previous
+            return np.full((2, 2), self.previous, dtype=np.float32)
+
+    plugin = Volumes().spawn()
+    context = ReconContext.offline(_slab_header())
+    plugin.startup(context)
+    received = []
+    for readout in _slab_volumes():
+        received += plugin.receive(readout, context)
+    still_open = len(plugin._units)
+    flushed = plugin.flush(context)
+
+    def outputs(emitted):
+        return [
+            (int(data.counters["repetition"]), float(output[0, 0]))
+            for data, output in emitted
+        ]
+
+    return still_open, outputs(received), outputs(flushed), plugin.threads
+
+
+def test_slab_volumes_without_a_slice_counter_close_at_their_last_readouts_in_a_worker_or_not():
+    open_inline, received, flushed, inline = _slab_stream(worker=False)
+    open_threaded, *threaded, worker = _slab_stream(worker=True)
+
+    assert open_inline == open_threaded == 0
+    assert flushed == []
+    assert [repetition for repetition, _ in received] == list(range(VOLUMES))
+    assert threaded[0] + threaded[1] == received
+    assert inline == {True}
+    assert worker == {False}
+
+
+def test_slab_volumes_closed_at_their_last_readouts_give_what_they_give_closed_at_the_end():
+    still_open, received, at_the_end, _ = _slab_stream(
+        worker=False, triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE}
+    )
+    _, at_their_last_readouts, _, _ = _slab_stream(worker=False)
+
+    assert still_open == VOLUMES
+    assert received == []
+    assert at_their_last_readouts == at_the_end

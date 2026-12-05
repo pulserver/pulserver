@@ -42,6 +42,7 @@ __all__ = [
     "ReconResult",
 ]
 
+import collections
 import contextlib
 import copy
 import hashlib
@@ -62,6 +63,7 @@ from collections.abc import (
     MutableMapping,
     Sequence,
 )
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import RLock
@@ -673,9 +675,20 @@ class ReconPlugin(ABC):
     branch has arrived for every combination of the counters in ``axes`` and
     ``merge``. It leaves the plugin before :meth:`recon` runs, so its buffers
     are freed once :meth:`recon` returns; the memory a stream holds is bounded
-    by the units open at once. Units still open at ``LAST_IN_MEASUREMENT`` or
-    at the end of the stream are reconstructed then, in the order they opened
-    and under their own branches.
+    by the units open at once, and those waiting for the worker below. Units
+    still open at ``LAST_IN_MEASUREMENT`` or at the end of the stream are
+    reconstructed then, in the order they opened and under their own branches.
+
+    With ``recon_in_worker`` true, :meth:`recon` runs in one worker thread,
+    one unit at a time in the order they closed, while the readouts that
+    follow run through the gadgets and into their units. What a unit returns
+    is emitted, in that order, by the first :meth:`receive` after it is done,
+    or by :meth:`flush`, which waits for every unit before :meth:`finish`
+    runs. At most ``RECON_BACKLOG`` closed units wait for the worker; one
+    closing beyond them waits for the oldest. An exception raised in
+    :meth:`recon` is raised by the :meth:`receive` or :meth:`flush` that
+    would have emitted the unit's output, and the units behind it are
+    dropped.
 
     Each stream runs on its own :meth:`spawn` of the module-level ``PLUGIN``, so
     state set in the hooks belongs to one stream. ``context.exam`` is shared
@@ -729,6 +742,9 @@ class ReconPlugin(ABC):
     axes, merge : tuple of str
         Read when a stream starts, so a subclass may assign them after
         ``super().__init__``.
+    recon_in_worker : bool
+        Run :meth:`recon` in a worker thread; ``False`` by default, so
+        :meth:`receive` returns the output of every unit it closes.
 
     Examples
     --------
@@ -752,6 +768,8 @@ class ReconPlugin(ABC):
     >>> RootSumOfSquares().triggers["imaging"]
     <AcquisitionFlag.LAST_IN_SLICE: 128>
     """
+
+    recon_in_worker = False
 
     def __init__(
         self,
@@ -902,7 +920,7 @@ class ReconPlugin(ABC):
                     emitted += self._reconstruct(closed, context)
             if last:
                 emitted += self.flush(context)
-        return emitted
+        return emitted + self._collected()
 
     def receive_waveform(self, waveform: Any) -> None:
         """Hold a waveform for the next units that close; see :attr:`ReconData.waveforms`."""
@@ -925,6 +943,10 @@ class ReconPlugin(ABC):
                 for received, readout, placed in self._through(index + 1, held, data):
                     self._place(received, readout, placed)
         emitted = self._reconstruct(list(self._units), context)
+        emitted += self._collected(wait=len(self._pending))
+        if self._worker is not None:
+            self._worker.shutdown()
+            self._worker = None
         if not self._finished:
             self._finished = True
             output = self.finish(context)
@@ -1081,6 +1103,8 @@ class ReconPlugin(ABC):
         self._units: dict[UnitKey, ReconUnit] = {}
         self._waveforms: list[Any] = []
         self._finished = False
+        self._worker: ThreadPoolExecutor | None = None
+        self._pending: collections.deque = collections.deque()
 
     def _accepts(self, acquisition: Any) -> bool:
         return all(
@@ -1161,7 +1185,39 @@ class ReconPlugin(ABC):
         for key in keys:
             data = self._units.pop(key).close()
             data.waveforms = waveforms
+            if self.recon_in_worker:
+                emitted += self._submitted(context, data)
+                continue
             output = self.recon(context, data.branch, data)
+            if output is not None:
+                emitted.append((data, output))
+        return emitted
+
+    def _submitted(
+        self, context: ReconContext, data: ReconData
+    ) -> list[tuple[ReconData | None, Any]]:
+        """Queue a unit's :meth:`recon` on the worker, returning the outputs of the units the backlog waited for."""
+        emitted = self._collected(wait=len(self._pending) + 1 - RECON_BACKLOG)
+        if self._worker is None:
+            self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="recon")
+        future = self._worker.submit(self.recon, context, data.branch, data)
+        self._pending.append((data, future))
+        return emitted
+
+    def _collected(self, wait: int = 0) -> list[tuple[ReconData | None, Any]]:
+        """Return the outputs of the units the worker is done with, in the order they closed, waiting for the first ``wait`` of them."""
+        emitted: list[tuple[ReconData | None, Any]] = []
+        while self._pending and (wait > 0 or self._pending[0][1].done()):
+            data, future = self._pending.popleft()
+            wait -= 1
+            try:
+                output = future.result()
+            except BaseException:
+                if self._worker is not None:
+                    self._worker.shutdown(wait=False, cancel_futures=True)
+                self._worker = None
+                self._pending.clear()
+                raise
             if output is not None:
                 emitted.append((data, output))
         return emitted
@@ -1169,6 +1225,11 @@ class ReconPlugin(ABC):
 
 #: Counters a unit can be laid out along, as ``axes`` names them.
 _AXES = (*LOOP_COUNTERS, "segment")
+
+#: Closed units that may wait for the worker of a plugin whose ``recon`` runs
+#: in one (:attr:`ReconPlugin.recon_in_worker`), the one it reconstructs
+#: included; a unit closing beyond them waits for the oldest to finish.
+RECON_BACKLOG = 2
 
 
 # %% private module subroutines
