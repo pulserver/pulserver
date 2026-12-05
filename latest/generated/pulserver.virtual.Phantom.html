@@ -507,7 +507,9 @@
 <p>The ellipses and the sensitivities are stated along the phantom’s own
 axes, which <code class="docutils literal notranslate"><span class="pre">rotation</span></code> and <code class="docutils literal notranslate"><span class="pre">position</span></code> place in the physical frame:
 the phantom’s point r lies at <code class="docutils literal notranslate"><span class="pre">rotation</span> <span class="pre">&#64;</span> <span class="pre">r</span> <span class="pre">+</span> <span class="pre">position</span></code>, and its coils
-move with it. With <code class="docutils literal notranslate"><span class="pre">coils</span></code> above one, coil c’s sensitivity is
+are placed with it. They stay there while a
+<a class="reference internal" href="pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a> moves the phantom during a scan.
+With <code class="docutils literal notranslate"><span class="pre">coils</span></code> above one, coil c’s sensitivity is
 <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+</span> <span class="pre">depth</span> <span class="pre">cos(2</span> <span class="pre">pi</span> <span class="pre">q_c.r)</span></code>, where <code class="docutils literal notranslate"><span class="pre">q_c</span></code> has magnitude
 <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">period</span></code> and points at <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">pi</span> <span class="pre">c</span> <span class="pre">/</span> <span class="pre">coils</span></code> from x towards y, so each
 coil’s k-space is the object’s, and two copies shifted by <code class="docutils literal notranslate"><span class="pre">q_c</span></code>: every

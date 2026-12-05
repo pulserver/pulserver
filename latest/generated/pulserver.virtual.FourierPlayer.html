@@ -547,7 +547,11 @@ the package to install.</p></li>
 signals; <code class="xref py py-data docutils literal notranslate"><span class="pre">TOLERANCE</span></code> by default.</p></li>
 <li><p><strong>motion</strong> (<a class="reference internal" href="pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><em>RigidMotion</em></a><em>, </em><em>default=None</em>) – How the subject moves: at each pulse’s centre it places the slab the
 pulse selects in the subject, and at each readout’s echo it moves the
-encoding; relaxation and coil sensitivities follow the subject.</p></li>
+encoding and the points the receive coils see. The coils stay fixed in
+the physical frame: each readout is received with the sensitivities
+at the places its pose, held to <code class="xref py py-data docutils literal notranslate"><span class="pre">_COIL_TURN</span></code> and
+<code class="xref py py-data docutils literal notranslate"><span class="pre">_COIL_SHIFT</span></code>, moves the subject’s points to. Relaxation and the
+transmit field follow the subject.</p></li>
 <li><p><strong>girf</strong> (<a class="reference internal" href="pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><em>Girf</em></a><em>, </em><em>default=None</em>) – The impulse response the gradients play through.</p></li>
 <li><p><strong>noise</strong> (<a class="reference internal" href="pulserver.virtual.ReceiveNoise.html#pulserver.virtual.ReceiveNoise" title="pulserver.virtual.ReceiveNoise"><em>ReceiveNoise</em></a><em>, </em><em>default=None</em>) – Receive noise added to every readout; none by default.</p></li>
 <li><p><strong>physiology</strong> (<a class="reference internal" href="pulserver.virtual.PhysiologicalField.html#pulserver.virtual.PhysiologicalField" title="pulserver.virtual.PhysiologicalField"><em>PhysiologicalField</em></a><em>, </em><em>default=None</em>) – Field offset common to the object, taken at each readout’s excitation;

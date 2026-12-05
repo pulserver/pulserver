@@ -500,7 +500,9 @@
 <span class="sd">    The ellipses and the sensitivities are stated along the phantom's own</span>
 <span class="sd">    axes, which ``rotation`` and ``position`` place in the physical frame:</span>
 <span class="sd">    the phantom's point r lies at ``rotation @ r + position``, and its coils</span>
-<span class="sd">    move with it. With ``coils`` above one, coil c's sensitivity is</span>
+<span class="sd">    are placed with it. They stay there while a</span>
+<span class="sd">    :class:`~pulserver.virtual.RigidMotion` moves the phantom during a scan.</span>
+<span class="sd">    With ``coils`` above one, coil c's sensitivity is</span>
 <span class="sd">    ``1 + depth cos(2 pi q_c.r)``, where ``q_c`` has magnitude</span>
 <span class="sd">    ``1 / period`` and points at ``2 pi c / coils`` from x towards y, so each</span>
 <span class="sd">    coil's k-space is the object's, and two copies shifted by ``q_c``: every</span>

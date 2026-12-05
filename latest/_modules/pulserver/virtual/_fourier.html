@@ -504,6 +504,15 @@
 <span class="c1"># play one selector and keep the groups of entries few.</span>
 <span class="n">_POSE_TURN</span><span class="p">,</span> <span class="n">_POSE_SHIFT</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">,</span> <span class="mf">1e-4</span>
 
+<span class="c1"># Steps a subject's pose is held to where it places the points the receive</span>
+<span class="c1"># coils see, in rad and m: a turn moves a point 0.1 m from the isocentre by the</span>
+<span class="c1"># shift, 0.25 mm. A pose held to them is off by half a step at most along each</span>
+<span class="c1"># component, over which the sensitivities of a head array of loops close about</span>
+<span class="c1"># the head change by under one percent (rms over the head) with every</span>
+<span class="c1"># component off at once. The readouts held to one pose are received through</span>
+<span class="c1"># one set of sensitivities, each set a transform of the images of its own.</span>
+<span class="n">_COIL_TURN</span><span class="p">,</span> <span class="n">_COIL_SHIFT</span> <span class="o">=</span> <span class="mf">2.5e-3</span><span class="p">,</span> <span class="mf">2.5e-4</span>
+
 <span class="c1">#: Widest steps, in Hz, of the frequencies the basis across a readout is</span>
 <span class="c1">#: tabulated at and fitted to; and the cycles neighbouring frequencies part by</span>
 <span class="c1">#: over the longest time the basis spans, from which the steps narrow.</span>
@@ -621,7 +630,11 @@
 <span class="sd">    motion : RigidMotion, default=None</span>
 <span class="sd">        How the subject moves: at each pulse's centre it places the slab the</span>
 <span class="sd">        pulse selects in the subject, and at each readout's echo it moves the</span>
-<span class="sd">        encoding; relaxation and coil sensitivities follow the subject.</span>
+<span class="sd">        encoding and the points the receive coils see. The coils stay fixed in</span>
+<span class="sd">        the physical frame: each readout is received with the sensitivities</span>
+<span class="sd">        at the places its pose, held to :data:`_COIL_TURN` and</span>
+<span class="sd">        :data:`_COIL_SHIFT`, moves the subject's points to. Relaxation and the</span>
+<span class="sd">        transmit field follow the subject.</span>
 <span class="sd">    girf : Girf, default=None</span>
 <span class="sd">        The impulse response the gradients play through.</span>
 <span class="sd">    noise : ReceiveNoise, default=None</span>
@@ -672,7 +685,13 @@
         <span class="n">winds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">((</span><span class="n">timeline</span><span class="o">.</span><span class="n">readouts</span><span class="o">.</span><span class="n">winding</span> <span class="o">@</span> <span class="n">spanned</span><span class="p">)</span> <span class="o">*</span> <span class="n">voxel</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="n">timeline</span><span class="o">.</span><span class="n">read_free_induction</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="o">~</span><span class="n">_dephases</span><span class="p">(</span><span class="n">winds</span><span class="p">)))</span>
         <span class="n">shifted</span> <span class="o">=</span> <span class="n">_shifted</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">voxel</span><span class="p">,</span> <span class="n">spanned</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_poses</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">motion</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_poses</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">motion</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_receive</span> <span class="o">=</span> <span class="n">tissue</span><span class="o">.</span><span class="n">receive</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_poses</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_receiving</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">motion</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">echoes</span> <span class="o">=</span> <span class="n">_echo_poses</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">motion</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_poses</span> <span class="o">=</span> <span class="n">_poses</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">echoes</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">tissue</span><span class="o">.</span><span class="n">receive</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_receiving</span> <span class="o">=</span> <span class="n">_coil_poses</span><span class="p">(</span><span class="o">*</span><span class="n">echoes</span><span class="p">)</span>
         <span class="n">at_rest</span> <span class="o">=</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">pulses</span><span class="p">)</span>
         <span class="n">station_of_pulse</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_selectors</span><span class="p">(</span><span class="n">pulses</span><span class="p">,</span> <span class="n">at_rest</span><span class="p">)</span>
         <span class="n">selection</span> <span class="o">=</span> <span class="n">at_rest</span> <span class="k">if</span> <span class="n">motion</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">pulses</span><span class="p">,</span> <span class="n">motion</span><span class="p">)</span>
@@ -969,7 +988,7 @@
             <span class="p">)</span>
             <span class="n">images</span><span class="p">[:,</span> <span class="p">(</span><span class="n">place</span> <span class="o">*</span> <span class="n">strides</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)]</span> <span class="o">=</span> <span class="n">weights</span><span class="o">.</span><span class="n">T</span>
             <span class="n">grid</span><span class="o">.</span><span class="n">images</span> <span class="o">=</span> <span class="n">images</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">terms</span><span class="p">,</span> <span class="o">*</span><span class="n">grid</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-            <span class="n">grid</span><span class="o">.</span><span class="n">sensitivities</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">coils</span><span class="p">(</span><span class="n">tissue</span><span class="p">,</span> <span class="n">rotation</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+            <span class="n">grid</span><span class="o">.</span><span class="n">sensitivities</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">coils</span><span class="p">(</span><span class="n">tissue</span><span class="o">.</span><span class="n">receive</span><span class="p">,</span> <span class="n">rotation</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">grid</span>
         <span class="n">cube</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">cube</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">tissue</span><span class="o">.</span><span class="n">spacing</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
         <span class="n">images</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span>
@@ -989,7 +1008,7 @@
                 <span class="n">spectrum</span> <span class="o">*</span> <span class="n">cube</span><span class="p">,</span> <span class="n">dims</span><span class="p">,</span> <span class="n">inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span>
             <span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">spectrum</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
         <span class="n">grid</span><span class="o">.</span><span class="n">images</span> <span class="o">=</span> <span class="n">images</span>
-        <span class="n">grid</span><span class="o">.</span><span class="n">sensitivities</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">coils</span><span class="p">(</span><span class="n">tissue</span><span class="p">,</span> <span class="n">rotation</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">grid</span><span class="o">.</span><span class="n">sensitivities</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">coils</span><span class="p">(</span><span class="n">tissue</span><span class="o">.</span><span class="n">receive</span><span class="p">,</span> <span class="n">rotation</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">grid</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_coefficients</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">_Basis</span><span class="p">,</span> <span class="n">part</span><span class="p">:</span> <span class="nb">slice</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
@@ -1033,25 +1052,65 @@
                 <span class="n">grid</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">grid</span><span class="o">.</span><span class="n">sensitivities</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
             <span class="p">)</span>
             <span class="n">step</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">_BUDGET</span> <span class="o">//</span> <span class="p">(</span><span class="mi">8</span> <span class="o">*</span> <span class="n">rows</span><span class="p">))</span>
-            <span class="k">for</span> <span class="n">begin</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">every</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_acquire_station</span><span class="p">(</span>
-                    <span class="n">out</span><span class="p">,</span>
-                    <span class="n">every</span><span class="p">[</span><span class="n">begin</span> <span class="p">:</span> <span class="n">begin</span> <span class="o">+</span> <span class="n">step</span><span class="p">],</span>
-                    <span class="n">readout</span><span class="p">,</span>
-                    <span class="n">grid</span><span class="p">,</span>
-                    <span class="n">basis</span><span class="p">,</span>
-                    <span class="n">firsts</span><span class="p">,</span>
-                    <span class="n">first</span><span class="p">,</span>
-                    <span class="n">k</span><span class="p">,</span>
-                    <span class="n">receiver</span><span class="p">,</span>
-                    <span class="n">echo_phase</span><span class="p">,</span>
-                <span class="p">)</span>
+            <span class="k">for</span> <span class="n">held</span><span class="p">,</span> <span class="n">coarse</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_received</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">readout</span><span class="p">,</span> <span class="n">every</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">begin</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">held</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_acquire_station</span><span class="p">(</span>
+                        <span class="n">out</span><span class="p">,</span>
+                        <span class="n">held</span><span class="p">[</span><span class="n">begin</span> <span class="p">:</span> <span class="n">begin</span> <span class="o">+</span> <span class="n">step</span><span class="p">],</span>
+                        <span class="n">readout</span><span class="p">,</span>
+                        <span class="n">grid</span><span class="p">,</span>
+                        <span class="n">basis</span><span class="p">,</span>
+                        <span class="n">coarse</span><span class="p">,</span>
+                        <span class="n">firsts</span><span class="p">,</span>
+                        <span class="n">first</span><span class="p">,</span>
+                        <span class="n">k</span><span class="p">,</span>
+                        <span class="n">receiver</span><span class="p">,</span>
+                        <span class="n">echo_phase</span><span class="p">,</span>
+                    <span class="p">)</span>
         <span class="k">return</span> <span class="n">out</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_received</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">_Grid</span><span class="p">,</span> <span class="n">readout</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">every</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Yield the samples ``every`` of a station by the pose they are received in, with the coils' sensitivities in it on the grid's coarse points.</span>
+
+<span class="sd">        The coils stay in the physical frame while the subject moves; the</span>
+<span class="sd">        grid lies in the subject's frame, where they are found at the places</span>
+<span class="sd">        the pose moves its points to. Without motion, or with coils of</span>
+<span class="sd">        uniform sensitivity, every sample is received through the</span>
+<span class="sd">        sensitivities at rest.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_receiving</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">yield</span> <span class="n">every</span><span class="p">,</span> <span class="n">grid</span><span class="o">.</span><span class="n">sensitivities</span>
+            <span class="k">return</span>
+        <span class="n">held</span><span class="p">,</span> <span class="n">turns</span><span class="p">,</span> <span class="n">shifts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_receiving</span>
+        <span class="n">poses</span> <span class="o">=</span> <span class="n">held</span><span class="p">[</span><span class="n">readout</span><span class="p">[</span><span class="n">every</span><span class="p">]]</span>
+        <span class="k">for</span> <span class="n">pose</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">poses</span><span class="p">):</span>
+            <span class="k">yield</span> <span class="p">(</span>
+                <span class="n">every</span><span class="p">[</span><span class="n">poses</span> <span class="o">==</span> <span class="n">pose</span><span class="p">],</span>
+                <span class="n">grid</span><span class="o">.</span><span class="n">coils</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_receive</span><span class="p">,</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_timeline</span><span class="o">.</span><span class="n">rotation</span><span class="p">,</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
+                    <span class="p">(</span><span class="n">turns</span><span class="p">[</span><span class="n">pose</span><span class="p">],</span> <span class="n">shifts</span><span class="p">[</span><span class="n">pose</span><span class="p">]),</span>
+                <span class="p">),</span>
+            <span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_acquire_station</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">chosen</span><span class="p">,</span> <span class="n">readout</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">basis</span><span class="p">,</span> <span class="n">firsts</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">receiver</span><span class="p">,</span> <span class="n">echo_phase</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">out</span><span class="p">,</span>
+        <span class="n">chosen</span><span class="p">,</span>
+        <span class="n">readout</span><span class="p">,</span>
+        <span class="n">grid</span><span class="p">,</span>
+        <span class="n">basis</span><span class="p">,</span>
+        <span class="n">coarse</span><span class="p">,</span>
+        <span class="n">firsts</span><span class="p">,</span>
+        <span class="n">first</span><span class="p">,</span>
+        <span class="n">k</span><span class="p">,</span>
+        <span class="n">receiver</span><span class="p">,</span>
+        <span class="n">echo_phase</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Add to ``out`` the samples ``chosen`` of one station, ``(coils, samples)``."""</span>
+<span class="w">        </span><span class="sd">"""Add to ``out`` the samples ``chosen`` of one station, received with the coils' sensitivities ``coarse``, ``(coils, samples)``."""</span>
         <span class="n">device</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span>
         <span class="n">where</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">chosen</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
         <span class="n">position</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">readouts</span><span class="p">,</span> <span class="n">readout</span><span class="p">[</span><span class="n">chosen</span><span class="p">])</span>
@@ -1077,7 +1136,7 @@
         <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
         <span class="n">traj</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">trajectory</span><span class="p">(</span><span class="n">at</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)[</span><span class="kc">None</span><span class="p">]</span>
         <span class="n">terms</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="n">coils</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">sensitivities</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">coils</span> <span class="o">=</span> <span class="n">coarse</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="c1"># A transform holds coils times image terms on the grid: whole coils</span>
         <span class="c1"># of every term where they fit in the budget, else one coil's terms</span>
         <span class="c1"># a batch at a time.</span>
@@ -1087,7 +1146,7 @@
         <span class="n">transforms</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">c0</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">coils</span><span class="p">,</span> <span class="n">per_coil</span><span class="p">):</span>
             <span class="n">c1</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">c0</span> <span class="o">+</span> <span class="n">per_coil</span><span class="p">,</span> <span class="n">coils</span><span class="p">)</span>
-            <span class="n">sensitivity</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">sensitivity</span><span class="p">(</span><span class="n">c0</span><span class="p">,</span> <span class="n">c1</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
+            <span class="n">sensitivity</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">sensitivity</span><span class="p">(</span><span class="n">coarse</span><span class="p">,</span> <span class="n">c0</span><span class="p">,</span> <span class="n">c1</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
             <span class="n">summed</span> <span class="o">=</span> <span class="mi">0</span>
             <span class="k">for</span> <span class="n">t0</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">terms</span><span class="p">,</span> <span class="n">per_term</span><span class="p">):</span>
                 <span class="n">t1</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">t0</span> <span class="o">+</span> <span class="n">per_term</span><span class="p">,</span> <span class="n">terms</span><span class="p">)</span>
@@ -1195,10 +1254,47 @@
     <span class="k">return</span> <span class="n">offset_hz</span><span class="p">,</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="p">(</span><span class="n">start_us</span> <span class="o">-</span> <span class="n">fired_us</span><span class="p">),</span> <span class="n">dwell_s</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_echo_poses</span><span class="p">(</span>
+    <span class="n">timeline</span><span class="p">:</span> <span class="n">Timeline</span><span class="p">,</span> <span class="n">motion</span><span class="p">:</span> <span class="n">RigidMotion</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the subject's pose at each readout's echo: ``R`` ``(n, 3, 3)`` and ``s`` ``(n, 3)`` in m, along the physical axes."""</span>
+    <span class="n">turns</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">timeline</span><span class="o">.</span><span class="n">readouts</span><span class="p">),</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+    <span class="n">shifts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">timeline</span><span class="o">.</span><span class="n">readouts</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">at</span><span class="p">,</span> <span class="n">echo_us</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">timeline</span><span class="o">.</span><span class="n">readouts</span><span class="o">.</span><span class="n">echo_us</span><span class="p">):</span>
+        <span class="n">turns</span><span class="p">[</span><span class="n">at</span><span class="p">],</span> <span class="n">shifts</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="o">=</span> <span class="n">motion</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="mf">1e-6</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">echo_us</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">turns</span><span class="p">,</span> <span class="n">shifts</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_coil_poses</span><span class="p">(</span>
+    <span class="n">turns</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">shifts</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return which pose each readout is received in, and those poses.</span>
+
+<span class="sd">    Each readout's pose at its echo, ``turns`` ``(n, 3, 3)`` and ``shifts``</span>
+<span class="sd">    ``(n, 3)`` physical, is held to whole steps of :data:`_COIL_TURN` along</span>
+<span class="sd">    its rotation vector and of :data:`_COIL_SHIFT` along its shift; readouts</span>
+<span class="sd">    held to the same steps share a pose. The poses are ``R`` ``(m, 3, 3)`` and</span>
+<span class="sd">    ``s`` ``(m, 3)`` in m, physical.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial.transform</span><span class="w"> </span><span class="kn">import</span> <span class="n">Rotation</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">turns</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">Rotation</span><span class="o">.</span><span class="n">from_matrix</span><span class="p">(</span><span class="n">turns</span><span class="p">)</span><span class="o">.</span><span class="n">as_rotvec</span><span class="p">()</span> <span class="o">/</span> <span class="n">_COIL_TURN</span><span class="p">,</span> <span class="n">shifts</span> <span class="o">/</span> <span class="n">_COIL_SHIFT</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">held</span><span class="p">,</span> <span class="n">of</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">of</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+        <span class="n">Rotation</span><span class="o">.</span><span class="n">from_rotvec</span><span class="p">(</span><span class="n">_COIL_TURN</span> <span class="o">*</span> <span class="n">held</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">])</span><span class="o">.</span><span class="n">as_matrix</span><span class="p">()</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+        <span class="n">_COIL_SHIFT</span> <span class="o">*</span> <span class="n">held</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">:]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
+    <span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_poses</span><span class="p">(</span>
-    <span class="n">timeline</span><span class="p">:</span> <span class="n">Timeline</span><span class="p">,</span> <span class="n">motion</span><span class="p">:</span> <span class="n">RigidMotion</span><span class="p">,</span> <span class="n">device</span>
+    <span class="n">timeline</span><span class="p">:</span> <span class="n">Timeline</span><span class="p">,</span> <span class="n">echoes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">device</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return what the subject's pose at each readout's echo does to its k-space locations, and widen the reach of each to cover them.</span>
+<span class="w">    </span><span class="sd">"""Return what the subject's pose at each readout's echo, ``echoes`` as :func:`_echo_poses` gives them, does to its k-space locations, and widen the reach of each to cover them.</span>
 
 <span class="sd">    A subject at ``R p + s`` acquires at k what the subject at rest acquires</span>
 <span class="sd">    at ``R^T k``, times exp(-2 pi i k . s): per readout, ``R^T`` along the</span>
@@ -1215,7 +1311,7 @@
     <span class="n">turns</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">readouts</span><span class="p">),</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
     <span class="n">shifts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">readouts</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
     <span class="k">for</span> <span class="n">at</span><span class="p">,</span> <span class="n">echo_us</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">readouts</span><span class="o">.</span><span class="n">echo_us</span><span class="p">):</span>
-        <span class="n">turn</span><span class="p">,</span> <span class="n">shift</span> <span class="o">=</span> <span class="n">motion</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="mf">1e-6</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">echo_us</span><span class="p">))</span>
+        <span class="n">turn</span><span class="p">,</span> <span class="n">shift</span> <span class="o">=</span> <span class="n">echoes</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">at</span><span class="p">],</span> <span class="n">echoes</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="n">at</span><span class="p">]</span>
         <span class="n">turns</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="o">=</span> <span class="n">rotation</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">turn</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">rotation</span>
         <span class="n">shifts</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="o">=</span> <span class="n">rotation</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">shift</span>
         <span class="n">slab</span> <span class="o">=</span> <span class="n">across</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">echo_us</span><span class="p">))</span>
@@ -2773,8 +2869,22 @@
             <span class="n">located</span> <span class="o">=</span> <span class="n">located</span> <span class="o">-</span> <span class="n">size</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">located</span> <span class="o">/</span> <span class="n">size</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">located</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">coils</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tissue</span><span class="p">:</span> <span class="n">Tissue</span><span class="p">,</span> <span class="n">rotation</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return each coil's sensitivity on a coarser grid spanning this one, ``(coils, *coarse)``."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">coils</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">receive</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span>
+        <span class="n">rotation</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">device</span><span class="p">,</span>
+        <span class="n">pose</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return each coil's sensitivity on a coarser grid spanning this one, ``(coils, *coarse)``.</span>
+
+<span class="sd">        ``receive`` gives the sensitivities at physical points, as</span>
+<span class="sd">        :attr:`Tissue.receive` does. A ``pose``, ``R`` and ``s`` physical,</span>
+<span class="sd">        moves the subject's point ``p`` to ``R p + s``, where the coils,</span>
+<span class="sd">        fixed in the physical frame, see it. Along an axis the grid does not</span>
+<span class="sd">        span, every point is moved into the plane its centre is moved into,</span>
+<span class="sd">        where the subject's excited spins lie.</span>
+<span class="sd">        """</span>
         <span class="n">extent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">delta</span>
         <span class="n">coarse</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">extent</span> <span class="o">/</span> <span class="n">_COIL_SPACING</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
         <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span>
@@ -2788,7 +2898,15 @@
         <span class="n">logical</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">centre</span><span class="p">,</span> <span class="p">(</span><span class="n">mesh</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">size</span> <span class="k">if</span> <span class="n">mesh</span> <span class="k">else</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
         <span class="k">for</span> <span class="n">at</span><span class="p">,</span> <span class="n">axis</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">):</span>
             <span class="n">logical</span><span class="p">[:,</span> <span class="n">axis</span><span class="p">]</span> <span class="o">=</span> <span class="n">mesh</span><span class="p">[</span><span class="n">at</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
-        <span class="n">received</span> <span class="o">=</span> <span class="n">tissue</span><span class="o">.</span><span class="n">receive</span><span class="p">(</span><span class="n">logical</span> <span class="o">@</span> <span class="n">rotation</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pose</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">turn</span><span class="p">,</span> <span class="n">shift</span> <span class="o">=</span> <span class="n">pose</span>
+            <span class="n">physical</span> <span class="o">=</span> <span class="n">logical</span> <span class="o">@</span> <span class="n">rotation</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">turn</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">shift</span>
+            <span class="n">flat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">setdiff1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">)</span>
+            <span class="n">logical</span> <span class="o">=</span> <span class="n">physical</span> <span class="o">@</span> <span class="n">rotation</span>
+            <span class="n">logical</span><span class="p">[:,</span> <span class="n">flat</span><span class="p">]</span> <span class="o">=</span> <span class="p">((</span><span class="n">rotation</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">centre</span><span class="p">)</span> <span class="o">@</span> <span class="n">turn</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">shift</span><span class="p">)</span> <span class="o">@</span> <span class="n">rotation</span><span class="p">[</span>
+                <span class="p">:,</span> <span class="n">flat</span>
+            <span class="p">]</span>
+        <span class="n">received</span> <span class="o">=</span> <span class="n">receive</span><span class="p">(</span><span class="n">logical</span> <span class="o">@</span> <span class="n">rotation</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">received</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">received</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">logical</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">1</span><span class="p">))</span>
         <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">received</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">*</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">coarse</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
@@ -2798,9 +2916,9 @@
             <span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span>
         <span class="p">)</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">sensitivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the sensitivities of coils ``first`` to before ``last`` on the grid."""</span>
-        <span class="n">held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sensitivities</span><span class="p">[</span><span class="n">first</span><span class="p">:</span><span class="n">last</span><span class="p">]</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sensitivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coarse</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the sensitivities of coils ``first`` to before ``last`` on the grid, from those on its coarse points, ``coarse`` as :meth:`coils` gives them."""</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="n">coarse</span><span class="p">[</span><span class="n">first</span><span class="p">:</span><span class="n">last</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">held</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">held</span>
         <span class="n">mode</span> <span class="o">=</span> <span class="p">{</span><span class="mi">1</span><span class="p">:</span> <span class="s2">"linear"</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">"bilinear"</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="s2">"trilinear"</span><span class="p">}[</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">)]</span>
