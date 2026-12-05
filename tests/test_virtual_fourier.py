@@ -978,14 +978,17 @@ def test_imaging_starts_at_the_excitation_of_the_last_files_first_readout(
 def test_a_subject_at_rest_until_imaging_moves_only_in_the_last_file(converted):
     path = converted / "dedup_gre_pair.seq"
     tissue = virtual.Phantom(_POSED).tissue(1e-3)
-    turn, shift = _rotation(np.array([0.0, 0.0, 0.2])), (0.004, -0.003, 0.0)
     timeline = Timeline(path)
     last = timeline.played["subsequence"][timeline.readouts.block] == 1
 
     def acquired(start=None):
+        # A shift: a turn would widen the k-space, and so the grid, of the
+        # readouts at rest too.
         motion = None
         if start is not None:
-            motion = virtual.RigidMotion(lambda t: turn, lambda t: shift, start=start)
+            motion = virtual.RigidMotion(
+                offset=lambda t: [0.004, -0.003, 0.0], start=start
+            )
         return virtual.simulate(path, tissue, device="cpu", motion=motion)
 
     def joined(readouts, chosen):
