@@ -497,8 +497,14 @@ class FourierPlayer:
         ]
         count = members.size
         widest = max(width, max(c[2] for c in classes))
-        carried = max(c[4].carried for c in classes)
-        step = max(1, _BUDGET // max(8 * count * widest + carried, 1))
+        # A batch also holds the states its parts carry; whether every atom's
+        # signals fit is a question of the signals alone.
+        fits = max(1, _BUDGET // max(8 * count * widest, 1))
+        step = max(
+            1,
+            _BUDGET
+            // max(8 * count * widest + max(c[4].state_bytes for c in classes), 1),
+        )
 
         def simulated(chosen: torch.Tensor) -> torch.Tensor:
             """Return the signals of the chosen atoms, ``(groups, atoms, readouts)``."""
@@ -545,7 +551,7 @@ class FourierPlayer:
 
         carried = self._carried(local, atoms)
         sketched = max(1, _SKETCH // count)
-        if atoms.numel() <= max(sketched, step):
+        if atoms.numel() <= max(sketched, fits):
             signals = simulated(atoms)
             right = self._spanning(signals, carried, width)
             coefficients = signals @ right.mH
@@ -1263,7 +1269,7 @@ class _Parts:
         )
 
     @property
-    def carried(self) -> int:
+    def state_bytes(self) -> int:
         """Bytes per atom the states carried between parts take at once: kept, indexed by their parents, laid out for the kernel, and the next kept."""
         if len(self.parts) < 2:
             return 0
