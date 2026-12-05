@@ -343,7 +343,9 @@ class FourierPlayer:
                 raise ValueError("reimage takes a transmit field of the same magnitude")
             self._entries = dataclasses.replace(self._entries, transmit=transmit)
         self._grids = [
-            None if basis is None else self._image(basis, tissue, self._timeline.rotation)
+            None
+            if basis is None
+            else self._image(basis, tissue, self._timeline.rotation)
             for basis in self._bases
         ]
         self._acquired_ahead = None
@@ -420,9 +422,9 @@ class FourierPlayer:
         # holds the same signals. The fat inversions of other slices, which
         # every station's fat sees, then stay out of its water's stream.
         rows = self._groups[members] > 0
-        pulses_per = np.bincount(
-            selector_of, minlength=self._groups.shape[1]
-        ).astype(np.float64)
+        pulses_per = np.bincount(selector_of, minlength=self._groups.shape[1]).astype(
+            np.float64
+        )
         classes = []
         # Each class plays only the atoms its own entries hold: the fat's
         # groups none of the water's atoms, and the other way round.
@@ -460,7 +462,16 @@ class FourierPlayer:
                 description, repetitions=1, record="all", device=self.device
             )
             classes.append(
-                (torch.as_tensor(index, device=self.device), column, played, weigh, description, packed, across, used)
+                (
+                    torch.as_tensor(index, device=self.device),
+                    column,
+                    played,
+                    weigh,
+                    description,
+                    packed,
+                    across,
+                    used,
+                )
             )
         # Readouts that record the same played signal in every class share a column.
         combos, column = np.unique(
@@ -468,7 +479,10 @@ class FourierPlayer:
         )
         column = column.reshape(-1)
         width = combos.shape[0]
-        sources = [torch.as_tensor(combos[:, at], device=self.device) for at in range(len(classes))]
+        sources = [
+            torch.as_tensor(combos[:, at], device=self.device)
+            for at in range(len(classes))
+        ]
         count = members.size
         widest = max(width, max(c[2] for c in classes))
         step = max(1, _BUDGET // max(8 * count * widest, 1))
@@ -480,9 +494,16 @@ class FourierPlayer:
                 some = chosen[first : first + step]
                 signal = None
                 place = torch.searchsorted(atoms, some)
-                for (index, _, played, weigh, description, packed, across, used), source in zip(
-                    classes, sources
-                ):
+                for (
+                    index,
+                    _,
+                    played,
+                    weigh,
+                    description,
+                    packed,
+                    across,
+                    used,
+                ), source in zip(classes, sources, strict=True):
                     taken = torch.nonzero(used[place]).reshape(-1)
                     if not taken.numel():
                         continue
@@ -505,7 +526,9 @@ class FourierPlayer:
                         part = weigh(part, these)
                     if signal is None:
                         signal = torch.zeros(
-                            (count, some.numel(), width), dtype=part.dtype, device=self.device
+                            (count, some.numel(), width),
+                            dtype=part.dtype,
+                            device=self.device,
                         )
                     signal[index[:, None], taken[None, :]] = part[..., source]
                 parts.append(signal)
@@ -1041,7 +1064,10 @@ def _slabs(timeline: Timeline, bands: bool = False) -> list:
                 width = 0.0
             elif bands:
                 runs = np.split(above, np.flatnonzero(np.diff(above) > 1) + 1)
-                width = min(float(detuning[r[-1]] - detuning[r[0]]) for r in runs) / strength
+                width = (
+                    min(float(detuning[r[-1]] - detuning[r[0]]) for r in runs)
+                    / strength
+                )
             else:
                 width = float(detuning[above[-1]] - detuning[above[0]]) / strength
         slabs.append(None if not np.isfinite(width) else (rotation.T @ axis, width))
@@ -1566,7 +1592,11 @@ def _pose_steps(timeline: Timeline, step: float | None = None) -> tuple[float, f
             resolved = float(reach @ np.abs(direction))
             voxel = 0.5 / resolved if resolved * width >= 1.0 else math.inf
             thinnest = min(thinnest, width, voxel)
-        step = _POSE_FRACTION * thinnest if np.isfinite(thinnest) and thinnest > 0 else 1e-4
+        step = (
+            _POSE_FRACTION * thinnest
+            if np.isfinite(thinnest) and thinnest > 0
+            else 1e-4
+        )
     return float(step) / _POSE_RADIUS, float(step)
 
 
@@ -1823,13 +1853,20 @@ def _acting_classes(
     sizes = np.bincount(of, minlength=patterns.shape[0]).astype(np.float64)
     patterns = list(patterns)
     members = [np.flatnonzero(of == at) for at in range(len(patterns))]
-    cost = lambda pattern: float(pulses[pattern].sum())
+
+    def cost(pattern: np.ndarray) -> float:
+        return float(pulses[pattern].sum())
+
     while len(patterns) > most:
         own = np.array([sizes[a] * cost(patterns[a]) for a in range(len(patterns))])
         best, pair = np.inf, (0, 1)
         for a in range(len(patterns)):
             for b in range(a + 1, len(patterns)):
-                extra = (sizes[a] + sizes[b]) * cost(patterns[a] | patterns[b]) - own[a] - own[b]
+                extra = (
+                    (sizes[a] + sizes[b]) * cost(patterns[a] | patterns[b])
+                    - own[a]
+                    - own[b]
+                )
                 if extra < best:
                     best, pair = extra, (a, b)
         a, b = pair
@@ -1838,7 +1875,7 @@ def _acting_classes(
         sizes[a] += sizes[b]
         del patterns[b], members[b]
         sizes = np.delete(sizes, b)
-    return [(np.sort(m), p) for m, p in zip(members, patterns)]
+    return [(np.sort(m), p) for m, p in zip(members, patterns, strict=True)]
 
 
 def _stations(
@@ -2091,7 +2128,9 @@ def _thinned(stream: _Stream, kept: np.ndarray) -> _Stream:
     orders = passed[following] - passed[at]
     shifting = np.flatnonzero(stream.orders > 0)
     first = np.searchsorted(shifting, at)
-    first_shift = shifting[np.minimum(first, max(shifting.size - 1, 0))] if shifting.size else at
+    first_shift = (
+        shifting[np.minimum(first, max(shifting.size - 1, 0))] if shifting.size else at
+    )
     shift_us = np.where(orders > 0, stream.shift_us[first_shift], stream.time_us[at])
     thinned = stream.subset(at)
     return dataclasses.replace(thinned, orders=orders, shift_us=shift_us)

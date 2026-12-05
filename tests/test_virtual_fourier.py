@@ -1319,9 +1319,7 @@ def test_a_player_reimaged_under_another_transmit_magnitude_is_refused(tmp_path)
 
 
 def test_classes_cover_every_group_once_and_play_every_selector_that_turns_them():
-    rows = np.array(
-        [[1, 0, 0], [1, 0, 0], [1, 1, 0], [1, 0, 1], [1, 1, 1]], dtype=bool
-    )
+    rows = np.array([[1, 0, 0], [1, 0, 0], [1, 1, 0], [1, 0, 1], [1, 1, 1]], dtype=bool)
     classes = _fourier._acting_classes(rows, np.array([10.0, 100.0, 1000.0]), most=2)
 
     assert len(classes) == 2
