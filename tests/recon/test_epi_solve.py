@@ -1656,10 +1656,13 @@ def test_the_shot_sense_base_of_a_series_is_built_once_for_every_volume(monkeypa
     recon = epi.EpiRecon(1e-3)
     context = ReconContext(header=None, exam=None, device=None)
 
-    first = recon._shot_base(context, maps, masks, voxel)
-    second = recon._shot_base(context, maps, masks, voxel)
+    # Every volume hands the maps over as a new tensor, as EpiRecon._maps does.
+    first = recon._shot_base(context, maps.reshape(maps.shape), masks, voxel)
+    second = recon._shot_base(context, maps.reshape(maps.shape), masks, voxel)
+    other = recon._shot_base(context, maps * 2, masks, voxel)
 
-    assert first is second and len(built) == 1
+    assert first is second and other is not first and len(built) == 2
+    assert len(context.memos) == 2
 
 
 def test_a_wavelet_solve_over_a_smooth_phase_is_the_solve_over_the_maps_times_it():

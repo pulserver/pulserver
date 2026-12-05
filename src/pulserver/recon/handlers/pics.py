@@ -61,12 +61,12 @@ FISTA_STEP = 0.95
 #: object turned and shifted in image space inside fixed coils by Fourier
 #: shears (:func:`bartorch.tools.shot_sense`), each shot read on its own
 #: Cartesian lines; the at-rest part is built once per series.
-POSED_ENCODING = "nufft"
+POSED_ENCODING = "shear"
 
 #: Under ``POSED_ENCODING = "shear"``, ``"coil0"`` takes the phase of the
 #: first coil's sensitivity out of the maps and moves it with the object
 #: (``shot_sense(moving_phase=maps[0])``); ``None`` keeps the maps as given.
-POSED_MOVING_PHASE = None
+POSED_MOVING_PHASE = "coil0"
 
 #: Least Tikhonov weight of the real-image conjugate-gradient solve, on data
 #: scaled as ``pics`` scales them. Two partial-Fourier axes leave out k-space

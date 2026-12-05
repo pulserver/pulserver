@@ -1552,16 +1552,23 @@ class EpiRecon(PicsRecon):
         """Return the shot SENSE base of a slab (:func:`shot_sense_base`), built once per series for its maps, shot lines, voxel and device and kept in the stream (:meth:`~pulserver.recon.ReconContext.memoized`); each volume only poses it."""
         from .._calibration import digest
 
+        # The maps come as a new tensor for every volume (reshaped from the
+        # series' calibration), so they enter the key by the bytes of a
+        # strided sample, not by identity: keyed by id, every volume built
+        # and kept a base of its own.
         key = (
             "epi shot sense base",
-            id(maps),
             tuple(maps.shape),
+            digest(maps[..., ::8, ::8].cpu().numpy()),
             digest(masks.cpu().numpy()),
             tuple(float(v) for v in voxel),
             str(context.device),
             _pics.POSED_MOVING_PHASE,
         )
-        return context.memoized(
+        memoized = getattr(context, "memoized", None)
+        if memoized is None:  # a bare context (offline calls, tests) keeps nothing
+            return shot_sense_base(maps, masks, voxel, context.device)
+        return memoized(
             key,
             lambda: shot_sense_base(maps, masks, voxel, context.device),
             what="EPI shot SENSE base",
