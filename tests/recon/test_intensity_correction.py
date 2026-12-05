@@ -322,3 +322,31 @@ def test_a_body_coil_image_gives_an_array_receive_field_steeper_than_n4_finds():
 
     assert flatness(measured) < 0.1
     assert flatness(measured) < 0.5 * flatness(alone)
+
+
+def test_a_body_coil_field_follows_a_steep_array_field_across_a_dark_skull_and_a_bright_scalp():
+    """A helmet's field rises about sevenfold from the brain's centre to the scalp, and a calibration resolves the skull and scalp coarsely: the ratio's edges must not pull the field inside the brain."""
+    import torch
+    from bartorch import fft
+
+    rng = np.random.default_rng(0)
+    y, x = np.mgrid[-1:1:128j, -1:1:128j]
+    r = np.hypot(x, y)
+    anatomy = np.select([r < 0.6, r < 0.68, r < 0.78], [1.0, 0.05, 2.5], 0.0)
+    anatomy = anatomy * (1.0 + 0.3 * (abs(x) < 0.05))
+
+    def calibration(image):
+        kspace = fft(torch.from_numpy(image.astype(np.complex64)), (0, 1))
+        kspace[:40] = 0
+        kspace[88:] = 0
+        return fft(kspace, (0, 1), inverse=True).abs().numpy()
+
+    field = 0.4 + 4.0 * r**2
+    array = calibration(anatomy * field) + 0.01 * rng.standard_normal(r.shape)
+    body = calibration(anatomy) + 0.01 * rng.standard_normal(r.shape)
+
+    measured = _correct.body_coil_receive_field(array, body)
+
+    brain = r < 0.55
+    flattened = array[brain] / measured[brain] / calibration(anatomy)[brain]
+    assert flattened.std() / flattened.mean() < 0.1
