@@ -81,12 +81,12 @@ _OVERSAMPLING, _FEWEST_POINTS = 1.25, 16
 _BUDGET = 1 << 28
 
 #: Samples a span of the scan holds at least, unless it ends the scan.
-_SPAN_SAMPLES = 1 << 18
+_SPAN_SAMPLES = int(__import__('os').environ.get('PULSERVER_SPAN_SAMPLES', 1 << 18))
 
 #: Most samples acquired at once, ahead of the span asked for: a batch costs
 #: one transform of the images whatever its samples, so batches grow from a
 #: span to this as the scan plays.
-_AHEAD_SAMPLES = 1 << 21
+_AHEAD_SAMPLES = int(__import__('os').environ.get('PULSERVER_AHEAD_SAMPLES', 1 << 21))
 
 #: Entries whose weights the terms the images are of are fitted to.
 _MIXED_SAMPLE = 1 << 16
