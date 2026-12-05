@@ -1300,6 +1300,83 @@ def test_a_reference_echo_time_equal_to_the_trains_leaves_the_reference_unchange
     assert echo_scaled(reference, 1.0) is reference
 
 
+def _kept_reference(planes, calibrated):
+    """Return the phase reference an EPI reconstruction keeps from a full-k reference unit solved as ``planes``, read at 1.6 times the train's echo time.
+
+    The unit's ``(z, y, x)`` planes are 5 mm apart about 0 mm, and the stream
+    calibrated the slices at ``calibrated`` (mm) on their own.
+    """
+    from pulserver.recon import ReconContext
+    from pulserver.recon.handlers import epi
+
+    context = ReconContext.offline()
+    plugin = epi.EpiRecon(
+        gradient_unwarp=False, intensity_correction=False, kspace_filter=False
+    )
+    plugin.startup(context)
+    plugin.slice_calibrations = [(0, along, None) for along in calibrated]
+    plugin.reference_echo_scale = 1 / 1.6
+    plugin._maps = lambda context, data, volume, segmented=False: None
+    plugin._solved = lambda *arguments, **keywords: torch.from_numpy(planes)
+    unit = _band_unit(0.0, partitions=planes.shape[0])
+    unit.counters = {"set": epi.FULL_K_REFERENCE_SET, "slice": 0}
+
+    plugin.image(
+        np.zeros((1, *planes.shape), np.complex64), planes.shape, context, unit
+    )
+
+    return plugin.phase_references[0].numpy()
+
+
+def _off_by_a_turn(reference, magnitude, phase, scale=1 / 1.6):
+    """Return, per plane, the fraction of the object whose phase in ``reference`` lies more than a quarter turn from ``scale`` times ``phase``."""
+    off = np.abs(np.angle(reference * np.exp(-1j * scale * phase))) > np.pi / 2
+    return [float(o[m > 0].mean()) for o, m in zip(off, magnitude, strict=True)]
+
+
+def test_each_band_of_a_multiband_full_k_reference_is_unwrapped_on_its_own_and_scaled_to_its_true_phase():
+    # Three bands, each with its own field: several turns across the plane,
+    # unwrappable in plane, unrelated from band to band.
+    y, x = np.meshgrid(np.arange(48) - 24, np.arange(48) - 24, indexing="ij")
+    disc = (y / 20.0) ** 2 + (x / 18.0) ** 2 < 1
+    phase = np.stack(
+        [
+            curvature * ((y - y0) ** 2 + (x - x0) ** 2) + offset
+            for curvature, y0, x0, offset in (
+                (0.05, 2, -3, 0.4),
+                (-0.04, -3, 2, -0.6),
+                (0.03, 1, 4, 1.0),
+            )
+        ]
+    )
+    magnitude = np.broadcast_to(disc, phase.shape).astype(np.float32)
+    planes = (magnitude * np.exp(1j * phase)).astype(np.complex64)
+
+    reference = _kept_reference(planes, calibrated=(-5.0, 0.0, 5.0))
+
+    assert _off_by_a_turn(reference, magnitude, phase) == [0.0, 0.0, 0.0]
+
+
+def test_a_slab_full_k_reference_is_unwrapped_as_one_volume_across_its_contiguous_partitions():
+    from pulserver.recon.handlers.epi import echo_scaled
+
+    # The upper partitions hold two parts of the object joined only through
+    # the lower ones: unwrapped plane by plane, each part takes its own turns.
+    z, y, x = np.meshgrid(
+        np.arange(8), np.arange(40) - 20, np.arange(40) - 20, indexing="ij"
+    )
+    bar = (np.abs(y) <= 5) & (np.abs(x) <= 15)
+    magnitude = np.where(z < 4, bar, bar & (np.abs(x) >= 10)).astype(np.float32)
+    phase = 0.04 * x**2 + 0.01 * y**2 + 0.05 * (z - 4)
+    planes = (magnitude * np.exp(1j * phase)).astype(np.complex64)
+    by_plane = echo_scaled(torch.from_numpy(planes), 1 / 1.6, slab=False).numpy()
+
+    reference = _kept_reference(planes, calibrated=())
+
+    assert _off_by_a_turn(reference, magnitude, phase) == [0.0] * 8
+    assert min(_off_by_a_turn(by_plane, magnitude, phase)[4:]) > 0.5
+
+
 def test_the_reference_phase_scale_is_the_train_over_the_reference_echo_time_and_one_without_them():
     from pulserver.recon.handlers.epi import _reference_echo_scale
 
