@@ -140,6 +140,11 @@ def _variant(plugins: PluginPath, plugin: str, block: str = "") -> _Variant:
     except ValueError as error:
         raise CallError(str(error)) from None
     changed = {n: v for n, v in options.items() if v != default.options[n]}
+    # An option's default may follow another option's value: hold each stated
+    # option against the defaults of the variant the changed ones select.
+    if changed:
+        chosen = _plugin(_Variant(path, tuple(sorted(changed.items())), content))
+        changed |= {n: v for n, v in options.items() if v != chosen.options[n]}
     return _Variant(path, tuple(sorted(changed.items())), content)
 
 

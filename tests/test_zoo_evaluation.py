@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from _host import LIMITS, value_block
+from _host import LIMITS, shipped_options, value_block
 
 from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
@@ -118,6 +118,9 @@ REQUESTS = (
 
 #: The toggled sequences whose refocusing trains blochsim designs.
 OPTIMIZED = ("fse3d+OPTIMIZED", "fse3d+DUAL_REGION")
+#: The toggled sequences that design with blochsim: the optimized trains and a
+#: shuffled fse3d, which plays the Busse train.
+BLOCHSIM_DESIGNED = (*OPTIMIZED, "fse3d+SHUFFLING")
 WITH_BLOCHSIM = pytest.mark.skipif(
     importlib.util.find_spec("blochsim") is None, reason="needs blochsim"
 )
@@ -129,6 +132,7 @@ WITH_BLOCHSIM = pytest.mark.skipif(
 PRESCRIBED = {
     "fse_pd3d": "pd_maximum_angle_deg",
     "fse_pd3d+PD_TARGET": "pd_target_maximum_angle_deg",
+    "fse3d+SHUFFLING": "busse_maximum_angle_deg",
 }
 
 # The defaults, and prescriptions that change what the repetitions of a scan
@@ -140,7 +144,7 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
         name,
         changes,
         id=f"{name}-{label}",
-        marks=WITH_BLOCHSIM if name in OPTIMIZED else (),
+        marks=WITH_BLOCHSIM if name in BLOCHSIM_DESIGNED else (),
     )
     for name, label, changes in (
         ("bssfp2d", "slices", {"nslices": 3, "TR": 6000, "ny": 64}),
@@ -529,7 +533,7 @@ def zoo():
     """The shipped scanner sequences by name, and those of ``TOGGLED`` loaded with their options."""
     plugins = {name: load_plugin(_plugins.SEQUENCES / f"{name}.py") for name in SHIPPED}
     for key, (name, options) in TOGGLED.items():
-        if key in OPTIMIZED and importlib.util.find_spec("blochsim") is None:
+        if key in BLOCHSIM_DESIGNED and importlib.util.find_spec("blochsim") is None:
             continue
         plugins[key] = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     return plugins
@@ -1120,11 +1124,12 @@ def test_changing_the_flip_angle_scales_exactly_the_instances_a_zoo_layout_marks
     assert ratio[~marked] == pytest.approx(1.0, rel=1e-9)
 
 
+@WITH_BLOCHSIM
 def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_protocol(
     zoo,
 ):
     shuffled = zoo["fse3d+SHUFFLING"]
-    radial = zoo["fse3d"]
+    radial = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": "busse"})
 
     layout = shuffled.evaluate(SYSTEM, _protocol(shuffled)).rf_layout
     expected = radial.evaluate(SYSTEM, _protocol(radial)).rf_layout
@@ -1139,13 +1144,18 @@ def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_pro
 @pytest.mark.parametrize(
     ("name", "changes"),
     [
-        (
+        pytest.param(
             "fse3d+SHUFFLING",
             {"nslices": 32, "etl": 10, "nx": 64, "ny": 64, "Ry": 2, "Rz": 2},
+            id="fse3d",
+            marks=WITH_BLOCHSIM,
         ),
-        ("mprage3d+SHUFFLING", {"nslices": 48, "nx": 64, "ny": 96, "Ry": 2, "Rz": 2}),
+        pytest.param(
+            "mprage3d+SHUFFLING",
+            {"nslices": 48, "nx": 64, "ny": 96, "Ry": 2, "Rz": 2},
+            id="mprage3d",
+        ),
     ],
-    ids=["fse3d", "mprage3d"],
 )
 def test_an_undersampled_shuffled_scan_states_the_scan_time_of_its_draw(
     zoo, name, changes
@@ -2064,6 +2074,43 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time(mode):
     # User 18 was the RF dead-time overlap, which every train now plays.
     assert UIParam.user_value(18) not in plugin.protocol
     assert plugin.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
+
+
+@WITH_BLOCHSIM
+def test_a_shuffled_fse3d_plays_the_busse_train_unless_another_train_is_chosen():
+    shuffled = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"ordering": "shuffling"})
+    assert shuffled.options["refocusing"] == "busse"
+    assert shuffled.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
+    constant = load_plugin(
+        _plugins.SEQUENCES / "fse3d.py",
+        {"ordering": "shuffling", "refocusing": "constant"},
+    )
+    assert constant.options["refocusing"] == "constant"
+    assert (
+        load_plugin(_plugins.SEQUENCES / "fse3d.py").options["refocusing"] == "constant"
+    )
+
+
+@WITH_BLOCHSIM
+def test_a_request_stating_constant_refocusing_for_a_shuffled_fse3d_keeps_it():
+    from pulserver.host import _service as service
+
+    plugins = (_plugins.SEQUENCES,)
+    options = {
+        entry.name: (key, entry) for key, entry in shipped_options("fse3d").items()
+    }
+
+    def block(**chosen):
+        return value_block(
+            {options[n][0]: options[n][1].choices.index(c) for n, c in chosen.items()}
+        )
+
+    stated = service._variant(
+        plugins, "fse3d", block(ordering="shuffling", refocusing="constant")
+    )
+    assert dict(stated.options) == {"ordering": "shuffling", "refocusing": "constant"}
+    unstated = service._variant(plugins, "fse3d", block(ordering="shuffling"))
+    assert dict(unstated.options) == {"ordering": "shuffling"}
 
 
 @WITH_BLOCHSIM
