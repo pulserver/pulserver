@@ -15,7 +15,9 @@ class RigidMotion:
 
     At time ``t``, in s from the start of the scan, the point ``p`` of the
     subject at rest lies at ``R(t) (p - centre) + centre + offset(t)``, every
-    vector along the physical axes, in m.
+    vector along the physical axes, in m. The receive coils stay fixed in the
+    physical frame while the subject moves: the virtual scanner receives each
+    point at the place its pose moves it to.
 
     Parameters
     ----------

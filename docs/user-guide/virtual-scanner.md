@@ -73,7 +73,8 @@ refused with the same message. Where blochsim cannot run on the device torch
 sees, its execution policy keeps the work of a simulation on the CPU on the
 host. It returns
 one `(coils, samples)` array per readout, in play order, demodulated as the
-playout demodulates. `motion` takes a {class}`~pulserver.virtual.RigidMotion`
+playout demodulates. `motion` takes a {class}`~pulserver.virtual.RigidMotion`,
+a subject moving inside receive coils that stay in place,
 and `girf` a {class}`~pulserver.virtual.Girf`; a tissue whose `diffusion` is set
 loses $e^{-bD}$ at each readout. The signal model is described in
 {doc}`../explanations/virtual-scanner`.
@@ -245,7 +246,8 @@ line, is written to standard output, and the scan clock to standard error.
 - `--nod DEGREES PERIOD` turns the subject about the physical x axis
   sinusoidally, `--drift X Y Z` translates it in mm/min, and
   `--jumps RATE MM DEGREES` moves it suddenly at random, `RATE` times a second
-  on average. `--girf DELAY_US TIME_CONSTANT_US` plays the gradients through a
+  on average; the receive coils stay in place while it moves.
+  `--girf DELAY_US TIME_CONSTANT_US` plays the gradients through a
   delay and a first-order low pass. The console takes the same options.
 - `--recon` streams the series to a reconstruction proxy, which looks the
   design up in its store: give that store as `--store`, or the proxy's design

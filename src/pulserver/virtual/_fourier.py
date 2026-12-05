@@ -78,6 +78,15 @@ _GRADIENTS = 16
 # play one selector and keep the groups of entries few.
 _POSE_TURN, _POSE_SHIFT = 1e-3, 1e-4
 
+# Steps a subject's pose is held to where it places the points the receive
+# coils see, in rad and m: a turn moves a point 0.1 m from the isocentre by the
+# shift, 0.25 mm. A pose held to them is off by half a step at most along each
+# component, over which the sensitivities of a head array of loops close about
+# the head change by under one percent (rms over the head) with every
+# component off at once. The readouts held to one pose are received through
+# one set of sensitivities, each set a transform of the images of its own.
+_COIL_TURN, _COIL_SHIFT = 2.5e-3, 2.5e-4
+
 #: Widest steps, in Hz, of the frequencies the basis across a readout is
 #: tabulated at and fitted to; and the cycles neighbouring frequencies part by
 #: over the longest time the basis spans, from which the steps narrow.
@@ -193,7 +202,11 @@ class FourierPlayer:
     motion : RigidMotion, default=None
         How the subject moves: at each pulse's centre it places the slab the
         pulse selects in the subject, and at each readout's echo it moves the
-        encoding; relaxation and coil sensitivities follow the subject.
+        encoding and the points the receive coils see. The coils stay fixed in
+        the physical frame: each readout is received with the sensitivities
+        at the places its pose, held to :data:`_COIL_TURN` and
+        :data:`_COIL_SHIFT`, moves the subject's points to. Relaxation and the
+        transmit field follow the subject.
     girf : Girf, default=None
         The impulse response the gradients play through.
     noise : ReceiveNoise, default=None
@@ -244,7 +257,13 @@ class FourierPlayer:
         winds = np.linalg.norm((timeline.readouts.winding @ spanned) * voxel, axis=1)
         timeline.read_free_induction(np.flatnonzero(~_dephases(winds)))
         shifted = _shifted(timeline, events, voxel, spanned)
-        self._poses = None if motion is None else _poses(timeline, motion, self.device)
+        self._receive = tissue.receive
+        self._poses = self._receiving = None
+        if motion is not None:
+            echoes = _echo_poses(timeline, motion)
+            self._poses = _poses(timeline, echoes, self.device)
+            if tissue.receive(np.zeros((1, 3))) is not None:
+                self._receiving = _coil_poses(*echoes)
         at_rest = _Selection.of(pulses)
         station_of_pulse, _ = _selectors(pulses, at_rest)
         selection = at_rest if motion is None else _Selection.of(pulses, motion)
@@ -535,7 +554,7 @@ class FourierPlayer:
             )
             images[:, (place * strides).sum(dim=1)] = weights.T
             grid.images = images.reshape(terms, *grid.shape)
-            grid.sensitivities = grid.coils(tissue, rotation, self.device)
+            grid.sensitivities = grid.coils(tissue.receive, rotation, self.device)
             return grid
         cube = grid.cube(edges, tissue.spacing, self.device)
         images = torch.empty(
@@ -555,7 +574,7 @@ class FourierPlayer:
                 spectrum * cube, dims, inverse=True, unitary=True
             ).reshape(spectrum.shape)
         grid.images = images
-        grid.sensitivities = grid.coils(tissue, rotation, self.device)
+        grid.sensitivities = grid.coils(tissue.receive, rotation, self.device)
         return grid
 
     def _coefficients(self, basis: _Basis, part: slice | torch.Tensor) -> torch.Tensor:
@@ -599,25 +618,65 @@ class FourierPlayer:
                 grid.images.shape[0] * grid.sensitivities.shape[0],
             )
             step = max(1, _BUDGET // (8 * rows))
-            for begin in range(0, every.size, step):
-                self._acquire_station(
-                    out,
-                    every[begin : begin + step],
-                    readout,
-                    grid,
-                    basis,
-                    firsts,
-                    first,
-                    k,
-                    receiver,
-                    echo_phase,
-                )
+            for held, coarse in self._received(grid, readout, every):
+                for begin in range(0, held.size, step):
+                    self._acquire_station(
+                        out,
+                        held[begin : begin + step],
+                        readout,
+                        grid,
+                        basis,
+                        coarse,
+                        firsts,
+                        first,
+                        k,
+                        receiver,
+                        echo_phase,
+                    )
         return out.cpu().numpy()
 
+    def _received(
+        self, grid: _Grid, readout: np.ndarray, every: np.ndarray
+    ) -> Iterator[tuple[np.ndarray, torch.Tensor]]:
+        """Yield the samples ``every`` of a station by the pose they are received in, with the coils' sensitivities in it on the grid's coarse points.
+
+        The coils stay in the physical frame while the subject moves; the
+        grid lies in the subject's frame, where they are found at the places
+        the pose moves its points to. Without motion, or with coils of
+        uniform sensitivity, every sample is received through the
+        sensitivities at rest.
+        """
+        if self._receiving is None:
+            yield every, grid.sensitivities
+            return
+        held, turns, shifts = self._receiving
+        poses = held[readout[every]]
+        for pose in np.unique(poses):
+            yield (
+                every[poses == pose],
+                grid.coils(
+                    self._receive,
+                    self._timeline.rotation,
+                    self.device,
+                    (turns[pose], shifts[pose]),
+                ),
+            )
+
     def _acquire_station(
-        self, out, chosen, readout, grid, basis, firsts, first, k, receiver, echo_phase
+        self,
+        out,
+        chosen,
+        readout,
+        grid,
+        basis,
+        coarse,
+        firsts,
+        first,
+        k,
+        receiver,
+        echo_phase,
     ) -> None:
-        """Add to ``out`` the samples ``chosen`` of one station, ``(coils, samples)``."""
+        """Add to ``out`` the samples ``chosen`` of one station, received with the coils' sensitivities ``coarse``, ``(coils, samples)``."""
         device = self.device
         where = torch.as_tensor(chosen, device=device)
         position = np.searchsorted(basis.readouts, readout[chosen])
@@ -643,7 +702,7 @@ class FourierPlayer:
         ).to(torch.complex64)
         traj = grid.trajectory(at).to(torch.float32)[None]
         terms = grid.images.shape[0]
-        coils = grid.sensitivities.shape[0]
+        coils = coarse.shape[0]
         # A transform holds coils times image terms on the grid: whole coils
         # of every term where they fit in the budget, else one coil's terms
         # a batch at a time.
@@ -653,7 +712,7 @@ class FourierPlayer:
         transforms = {}
         for c0 in range(0, coils, per_coil):
             c1 = min(c0 + per_coil, coils)
-            sensitivity = grid.sensitivity(c0, c1)[:, None]
+            sensitivity = grid.sensitivity(coarse, c0, c1)[:, None]
             summed = 0
             for t0 in range(0, terms, per_term):
                 t1 = min(t0 + per_term, terms)
@@ -757,10 +816,47 @@ def _physiological(
     return offset_hz, 1e-6 * (start_us - fired_us), dwell_s
 
 
+def _echo_poses(
+    timeline: Timeline, motion: RigidMotion
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the subject's pose at each readout's echo: ``R`` ``(n, 3, 3)`` and ``s`` ``(n, 3)`` in m, along the physical axes."""
+    turns = np.empty((len(timeline.readouts), 3, 3))
+    shifts = np.empty((len(timeline.readouts), 3))
+    for at, echo_us in enumerate(timeline.readouts.echo_us):
+        turns[at], shifts[at] = motion.transform(1e-6 * float(echo_us))
+    return turns, shifts
+
+
+def _coil_poses(
+    turns: np.ndarray, shifts: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return which pose each readout is received in, and those poses.
+
+    Each readout's pose at its echo, ``turns`` ``(n, 3, 3)`` and ``shifts``
+    ``(n, 3)`` physical, is held to whole steps of :data:`_COIL_TURN` along
+    its rotation vector and of :data:`_COIL_SHIFT` along its shift; readouts
+    held to the same steps share a pose. The poses are ``R`` ``(m, 3, 3)`` and
+    ``s`` ``(m, 3)`` in m, physical.
+    """
+    from scipy.spatial.transform import Rotation
+
+    if not len(turns):
+        return np.zeros(0, dtype=np.int64), np.zeros((0, 3, 3)), np.zeros((0, 3))
+    steps = np.column_stack(
+        [Rotation.from_matrix(turns).as_rotvec() / _COIL_TURN, shifts / _COIL_SHIFT]
+    )
+    held, of = np.unique(np.round(steps).astype(np.int64), axis=0, return_inverse=True)
+    return (
+        of.reshape(-1),
+        Rotation.from_rotvec(_COIL_TURN * held[:, :3]).as_matrix().reshape(-1, 3, 3),
+        _COIL_SHIFT * held[:, 3:].astype(np.float64),
+    )
+
+
 def _poses(
-    timeline: Timeline, motion: RigidMotion, device
+    timeline: Timeline, echoes: tuple[np.ndarray, np.ndarray], device
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Return what the subject's pose at each readout's echo does to its k-space locations, and widen the reach of each to cover them.
+    """Return what the subject's pose at each readout's echo, ``echoes`` as :func:`_echo_poses` gives them, does to its k-space locations, and widen the reach of each to cover them.
 
     A subject at ``R p + s`` acquires at k what the subject at rest acquires
     at ``R^T k``, times exp(-2 pi i k . s): per readout, ``R^T`` along the
@@ -777,7 +873,7 @@ def _poses(
     turns = np.empty((len(readouts), 3, 3))
     shifts = np.empty((len(readouts), 3))
     for at, echo_us in enumerate(readouts.echo_us):
-        turn, shift = motion.transform(1e-6 * float(echo_us))
+        turn, shift = echoes[0][at], echoes[1][at]
         turns[at] = rotation.T @ turn.T @ rotation
         shifts[at] = rotation.T @ shift
         slab = across(float(echo_us))
@@ -2335,8 +2431,22 @@ class _Grid:
             located = located - size * torch.round(located / size)
         return located
 
-    def coils(self, tissue: Tissue, rotation: np.ndarray, device) -> torch.Tensor:
-        """Return each coil's sensitivity on a coarser grid spanning this one, ``(coils, *coarse)``."""
+    def coils(
+        self,
+        receive: Callable[[np.ndarray], np.ndarray | None],
+        rotation: np.ndarray,
+        device,
+        pose: tuple[np.ndarray, np.ndarray] | None = None,
+    ) -> torch.Tensor:
+        """Return each coil's sensitivity on a coarser grid spanning this one, ``(coils, *coarse)``.
+
+        ``receive`` gives the sensitivities at physical points, as
+        :attr:`Tissue.receive` does. A ``pose``, ``R`` and ``s`` physical,
+        moves the subject's point ``p`` to ``R p + s``, where the coils,
+        fixed in the physical frame, see it. Along an axis the grid does not
+        span, every point is moved into the plane its centre is moved into,
+        where the subject's excited spins lie.
+        """
         extent = self.size * self.delta
         coarse = np.maximum(2, np.ceil(extent / _COIL_SPACING).astype(np.int64) + 1)
         lines = [
@@ -2350,7 +2460,15 @@ class _Grid:
         logical = np.tile(self.centre, (mesh[0].size if mesh else 1, 1))
         for at, axis in enumerate(self.axes):
             logical[:, axis] = mesh[at].ravel()
-        received = tissue.receive(logical @ rotation.T)
+        if pose is not None:
+            turn, shift = pose
+            physical = logical @ rotation.T @ turn.T + shift
+            flat = np.setdiff1d(np.arange(3), self.axes)
+            logical = physical @ rotation
+            logical[:, flat] = ((rotation @ self.centre) @ turn.T + shift) @ rotation[
+                :, flat
+            ]
+        received = receive(logical @ rotation.T)
         if received is None:
             received = np.ones((logical.shape[0], 1))
         values = np.asarray(received).reshape(*[int(n) for n in coarse], -1)
@@ -2360,9 +2478,9 @@ class _Grid:
             values, dtype=torch.complex64, device=device
         ).contiguous()
 
-    def sensitivity(self, first: int, last: int) -> torch.Tensor:
-        """Return the sensitivities of coils ``first`` to before ``last`` on the grid."""
-        held = self.sensitivities[first:last]
+    def sensitivity(self, coarse: torch.Tensor, first: int, last: int) -> torch.Tensor:
+        """Return the sensitivities of coils ``first`` to before ``last`` on the grid, from those on its coarse points, ``coarse`` as :meth:`coils` gives them."""
+        held = coarse[first:last]
         if held.shape[1:] == self.shape:
             return held
         mode = {1: "linear", 2: "bilinear", 3: "trilinear"}[len(self.shape)]

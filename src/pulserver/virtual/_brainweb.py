@@ -123,7 +123,8 @@ class BrainWeb:
     simulator gives it. Fat precesses at pypulseqpp's fat shift, or at each
     peak of ``fat_peaks``, and every
     voxel at the field :attr:`field_ppm` its head adds. The coils are those of
-    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame.
+    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also
+    while a :class:`~pulserver.virtual.RigidMotion` moves the head.
 
     Parameters
     ----------
