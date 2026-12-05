@@ -568,6 +568,12 @@ def _navigator_echo_scale(header) -> float | None:
     return train / navigator
 
 
+def _inverted(header) -> bool:
+    """Return whether the header states an inversion time."""
+    parameters = getattr(header, "sequenceParameters", None)
+    return any(float(t) > 0.0 for t in (getattr(parameters, "TI", None) or ()))
+
+
 def _reference_echo_scale(header) -> float:
     """Return the header's ``TrainEchoTime`` over its ``ReferenceEchoTime``, 1 where either is missing or not positive."""
     if header is None:
@@ -948,6 +954,7 @@ class EpiRecon(PicsRecon):
         self.posed_eigen = None
         self.phase_references = {}
         self.reference_echo_scale = 1.0
+        self.encoded_maps_radius = None
         self.slab_images = {}
         self._skips_logged = set()
         compression = (
@@ -993,6 +1000,11 @@ class EpiRecon(PicsRecon):
         self.phase_references = {}
         self.reference_echo_scale = _reference_echo_scale(
             getattr(context, "header", None)
+        )
+        self.encoded_maps_radius = (
+            INVERSION_ENCODED_MAPS_RADIUS
+            if _inverted(getattr(context, "header", None))
+            else None
         )
         if self.reference_echo_scale != 1.0:
             _log.info(
@@ -1213,7 +1225,9 @@ class EpiRecon(PicsRecon):
             on = torch.device(device) if device is not None else volume.device
             masks, phases = self.shot_segments
             corrected = shot_corrected(volume.to(on), masks.to(on), phases.to(on)).cpu()
-        drawn = fully_encoded_maps(corrected[:, 0])[:, None].to(dtype)
+        drawn = fully_encoded_maps(corrected[:, 0], self.encoded_maps_radius)[
+            :, None
+        ].to(dtype)
         self.full_resolution_maps[location] = drawn
         _log.info(
             "coil maps of slice %d drawn from its fully encoded phase reference%s",
@@ -1906,7 +1920,9 @@ class EpiRecon(PicsRecon):
         if fully_encoded(volume[:, 0]):
             if segmented:
                 return maps
-            drawn = fully_encoded_maps(volume[:, 0])[:, None].to(maps.dtype)
+            drawn = fully_encoded_maps(volume[:, 0], self.encoded_maps_radius)[
+                :, None
+            ].to(maps.dtype)
             self.full_resolution_maps[location] = drawn
             _log.info(
                 "coil maps of slice %d drawn from its fully encoded phase reference",
@@ -2475,13 +2491,22 @@ def full_resolution_maps(kspace, calibration, maps, device):
 #: the NLINV maps equally.
 ENCODED_MAPS_FLOOR = 0.02
 
+#: Radius, as a fraction of the Nyquist edge, of the Hann window applied to
+#: the k-space of an inversion-recovery scan's full-k reference before its
+#: maps are drawn (:func:`fully_encoded_maps`). A tissue near its null is
+#: still settling from shot to shot after the dummies, so the reference
+#: departs from the scan pixel by pixel; maps drawn at full resolution carry
+#: that departure, and the phase-constrained partial-Fourier solve turns it
+#: into stripes along the phase encode.
+INVERSION_ENCODED_MAPS_RADIUS = 0.5
+
 
 def fully_encoded(kspace):
     """Return whether ``(coils, y, x)`` k-space holds every phase-encode line of its grid."""
     return bool((kspace.abs().sum(dim=(0, 2)) > 0).all())
 
 
-def fully_encoded_maps(kspace):
+def fully_encoded_maps(kspace, radius=None):
     """Return coil maps of a slice drawn from k-space that encodes it whole.
 
     The coil images divided by their root-sum-of-squares are the maps where
@@ -2499,6 +2524,10 @@ def fully_encoded_maps(kspace):
     kspace : torch.Tensor
         ``(coils, y, x)`` centred k-space of the slice, every phase-encode
         line sampled.
+    radius : float or None, default=None
+        Radius, as a fraction of the Nyquist edge, of a Hann window applied
+        to ``kspace`` before the coil images are formed; ``None`` draws the
+        maps at full resolution.
 
     Returns
     -------
@@ -2510,9 +2539,12 @@ def fully_encoded_maps(kspace):
 
     shape = tuple(kspace.shape)
     axes = (-1, -2)
-    images = bartorch.fft(
-        kspace.to(torch.complex64), axes, inverse=True, unitary=True
-    ).reshape(shape)
+    windowed = kspace.to(torch.complex64)
+    if radius is not None:
+        windowed = windowed * bartorch.hann_window(shape[1:], radius=radius).to(
+            kspace.device
+        )
+    images = bartorch.fft(windowed, axes, inverse=True, unitary=True).reshape(shape)
     rss = images.abs().square().sum(dim=0).sqrt()
     floor = ENCODED_MAPS_FLOOR * torch.quantile(rss.flatten(), 0.99)
     weight = rss.square() / (rss.square() + floor.square()).clamp_min(1e-30)

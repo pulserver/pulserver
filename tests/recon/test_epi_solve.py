@@ -712,6 +712,37 @@ def test_maps_drawn_from_fully_encoded_kspace_take_the_sensitivity_of_the_signal
     assert np.median(_missing(maps, true)[beside]) < 0.4
 
 
+def test_maps_drawn_through_a_window_ignore_a_departure_of_the_reference_at_the_pixel_scale():
+    from pulserver.recon.handlers.epi import fully_encoded_maps
+
+    y, x = np.meshgrid(*(np.arange(48) - 24,) * 2, indexing="ij")
+    image = ((y / 21.0) ** 2 + (x / 17.0) ** 2 < 1).astype(np.complex64)
+    true = _steep_maps()
+    patch = (np.abs(y) < 6) & (np.abs(x) < 6)
+    alternating = (0.3 * patch * (-1.0) ** y).astype(np.complex64)
+    other = np.roll(true, 3, axis=0)
+    kspace = _kspace(image, true) + _kspace(alternating, other)
+
+    full = fully_encoded_maps(kspace).numpy()
+    windowed = fully_encoded_maps(kspace, radius=0.5).numpy()
+
+    assert np.median(_missing(full, true)[patch]) > 0.1
+    assert np.median(_missing(windowed, true)[patch]) < 0.02
+
+
+def test_only_a_header_stating_an_inversion_time_is_an_inversion_recovery_scan():
+    from pulserver.recon.handlers.epi import _inverted
+
+    def header(ti):
+        return SimpleNamespace(sequenceParameters=SimpleNamespace(TI=ti))
+
+    assert _inverted(header([580.0]))
+    assert not _inverted(header([]))
+    assert not _inverted(header(None))
+    assert not _inverted(SimpleNamespace(sequenceParameters=None))
+    assert not _inverted(None)
+
+
 def test_kspace_missing_a_phase_encode_line_is_not_fully_encoded():
     from pulserver.recon.handlers.epi import fully_encoded
 
