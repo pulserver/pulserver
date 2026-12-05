@@ -474,7 +474,9 @@ def test_a_navigator_space_takes_the_readout_grid_of_the_space_it_serves():
 
     grid = (np.arange(half) - half // 2) / half
     expected = np.exp(-2j * np.pi * np.outer(grid, x)) @ image
-    np.testing.assert_allclose(sampled @ matrix, expected, atol=1e-2 * np.abs(expected).max())
+    np.testing.assert_allclose(
+        sampled @ matrix, expected, atol=1e-2 * np.abs(expected).max()
+    )
 
 
 def test_a_readout_without_a_trajectory_is_cropped_to_the_epi_readout_grid():
