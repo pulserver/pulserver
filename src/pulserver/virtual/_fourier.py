@@ -527,9 +527,18 @@ class FourierPlayer:
         logical = self._entries.positions[basis.local] @ turn
         reach = timeline.readouts.reach[basis.readouts].max(axis=0)
         edges = tissue.axes @ rotation
-        grid = _Grid.of_lattice(logical, tissue.spacing, reach, edges) or _Grid.around(
-            logical, tissue.spacing, reach
-        )
+        grid = _Grid.of_lattice(logical, tissue.spacing, reach, edges)
+        if grid is None:
+            grid = _Grid.around(logical, tissue.spacing, reach)
+            if grid.axes.size > 2 and not getattr(self, "_around_logged", False):
+                self._around_logged = True
+                _log.warning(
+                    "a station off the phantom's lattice (an oblique prescription "
+                    "or a turned phantom) is read off an interpolated grid along "
+                    "%d axes: entries apart along an encoded axis, as the bands of "
+                    "a multiband group, do not add up exactly",
+                    grid.axes.size,
+                )
         cells, shared = torch.unique(grid.cells(logical), dim=0, return_inverse=True)
         del logical
         count = basis.local.numel()
@@ -2379,22 +2388,21 @@ class _Grid:
         reach: np.ndarray,
         edges: np.ndarray,
     ) -> _Grid | None:
-        """Return the grid of the lattice entries ``spacing`` apart lie on, where :meth:`around` would be finer along an axis; None where they do not lie on one along the logical axes.
+        """Return the grid of the lattice entries ``spacing`` apart lie on; None where they do not lie on one along the logical axes.
 
         The spectrum of cubes on a lattice repeats, but for the cube's own,
         every ``1 / spacing`` in k: no k reads more of them than the
-        lattice holds, however far it reaches.
+        lattice holds, however far it reaches. Read off the lattice, the
+        signal of entries apart along an axis, as the bands of a multiband
+        group, is the sum of each one's, which :meth:`around`'s periodic
+        interpolation between its frequencies does not hold.
         """
         low = logical.amin(0).double().cpu().numpy()
         high = logical.amax(0).double().cpu().numpy()
         extent = high - low + spacing
         axes = _encoded(reach, extent)
-        with np.errstate(divide="ignore"):
-            finest = np.minimum(
-                0.5 / (_OVERSAMPLING * reach[axes]), extent[axes] / _FEWEST_POINTS
-            )
         aligned = np.all((np.abs(edges) > 1e-6).sum(axis=1) == 1)
-        if not np.any(finest < spacing) or not aligned:
+        if not aligned:
             return None
         cells = (
             logical[:, axes].double()
