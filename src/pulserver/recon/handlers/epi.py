@@ -1488,6 +1488,7 @@ class EpiRecon(PicsRecon):
                     l2=self.l2,
                     shots=segments,
                     motion=motion,
+                    planes=bands,
                 )
                 if PARTIAL_FOURIER_FILL == "constrained":
                     return constrained
@@ -1513,6 +1514,7 @@ class EpiRecon(PicsRecon):
             motion=motion,
             eigen=eigen,
             smooth=phase,
+            planes=bands,
         )
         if motion is not None and segments is None:
             fit = data_residual(volume, maps, sampled, image, context.device, motion)
