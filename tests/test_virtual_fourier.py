@@ -1392,3 +1392,25 @@ def test_two_slices_apart_along_an_axis_read_with_a_small_moment_add_up_as_each_
 
     dropped = np.pi * _fourier._UNENCODED_CYCLES
     assert np.linalg.norm(both - each) <= max(1e-2, dropped) * np.linalg.norm(each)
+
+
+@pytest.mark.parametrize("kz", [6.4, 20.0])
+def test_two_wide_slices_of_a_coarse_lattice_add_up_as_each_alone(tmp_path, device, kz):
+    # Discs wide against the lattice and a trajectory that needs no grid finer
+    # than it, as the bands of a 1.6 mm multiband group of a brain phantom:
+    # read off the lattice, the signal of both is the sum of each alone.
+    def disc(x, z):
+        return virtual.Ellipse((x, 0.0, z), (0.01, 0.01), t1=1.5, t2=0.05)
+
+    discs = [disc(-0.012, -0.013), disc(0.012, 0.013)]
+    path = _hard_pulse_then_kz(tmp_path / "kz.seq", kz)
+
+    def read(ellipses):
+        tissue = virtual.Phantom(ellipses).tissue(1e-3, field_t=3.0)
+        player = virtual.FourierPlayer(path, tissue, device=device)
+        return list(player.readouts(0, player.blocks))[-1].ravel()
+
+    both = read(discs)
+    each = read(discs[:1]) + read(discs[1:])
+
+    assert np.linalg.norm(both - each) <= 1e-2 * np.linalg.norm(each)
