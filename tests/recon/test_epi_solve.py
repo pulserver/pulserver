@@ -782,7 +782,7 @@ def test_a_slice_takes_the_maps_drawn_from_its_fully_encoded_phase_reference_fro
     inside = np.abs(image) > 0
 
     before = plugin._maps(context, _reference_unit(0), imaging)
-    drawn = plugin._maps(context, _reference_unit(epi.FULL_K_REFERENCE_SET), reference)
+    drawn = plugin._maps(context, _reference_unit(epi.SBREF_SET), reference)
     after = plugin._maps(context, _reference_unit(0), imaging)
 
     assert torch.equal(before, smooth)
@@ -861,7 +861,7 @@ def test_a_template_is_scaled_onto_the_image_by_its_least_squares_complex_factor
 
 
 def test_a_template_off_by_a_global_gain_and_phase_still_gives_the_shot_phases():
-    """The field pair's forward planes, the full-k reference's template, differ from its own image by a complex factor."""
+    """The field pair's forward planes, the SBRef's template, differ from its own image by a complex factor."""
     from bartorch.tools import shot_phase_basis as phase_basis
 
     from pulserver.recon.handlers.epi import fit_shot_phases, matched_template
@@ -1228,7 +1228,7 @@ def test_a_slab_solved_in_poses_fitted_against_a_template_is_closer_than_its_joi
     assert error(against) < error(joint)
 
 
-def test_a_slab_takes_its_last_image_of_the_set_then_its_full_k_reference_then_its_forward_field_volume_as_template():
+def test_a_slab_takes_its_last_image_of_the_set_then_its_sbref_then_its_forward_field_volume_as_template():
     from pulserver.recon.handlers import epi
 
     recon = epi.EpiRecon(0.0, 20)
@@ -1239,7 +1239,7 @@ def test_a_slab_takes_its_last_image_of_the_set_then_its_full_k_reference_then_i
     recon.slab_images = {(0, forward_field): field, (0, reversed_field): field}
 
     assert recon._slab_template(0, 0, volume) is field
-    assert recon._slab_template(0, epi.FULL_K_REFERENCE_SET, volume) is field
+    assert recon._slab_template(0, epi.SBREF_SET, volume) is field
     assert recon._slab_template(0, reversed_field + 2, volume) is None
     recon.phase_references = {0: reference}
     assert recon._slab_template(0, 0, volume) is reference
@@ -1737,7 +1737,7 @@ def test_a_multiband_unit_takes_its_bands_maps_and_phase_from_their_single_band_
     np.testing.assert_allclose(seen[0][1].numpy(), bands)
 
 
-def test_a_single_band_full_k_reference_is_kept_with_its_drawn_maps_at_its_position(
+def test_an_sbref_is_kept_with_its_drawn_maps_at_its_position(
     monkeypatch,
 ):
     from pulserver.recon import ReconContext
@@ -1762,7 +1762,7 @@ def test_a_single_band_full_k_reference_is_kept_with_its_drawn_maps_at_its_posit
         reference.numpy(),
         (1, 48, 48),
         context,
-        _reference_unit(epi.FULL_K_REFERENCE_SET),
+        _reference_unit(epi.SBREF_SET),
     )
 
     ((along, drawn, plane),) = plugin.single_band_references

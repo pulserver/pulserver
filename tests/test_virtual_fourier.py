@@ -1228,7 +1228,6 @@ def test_a_subject_moved_out_of_a_spectral_spatial_slab_is_no_longer_excited(
         n_dummy=0,
         excitation="spsp",
         field_pair=False,
-        full_k_reference=False,
     )[-1]
     path = tmp_path / "spsp.seq"
     sequences.write(path, main)

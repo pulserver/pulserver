@@ -596,7 +596,7 @@ EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 20
 #: shape, sampling and maps stay and its poses stay within
 #: ``POSED_EIGEN_TURN`` degrees and ``POSED_EIGEN_SHIFT`` metres of those it was
 #: estimated in. On the 7T col32 3D EPI gate an estimate took 4.3-4.8 s on an
-#: A40, made for the full-k reference and the first imaging volume and for no
+#: A40, made for the SBRef and the first imaging volume and for no
 #: later volume, and volume 2's NRMSE to the GRE went from 0.2045 to 0.1989 at
 #: the same steps.
 POSED_EIGEN_STEP = True
@@ -702,10 +702,10 @@ class EpiRecon(PicsRecon):
     the first shot's is a sum of Legendre polynomials in plane of degree
     ``SHOT_PHASE_ORDER``, per partition, so per band of a multiband unit
     (:func:`bartorch.tools.shot_phase_basis`), fitted by Gauss-Newton against an image of the unit
-    (:func:`fit_shot_phases`). The images tried are the full-k phase reference
+    (:func:`fit_shot_phases`). The images tried are the SBRef
     of its slice where the stream holds one of the unit's shape; for a unit
     read with the phase encode forward, its field pair's forward planes, read
-    with the scan's train at its echo time, so the full-k reference, itself
+    with the scan's train at its echo time, so the SBRef, itself
     read in several shots before the scan, is fitted against the pair; and for
     at most ``SHOT_PHASE_SEARCH_SHOTS`` shots, the unit solved with the
     constant phase per shot, out of ``SHOT_PHASE_CONSTANTS``, that leaves the
@@ -724,7 +724,7 @@ class EpiRecon(PicsRecon):
     unit that no image improves is solved as one, and the log says so; one
     whose solve as one leaves a residual of at most ``SHOT_PHASE_FLOOR`` is
     solved as one at once. The fits, the joint solves and their residuals run
-    on the reconstruction's device. A segmented single-band full-k reference
+    on the reconstruction's device. A segmented SBRef
     is unfolded by its slice's calibration maps, and its own maps are drawn
     from its coil images with the shot phases removed
     (:func:`shot_corrected`).
@@ -743,8 +743,7 @@ class EpiRecon(PicsRecon):
     filtered, unwarped and divided by its receive field band by band, each in its own plane, as a slice is: the
     bands lie several slices apart, and filtered or resampled across the
     stack a band takes in the others. One without that calibration is solved
-    at ``EPI_WAVELET_SLAB``, and filtered, corrected and, as a full-k
-    reference, unwrapped as one volume of its bands: the header states no
+    at ``EPI_WAVELET_SLAB``, and filtered and corrected as one volume of its bands: the header states no
     multiband factor to tell them from a slab's partitions. The proxy reads
     the sequence's ``MultibandFactor`` into ``TableSpace.bands`` for the
     geometry of the band group, and writes to the header only the
@@ -1064,7 +1063,7 @@ class EpiRecon(PicsRecon):
             )
         templates = None
         if shots is not None:
-            templates = [("its full-k phase reference", reference)]
+            templates = [("its SBRef", reference)]
             if int(data.counters.get("set", 0)) not in REVERSED_SETS:
                 templates.append(
                     (
@@ -1096,13 +1095,13 @@ class EpiRecon(PicsRecon):
             self.slab_images[location, unit_set] = image
         if (
             shots is not None
-            and unit_set == FULL_K_REFERENCE_SET
+            and unit_set == SBREF_SET
             and volume.shape[1] == 1
             and location not in self.full_resolution_maps
             and fully_encoded(volume[:, 0])
         ):
             image = self._drawn_after_shots(volume, location, maps.dtype, context)
-        if unit_set == FULL_K_REFERENCE_SET:
+        if unit_set == SBREF_SET:
             self.phase_references[location] = image
             drawn = self.full_resolution_maps.get(location)
             if volume.shape[1] == 1 and drawn is not None:
@@ -1144,8 +1143,8 @@ class EpiRecon(PicsRecon):
 
         It is the last image of the same slab and set, solved in its own
         fitted poses, so the poses of a series stay those of its first volume;
-        or, for a slab read with the phase encode forward, its full-k phase
-        reference, then the forward volume of its field pair. Each shares the
+        or, for a slab read with the phase encode forward, its SBRef,
+        then the forward volume of its field pair. Each shares the
         slab's contrast and distortion, and the field pair is played first, so
         every forward slab is posed in the frame its displacement field was
         estimated in. A candidate of another grid than the slab's is skipped.
@@ -1183,7 +1182,7 @@ class EpiRecon(PicsRecon):
         return maps, reference
 
     def _drawn_after_shots(self, volume, location, dtype, context=None):
-        """Draw a segmented full-k reference's maps from its k-space with its shot phases removed, and return its image unfolded by them.
+        """Draw a segmented SBRef's maps from its k-space with its shot phases removed, and return its image unfolded by them.
 
         Each coil's image is solved with the phases fitted to the reference
         (:func:`shot_corrected`), so the coil images the maps are drawn from
@@ -1213,9 +1212,9 @@ class EpiRecon(PicsRecon):
         """Return the complex images of the forward field pair at each plane of a unit, ``(z, y, x)``; ``None`` where the stream holds none for some plane.
 
         The forward pair is read with the scan's train at its echo time, so
-        its planes are distorted as the scan and its full-k reference are,
+        its planes are distorted as the scan and its SBRef are,
         and its shot phases are fitted first, by the constant search: they are
-        the image a full-k reference of several shots, played before the scan,
+        the image an SBRef of several shots, played before the scan,
         has its shot phases fitted against (:meth:`_shot_phases`).
         """
         import torch
@@ -1396,7 +1395,7 @@ class EpiRecon(PicsRecon):
         *,
         previous=False,
     ):
-        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), and with ``previous``, the template being the slab's last image of its set, the start image solved in those poses from the template and both solves at the warm steps (:meth:`_steps`); a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
+        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), and with ``previous``, the template being the slab's last image of its set, the start image solved in those poses from the template and both solves at the warm steps (:meth:`_steps`); a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
@@ -1407,7 +1406,7 @@ class EpiRecon(PicsRecon):
         segments, start = None, None
         if shots is not None:
             if templates is None:
-                templates = [("its full-k phase reference", reference)]
+                templates = [("its SBRef", reference)]
             segments, start = self._shot_phases(
                 volume, maps, sampled, shots, templates, context, l2
             )
@@ -1711,7 +1710,7 @@ class EpiRecon(PicsRecon):
         The phase each shot adds to the image, relative to the first shot's,
         is fitted as a smooth function (:func:`fit_shot_phases`) against an
         image of the unit, from each start in turn: each of ``templates``,
-        ``(name, image)``, whose image has the unit's shape (its slice's full-k
+        ``(name, image)``, whose image has the unit's shape (its slice's SBRef
         phase reference, then its field pair's forward planes,
         :meth:`_pair_template`), scaled onto the unit's solve as one by
         :func:`matched_template`, then, for at most ``SHOT_PHASE_SEARCH_SHOTS``
@@ -1826,7 +1825,7 @@ class EpiRecon(PicsRecon):
     def _maps(self, context, data, volume, segmented=False):
         """Return the unit's coil maps shaped as ``volume``: its slice's, its bands' slices', else fitted once to it and kept.
 
-        From a single-band slice's full-k phase reference on, its maps are
+        From a single-band slice's SBRef on, its maps are
         drawn from the reference: by :func:`fully_encoded_maps` where the
         reference holds every line, else by :func:`full_resolution_maps`. A
         ``segmented`` reference that holds every line is unfolded by its
@@ -1864,7 +1863,7 @@ class EpiRecon(PicsRecon):
         location = int(data.counters.get("slice", 0))
         if location in self.full_resolution_maps:
             return self.full_resolution_maps[location]
-        if int(data.counters.get("set", 0)) != FULL_K_REFERENCE_SET:
+        if int(data.counters.get("set", 0)) != SBREF_SET:
             return maps
         if fully_encoded(volume[:, 0]):
             if segmented:
@@ -1931,8 +1930,8 @@ class EpiRecon(PicsRecon):
             return None
         if self.field_pair:
             self._field_from_pair(context)
-        if polarity in (1, FULL_K_REFERENCE_SET):
-            # The reversed and the full-k reference volumes are no images of
+        if polarity in (1, SBREF_SET):
+            # The reversed and the SBRef volumes are no images of
             # the series.
             return None
         return self._results(
@@ -2448,7 +2447,7 @@ def full_resolution_maps(kspace, calibration, maps, device):
 ENCODED_MAPS_FLOOR = 0.02
 
 #: Radius, as a fraction of the Nyquist edge, of the Hann window applied to
-#: the k-space of an inversion-recovery scan's full-k reference before its
+#: the k-space of an inversion-recovery scan's SBRef before its
 #: maps are drawn (:func:`fully_encoded_maps`). A tissue near its null is
 #: still settling from shot to shot after the dummies, so the reference
 #: departs from the scan pixel by pixel; maps drawn at full resolution carry
@@ -2557,7 +2556,7 @@ def _polarity_of(data, volume):
 
     A slab's FLEET calibration stores maps for each phase-encode polarity,
     set 0 forward and set 1 reversed (:func:`coil_maps`). The field pair's
-    reversed volume and the reversed full-k reference are distorted as the
+    reversed volume and the reversed SBRef are distorted as the
     calibration's reversed lines are, so they are unfolded by those maps.
     """
     polarity = int(data.counters.get("set", 0))
@@ -2874,7 +2873,7 @@ SHOT_PHASE_ORDER = 6
 #: Most alternations of the shot-phase fit and the joint solve of a segmented
 #: unit, and the fraction by which an alternation must lower its data
 #: residual for the next to run. In the 7T simulation an imaging unit fitted
-#: against its full-k reference settles after one; the 6-shot full-k reference
+#: against its SBRef settles after one; the 6-shot SBRef
 #: of an MB2 x R2 x 3-shot scan, fitted against its field pair, came within
 #: 0.03 of the reference without shot phase after six, against 0.06 after one.
 SHOT_PHASE_ITERATIONS = 8
@@ -2937,12 +2936,12 @@ SHOT_PHASE_SEARCH_STEPS = 8
 #: Most shots of a unit with no reference image whose constant phases are
 #: searched; a unit of more is solved as one. The search costs a trial solve
 #: per constant and shot, and in a noisy 7T simulation it found the phases of
-#: a 2-shot unit but not those of the 4-shot full-k reference of an MB2 x R2
+#: a 2-shot unit but not those of the 4-shot SBRef of an MB2 x R2
 #: scan, each of whose shots reads one partition of the CAIPI lattice.
 SHOT_PHASE_SEARCH_SHOTS = 3
 
 #: Conjugate-gradient steps of each coil's image with the shot phases removed
-#: (:func:`shot_corrected`), which a segmented full-k reference's maps are
+#: (:func:`shot_corrected`), which a segmented SBRef's maps are
 #: drawn from.
 SHOT_PHASE_COIL_STEPS = 20
 
@@ -3258,13 +3257,13 @@ FIELD_PAIR_SETS = (2, 3)
 #: Exam key of the last field pair's :class:`PlaneField`.
 SUSCEPTIBILITY_FIELD = "susceptibility_field"
 
-#: ``SET`` of the full-k phase reference volume.
-FULL_K_REFERENCE_SET = 4
+#: ``SET`` of the SBRef.
+SBREF_SET = 4
 
 #: ``SET`` of the volumes read with the phase encode reversed: the FLEET
 #: calibration's second polarity, the field pair's and the reference's. They
 #: are distorted the other way, and no forward image is their template.
-REVERSED_SETS = (1, FIELD_PAIR_SETS[1], FULL_K_REFERENCE_SET + 1)
+REVERSED_SETS = (1, FIELD_PAIR_SETS[1], SBREF_SET + 1)
 
 #: How a partial-Fourier unit with a phase is filled: ``"constrained"``, its
 #: image solved as a real image times the phase; ``"margosian"``, the solve
