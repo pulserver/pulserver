@@ -2416,10 +2416,11 @@ def plane_positions(acquisition, space, count) -> list[float]:
 #: Wavelet ``lambda`` of an undersampled 2D EPI multiband unit, 2D EPI slice
 #: and 3D EPI slab, on data scaled as ``pics`` scales them. A slice's prior is
 #: weak enough to keep the cortex and the deep grey nuclei. A multiband unit
-#: unfolds its bands and its in-plane aliases together: in a noisy 7T
-#: simulation of a 2 mm stack at MB2 and R 2 to 4 with six virtual channels,
-#: its bands are closest to a fully sampled gradient echo near this weight, a
-#: slice's leaving R 4 aliased. A slab takes the slice's weight at every
+#: takes the slice's weight: in a noisy 7T simulation of a 1.6 mm MB5 x R2
+#: stack with twelve virtual channels and band maps from single-band
+#: references, it about doubled the temporal SNR of the unregularised solve
+#: while a simulated 2 % change in an 8 mm disc kept about nine tenths of its
+#: amplitude, its response proportional to the change. A slab takes the slice's weight at every
 #: CAIPI lattice: in a 7T simulation of a 128 mm slab of 2 mm partitions with
 #: the field, gradient delays, fat, B1+, motion, respiration and correlated
 #: noise, twelve geometrically compressed channels, against the fully
@@ -2428,7 +2429,7 @@ def plane_positions(acquisition, space, count) -> list[float]:
 #: 0.133. ``EPI_WAVELET_SLAB`` is that of a multiband stack whose bands have
 #: no calibrated slices of their own.
 EPI_WAVELET_SLAB = 0.03
-EPI_WAVELET_MULTIBAND = 0.03
+EPI_WAVELET_MULTIBAND = 0.003
 EPI_WAVELET_SLICE = 0.003
 
 #: Largest in-plane line step times bands, divided by its shots, of a
