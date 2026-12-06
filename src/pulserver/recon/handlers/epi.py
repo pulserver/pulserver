@@ -574,51 +574,6 @@ def _inverted(header) -> bool:
     return any(float(t) > 0.0 for t in (getattr(parameters, "TI", None) or ()))
 
 
-def _reference_echo_scale(header) -> float:
-    """Return the header's ``TrainEchoTime`` over its ``ReferenceEchoTime``, 1 where either is missing or not positive."""
-    if header is None:
-        return 1.0
-    try:
-        train = float(user_parameter(header, "TrainEchoTime", 0.0))
-        reference = float(user_parameter(header, "ReferenceEchoTime", 0.0))
-    except (TypeError, ValueError):
-        return 1.0
-    return train / reference if train > 0.0 and reference > 0.0 else 1.0
-
-
-def echo_scaled(reference, scale, *, slab=False):
-    """Return a full-k reference image with its phase brought from its echo time to ``scale`` times it.
-
-    The phase is unwrapped (:func:`bartorch.tools.romeo_unwrap`, guided by the
-    magnitude) and multiplied by ``scale``. With ``slab`` the ``(z, y, x)``
-    planes are a 3D slab's contiguous partitions, unwrapped as one volume;
-    without it each plane, a slice or a band of a multiband unit, is unwrapped
-    on its own: the bands lie several slices apart, and the field is not
-    continuous from one to the next. Where the field changes by more than
-    about half a turn between voxels the whole turns are a guess, and those
-    voxels can keep a wrong phase.
-    """
-    import torch
-    from bartorch import tools
-
-    if scale == 1.0:
-        return reference
-    angle = torch.angle(reference).to(torch.float32)
-    magnitude = reference.abs().to(torch.float32)
-    if slab:
-        phase = tools.romeo_unwrap(angle, magnitude)
-    else:
-        planes = angle.reshape(-1, 1, *angle.shape[-2:])
-        weights = magnitude.reshape(planes.shape)
-        phase = torch.cat(
-            [
-                tools.romeo_unwrap(plane, weight)
-                for plane, weight in zip(planes, weights, strict=True)
-            ]
-        ).reshape(angle.shape)
-    return torch.polar(magnitude, scale * phase).to(reference.dtype)
-
-
 #: Solve steps of an EPI unit, and of a 3D slab with its start image's. In a
 #: 7T simulation of a 128 mm slab with every physical effect, brain NRMSE at
 #: 60 steps from a 30-step start was 0.112 at R3 x 2 and 0.104 at R4 x 2,
@@ -956,7 +911,6 @@ class EpiRecon(PicsRecon):
         self.posed_eigen = None
         self.phase_references = {}
         self.single_band_references = []
-        self.reference_echo_scale = 1.0
         self.encoded_maps_radius = None
         self.slab_images = {}
         self._skips_logged = set()
@@ -1002,20 +956,11 @@ class EpiRecon(PicsRecon):
         self.releasing = False
         self.phase_references = {}
         self.single_band_references = []
-        self.reference_echo_scale = _reference_echo_scale(
-            getattr(context, "header", None)
-        )
         self.encoded_maps_radius = (
             INVERSION_ENCODED_MAPS_RADIUS
             if _inverted(getattr(context, "header", None))
             else None
         )
-        if self.reference_echo_scale != 1.0:
-            _log.info(
-                "full-k phase reference phase unwrapped and scaled by %.4f to "
-                "the train's echo time",
-                self.reference_echo_scale,
-            )
         self.slab_images = {}
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
@@ -1158,9 +1103,7 @@ class EpiRecon(PicsRecon):
         ):
             image = self._drawn_after_shots(volume, location, maps.dtype, context)
         if unit_set == FULL_K_REFERENCE_SET:
-            self.phase_references[location] = echo_scaled(
-                image, self.reference_echo_scale, slab=slab
-            )
+            self.phase_references[location] = image
             drawn = self.full_resolution_maps.get(location)
             if volume.shape[1] == 1 and drawn is not None:
                 self.single_band_references.append(
@@ -1205,18 +1148,10 @@ class EpiRecon(PicsRecon):
         reference, then the forward volume of its field pair. Each shares the
         slab's contrast and distortion, and the field pair is played first, so
         every forward slab is posed in the frame its displacement field was
-        estimated in. A scan slab whose train is read at an echo time other
-        than the reference's (``reference_echo_scale`` not 1) takes neither,
-        as their contrast is not its own, and has no template until its first
-        image.
+        estimated in. A candidate of another grid than the slab's is skipped.
         """
         grid = tuple(volume.shape[1:])
         forward = unit_set not in REVERSED_SETS
-        if self.reference_echo_scale != 1.0 and unit_set not in (
-            *FIELD_PAIR_SETS,
-            FULL_K_REFERENCE_SET,
-        ):
-            forward = False
         for image in (
             self.slab_images.get((location, unit_set)),
             self.phase_references.get(location) if forward else None,
