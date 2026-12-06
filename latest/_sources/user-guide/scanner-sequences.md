@@ -838,7 +838,7 @@ repetition from the modules their function is built from.
   excitation and refocusing pulses is that of the design. The prescans of
   `epi2d` and `epi3d` each repeat at their own shortest TR, which the console's
   TR does not set: the calibration, FLEET or gradient echo, and the volumes of
-  the whole stack or slab, the field pair and the full-k phase reference. A
+  the whole stack or slab, the field pair and the SBRef. A
   scanner costs each sequence of the chain over its own repetition. Where a
   prescan plays more RF power than a TR, as a slice a long TR apart, a few
   long 3D shots, the fat saturation the FLEET calibration of `epi2d` plays
@@ -870,7 +870,7 @@ repetition from the modules their function is built from.
   balanced SSFP cine and the
   segmented and gated plugins, the fast spin echoes, the MPRAGEs, whose shot
   is a train the evaluation designs one excitation of, `se_epi_propeller2d`
-  and `zte3d` state none, and neither does the full-k phase reference.
+  and `zte3d` state none, and neither does the SBRef.
 
 ## Logging
 
