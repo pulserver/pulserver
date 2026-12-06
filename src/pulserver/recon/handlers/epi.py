@@ -1197,10 +1197,10 @@ class EpiRecon(PicsRecon):
         return sense_combined(corrected, drawn)
 
     def _pair_template(self, data, volume):
-        """Return the complex images of the forward field pair at each plane of a unit, ``(z, y, x)``; ``None`` where the stream holds none for some plane.
+        """Return the complex images of the forward field pair at each plane of a unit, ``(z, y, x)``; ``None`` where the stream holds none for some plane, or holds it on another grid than the unit's.
 
-        The forward pair is read with the scan's train at its echo time, so
-        its planes are distorted as the scan and its SBRef are,
+        A forward pair read with the scan's train at its echo time has its
+        planes distorted as the scan and its SBRef are,
         and its shot phases are fitted first, by the constant search: they are
         the image an SBRef of several shots, played before the scan,
         has its shot phases fitted against (:meth:`_shot_phases`).
@@ -1219,7 +1219,7 @@ class EpiRecon(PicsRecon):
                 for along, image in self.pair_planes
                 if abs(along - position) <= BAND_TOLERANCE_MM
             ]
-            if not found:
+            if not found or found[-1].numel() != math.prod(volume.shape[2:]):
                 return None
             planes.append(found[-1].reshape(1, *volume.shape[2:]))
         return torch.cat(planes).to(torch.complex64)

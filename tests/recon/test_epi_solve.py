@@ -1844,3 +1844,15 @@ def test_an_sbref_is_kept_with_its_drawn_maps_at_its_position(
     assert along == 4.0
     assert _missing(drawn, steep)[inside].max() < 1e-3
     assert plane.shape == (1, 48, 48)
+
+
+def test_a_field_pair_on_its_own_matrix_is_no_shot_phase_template(monkeypatch):
+    from pulserver.recon.handlers import epi
+
+    plugin = epi.EpiRecon(0.0)
+    plugin.pair_planes = [(0.0, torch.ones(12, 10, dtype=torch.complex64))]
+    monkeypatch.setattr(epi, "plane_positions", lambda *args: [0.0])
+    data = SimpleNamespace(data=SimpleNamespace(reference=None, space=None))
+
+    assert plugin._pair_template(data, torch.zeros(2, 1, 16, 14)) is None
+    assert plugin._pair_template(data, torch.zeros(2, 1, 12, 10)).shape == (1, 12, 10)
