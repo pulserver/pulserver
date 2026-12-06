@@ -1090,6 +1090,23 @@ def test_a_segmented_unit_whose_shots_agree_is_solved_as_one(device, caplog):
     assert not any("shot phases" in r.getMessage() for r in caplog.records)
 
 
+def test_a_navigated_gradient_echo_unit_fits_no_shot_phases(device):
+    from pulserver.recon.handlers.epi import EpiPhaseCorrection, EpiRecon
+
+    _, maps, kspace, masks = _segmented()
+    plugin = EpiRecon(0.0)
+    plugin.diffusion = None
+    plugin.gadget(EpiPhaseCorrection).navigator_profiles = {(0, 0): None}
+
+    def refused(*args, **kwargs):
+        raise AssertionError("shot phases fitted to a navigated unit")
+
+    plugin._shot_phases = refused
+    plugin._solved(kspace, maps, SimpleNamespace(device=device), None, shots=masks)
+
+    assert plugin.shot_segments is None
+
+
 def test_the_shot_masks_take_each_line_to_its_segment_and_a_single_segment_none():
     from pulserver.recon.handlers.epi import shot_masks
 

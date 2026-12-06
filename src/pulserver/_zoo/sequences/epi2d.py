@@ -53,12 +53,13 @@ from pulserver.protocol import (
 CALIBRATION = option(
     "calibration", "fleet", choices=CALIBRATIONS, user=OWN, label="Calibration"
 )
-#: The odd/even phase correction: off, the default, a blip-free reference
-#: train in a dummy shot of each slice, the imaging train's own with every
-#: phase encode at zero, which the reconstruction fits echo by echo; on,
-#: ``NAVIGATOR_LINES`` navigator lines at the start of every shot instead,
-#: which lengthen the minimum TE.
-NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
+#: The odd/even and shot phase correction: on, the default,
+#: ``NAVIGATOR_LINES`` navigator lines at the start of every shot, as the
+#: CMRR multiband sequences play them, which lengthen the minimum TE and give
+#: each excitation's phase; off, a blip-free reference train in a dummy shot
+#: of each slice, the imaging train's own with every phase encode at zero,
+#: which the reconstruction fits echo by echo.
+NAVIGATOR = option("navigator", True, **OPTIONS["navigator"])
 
 
 class Epi2D(SequencePlugin):

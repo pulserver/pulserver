@@ -170,7 +170,6 @@ def _excitation(gadget, constant, linear, echo_scale=1.0):
 def test_the_log_says_when_excitation_phases_are_fitted(caplog):
     gadget = EpiPhaseCorrection()
     gadget.startup(SimpleNamespace(header=None))
-    gadget.slabs = {0}
 
     with caplog.at_level("INFO", logger="pulserver.recon"):
         _excitation(gadget, 0.0, 0.0)
@@ -178,21 +177,15 @@ def test_the_log_says_when_excitation_phases_are_fitted(caplog):
     assert "fitted to its navigator" in caplog.text
 
 
-@pytest.mark.parametrize("slab", [True, False])
-def test_each_slab_excitation_has_its_navigator_phase_removed_from_every_readout(
-    slab,
-):
+def test_each_excitation_has_its_navigator_phase_removed_from_every_readout():
     gadget = EpiPhaseCorrection()
     gadget.startup(SimpleNamespace(header=None))
-    gadget.slabs = {0} if slab else set()
     first = _excitation(gadget, 0.0, 0.0)
 
     later = _excitation(gadget, 0.7, -0.5)
 
-    grid = (np.arange(COLUMNS) - COLUMNS // 2) / COLUMNS
-    expected = first if slab else [_phased(_sampled(grid), 0.7, -0.5)] * 2
     scale = np.abs(first[0]).max()
-    for got, want in zip(later, expected, strict=True):
+    for got, want in zip(later, first, strict=True):
         np.testing.assert_allclose(got, want, atol=1e-4 * scale)
 
 
@@ -212,7 +205,6 @@ def _timed_header(train, navigator):
 def test_a_slab_excitation_phase_is_scaled_from_the_navigator_echo_time_to_the_train():
     gadget = EpiPhaseCorrection()
     gadget.startup(SimpleNamespace(header=_timed_header(0.025, 0.005)))
-    gadget.slabs = {0}
     first = _excitation(gadget, 0.0, 0.0)
 
     later = _excitation(gadget, 0.3, -0.1, echo_scale=5.0)
@@ -225,7 +217,6 @@ def test_a_slab_excitation_phase_is_scaled_from_the_navigator_echo_time_to_the_t
 def test_the_excitation_phase_is_left_when_it_is_not_asked_for():
     gadget = EpiPhaseCorrection(excitation_phase=False)
     gadget.startup(SimpleNamespace(header=None))
-    gadget.slabs = {0}
     _excitation(gadget, 0.0, 0.0)
 
     later = _excitation(gadget, 0.7, -0.5)
@@ -1282,7 +1273,6 @@ def test_each_readout_of_an_excitation_is_corrected_as_bartorch_corrects_it():
 
     gadget = EpiPhaseCorrection()
     gadget.startup(SimpleNamespace(header=None))
-    gadget.slabs = {0}
     _excitation(gadget, 0.0, 0.0)
     _excitation(gadget, 0.4, 0.2)
     rng = np.random.default_rng(0)
