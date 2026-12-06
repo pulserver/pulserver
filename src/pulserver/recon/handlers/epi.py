@@ -964,6 +964,7 @@ class EpiRecon(PicsRecon):
         self.shot_poses = None
         self.posed_eigen = None
         self.phase_references = {}
+        self.single_band_references = []
         self.reference_echo_scale = 1.0
         self.encoded_maps_radius = None
         self.slab_images = {}
@@ -1009,6 +1010,7 @@ class EpiRecon(PicsRecon):
         self.held_pairs = []
         self.releasing = False
         self.phase_references = {}
+        self.single_band_references = []
         self.reference_echo_scale = _reference_echo_scale(
             getattr(context, "header", None)
         )
@@ -1120,6 +1122,26 @@ class EpiRecon(PicsRecon):
         )
         location = int(data.counters.get("slice", 0))
         reference = self.phase_references.get(location)
+        if in_plane:
+            if reference is not None and tuple(reference.shape) != tuple(
+                volume.shape[1:]
+            ):
+                reference = None
+            if EPI_BAND_MAPS_FROM_REFERENCE:
+                drawn = _band_planes(
+                    [(0, along, m) for along, m, _ in self.single_band_references],
+                    data,
+                    tuple(volume.shape),
+                )
+                if drawn is not None:
+                    maps = torch.from_numpy(drawn).to(maps.dtype)
+            planes = _band_planes(
+                [(0, along, p) for along, _, p in self.single_band_references],
+                data,
+                tuple(volume.shape),
+            )
+            if planes is not None:
+                reference = torch.from_numpy(planes[0])
         templates = None
         if shots is not None:
             templates = [("its full-k phase reference", reference)]
@@ -1164,6 +1186,15 @@ class EpiRecon(PicsRecon):
             self.phase_references[location] = echo_scaled(
                 image, self.reference_echo_scale, slab=slab
             )
+            drawn = self.full_resolution_maps.get(location)
+            if volume.shape[1] == 1 and drawn is not None:
+                self.single_band_references.append(
+                    (
+                        _along_slice(data.data.reference),
+                        drawn[:, 0].numpy(),
+                        self.phase_references[location].numpy(),
+                    )
+                )
         if unit_set == FIELD_PAIR_SETS[0] and volume.shape[1] == 1:
             self.pair_planes.append((_along_slice(data.data.reference), image))
         if unit_set in FIELD_PAIR_SETS and not in_plane:
@@ -2709,6 +2740,15 @@ def _band_planes(stored, data, shape):
         planes.append(found.reshape(found.shape[0], *shape[-2:]))
     return np.ascontiguousarray(np.stack(planes, axis=1))
 
+
+#: Whether the bands of a multiband unit take the maps drawn from their
+#: slices' single-band full-k references (SBRef) where the scan played one,
+#: rather than their slices' calibration maps. The bands' partial-Fourier
+#: phase is taken from those references either way. In a 7T simulation of a
+#: 1.6 mm MB5 x R2 stack, calibration maps of 24 lines left a weave along the
+#: phase encode in every band that maps drawn from single-band full-k data
+#: removed, in the simulated data and in the sum of single-band scans alike.
+EPI_BAND_MAPS_FROM_REFERENCE = True
 
 #: Distance (mm) within which a stored slice's position is a band's.
 BAND_TOLERANCE_MM = 0.01

@@ -1852,3 +1852,68 @@ def test_a_multiband_unit_reaches_the_wavelet_solve_as_separate_band_planes(
     plugin.image(volume.numpy(), tuple(volume.shape[1:]), context, unit)
 
     assert planes and all(planes)
+
+
+def test_a_multiband_unit_takes_its_bands_maps_and_phase_from_their_single_band_references(
+    monkeypatch,
+):
+
+    bands, maps, calibration, volume = _caipi(3)
+    plugin, context = _calibrated_plugin(calibration, kspace_filter=False)
+    plugin._maps = lambda context, data, volume: torch.ones(
+        maps.shape, dtype=torch.complex64
+    )
+    plugin.single_band_references = [
+        (along, maps[:, band], bands[band][None])
+        for band, along in enumerate((-2.5, 2.5))
+    ]
+    seen = []
+    solve = plugin._solved
+
+    def recorded(volume, maps, context, reference, *args, **kwargs):
+        seen.append((maps, reference))
+        return solve(volume, maps, context, reference, *args, **kwargs)
+
+    monkeypatch.setattr(plugin, "_solved", recorded)
+    unit = _band_unit(2.5)
+    unit.counters = {"set": 0, "slice": 0}
+
+    plugin.image(volume.numpy(), tuple(volume.shape[1:]), context, unit)
+
+    np.testing.assert_allclose(seen[0][0].numpy(), maps)
+    np.testing.assert_allclose(seen[0][1].numpy(), bands)
+
+
+def test_a_single_band_full_k_reference_is_kept_with_its_drawn_maps_at_its_position(
+    monkeypatch,
+):
+    from pulserver.recon import ReconContext
+    from pulserver.recon.handlers import epi
+
+    y, x = np.meshgrid(*(np.arange(48) - 24,) * 2, indexing="ij")
+    image = ((y / 21.0) ** 2 + (x / 17.0) ** 2 < 1).astype(np.complex64)
+    steep = _steep_maps()
+    smooth = torch.from_numpy(_maps((1, 48, 48), coils=8))
+    monkeypatch.setattr(epi, "coil_maps", lambda context, data, estimate: smooth)
+    context = ReconContext.offline()
+    plugin = epi.EpiRecon(
+        gradient_unwarp=False,
+        intensity_correction=False,
+        kspace_filter=False,
+        shot_phase=False,
+    )
+    plugin.startup(context)
+    reference = _kspace(image, steep)[:, None]
+
+    plugin.image(
+        reference.numpy(),
+        (1, 48, 48),
+        context,
+        _reference_unit(epi.FULL_K_REFERENCE_SET),
+    )
+
+    ((along, drawn, plane),) = plugin.single_band_references
+    inside = np.abs(image) > 0
+    assert along == 4.0
+    assert _missing(drawn, steep)[inside].max() < 1e-3
+    assert plane.shape == (1, 48, 48)
