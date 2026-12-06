@@ -1888,6 +1888,7 @@ def test_a_warm_started_frame_carries_the_full_activation_its_previous_frame_lac
         return solve(*args, **kwargs, steps=steps)
 
     monkeypatch.setattr(epi, "cg_sense", recorded)
+    monkeypatch.setattr(epi, "EPI_WARM_START", True)
     unit = _band_unit(2.5)
     unit.counters = {"set": 0, "slice": 0}
 
@@ -1923,3 +1924,69 @@ def test_maps_of_unit_root_sum_of_squares_inside_their_support_keep_their_ratios
     np.testing.assert_allclose(
         (scaled[1:] / scaled[:1]).numpy(), (maps[1:] / maps[:1]).numpy(), rtol=1e-4
     )
+
+
+def _warm_series(shape=(1, 48, 48), coils=12):
+    _, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    image = ((y / 21.0) ** 2 + (x / 17.0) ** 2 < 1).astype(np.complex64)
+    image += 0.4 * ((y / 8.0) ** 2 + ((x - 6) / 4.0) ** 2 < 1)
+    change = np.zeros(shape, np.complex64)
+    change[0, 22:25, 14:17] = 0.01 * image[0, 22:25, 14:17]
+    sampled = torch.zeros(shape, dtype=torch.bool)
+    sampled[:, 1::3] = True
+    return image, change, _maps(shape, coils), sampled
+
+
+def test_a_warm_solve_from_the_converged_image_of_the_same_data_takes_fewer_steps_than_from_zero(
+    device,
+):
+    from pulserver.recon.handlers.epi import EPI_ITERATIONS, cg_sense
+
+    image, _, maps, sampled = _warm_series((1, 96, 96))
+    kspace = _kspace(image, maps) * sampled
+    steps = []
+    cold = cg_sense(
+        kspace, torch.from_numpy(maps), sampled, EPI_ITERATIONS, device, steps=steps
+    )
+
+    cg_sense(
+        kspace,
+        torch.from_numpy(maps),
+        sampled,
+        EPI_ITERATIONS,
+        device,
+        x0=cold,
+        steps=steps,
+    )
+
+    assert steps[1] < steps[0]
+
+
+def test_a_warm_solve_keeps_a_small_local_change_of_the_frame_as_a_cold_one_does(
+    device,
+):
+    from pulserver.recon.handlers.epi import EPI_ITERATIONS, cg_sense
+
+    image, change, maps, sampled = _warm_series()
+    first = _kspace(image, maps) * sampled
+    second = _kspace(image + change, maps) * sampled
+    cold = [
+        cg_sense(k, torch.from_numpy(maps), sampled, EPI_ITERATIONS, device)
+        for k in (first, second)
+    ]
+    steps = []
+
+    warm = cg_sense(
+        second,
+        torch.from_numpy(maps),
+        sampled,
+        EPI_ITERATIONS,
+        device,
+        x0=cold[0],
+        steps=steps,
+    )
+
+    region = np.abs(change) > 0
+    kept = (warm - cold[0]).numpy()[region] / change[region]
+    assert np.real(kept).mean() > 0.95
+    assert steps[0] < EPI_ITERATIONS

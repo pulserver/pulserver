@@ -643,6 +643,16 @@ EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 300
 #: 0.77.
 EPI_TOLERANCE = 1e-4
 
+#: Relative residual of the normal equations, against the frame's own
+#: right-hand side ``||A^H y||``, at which a warm-started :func:`cg_sense`
+#: stops however far its change is from ``EPI_TOLERANCE`` of itself, so a
+#: frame warm-started from the converged image of the same data takes fewer
+#: steps than one from zero, not the cap. A
+#: noise-free R3 frame warm-started from the image of a frame without a 1 %
+#: change of 9 voxels kept 0.99 of it at this floor, in as many steps as a
+#: solve from zero, and 0.53 at ``EPI_TOLERANCE`` of the frame.
+EPI_WARM_TOLERANCE = 1e-6
+
 #: Whether :func:`cg_sense` is preconditioned by the inverse of the diagonal
 #: of its normal operator, ``sampled fraction * sum_c |S_c|^2 + lambda`` per
 #: voxel of every band or partition (:func:`jacobi_preconditioner`, Jacobi).
@@ -666,8 +676,12 @@ EPI_MAPS_SUPPORT = 0.05
 #: partial-Fourier solves start from, starts from the previous image of the
 #: same slice, set and contrast (:meth:`EpiRecon._previous_image`), else from
 #: zero. A series that states a diffusion table starts every volume from
-#: zero: its volumes differ by more than a frame of a time series does.
-EPI_WARM_START = True
+#: zero: its volumes differ by more than a frame of a time series does. Off
+#: by default: fitting the change between noisy frames to
+#: ``EPI_WARM_TOLERANCE`` took more steps than a solve from zero (52 against
+#: 31 on an R3 frame of 12 coils), and a looser stop lost part of a small
+#: local change (:func:`cg_sense`).
+EPI_WARM_START = False
 
 #: Wavelet or partial-Fourier steps, and the most conjugate-gradient steps of
 #: its start image, of a segmented slab whose shot poses are fitted against
@@ -2999,7 +3013,8 @@ def cg_sense(
     converged. From ``x0`` it solves for the change from ``x0``, on the data
     ``x0`` leaves unexplained: the iterates are those of conjugate gradients
     started at ``x0``, and the change of a frame warm-started from the last
-    is fitted to ``tol`` of itself however small it is against the frame.
+    is fitted to ``tol`` of itself, or to ``EPI_WARM_TOLERANCE`` of the
+    frame's right-hand side where that is larger (``tol`` 0 runs every step).
     With ``jacobi`` (``EPI_JACOBI`` where ``None``) it is preconditioned by
     :func:`jacobi_preconditioner`, and ``l2`` enters the normal operator
     under the preconditioner, so the image solved for is the same. The data
@@ -3027,11 +3042,15 @@ def cg_sense(
     scaling = scaling or 1.0
     data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid).to(on)
     start = 0.0
+    tol = EPI_TOLERANCE if tol is None else float(tol)
     if x0 is not None:
         start = (x0 * (1.0 / scaling)).reshape(grid).to(on, torch.complex64)
+        frame = encoding.adjoint(data).norm()
         data = data - encoding.forward(start)
+        change = encoding.adjoint(data).norm()
+        if tol > 0 and change > 0:
+            tol = max(tol, EPI_WARM_TOLERANCE * float(frame / change))
     weight = max(float(l2), CG_MIN_L2)
-    tol = EPI_TOLERANCE if tol is None else float(tol)
     if EPI_JACOBI if jacobi is None else jacobi:
         solve = optim.CG(
             cclambda=weight,
