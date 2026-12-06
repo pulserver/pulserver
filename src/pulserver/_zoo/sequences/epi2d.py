@@ -177,8 +177,8 @@ class Epi2D(SequencePlugin):
         played = (volumes - n_frames + 1) * dummy_cycles + volumes * n_shots
         tr = n_shots * max(cycles)
         # The calibration plays every slice single-band, each slice alike, at
-        # its own shortest TR; the field pair and the full-k reference each
-        # image the stack once.
+        # its own shortest TR; the field pair and the SBRef each image the
+        # stack once.
         calibration = named.get(f"{stem}_calibration")
         stacks = _stack_prescans(a, named, stem, raster)
         prescan_rf = [stack.rf for stack in stacks]
@@ -252,20 +252,20 @@ class _Stack:
 
 
 def _stack_prescans(a, named, stem, raster):
-    """Return the field pair, forward then reversed, and the full-k reference of the chain, as the function plays them.
+    """Return the field pair, forward then reversed, and the SBRef of the chain, as the function plays them.
 
     Each is counted from its one-group design in ``named`` (``n_dummy = 0``)
     by the function's rules: one frame, its dummy cycles packet by packet
-    first, at least one with a phase reference, the field pair single-band at
-    its own shortest TR over every slice, the full-k reference single-band
-    at the TR over every slice with ``n_shots * ry`` shots.
+    first, at least one with a phase reference, every slice single-band; the
+    field pair with ``n_shots * ry`` shots at its own shortest TR, the SBRef
+    with the scan's shots at the scan's TR.
     """
     multiband, n_shots = a["multiband"], a["n_shots"]
     stated = []
     for name, slices, shots, tr in (
-        ("field_forward", a["n_slices"], n_shots, a.get("field_pair_tr")),
-        ("field_reversed", a["n_slices"], n_shots, a.get("field_pair_tr")),
-        ("full_k_reference", a["n_slices"], n_shots * a["ry"], a["tr"]),
+        ("field_forward", a["n_slices"], n_shots * a["ry"], a.get("field_pair_tr")),
+        ("field_reversed", a["n_slices"], n_shots * a["ry"], a.get("field_pair_tr")),
+        ("sbref", a["n_slices"], n_shots, a["tr"]),
     ):
         one = named.get(f"{stem}_{name}")
         if one is None:

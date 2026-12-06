@@ -203,7 +203,7 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
         ("epi2d", "packets", {"nslices": 7, "TR": 900000, "Ry": 2, "num_shots": 2}),
         ("epi2d", "no-dummies", {"nslices": 2, "user0_value": 0, "num_frames": 2}),
         ("epi2d+NAVIGATOR", "navigator", {"nslices": 3, "Ry": 2}),
-        ("epi3d+NAVIGATOR", "navigator", {"nx": 64, "ny": 32, "nslices": 8}),
+        ("epi3d+REFERENCE", "reference", {"nx": 64, "ny": 32, "nslices": 8}),
         ("epi2d", "frames", {"nslices": 12, "TR": 5000000, "num_frames": 3}),
         (
             "epi2d",
@@ -488,7 +488,12 @@ TRAINS: dict[str, list[str]] = {
 #: angle and at twice it, by name; the others are tested at their listed
 #: protocol. The FLEET calibration of the 2D EPI outweighs a TR of the listed
 #: protocol, and a TR of a smaller matrix outweighs it.
-FLIP_PROTOCOLS = {"epi2d": {"flip": 40.0, "nx": 64, "ny": 32}}
+FLIP_PROTOCOLS = {
+    "epi2d": {"flip": 40.0, "nx": 64, "ny": 32},
+    # A slab at the field pair's own voxel and sampling, so its pair plays
+    # no more power than its TR.
+    "epi3d": {"nx": 64, "ny": 64, "Ry": 1, "Rz": 1},
+}
 
 #: The layouts of the banded sequences with both their bands placed.
 BANDED_TRAINS = {
@@ -514,7 +519,7 @@ TOGGLED = {
     "fse_pd3d+PD_TARGET": ("fse_pd3d", {"pd_target": True}),
     "mprage3d+NAVIGATOR": ("mprage3d", {"navigator": True}),
     "epi2d+NAVIGATOR": ("epi2d", {"navigator": True}),
-    "epi3d+NAVIGATOR": ("epi3d", {"navigator": True}),
+    "epi3d+REFERENCE": ("epi3d", {"navigator": False}),
     "epi2d+GRE_CALIBRATION": ("epi2d", {"calibration": "gre"}),
     "epi3d+GRE_CALIBRATION": ("epi3d", {"calibration": "gre"}),
     "gre3d+WAVE": ("gre3d", {"wave": True}),
@@ -1091,7 +1096,13 @@ def test_each_zoo_layout_is_one_tr_of_an_excitation_and_a_spin_echo_refocusing_p
 
     instances = layout.instances
     uses = [instances.definitions[number].use for number in instances.definition]
-    assert layout.period == pytest.approx(_period(_main(plugin, protocol)), rel=1e-12)
+    main = _main(plugin, protocol)
+    assert layout.period == pytest.approx(_period(main), rel=1e-12)
+    designed = _last_tr_power(main, LAST_TR_BLOCKS.get(name))
+    if _stated_power(designed, layout.period, _repeating_prescans(plugin, protocol)) > designed:
+        # A prescan plays more power than a TR, and the layout states its
+        # strongest pulses (test_an_epi_layout_plays_the_rf_power_of_its_strongest_prescan).
+        return
     single = ["excitation", "refocusing"] if name in SPIN_ECHO else ["excitation"]
     assert uses == TRAINS.get(name, single)
 
