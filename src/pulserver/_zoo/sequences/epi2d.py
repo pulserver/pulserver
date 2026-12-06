@@ -224,7 +224,7 @@ class Epi2D(SequencePlugin):
             info=bandwidth_note(
                 system, a["readout_bandwidth_hz"], *first_readout(volume)
             ),
-            rf_layout=densest(layout, *prescan_rf),
+            rf_layout=densest(layout, *prescan_rf, numbered_from=2),
             grad_layout=GradLayout.of(shots),
             sequence=volume,
             echo_spacing=volume.definitions["EchoSpacing"][0],
@@ -279,8 +279,10 @@ def _stack_prescans(a, named, stem, raster):
             raster,
         )
         # One frame: a slice is excited once a cycle, and the reference
-        # plays in the last dummy cycle.
-        dummy_cycles = dummies(a, max(cycles) if tr is None else tr / shots)
+        # plays in the last dummy cycle. A spin-echo pair settles at 90 degrees.
+        spin_echo = float(one.definitions.get("FieldPairSpinEcho", [0.0])[0]) > 0
+        settling = a | {"flip_angle_deg": 90.0} if spin_echo else a
+        dummy_cycles = dummies(settling, max(cycles) if tr is None else tr / shots)
         if a["phase_reference"]:
             dummy_cycles = max(dummy_cycles, 1)
         played = dummy_cycles + shots

@@ -341,7 +341,7 @@ def _same_pulse(a: pp.RfDefinition, b: pp.RfDefinition) -> bool:
 SAME_POWER_RTOL = 1e-9
 
 
-def densest(layout: RfLayout, *prescans: RfLayout) -> RfLayout:
+def densest(layout: RfLayout, *prescans: RfLayout, numbered_from: int = 0) -> RfLayout:
     """Return ``layout``, or the RF of a prescan of the chain where it plays more RF power, over the layout's period.
 
     A scanner costs each sequence of a chain over its own repetition, and a
@@ -364,7 +364,10 @@ def densest(layout: RfLayout, *prescans: RfLayout) -> RfLayout:
     listing names: the definition that plays the same pulse, else the first
     of its use, and the amplitudes are over that definition's peak, so the
     peak each instance plays is its own. A definition of a use the layout
-    plays no pulse of is numbered after the layout's. The instances follow no
+    plays no pulse of, such as a spin-echo field pair's refocusing pulse, is
+    numbered after the layout's, from ``numbered_from`` at the earliest, so
+    its number does not depend on how many pulses the protocol's TR plays.
+    The instances follow no
     control: they play the amplitudes of the evaluated protocol.
     """
     strongest = max(prescans, key=rf_power, default=None)
@@ -380,6 +383,8 @@ def densest(layout: RfLayout, *prescans: RfLayout) -> RfLayout:
         if number is None:
             number = next((i for i, d in enumerate(own) if d.use == pulse.use), None)
         if number is None:
+            while len(definitions) < numbered_from:
+                definitions.append(own[0])
             number = len(definitions)
             definitions.append(pulse)
         numbers.append(number)

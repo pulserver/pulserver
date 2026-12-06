@@ -31,9 +31,11 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
 from pulserver._zoo._evaluation import (
     arguments,
     bandwidth_note,
+    count_excitations,
     densest,
     dummies,
     grad_repetition,
+    packets,
     pixel_bandwidth,
     rf_layout,
     rf_of_shots,
@@ -151,6 +153,7 @@ class Epi3D(SequencePlugin):
         a["fov_z"] = prescribed * (a["n_z"] + 2 * margin) / a["n_z"]
         a["n_z"] += 2 * margin
         a["slab_thickness"] = SLAB_COVERAGE * prescribed
+        given = system
         system = pp.cap_system(system, max_grad=MAX_GRAD, max_slew=MAX_SLEW)
         raster = system.block_duration_raster
         exc = sequences.make_excitation(
@@ -211,7 +214,12 @@ class Epi3D(SequencePlugin):
         # once after its dummies, fully sampled at its own matrix and shots,
         # at its shortest echo time and TR unless prescribed; its shots, as
         # the scan's, each close with their own wait.
-        if a.get("field_pair", True):
+        if a.get("field_pair", True) and a.get("field_pair_spin_echo", True):
+            each, pair_rf, pair_grad = _spin_echo_pair(given, a, planes, prescribed)
+            duration += 2 * each
+            prescans += [pair_rf, pair_rf]
+            grad.append(pair_grad)
+        elif a.get("field_pair", True):
             pair = _field_pair(a, planes, prescribed)
             pair_shells, pair_epi = _train(system, pair, exc, 1.0, 1.0, pair["te"])
             count, each = _timing(
@@ -265,6 +273,56 @@ class Epi3D(SequencePlugin):
             ),
             frame_time=tr if a["n_frames"] > 1 else None,
         )
+
+
+def _spin_echo_pair(system: pp.Opts, a: dict, planes: int, prescribed: float):
+    """Return the duration (s) of one volume of the spin-echo field pair as the function plays it, its RF layout and its gradient repetition.
+
+    The pair is ``epi2D_sequence``'s spin-echo field pair over the slab,
+    contiguous slices of ``prescribed / n_slices``; one slice designed alone
+    holds a shot of it, and the volume is counted from it by that function's
+    rules: a cycle plays one shot of every slice of a packet, its dummy
+    cycles first, settled at 90 degrees.
+    """
+    n_x = _pair_matrix(a["n_x"], a["fov_x"], a.get("field_pair_n_x"))
+    n_y = _pair_matrix(a["n_y"], a["fov_y"], a.get("field_pair_n_y"))
+    n_slices = _pair_matrix(planes, prescribed, a.get("field_pair_n_z"))
+    shots = a.get("field_pair_shots") or a["ry"] * a["n_shots"]
+    tr = a.get("field_pair_tr")
+    chain = sequences.epi2D_sequence(
+        system,
+        fov_x=a["fov_x"],
+        fov_y=a["fov_y"],
+        n_x=n_x,
+        n_y=n_y,
+        n_slices=1,
+        slice_thickness=prescribed / n_slices,
+        n_shots=shots,
+        readout_bandwidth_hz=a["readout_bandwidth_hz"],
+        readout_oversampling=a["readout_oversampling"],
+        n_dummy=0,
+        field_pair_n_x=n_x,
+        field_pair_n_y=n_y,
+        field_pair_spin_echo=True,
+        calibration="gre",
+        sbref=False,
+    )
+    (one,) = [s for s in chain if str(s.definitions["Name"]).endswith("_forward")]
+    raster = one.system.block_duration_raster
+    shot = one.definitions["TR"][0] / shots
+    cycle = None if tr is None else tr / shots
+    sizes, cycles = packets(n_slices, cycle, shot, raster)
+    dummy = a.get("field_pair_dummies")
+    settling = {"n_dummy": a["n_dummy"] if dummy is None else dummy}
+    played = dummies(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
+    duration = played * sum(cycles)
+    rf = rf_of_shots(one, shots, played * n_slices, duration)
+    grad = None
+    if -(-one.num_blocks // one.repetition()[0]) == count_excitations(one):
+        grad = grad_repetition(
+            one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
+        )
+    return duration, rf, grad
 
 
 def _field_pair(a: dict, planes: int, prescribed: float) -> dict:
