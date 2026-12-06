@@ -1099,7 +1099,10 @@ def test_each_zoo_layout_is_one_tr_of_an_excitation_and_a_spin_echo_refocusing_p
     main = _main(plugin, protocol)
     assert layout.period == pytest.approx(_period(main), rel=1e-12)
     designed = _last_tr_power(main, LAST_TR_BLOCKS.get(name))
-    if _stated_power(designed, layout.period, _repeating_prescans(plugin, protocol)) > designed:
+    if (
+        _stated_power(designed, layout.period, _repeating_prescans(plugin, protocol))
+        > designed
+    ):
         # A prescan plays more power than a TR, and the layout states its
         # strongest pulses (test_an_epi_layout_plays_the_rf_power_of_its_strongest_prescan).
         return

@@ -214,7 +214,9 @@ class Epi3D(SequencePlugin):
         if a.get("field_pair", True):
             pair = _field_pair(a, planes, prescribed)
             pair_shells, pair_epi = _train(system, pair, exc, 1.0, 1.0, pair["te"])
-            count, each = _timing(pair, pair_shells, pair_epi, raster, "the field pair: ")
+            count, each = _timing(
+                pair, pair_shells, pair_epi, raster, "the field pair: "
+            )
             played = _dummy_shots(pair, each, 1, count) + count
             for _ in range(2):
                 duration += played * each
