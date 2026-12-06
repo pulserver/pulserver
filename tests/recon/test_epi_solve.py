@@ -1099,7 +1099,7 @@ def test_a_wavelet_solve_starts_from_start_iterations_conjugate_gradient_steps(
     ("partitions", "expected"),
     [
         (4, ["EPI_SLAB_START_ITERATIONS", "EPI_SLAB_ITERATIONS"]),
-        (1, ["EPI_ITERATIONS", "EPI_ITERATIONS"]),
+        (1, ["EPI_ITERATIONS", "EPI_PICS_ITERATIONS"]),
     ],
 )
 def test_a_slab_takes_the_slab_steps_and_a_slice_the_epi_steps(
@@ -1116,6 +1116,7 @@ def test_a_slab_takes_the_slab_steps_and_a_slice_the_epi_steps(
     monkeypatch.setattr(epi, "EPI_SLAB_ITERATIONS", 9)
     monkeypatch.setattr(epi, "EPI_SLAB_START_ITERATIONS", 5)
     monkeypatch.setattr(epi, "EPI_ITERATIONS", 7)
+    monkeypatch.setattr(epi, "EPI_PICS_ITERATIONS", 6)
     cg, pics = epi.cg_sense, epi.pics_image
 
     def counted_cg(*args, **kwargs):
@@ -1844,7 +1845,7 @@ def _object(bands=3, n=32):
 def test_the_jacobi_preconditioner_brings_a_receive_shaded_multiband_unit_to_its_truth_in_fewer_steps(
     device,
 ):
-    from pulserver.recon.handlers.epi import EPI_TOLERANCE, cg_sense
+    from pulserver.recon.handlers.epi import EPI_ITERATIONS, EPI_TOLERANCE, cg_sense
 
     image, support, _ = _object()
     maps, sampled, (kspace,) = _caipi_unit([image], gain=10.0)
@@ -1852,14 +1853,16 @@ def test_the_jacobi_preconditioner_brings_a_receive_shaded_multiband_unit_to_its
     for jacobi in (False, True):
         taken = []
         solved = cg_sense(
-            kspace, maps, sampled, 400, device, jacobi=jacobi, steps=taken
+            kspace, maps, sampled, EPI_ITERATIONS, device, jacobi=jacobi, steps=taken
         ).numpy()
         steps[jacobi] = taken[0]
         errors[jacobi] = np.linalg.norm((solved - image) * support) / np.linalg.norm(
             image * support
         )
 
+    # The tolerance, not the cap, stops both: 44 and 175 steps on the host.
     assert EPI_TOLERANCE > 0
+    assert max(steps.values()) < EPI_ITERATIONS
     assert errors[True] < 0.01 and errors[False] < 0.02
     assert steps[True] < steps[False] / 2
 
@@ -1877,12 +1880,12 @@ def test_a_warm_started_frame_carries_the_full_activation_its_previous_frame_lac
     plugin, context = _calibrated_plugin(wavelet=0.0, kspace_filter=False)
     context = dataclasses.replace(context, device=device)
     plugin._maps = lambda context, data, volume: maps
-    starts = []
+    starts, steps = [], []
     solve = epi.cg_sense
 
     def recorded(*args, **kwargs):
         starts.append(kwargs.get("x0"))
-        return solve(*args, **kwargs)
+        return solve(*args, **kwargs, steps=steps)
 
     monkeypatch.setattr(epi, "cg_sense", recorded)
     unit = _band_unit(2.5)
@@ -1894,6 +1897,7 @@ def test_a_warm_started_frame_carries_the_full_activation_its_previous_frame_lac
     )
 
     assert starts[0] is None and starts[1] is not None
+    assert max(steps) < epi.EPI_ITERATIONS
     change = (second - first)[1] * np.exp(-1j * np.angle(image[1]))
     inside = patch > 0
     np.testing.assert_allclose(change.real[inside].mean(), 0.01, rtol=0.05)

@@ -619,12 +619,19 @@ def echo_scaled(reference, scale, *, slab=False):
     return torch.polar(magnitude, scale * phase).to(reference.dtype)
 
 
-#: Solve steps of an EPI unit, and of a 3D slab with its start image's. In a
-#: 7T simulation of a 128 mm slab with every physical effect, brain NRMSE at
-#: 60 steps from a 30-step start was 0.112 at R3 x 2 and 0.104 at R4 x 2,
-#: against 0.114 and 0.113 at 30 from 30, for 0.13 s more per volume on an A40.
-EPI_ITERATIONS = 30
-EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 30
+#: Most conjugate-gradient steps of the image of an EPI unit other than a 3D
+#: slab, and of a slab's (:func:`cg_sense`): a ceiling that bounds the time
+#: of a solve that does not reach ``EPI_TOLERANCE``, which decides the steps.
+#: The wavelet or partial-Fourier solve of a unit that starts from that image
+#: (:func:`~pulserver.recon.handlers.pics.pics_image`) takes
+#: ``EPI_PICS_ITERATIONS`` steps, a slab's ``EPI_SLAB_ITERATIONS``. In a 7T
+#: simulation of a 128 mm slab with every physical effect, brain NRMSE at 60
+#: wavelet steps from a 30-step conjugate-gradient image was 0.112 at R3 x 2
+#: and 0.104 at R4 x 2, against 0.114 and 0.113 at 30, for 0.13 s more per
+#: volume on an A40.
+EPI_ITERATIONS = 300
+EPI_PICS_ITERATIONS = 30
+EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 300
 
 #: Relative residual of the normal equations at which a conjugate-gradient
 #: SENSE solve (:func:`cg_sense`) stops before its cap of steps
@@ -662,14 +669,16 @@ EPI_MAPS_SUPPORT = 0.05
 #: zero: its volumes differ by more than a frame of a time series does.
 EPI_WARM_START = True
 
-#: Solve steps, and its start image's, of a segmented slab whose shot poses
-#: are fitted against the previous image of its slab and set, the start image
-#: solved in those poses from that image (:meth:`EpiRecon._shot_poses`). In a
-#: 7T simulation of a 440 x 440 x 32 slab at R 4 x 2 in 3 shots, the second
-#: volume solved so had a 90th-percentile local shift of 2.64 px against 2.62
-#: and a brain NRMSE of 0.211 against 0.206 at the slab steps; solved from
-#: zero, a first volume at these steps had 3.23 px.
-EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 20
+#: Wavelet or partial-Fourier steps, and the most conjugate-gradient steps of
+#: its start image, of a segmented slab whose shot poses are fitted against
+#: the previous image of its slab and set, the start image solved in those
+#: poses from that image (:meth:`EpiRecon._shot_poses`). In a 7T simulation
+#: of a 440 x 440 x 32 slab at R 4 x 2 in 3 shots, the second volume solved
+#: at 40 wavelet steps from a 20-step start had a 90th-percentile local
+#: shift of 2.64 px against 2.62 and a brain NRMSE of 0.211 against 0.206 at
+#: the slab steps; solved from zero, a first volume at these steps had 3.23
+#: px.
+EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 300
 
 #: Whether the wavelet solve of a slab in its shot poses steps by the largest
 #: eigenvalue of its normal operator (``pics_image(eigen=...)``), estimated
@@ -913,18 +922,21 @@ class EpiRecon(PicsRecon):
         multiband stack without calibrated slices, and ``EPI_WAVELET_SLICE``
         for a slice or a slab.
     iterations : int | None, default=None
-        Most conjugate-gradient steps (fewer where the solve reaches
-        ``EPI_TOLERANCE``), or ``pics`` iterations with ``wavelet``.
-        ``None`` takes ``EPI_SLAB_ITERATIONS`` for a 3D slab,
+        Steps of the wavelet or partial-Fourier solve and most steps of every
+        conjugate-gradient solve (fewer where it reaches ``EPI_TOLERANCE``).
+        ``None`` takes ``EPI_PICS_ITERATIONS`` wavelet or partial-Fourier
+        steps (``EPI_SLAB_ITERATIONS`` for a 3D slab,
         ``EPI_SLAB_WARM_ITERATIONS`` for a segmented slab whose shot poses are
-        fitted against its last image of its set, and ``EPI_ITERATIONS`` for
-        any other unit.
+        fitted against its last image of its set) and at most
+        ``EPI_ITERATIONS`` conjugate-gradient steps (the start image's of a
+        slab as ``start_iterations`` states).
     start_iterations : int | None, default=None
-        Conjugate-gradient steps of the image a wavelet or partial-Fourier
-        solve starts from and takes its phase from. ``None`` takes
-        ``EPI_SLAB_START_ITERATIONS`` for a 3D slab where ``iterations`` is
-        ``None`` (``EPI_SLAB_WARM_START_ITERATIONS`` where it is posed against
-        its last image), else the unit's ``iterations``.
+        Most conjugate-gradient steps of the image a wavelet or
+        partial-Fourier solve starts from and takes its phase from. ``None``
+        takes ``EPI_SLAB_START_ITERATIONS`` for a 3D slab where
+        ``iterations`` is ``None`` (``EPI_SLAB_WARM_START_ITERATIONS`` where
+        it is posed against its last image), else ``iterations``,
+        ``EPI_ITERATIONS`` where that is ``None``.
     l2 : float, default=0.0
         Tikhonov weight ``lambda`` of the conjugate-gradient solve, on data
         scaled as ``pics`` scales them.
@@ -1159,13 +1171,7 @@ class EpiRecon(PicsRecon):
             if self.shot_phase and not slab
             else None
         )
-        maps = (
-            self._maps(context, data, volume)
-            if shots is None
-            else self._maps(context, data, volume, segmented=True)
-        )
-        if EPI_UNIT_RSS_MAPS and maps is not None:
-            maps = unit_rss_maps(maps)
+        maps = self._solve_maps(context, data, volume, shots is not None)
         location = int(data.counters.get("slice", 0))
         reference = self.phase_references.get(location)
         templates = None
@@ -1269,6 +1275,17 @@ class EpiRecon(PicsRecon):
             if image is not None and tuple(image.shape) == grid:
                 return image
         return None
+
+    def _solve_maps(self, context, data, volume, segmented):
+        """Return the unit's coil maps (:meth:`_maps`), scaled to unit root-sum-of-squares inside their support under ``EPI_UNIT_RSS_MAPS`` (:func:`unit_rss_maps`)."""
+        maps = (
+            self._maps(context, data, volume, segmented=True)
+            if segmented
+            else self._maps(context, data, volume)
+        )
+        if EPI_UNIT_RSS_MAPS and maps is not None:
+            maps = unit_rss_maps(maps)
+        return maps
 
     @staticmethod
     def _image_key(data):
@@ -1516,7 +1533,9 @@ class EpiRecon(PicsRecon):
         if fills and motion is None:
             return sense_combined(volume, maps) if segments is None else start
         warm = previous and motion is not None and motion[2] is not None
-        steps, start_steps = self._steps(volume.shape[1] > 1 and not bands, warm)
+        steps, start_steps = self._steps(
+            volume.shape[1] > 1 and not bands, warm, wavelet <= 0 and not partial
+        )
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
             if motion is None or motion[2] is None:
@@ -1814,16 +1833,27 @@ class EpiRecon(PicsRecon):
         )
         return posed, image
 
-    def _steps(self, slab: bool, warm: bool = False) -> tuple[int, int]:
-        """Return the solve's steps and its start image's for a unit, a 3D slab or not, ``warm`` for a slab posed against its last image of its set."""
-        if slab and not self.stated_iterations:
+    def _steps(
+        self, slab: bool, warm: bool = False, cg_image: bool = False
+    ) -> tuple[int, int]:
+        """Return the steps of a unit's wavelet or partial-Fourier solve and the most steps of the conjugate-gradient image it starts from, for a unit, a 3D slab or not, ``warm`` for a slab posed against its last image of its set.
+
+        With ``cg_image``, the unit's image being that conjugate-gradient
+        image, the first is its most steps as well. A stated ``iterations``
+        is both, and ``start_iterations`` replaces the second.
+        """
+        if self.stated_iterations:
+            steps, start = self.iterations, self.iterations
+        elif slab:
             steps, start = (
                 (EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS)
                 if warm
                 else (EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS)
             )
         else:
-            steps, start = self.iterations, self.iterations
+            steps, start = EPI_PICS_ITERATIONS, self.iterations
+        if cg_image and not self.stated_iterations:
+            steps = start
         return steps, start if self.start_iterations is None else self.start_iterations
 
     def _shot_phases(self, volume, maps, sampled, masks, templates, context, l2):
