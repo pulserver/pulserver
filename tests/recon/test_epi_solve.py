@@ -1,5 +1,6 @@
 """The EPI reconstruction's coil combination, partial-Fourier solve and stack coil maps."""
 
+import dataclasses
 from types import SimpleNamespace
 
 import numpy as np
@@ -1098,7 +1099,7 @@ def test_a_wavelet_solve_starts_from_start_iterations_conjugate_gradient_steps(
     ("partitions", "expected"),
     [
         (4, ["EPI_SLAB_START_ITERATIONS", "EPI_SLAB_ITERATIONS"]),
-        (1, ["EPI_ITERATIONS", "EPI_ITERATIONS"]),
+        (1, ["EPI_ITERATIONS", "EPI_PICS_ITERATIONS"]),
     ],
 )
 def test_a_slab_takes_the_slab_steps_and_a_slice_the_epi_steps(
@@ -1115,6 +1116,7 @@ def test_a_slab_takes_the_slab_steps_and_a_slice_the_epi_steps(
     monkeypatch.setattr(epi, "EPI_SLAB_ITERATIONS", 9)
     monkeypatch.setattr(epi, "EPI_SLAB_START_ITERATIONS", 5)
     monkeypatch.setattr(epi, "EPI_ITERATIONS", 7)
+    monkeypatch.setattr(epi, "EPI_PICS_ITERATIONS", 6)
     cg, pics = epi.cg_sense, epi.pics_image
 
     def counted_cg(*args, **kwargs):
@@ -1793,3 +1795,198 @@ def test_a_wavelet_solve_over_a_smooth_phase_is_the_solve_over_the_maps_times_it
     )
 
     assert (by_maps - by_smooth).norm() < 1e-5 * by_maps.norm()
+
+
+def _caipi_unit(frames, bands=3, ry=2, coils=8, n=32, gain=1.0):
+    """``frames`` images ``(bands, n, n)``, their maps under a receive gain rising ``gain``-fold across the field of view, and each frame's blipped-CAIPI k-space, ``ry``-fold in plane, its band encode stepping by one every ``ry`` lines."""
+    z, y, x = np.meshgrid(
+        np.arange(bands), *(np.arange(n) - n // 2 for _ in range(2)), indexing="ij"
+    )
+    maps = np.stack(
+        [
+            np.exp(
+                -(
+                    ((y - 14 * np.cos(a)) / 14.0) ** 2
+                    + ((x - 14 * np.sin(a)) / 14.0) ** 2
+                )
+            )
+            * np.exp(1j * (a + 1.3 * z * c))
+            for c in range(coils)
+            for a in [2 * np.pi * (c + z / bands) / coils]
+        ]
+    )
+    maps /= np.sqrt((np.abs(maps) ** 2).sum(axis=0, keepdims=True))
+    maps = torch.from_numpy(
+        (maps * np.exp(np.log(gain) * (x + n // 2) / n)).astype(np.complex64)
+    )
+    sampled = torch.zeros(bands, n, n, dtype=torch.bool)
+    for line in range(0, n, ry):
+        sampled[(line // ry) % bands, line] = True
+    encoding = bartorch.linop.CartesianSense(
+        maps, (bands, n, n), pattern=sampled.to(torch.complex64)
+    )
+    kspace = [
+        encoding.forward(torch.from_numpy(f.astype(np.complex64))) for f in frames
+    ]
+    return maps, sampled, kspace
+
+
+def _object(bands=3, n=32):
+    z, y, x = np.meshgrid(
+        np.arange(bands), *(np.arange(n) - n // 2 for _ in range(2)), indexing="ij"
+    )
+    support = (y / 13.0) ** 2 + (x / 11.0) ** 2 < 1
+    image = support * (1 + 0.3 * z) + 0.5 * (
+        ((y - 4) / 3.0) ** 2 + ((x + 3) / 2.5) ** 2 < 1
+    )
+    return image * np.exp(1j * (0.3 * x / n + 0.2 * z)), support, (z, y, x)
+
+
+def test_the_jacobi_preconditioner_brings_a_receive_shaded_multiband_unit_to_its_truth_in_fewer_steps(
+    device,
+):
+    from pulserver.recon.handlers.epi import EPI_ITERATIONS, EPI_TOLERANCE, cg_sense
+
+    image, support, _ = _object()
+    maps, sampled, (kspace,) = _caipi_unit([image], gain=10.0)
+    steps, errors = {}, {}
+    for jacobi in (False, True):
+        taken = []
+        solved = cg_sense(
+            kspace, maps, sampled, EPI_ITERATIONS, device, jacobi=jacobi, steps=taken
+        ).numpy()
+        steps[jacobi] = taken[0]
+        errors[jacobi] = np.linalg.norm((solved - image) * support) / np.linalg.norm(
+            image * support
+        )
+
+    # The tolerance, not the cap, stops both: 44 and 175 steps on the host.
+    assert EPI_TOLERANCE > 0
+    assert max(steps.values()) < EPI_ITERATIONS
+    assert errors[True] < 0.01 and errors[False] < 0.02
+    assert steps[True] < steps[False] / 2
+
+
+def test_a_warm_started_frame_carries_the_full_activation_its_previous_frame_lacks(
+    device, monkeypatch
+):
+    from pulserver.recon.handlers import epi
+
+    image, support, (_, y, x) = _object(bands=2)
+    patch = 0.01 * ((np.abs(y + 3) < 2) & (np.abs(x - 4) < 2))[0]
+    active = image.copy()
+    active[1] += patch * np.exp(1j * np.angle(image[1]))
+    maps, sampled, frames = _caipi_unit([image, active], bands=2)
+    plugin, context = _calibrated_plugin(wavelet=0.0, kspace_filter=False)
+    context = dataclasses.replace(context, device=device)
+    plugin._maps = lambda context, data, volume: maps
+    starts, steps = [], []
+    solve = epi.cg_sense
+
+    def recorded(*args, **kwargs):
+        starts.append(kwargs.get("x0"))
+        return solve(*args, **kwargs, steps=steps)
+
+    monkeypatch.setattr(epi, "cg_sense", recorded)
+    monkeypatch.setattr(epi, "EPI_WARM_START", True)
+    unit = _band_unit(2.5)
+    unit.counters = {"set": 0, "slice": 0}
+
+    first, second = (
+        plugin.image((frame * sampled).numpy(), tuple(sampled.shape), context, unit)
+        for frame in frames
+    )
+
+    assert starts[0] is None and starts[1] is not None
+    assert max(steps) < epi.EPI_ITERATIONS
+    change = (second - first)[1] * np.exp(-1j * np.angle(image[1]))
+    inside = patch > 0
+    np.testing.assert_allclose(change.real[inside].mean(), 0.01, rtol=0.05)
+    assert np.abs(change[~inside & support[1]]).mean() < 0.001
+
+
+def test_maps_of_unit_root_sum_of_squares_inside_their_support_keep_their_ratios():
+    from pulserver.recon.handlers.epi import EPI_MAPS_SUPPORT, unit_rss_maps
+
+    _, _, (_, y, x) = _object(bands=1)
+    shading = np.exp(-((y / 12.0) ** 2 + (x / 12.0) ** 2))
+    maps = torch.from_numpy(
+        (_maps((1, 32, 32), coils=4) * 3.0 * shading).astype(np.complex64)
+    )
+
+    scaled = unit_rss_maps(maps)
+
+    rss = maps.abs().square().sum(0).sqrt()
+    inside = rss >= EPI_MAPS_SUPPORT * torch.quantile(rss.flatten(), 0.99)
+    unit = scaled.abs().square().sum(0).sqrt()
+    np.testing.assert_allclose(unit[inside].numpy(), 1.0, rtol=1e-5)
+    assert float(unit[~inside].max()) < 1.0
+    np.testing.assert_allclose(
+        (scaled[1:] / scaled[:1]).numpy(), (maps[1:] / maps[:1]).numpy(), rtol=1e-4
+    )
+
+
+def _warm_series(shape=(1, 48, 48), coils=12):
+    _, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    image = ((y / 21.0) ** 2 + (x / 17.0) ** 2 < 1).astype(np.complex64)
+    image += 0.4 * ((y / 8.0) ** 2 + ((x - 6) / 4.0) ** 2 < 1)
+    change = np.zeros(shape, np.complex64)
+    change[0, 22:25, 14:17] = 0.01 * image[0, 22:25, 14:17]
+    sampled = torch.zeros(shape, dtype=torch.bool)
+    sampled[:, 1::3] = True
+    return image, change, _maps(shape, coils), sampled
+
+
+def test_a_warm_solve_from_the_converged_image_of_the_same_data_takes_fewer_steps_than_from_zero(
+    device,
+):
+    from pulserver.recon.handlers.epi import EPI_ITERATIONS, cg_sense
+
+    image, _, maps, sampled = _warm_series((1, 96, 96))
+    kspace = _kspace(image, maps) * sampled
+    steps = []
+    cold = cg_sense(
+        kspace, torch.from_numpy(maps), sampled, EPI_ITERATIONS, device, steps=steps
+    )
+
+    cg_sense(
+        kspace,
+        torch.from_numpy(maps),
+        sampled,
+        EPI_ITERATIONS,
+        device,
+        x0=cold,
+        steps=steps,
+    )
+
+    assert steps[1] < steps[0]
+
+
+def test_a_warm_solve_keeps_a_small_local_change_of_the_frame_as_a_cold_one_does(
+    device,
+):
+    from pulserver.recon.handlers.epi import EPI_ITERATIONS, cg_sense
+
+    image, change, maps, sampled = _warm_series()
+    first = _kspace(image, maps) * sampled
+    second = _kspace(image + change, maps) * sampled
+    cold = [
+        cg_sense(k, torch.from_numpy(maps), sampled, EPI_ITERATIONS, device)
+        for k in (first, second)
+    ]
+    steps = []
+
+    warm = cg_sense(
+        second,
+        torch.from_numpy(maps),
+        sampled,
+        EPI_ITERATIONS,
+        device,
+        x0=cold[0],
+        steps=steps,
+    )
+
+    region = np.abs(change) > 0
+    kept = (warm - cold[0]).numpy()[region] / change[region]
+    assert np.real(kept).mean() > 0.95
+    assert steps[0] < EPI_ITERATIONS

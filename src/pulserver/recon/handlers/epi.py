@@ -619,21 +619,80 @@ def echo_scaled(reference, scale, *, slab=False):
     return torch.polar(magnitude, scale * phase).to(reference.dtype)
 
 
-#: Solve steps of an EPI unit, and of a 3D slab with its start image's. In a
-#: 7T simulation of a 128 mm slab with every physical effect, brain NRMSE at
-#: 60 steps from a 30-step start was 0.112 at R3 x 2 and 0.104 at R4 x 2,
-#: against 0.114 and 0.113 at 30 from 30, for 0.13 s more per volume on an A40.
-EPI_ITERATIONS = 30
-EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 30
+#: Most conjugate-gradient steps of the image of an EPI unit other than a 3D
+#: slab, and of a slab's (:func:`cg_sense`): a ceiling that bounds the time
+#: of a solve that does not reach ``EPI_TOLERANCE``, which decides the steps.
+#: The wavelet or partial-Fourier solve of a unit that starts from that image
+#: (:func:`~pulserver.recon.handlers.pics.pics_image`) takes
+#: ``EPI_PICS_ITERATIONS`` steps, a slab's ``EPI_SLAB_ITERATIONS``. In a 7T
+#: simulation of a 128 mm slab with every physical effect, brain NRMSE at 60
+#: wavelet steps from a 30-step conjugate-gradient image was 0.112 at R3 x 2
+#: and 0.104 at R4 x 2, against 0.114 and 0.113 at 30, for 0.13 s more per
+#: volume on an A40.
+EPI_ITERATIONS = 300
+EPI_PICS_ITERATIONS = 30
+EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 300
 
-#: Solve steps, and its start image's, of a segmented slab whose shot poses
-#: are fitted against the previous image of its slab and set, the start image
-#: solved in those poses from that image (:meth:`EpiRecon._shot_poses`). In a
-#: 7T simulation of a 440 x 440 x 32 slab at R 4 x 2 in 3 shots, the second
-#: volume solved so had a 90th-percentile local shift of 2.64 px against 2.62
-#: and a brain NRMSE of 0.211 against 0.206 at the slab steps; solved from
-#: zero, a first volume at these steps had 3.23 px.
-EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 20
+#: Relative residual of the normal equations at which a conjugate-gradient
+#: SENSE solve (:func:`cg_sense`) stops before its cap of steps
+#: (``bartorch.optim.CG(tol=...)``, against the residual at its start, both
+#: preconditioned under ``EPI_JACOBI``); 0 runs every step. A noise-free
+#: MB2 x R2 frame warm-started from the last kept 0.985 of a 1 % change of 9
+#: voxels; stopped at this fraction of the whole frame's right-hand side
+#: instead (``CG(tol=...)`` from ``x0``), it stopped after 2 steps and kept
+#: 0.77.
+EPI_TOLERANCE = 1e-4
+
+#: Relative residual of the normal equations, against the frame's own
+#: right-hand side ``||A^H y||``, at which a warm-started :func:`cg_sense`
+#: stops however far its change is from ``EPI_TOLERANCE`` of itself, so a
+#: frame warm-started from the converged image of the same data takes fewer
+#: steps than one from zero, not the cap. A
+#: noise-free R3 frame warm-started from the image of a frame without a 1 %
+#: change of 9 voxels kept 0.99 of it at this floor, in as many steps as a
+#: solve from zero, and 0.53 at ``EPI_TOLERANCE`` of the frame.
+EPI_WARM_TOLERANCE = 1e-6
+
+#: Whether :func:`cg_sense` is preconditioned by the inverse of the diagonal
+#: of its normal operator, ``sampled fraction * sum_c |S_c|^2 + lambda`` per
+#: voxel of every band or partition (:func:`jacobi_preconditioner`, Jacobi).
+#: On maps under a receive gain rising tenfold across the field of view, a
+#: noise-free MB3 x R2 unit of 8 coils reached ``EPI_TOLERANCE`` in 44 steps
+#: against 175 unpreconditioned, and after 30 steps lay a twelfth as far from
+#: its truth; on maps of unit root-sum-of-squares the diagonal is uniform and
+#: the steps are the same.
+EPI_JACOBI = True
+
+#: Whether a unit's coil maps are scaled to unit root-sum-of-squares across
+#: the coils wherever it is at least ``EPI_MAPS_SUPPORT`` of its 99th
+#: percentile, and by that floor elsewhere (:func:`unit_rss_maps`), before
+#: every solve of the unit, so the solve weighs every voxel of the support
+#: alike. The image is then the object times the root-sum-of-squares of the
+#: maps as given.
+EPI_UNIT_RSS_MAPS = True
+EPI_MAPS_SUPPORT = 0.05
+
+#: Whether the conjugate-gradient image of a unit, which the wavelet and
+#: partial-Fourier solves start from, starts from the previous image of the
+#: same slice, set and contrast (:meth:`EpiRecon._previous_image`), else from
+#: zero. A series that states a diffusion table starts every volume from
+#: zero: its volumes differ by more than a frame of a time series does. Off
+#: by default: fitting the change between noisy frames to
+#: ``EPI_WARM_TOLERANCE`` took more steps than a solve from zero (52 against
+#: 31 on an R3 frame of 12 coils), and a looser stop lost part of a small
+#: local change (:func:`cg_sense`).
+EPI_WARM_START = False
+
+#: Wavelet or partial-Fourier steps, and the most conjugate-gradient steps of
+#: its start image, of a segmented slab whose shot poses are fitted against
+#: the previous image of its slab and set, the start image solved in those
+#: poses from that image (:meth:`EpiRecon._shot_poses`). In a 7T simulation
+#: of a 440 x 440 x 32 slab at R 4 x 2 in 3 shots, the second volume solved
+#: at 40 wavelet steps from a 20-step start had a 90th-percentile local
+#: shift of 2.64 px against 2.62 and a brain NRMSE of 0.211 against 0.206 at
+#: the slab steps; solved from zero, a first volume at these steps had 3.23
+#: px.
+EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 300
 
 #: Whether the wavelet solve of a slab in its shot poses steps by the largest
 #: eigenvalue of its normal operator (``pics_image(eigen=...)``), estimated
@@ -726,13 +785,19 @@ class EpiRecon(PicsRecon):
     wavelet-regularised ``pics`` solve of
     :class:`~pulserver.recon.handlers.pics.PicsRecon` at its ``wavelet`` on
     maps carrying the smooth phase (:func:`~pulserver.recon.handlers.pics.smooth_phase`) of its
-    ``iterations``-step conjugate-gradient image, so the prior acts on a
-    near-real image, started from that image, or
-    with ``wavelet`` zero the solution of ``min |P F S x - y|^2`` by
-    ``iterations`` conjugate-gradient steps (:class:`bartorch.optim.CG`). A
-    partial-Fourier unit is solved for a real image times a known phase
-    (``pics_image`` with ``phase``), so the k-space it leaves unsampled is the
-    conjugate of what it samples. The phase is that of the full-k phase
+    conjugate-gradient image, so the prior acts on a near-real image,
+    started from that image, or with ``wavelet`` zero that image itself, the
+    solution of ``min |P F S x - y|^2`` by conjugate gradients
+    (:func:`cg_sense`): preconditioned by the inverse diagonal of the normal
+    operator (``EPI_JACOBI``), stopped once the residual of the normal
+    equations falls to ``EPI_TOLERANCE`` of its start or after
+    ``iterations`` steps, and started from the previous image of the unit's
+    slice, set and contrast (``EPI_WARM_START``; from zero in a series that
+    states a diffusion table). Every solve of a unit takes its maps scaled to
+    unit root-sum-of-squares inside their support (``EPI_UNIT_RSS_MAPS``,
+    :func:`unit_rss_maps`). A partial-Fourier unit is solved for a real
+    image times a known phase (``pics_image`` with ``phase``), so the k-space
+    it leaves unsampled is the conjugate of what it samples. The phase is that of the full-k phase
     reference volume of its slice (``SET`` 4, played at the echo time of the
     scan, or at the header's ``ReferenceEchoTime`` with its phase brought to
     the ``TrainEchoTime`` by :func:`echo_scaled`, unwrapped plane by plane for
@@ -871,17 +936,21 @@ class EpiRecon(PicsRecon):
         multiband stack without calibrated slices, and ``EPI_WAVELET_SLICE``
         for a slice or a slab.
     iterations : int | None, default=None
-        Conjugate-gradient steps, or ``pics`` iterations with ``wavelet``.
-        ``None`` takes ``EPI_SLAB_ITERATIONS`` for a 3D slab,
+        Steps of the wavelet or partial-Fourier solve and most steps of every
+        conjugate-gradient solve (fewer where it reaches ``EPI_TOLERANCE``).
+        ``None`` takes ``EPI_PICS_ITERATIONS`` wavelet or partial-Fourier
+        steps (``EPI_SLAB_ITERATIONS`` for a 3D slab,
         ``EPI_SLAB_WARM_ITERATIONS`` for a segmented slab whose shot poses are
-        fitted against its last image of its set, and ``EPI_ITERATIONS`` for
-        any other unit.
+        fitted against its last image of its set) and at most
+        ``EPI_ITERATIONS`` conjugate-gradient steps (the start image's of a
+        slab as ``start_iterations`` states).
     start_iterations : int | None, default=None
-        Conjugate-gradient steps of the image a wavelet or partial-Fourier
-        solve starts from and takes its phase from. ``None`` takes
-        ``EPI_SLAB_START_ITERATIONS`` for a 3D slab where ``iterations`` is
-        ``None`` (``EPI_SLAB_WARM_START_ITERATIONS`` where it is posed against
-        its last image), else the unit's ``iterations``.
+        Most conjugate-gradient steps of the image a wavelet or
+        partial-Fourier solve starts from and takes its phase from. ``None``
+        takes ``EPI_SLAB_START_ITERATIONS`` for a 3D slab where
+        ``iterations`` is ``None`` (``EPI_SLAB_WARM_START_ITERATIONS`` where
+        it is posed against its last image), else ``iterations``,
+        ``EPI_ITERATIONS`` where that is ``None``.
     l2 : float, default=0.0
         Tikhonov weight ``lambda`` of the conjugate-gradient solve, on data
         scaled as ``pics`` scales them.
@@ -967,6 +1036,8 @@ class EpiRecon(PicsRecon):
         self.reference_echo_scale = 1.0
         self.encoded_maps_radius = None
         self.slab_images = {}
+        self.previous_images = {}
+        self.diffusion = None
         self._skips_logged = set()
         compression = (
             ()
@@ -1024,6 +1095,7 @@ class EpiRecon(PicsRecon):
                 self.reference_echo_scale,
             )
         self.slab_images = {}
+        self.previous_images = {}
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
         self.jacobian = jacobian_options(
@@ -1113,11 +1185,7 @@ class EpiRecon(PicsRecon):
             if self.shot_phase and not slab
             else None
         )
-        maps = (
-            self._maps(context, data, volume)
-            if shots is None
-            else self._maps(context, data, volume, segmented=True)
-        )
+        maps = self._solve_maps(context, data, volume, shots is not None)
         location = int(data.counters.get("slice", 0))
         reference = self.phase_references.get(location)
         templates = None
@@ -1149,7 +1217,9 @@ class EpiRecon(PicsRecon):
             templates,
             motion,
             previous=previous,
+            start_from=self._previous_image(data, volume),
         )
+        self.previous_images[self._image_key(data)] = image
         if motion is not None:
             self.slab_images[location, unit_set] = image
         if (
@@ -1219,6 +1289,33 @@ class EpiRecon(PicsRecon):
             if image is not None and tuple(image.shape) == grid:
                 return image
         return None
+
+    def _solve_maps(self, context, data, volume, segmented):
+        """Return the unit's coil maps (:meth:`_maps`), scaled to unit root-sum-of-squares inside their support under ``EPI_UNIT_RSS_MAPS`` (:func:`unit_rss_maps`)."""
+        maps = (
+            self._maps(context, data, volume, segmented=True)
+            if segmented
+            else self._maps(context, data, volume)
+        )
+        if EPI_UNIT_RSS_MAPS and maps is not None:
+            maps = unit_rss_maps(maps)
+        return maps
+
+    @staticmethod
+    def _image_key(data):
+        return tuple(
+            int(data.counters.get(counter, 0))
+            for counter in ("slice", "set", "contrast")
+        )
+
+    def _previous_image(self, data, volume):
+        """Return the last image of the unit's slice, set and contrast where it has the unit's shape, ``EPI_WARM_START`` is on and the series states no diffusion table; else ``None``."""
+        if not EPI_WARM_START or self.diffusion is not None:
+            return None
+        image = self.previous_images.get(self._image_key(data))
+        if image is None or tuple(image.shape) != tuple(volume.shape[1:]):
+            return None
+        return image
 
     def _drawn_after_shots(self, volume, location, dtype, context=None):
         """Draw a segmented full-k reference's maps from its k-space with its shot phases removed, and return its image unfolded by them.
@@ -1429,8 +1526,9 @@ class EpiRecon(PicsRecon):
         motion=None,
         *,
         previous=False,
+        start_from=None,
     ):
-        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), and with ``previous``, the template being the slab's last image of its set, the start image solved in those poses from the template and both solves at the warm steps (:meth:`_steps`); a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
+        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the full-k ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), and with ``previous``, the template being the slab's last image of its set, the start image solved in those poses from the template and both solves at the warm steps (:meth:`_steps`); a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning. The conjugate-gradient image the solves start from is iterated from ``start_from``, the previous image of the unit's slice, set and contrast (:meth:`_previous_image`), where it is given and no shot poses are fitted, else from zero."""
         sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
@@ -1449,18 +1547,35 @@ class EpiRecon(PicsRecon):
         if fills and motion is None:
             return sense_combined(volume, maps) if segments is None else start
         warm = previous and motion is not None and motion[2] is not None
-        steps, start_steps = self._steps(volume.shape[1] > 1 and not bands, warm)
+        steps, start_steps = self._steps(
+            volume.shape[1] > 1 and not bands, warm, wavelet <= 0 and not partial
+        )
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
             if motion is None or motion[2] is None:
-                start = cg_sense(volume, maps, sampled, begin, context.device, l2=l2)
+                start = cg_sense(
+                    volume,
+                    maps,
+                    sampled,
+                    begin,
+                    context.device,
+                    l2=l2,
+                    x0=start_from if motion is None else None,
+                )
             if motion is not None:
                 motion, start = self._shot_poses(
                     volume, maps, sampled, motion, start, begin, context, l2, warm
                 )
                 if motion is None and warm:
                     return self._solved(
-                        volume, maps, context, reference, bands, shots, templates
+                        volume,
+                        maps,
+                        context,
+                        reference,
+                        bands,
+                        shots,
+                        templates,
+                        start_from=start_from,
                     )
         constrained = None
         fill = PARTIAL_FOURIER_FILL
@@ -1525,7 +1640,14 @@ class EpiRecon(PicsRecon):
                 )
                 self.shot_poses = None
                 return self._solved(
-                    volume, maps, context, reference, bands, shots, templates
+                    volume,
+                    maps,
+                    context,
+                    reference,
+                    bands,
+                    shots,
+                    templates,
+                    start_from=start_from,
                 )
         return _partial_fourier_filled(
             image, constrained, sampled, fill, context.device
@@ -1725,16 +1847,27 @@ class EpiRecon(PicsRecon):
         )
         return posed, image
 
-    def _steps(self, slab: bool, warm: bool = False) -> tuple[int, int]:
-        """Return the solve's steps and its start image's for a unit, a 3D slab or not, ``warm`` for a slab posed against its last image of its set."""
-        if slab and not self.stated_iterations:
+    def _steps(
+        self, slab: bool, warm: bool = False, cg_image: bool = False
+    ) -> tuple[int, int]:
+        """Return the steps of a unit's wavelet or partial-Fourier solve and the most steps of the conjugate-gradient image it starts from, for a unit, a 3D slab or not, ``warm`` for a slab posed against its last image of its set.
+
+        With ``cg_image``, the unit's image being that conjugate-gradient
+        image, the first is its most steps as well. A stated ``iterations``
+        is both, and ``start_iterations`` replaces the second.
+        """
+        if self.stated_iterations:
+            steps, start = self.iterations, self.iterations
+        elif slab:
             steps, start = (
                 (EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS)
                 if warm
                 else (EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS)
             )
         else:
-            steps, start = self.iterations, self.iterations
+            steps, start = EPI_PICS_ITERATIONS, self.iterations
+        if cg_image and not self.stated_iterations:
+            steps = start
         return steps, start if self.start_iterations is None else self.start_iterations
 
     def _shot_phases(self, volume, maps, sampled, masks, templates, context, l2):
@@ -2388,9 +2521,12 @@ def plane_positions(acquisition, space, count) -> list[float]:
 #: sampled gradient echo, R3 x 3 came out at 0.118 brain NRMSE at the slice
 #: weight against 0.143 at the multiband weight, and R4 x 2 at 0.102 against
 #: 0.133. ``EPI_WAVELET_SLAB`` is that of a multiband stack whose bands have
-#: no calibrated slices of their own.
+#: no calibrated slices of their own. In a 7T simulation of a 1.6 mm MB5 x
+#: R2 stack with every physical effect and twelve channels, a multiband
+#: unit at 0.03 flattened grey/white contrast and drew rings at a sinus on
+#: slices 4 to 8; 0.01 kept the contrast closer to single-band.
 EPI_WAVELET_SLAB = 0.03
-EPI_WAVELET_MULTIBAND = 0.03
+EPI_WAVELET_MULTIBAND = 0.01
 EPI_WAVELET_SLICE = 0.003
 
 #: Largest in-plane line step times bands, divided by its shots, of a
@@ -2860,6 +2996,9 @@ def cg_sense(
     shots=None,
     motion=None,
     x0=None,
+    tol=None,
+    jacobi=None,
+    steps=None,
 ):
     """Return the image ``(z, y, x)`` minimising ``|P F S x - y|^2 + l2 |x|^2``, ``l2`` at least ``CG_MIN_L2``, by conjugate gradients from the image ``x0``, zero where ``None``.
 
@@ -2869,10 +3008,23 @@ def cg_sense(
     (:func:`bartorch.tools.shot_encoding`), or with ``motion``, the
     ``(masks, voxel_size, rotations, shifts)`` of a segmented 3D unit, each
     shot's lines read in its rigid pose
-    (:func:`bartorch.tools.rigid_encoding`); stopping after ``iterations``
-    steps regularizes the solve. The data are scaled as ``pics`` scales them.
-    The iteration runs on ``device`` (the host where ``None``), and the image
-    is returned on the device of ``kspace``.
+    (:func:`bartorch.tools.rigid_encoding`). The iteration
+    (:class:`bartorch.optim.CG`) stops once the residual of the normal
+    equations is at most ``tol`` of the residual at its start
+    (``EPI_TOLERANCE`` where ``None``; 0 runs every step), and after
+    ``iterations`` steps at most, which regularizes a solve that has not
+    converged. From ``x0`` it solves for the change from ``x0``, on the data
+    ``x0`` leaves unexplained: the iterates are those of conjugate gradients
+    started at ``x0``, and the change of a frame warm-started from the last
+    is fitted to ``tol`` of itself, or to ``EPI_WARM_TOLERANCE`` of the
+    frame's right-hand side where that is larger (``tol`` 0 runs every step).
+    With ``jacobi`` (``EPI_JACOBI`` where ``None``) it is preconditioned by
+    :func:`jacobi_preconditioner`, and ``l2`` enters the normal operator
+    under the preconditioner, so the image solved for is the same. The data
+    are scaled as ``pics`` scales them. The iteration runs on ``device`` (the
+    host where ``None``), and the image is returned on the device of
+    ``kspace``. ``steps``, a list, has the number of steps taken appended to
+    it.
     """
     import bartorch
     import torch
@@ -2881,9 +3033,8 @@ def cg_sense(
     grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     pattern = sampled.reshape(grid).to(torch.complex64)
     measured = kspace * sampled
-    encoding = sense_encoding(
-        maps.reshape(maps.shape[0], *grid), pattern, device, motion
-    )
+    maps = maps.reshape(maps.shape[0], *grid)
+    encoding = sense_encoding(maps, pattern, device, motion)
     if shots is not None:
         encoding = tools.shot_encoding(encoding, *shots)
     on = torch.device(device) if device is not None else measured.device
@@ -2892,15 +3043,103 @@ def cg_sense(
         shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
     )
     scaling = scaling or 1.0
-    data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid)
-    start = (
-        {}
-        if x0 is None
-        else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on, torch.complex64)}
+    data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid).to(on)
+    start = 0.0
+    tol = EPI_TOLERANCE if tol is None else float(tol)
+    if x0 is not None:
+        start = (x0 * (1.0 / scaling)).reshape(grid).to(on, torch.complex64)
+        frame = encoding.adjoint(data).norm()
+        data = data - encoding.forward(start)
+        change = encoding.adjoint(data).norm()
+        if tol > 0 and change > 0:
+            tol = max(tol, EPI_WARM_TOLERANCE * float(frame / change))
+    weight = max(float(l2), CG_MIN_L2)
+    if EPI_JACOBI if jacobi is None else jacobi:
+        solve = optim.CG(
+            cclambda=weight,
+            maxiter=int(iterations),
+            tol=tol,
+            precond=jacobi_preconditioner(maps, pattern, weight, on),
+        )
+    else:
+        solve = optim.CG(lambda_=weight, maxiter=int(iterations), tol=tol)
+    taken = []
+    image = scaling * (start + solve(data, encoding, steps=taken))
+    _log.debug(
+        "EPI conjugate-gradient SENSE: %d of at most %d steps from %s",
+        taken[0] if taken else -1,
+        int(iterations),
+        "zero" if x0 is None else "its start image",
     )
-    solve = optim.CG(lambda_=max(float(l2), CG_MIN_L2), maxiter=int(iterations))
-    image = scaling * solve(data.to(on), encoding, **start)
+    if steps is not None:
+        steps.extend(taken)
     return image.to(kspace.device).reshape(kspace.shape[1:])
+
+
+def jacobi_preconditioner(maps, pattern, l2, device=None):
+    """Return the inverse diagonal of the normal operator of a Cartesian SENSE solve, as the ``precond`` of :class:`bartorch.optim.CG`.
+
+    The normal operator ``sum_c S_c^H F^H P F S_c + l2`` has on its diagonal
+    ``mean(|P|^2) sum_c |S_c|^2 + l2`` at every voxel of every band or
+    partition: the Fourier transform is unitary, so the centre of the point
+    spread function of ``F^H P F`` is the sampled fraction of the grid.
+
+    Parameters
+    ----------
+    maps : torch.Tensor
+        ``(coils, *grid)`` coil maps.
+    pattern : torch.Tensor
+        ``grid`` sampling pattern.
+    l2 : float
+        Tikhonov weight in the normal operator, positive.
+    device : str or torch.device or None, default=None
+        Device of the operator; that of ``maps`` where ``None``.
+
+    Returns
+    -------
+    bartorch.linop.Diagonal
+        The diagonal operator over ``grid``.
+    """
+    import torch
+    from bartorch import linop
+
+    on = maps.device if device is None else torch.device(device)
+    fraction = float(pattern.abs().square().mean())
+    energy = _coil_energy(maps, on)
+    diagonal = (1.0 / (fraction * energy + float(l2))).to(torch.complex64)
+    return linop.Diagonal(diagonal, tuple(pattern.shape))
+
+
+def _coil_energy(maps, device=None):
+    """Return ``sum_c |S_c|^2`` of ``(coils, ...)`` coil maps on ``device`` (that of ``maps`` where ``None``), accumulated one coil at a time so that neither a stack-sized real transient nor a copy of the whole stack is made."""
+    import torch
+
+    on = maps.device if device is None else torch.device(device)
+    real = maps.real.dtype if maps.is_complex() else maps.dtype
+    energy = torch.zeros(maps.shape[1:], dtype=real, device=on)
+    for coil in maps:
+        energy += coil.to(on).abs().square()
+    return energy
+
+
+def unit_rss_maps(maps, support=None):
+    """Return ``(coils, ...)`` coil maps divided by their root-sum-of-squares across the coils, floored at ``support`` of its 99th percentile (``EPI_MAPS_SUPPORT`` where ``None``).
+
+    Inside the support, where the root-sum-of-squares reaches the floor, the
+    maps have unit root-sum-of-squares; outside it they are scaled by the
+    same factor as at its edge, so no noise-level map is raised to unit
+    sensitivity.
+    """
+    import torch
+
+    support = EPI_MAPS_SUPPORT if support is None else float(support)
+    rss = _coil_energy(maps).sqrt()
+    values = rss.flatten().float().cpu()
+    rank = max(1, math.ceil(0.99 * values.numel()))
+    floor = float(torch.kthvalue(values, rank).values) * support
+    if floor <= 0.0:
+        return maps
+    return (maps / rss.clamp_min(floor)).to(maps.dtype)
 
 
 #: Degree of the Legendre polynomials in plane, per partition, that a shot's
