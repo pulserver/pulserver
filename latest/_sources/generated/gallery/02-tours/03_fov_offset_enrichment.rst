@@ -238,8 +238,8 @@ engine's bases. As received, the echo planar samples do not.
 
  .. code-block:: none
 
-    gradient echo: relative difference from the isocentre, as received 4.5e-03, with the proxy phase 4.5e-03
-    echo planar: relative difference from the isocentre, as received 1.4e-01, with the proxy phase 4.4e-03
+    gradient echo: relative difference from the isocentre, as received 1.2e-06, with the proxy phase 1.2e-06
+    echo planar: relative difference from the isocentre, as received 1.3e-01, with the proxy phase 3.5e-05
 
 
 
@@ -313,7 +313,7 @@ needs no new cache.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.633 seconds)
+   **Total running time of the script:** (0 minutes 0.956 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_03_fov_offset_enrichment.py:
