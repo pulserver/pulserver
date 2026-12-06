@@ -1413,7 +1413,7 @@ class EpiRecon(PicsRecon):
         )
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
-            if motion is None or motion[2] is None:
+            if motion is None or motion[2] is None or SHOT_POSE_FIT == "joint":
                 start = cg_sense(volume, maps, sampled, begin, context.device, l2=l2)
             if motion is not None:
                 motion, start = self._shot_poses(
