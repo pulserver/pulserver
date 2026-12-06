@@ -476,9 +476,8 @@ def count_excitations(sequence: pp.Sequence) -> int:
 
 
 #: Prescans of an EPI scan that image the whole stack or slab as volumes of
-#: their own, each at its own shortest TR: the field pair and the
-#: full-k phase reference.
-STACK_PRESCANS = ("field_forward", "field_reversed", "full_k_reference")
+#: their own: the field pair and the single-band reference (SBRef).
+STACK_PRESCANS = ("field_forward", "field_reversed", "sbref")
 
 
 def stack_prescans(chain: list[pp.Sequence]) -> list[pp.Sequence]:

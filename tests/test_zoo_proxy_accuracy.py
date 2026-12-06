@@ -182,9 +182,6 @@ QUANTITIES = ("duration", "rf_energy", "rf_peak", "grad_energy", "grad_period")
 KNOWN = {
     # The FLEET calibration's pulses stand for a TR of the listed protocol.
     ("epi2d-default", "rf_energy"): "1.31: the calibration's pulses over the TR",
-    ("epi2d-default", "rf_peak"): (
-        "0.31: the calibration's pulses peak below the TR's excitation"
-    ),
 }
 
 

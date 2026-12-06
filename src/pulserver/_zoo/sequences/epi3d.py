@@ -19,6 +19,7 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     SLAB_COVERAGE,
     SPOILING_CYCLES,
     TIME_BW_PRODUCT,
+    _pair_matrix,
     caipi_shift,
     epi3d,
     fleet_lines,
@@ -61,12 +62,13 @@ from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIPa
 CALIBRATION = option(
     "calibration", "fleet", choices=CALIBRATIONS, user=OWN, label="Calibration"
 )
-#: The odd/even phase correction: off, the default, a blip-free reference
-#: train in the last dummy shot, the imaging train's own with every phase and
-#: partition encode at zero, which the reconstruction fits echo by echo; on,
-#: ``NAVIGATOR_LINES`` navigator lines at the start of every shot instead,
-#: which lengthen the minimum TE.
-NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
+#: The odd/even phase correction: on, the default, ``NAVIGATOR_LINES``
+#: navigator lines at the start of every shot, which also give each shot of a
+#: segmented slab its own phase and lengthen the minimum TE; off, a blip-free
+#: reference train in the last dummy shot, the imaging train's own with every
+#: phase and partition encode at zero, which the reconstruction fits echo by
+#: echo.
+NAVIGATOR = option("navigator", True, **OPTIONS["navigator"])
 #: Navigator lines every shot reads.
 _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 
@@ -143,6 +145,7 @@ class Epi3D(SequencePlugin):
         a = arguments(self, protocol)
         # The function encodes a margin of partitions beyond the prescribed
         # slab and excites SLAB_COVERAGE of the prescribed thickness.
+        planes = a["n_z"]
         prescribed = a["n_z"] * a.pop("slice_thickness")
         margin = math.ceil(a["n_z"] * a["z_oversampling"] / 2)
         a["fov_z"] = prescribed * (a["n_z"] + 2 * margin) / a["n_z"]
@@ -161,17 +164,8 @@ class Epi3D(SequencePlugin):
             fat_shift_ppm=FAT_SHIFT_PPM,
         )
         gz = [] if getattr(exc, "gz", None) is None else [exc.gz]
-        # Under partial Fourier the scan opens with a full-k reference volume,
-        # designed at the requested echo time, and every partial-Fourier
-        # volume is designed at the reference's.
-        partial = min(a["partial_fourier_y"], a["partial_fourier_z"]) < 1.0
-        full_k = None
-        te = a["te"]
-        if partial and a.get("full_k_reference", True):
-            full_k = _train(system, a, exc, 1.0, 1.0, te)
-            te = full_k[1].echo_time
         shells, epi = _train(
-            system, a, exc, a["partial_fourier_y"], a["partial_fourier_z"], te
+            system, a, exc, a["partial_fourier_y"], a["partial_fourier_z"], a["te"]
         )
         volume, shot = _timing(a, shells, epi, raster, "")
         tr = volume * shot
@@ -210,38 +204,31 @@ class Epi3D(SequencePlugin):
                     pulse.period,
                 )
             )
-        # The field pair, forward and reversed, and the full-k reference
-        # image the whole slab once, each after its dummies, the field pair
-        # at the full-k reference's echo time under partial Fourier.
-        stacked = []
+        # A TR plays the shots of a volume, each closed by its own wait,
+        # stated at the shortest shot.
+        grad = [grad_repetition(edge, "main", tr, groups=volume, control=UIParam.TR)]
+        # The field pair, forward and reversed, each images the whole slab
+        # once after its dummies, fully sampled at its own matrix and shots,
+        # at its shortest echo time and TR unless prescribed; its shots, as
+        # the scan's, each close with their own wait.
         if a.get("field_pair", True):
-            stacked += [
-                _timing(a, *full_k, raster, "the field pair: ")
-                if full_k
-                else (volume, shot)
-            ]
-            stacked *= 2
-            if a.get("field_pair_tr") is not None:
-                raise ValueError("a field pair TR of its own is not evaluated")
-        if full_k is not None:
-            stacked.append(
-                _timing(
-                    a,
-                    *full_k,
-                    raster,
-                    "the full-k phase reference cannot be designed: ",
+            pair = _field_pair(a, planes, prescribed)
+            pair_shells, pair_epi = _train(system, pair, exc, 1.0, 1.0, pair["te"])
+            count, each = _timing(
+                pair, pair_shells, pair_epi, raster, "the field pair: "
+            )
+            played = _dummy_shots(pair, each, 1, count) + count
+            for _ in range(2):
+                duration += played * each
+                prescans.append(rf_of_shots(excitation, 1, played, played * each))
+            grad.append(
+                grad_repetition(
+                    _edge_shot(system, pair_epi, raster),
+                    "field_pair",
+                    count * each,
+                    groups=count,
                 )
             )
-        for count, each in stacked:
-            played = _dummy_shots(a, each, 1, volume) + count
-            duration += played * each
-            prescans.append(rf_of_shots(excitation, 1, played, played * each))
-        # A TR plays the shots of a volume, each closed by its own wait; the
-        # field pair plays them too, over its own TR, where it reads the
-        # lines the scan does. Both are stated at the shortest shot.
-        grad = [grad_repetition(edge, "main", tr, groups=volume, control=UIParam.TR)]
-        if a.get("field_pair", True) and not partial:
-            grad.append(grad_repetition(edge, "field_pair", tr, groups=volume))
         if repeats and calibration is not None:
             # The calibration as it plays, each shot one repetition, stated
             # at its shortest.
@@ -278,6 +265,30 @@ class Epi3D(SequencePlugin):
             ),
             frame_time=tr if a["n_frames"] > 1 else None,
         )
+
+
+def _field_pair(a: dict, planes: int, prescribed: float) -> dict:
+    """Return the arguments of the field pair of a scan of arguments ``a`` whose slab is ``planes`` partitions over ``prescribed`` (m), as the function designs it."""
+    n_z = _pair_matrix(planes, prescribed, a.get("field_pair_n_z"))
+    edge = math.ceil(n_z * a["z_oversampling"] / 2)
+    pair = {
+        **a,
+        "n_x": _pair_matrix(a["n_x"], a["fov_x"], a.get("field_pair_n_x")),
+        "n_y": _pair_matrix(a["n_y"], a["fov_y"], a.get("field_pair_n_y")),
+        "n_z": n_z + 2 * edge,
+        "fov_z": prescribed * (n_z + 2 * edge) / n_z,
+        "ry": a.get("field_pair_ry") or 1,
+        "rz": a.get("field_pair_rz") or 1,
+        "n_shots": a.get("field_pair_shots") or a["ry"] * a["n_shots"],
+        "partial_fourier_y": 1.0,
+        "partial_fourier_z": 1.0,
+        "te": a.get("field_pair_te"),
+        "tr": a.get("field_pair_tr"),
+        "n_frames": 1,
+    }
+    if a.get("field_pair_dummies") is not None:
+        pair["n_dummy"] = a["field_pair_dummies"]
+    return pair
 
 
 def _train(system: pp.Opts, a: dict, exc, partial_y: float, partial_z: float, te):
@@ -440,20 +451,9 @@ def _calibration(system: pp.Opts, a: dict, exc, epi):
             reference = not NAVIGATOR and dummy == FLEET_DUMMY_SHOTS - 1
             _shot(seq, acs, a, starts[0], n_z // 2, 0, raster, reference=reference)
         for partition in extremes:
-            for polarity in (False, True):
-                for shot, line in enumerate(starts):
-                    _shot(
-                        seq,
-                        acs,
-                        a,
-                        line,
-                        partition,
-                        shot,
-                        raster,
-                        acquire=True,
-                        reversed_encode=polarity,
-                    )
-        repeats = FLEET_DUMMY_SHOTS + 2 * acs_shots * len(partitions)
+            for shot, line in enumerate(starts):
+                _shot(seq, acs, a, line, partition, shot, raster, acquire=True)
+        repeats = FLEET_DUMMY_SHOTS + acs_shots * len(partitions)
         return seq, calibrating, acs.duration + raster, repeats
     gre = sequences.LineReadout3D(
         system, weak.rf, *([] if weak_gz is None else [weak_gz]), **common

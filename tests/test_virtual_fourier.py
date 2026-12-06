@@ -1228,7 +1228,6 @@ def test_a_subject_moved_out_of_a_spectral_spatial_slab_is_no_longer_excited(
         n_dummy=0,
         excitation="spsp",
         field_pair=False,
-        full_k_reference=False,
     )[-1]
     path = tmp_path / "spsp.seq"
     sequences.write(path, main)
@@ -1435,3 +1434,23 @@ def test_a_turned_phantom_read_along_three_axes_is_warned_of(tmp_path, caplog):
         list(player.readouts(0, player.blocks))
 
     assert "do not add up exactly" in caplog.text
+
+
+def test_the_same_play_of_the_same_tissue_reads_the_same_samples(tmp_path, device):
+    # Two plays of one cache on one tissue are one measurement: any
+    # difference between them is solver-visible noise that no scanner has.
+    discs = [
+        virtual.Ellipse((-0.01, 0.0, -0.013), (3e-3, 3e-3), t1=1.5, t2=0.05),
+        virtual.Ellipse((0.01, 0.0, 0.013), (3e-3, 3e-3), t1=1.0, t2=0.08),
+    ]
+    path = _hard_pulse_then_kz(tmp_path / "kz.seq", 6.4)
+    tissue = virtual.Phantom(discs).tissue(0.5e-3, field_t=7.0)
+
+    def play():
+        player = virtual.FourierPlayer(path, tissue, device=device)
+        return np.concatenate(
+            [np.asarray(r).ravel() for r in player.readouts(0, player.blocks)]
+        )
+
+    first, second = play(), play()
+    assert np.linalg.norm(second - first) <= 1e-6 * np.linalg.norm(first)
