@@ -1585,7 +1585,10 @@ class EpiRecon(PicsRecon):
         template's is fitted from the data of that shot alone on the central
         ``SHOT_POSE_CENTRE`` of k-space, then on all of it where that centre
         keeps fewer than ``SHOT_POSE_CENTRE_POINTS`` points along an axis
-        (:func:`bartorch.tools.estimate_shot_poses`, ``SHOT_POSE_*``), from
+        (:func:`bartorch.tools.estimate_shot_poses`, ``SHOT_POSE_*``), with
+        the object moving inside fixed coils under ``POSED_ENCODING =
+        "shear"`` (the first coil's phase moving with it under
+        ``POSED_MOVING_PHASE = "coil0"``), from
         the previous slab's poses where it had as many shots. Without one,
         each shot's pose relative to the first's is fitted together with the
         image, from ``start`` (:func:`bartorch.tools.estimate_rigid_motion`,
@@ -1608,6 +1611,9 @@ class EpiRecon(PicsRecon):
             rotations, shifts = previous
         if template is not None:
             against = "its template"
+            moving = None
+            if _pics.POSED_ENCODING == "shear" and _pics.POSED_MOVING_PHASE == "coil0":
+                moving = maps[0]
             centres = [SHOT_POSE_CENTRE]
             if min(volume.shape[1:]) * SHOT_POSE_CENTRE < SHOT_POSE_CENTRE_POINTS:
                 centres.append(1.0)
@@ -1623,6 +1629,8 @@ class EpiRecon(PicsRecon):
                     steps=SHOT_POSE_STEPS,
                     centre=centre,
                     tolerance=SHOT_POSE_TOLERANCE,
+                    fixed_coils=_pics.POSED_ENCODING == "shear",
+                    moving_phase=moving,
                     device=context.device,
                 )
         else:

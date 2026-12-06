@@ -1223,7 +1223,9 @@ def _nodding_slab(shape=(8, 32, 32), coils=8, voxel=(2e-3, 2e-3, 2e-3)):
     )
     rotations = torch.stack([torch.eye(3, dtype=torch.float64), turn @ turn])
     shifts = torch.tensor([[0, 0, 0], [0, 0.6e-3, -0.8e-3]], dtype=torch.float64)
-    kspace = tools.rigid_encoding(maps, masks, voxel, rotations, shifts)(image)
+    kspace = tools.shot_sense(maps, masks, voxel, moving_phase=maps[0]).posed(
+        rotations, shifts
+    )(image)
     return kspace, maps, masks, image, voxel
 
 
