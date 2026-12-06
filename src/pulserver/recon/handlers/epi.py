@@ -2521,9 +2521,12 @@ def plane_positions(acquisition, space, count) -> list[float]:
 #: sampled gradient echo, R3 x 3 came out at 0.118 brain NRMSE at the slice
 #: weight against 0.143 at the multiband weight, and R4 x 2 at 0.102 against
 #: 0.133. ``EPI_WAVELET_SLAB`` is that of a multiband stack whose bands have
-#: no calibrated slices of their own.
+#: no calibrated slices of their own. In a 7T simulation of a 1.6 mm MB5 x
+#: R2 stack with every physical effect and twelve channels, a multiband
+#: unit at 0.03 flattened grey/white contrast and drew rings at a sinus on
+#: slices 4 to 8; 0.01 kept the contrast closer to single-band.
 EPI_WAVELET_SLAB = 0.03
-EPI_WAVELET_MULTIBAND = 0.03
+EPI_WAVELET_MULTIBAND = 0.01
 EPI_WAVELET_SLICE = 0.003
 
 #: Largest in-plane line step times bands, divided by its shots, of a
