@@ -1827,3 +1827,28 @@ def test_the_wavelet_of_a_multiband_unit_keeps_a_change_in_one_band_out_of_the_o
 
     assert np.abs(change[0, 14:18, 14:18]).mean() > 0.03
     assert np.abs(change[1:, 14:18, 14:18]).max() < 1e-3
+
+
+def test_a_multiband_unit_reaches_the_wavelet_solve_as_separate_band_planes(
+    monkeypatch,
+):
+    from pulserver.recon.handlers import epi
+
+    bands, maps, calibration, volume = _caipi(3)
+    plugin, context = _calibrated_plugin(calibration, kspace_filter=False)
+    plugin._maps = lambda context, data, volume: torch.from_numpy(maps)
+    plugin.phase_references[0] = torch.from_numpy(bands)
+    unit = _band_unit(2.5)
+    unit.counters = {"set": 0, "slice": 0}
+    planes = []
+    solve = epi.pics_image
+
+    def recorded(*args, **kwargs):
+        planes.append(kwargs.get("planes", False))
+        return solve(*args, **kwargs)
+
+    monkeypatch.setattr(epi, "pics_image", recorded)
+
+    plugin.image(volume.numpy(), tuple(volume.shape[1:]), context, unit)
+
+    assert planes and all(planes)
