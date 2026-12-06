@@ -1366,17 +1366,20 @@ def _hard_pulse_then_kz(path, kz):
     return path
 
 
-@pytest.mark.parametrize("kz", [6.4, 20.0])
+@pytest.mark.parametrize("gap", [0.016, 0.026, 0.054])
+@pytest.mark.parametrize("kz", [2.6, 6.4, 20.0, 31.25])
 def test_two_slices_apart_along_an_axis_read_with_a_small_moment_add_up_as_each_alone(
-    tmp_path, device, kz
+    tmp_path, device, kz, gap
 ):
-    # Two discs 16 mm apart along z, encoded along x and y, read with a fraction
-    # of a cycle along z across them: the phase between them is kept, so the
-    # signal of both is the sum of each alone.
+    # Two discs ``gap`` apart along z, encoded along x and y, read with a
+    # fraction of a cycle along z across them, as the bands of a multiband
+    # group under a residual or CAIPI moment: the phase between them is kept
+    # to the cycles a grid may leave off, so the signal of both is the sum of
+    # each alone. The gaps keep the discs on the tissue's lattice.
     def disc(x, z):
         return virtual.Ellipse((x, 0.0, z), (3e-3, 3e-3), t1=1.5, t2=0.05)
 
-    discs = [disc(-0.01, -0.008), disc(0.01, 0.008)]
+    discs = [disc(-0.01, -gap / 2), disc(0.01, gap / 2)]
     path = _hard_pulse_then_kz(tmp_path / "kz.seq", kz)
 
     def read(ellipses):
@@ -1387,4 +1390,5 @@ def test_two_slices_apart_along_an_axis_read_with_a_small_moment_add_up_as_each_
     both = read(discs)
     each = read(discs[:1]) + read(discs[1:])
 
-    assert np.linalg.norm(both - each) <= 1e-2 * np.linalg.norm(each)
+    dropped = np.pi * _fourier._UNENCODED_CYCLES
+    assert np.linalg.norm(both - each) <= max(1e-2, dropped) * np.linalg.norm(each)
