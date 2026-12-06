@@ -1859,8 +1859,8 @@ class EpiRecon(PicsRecon):
         )[:, None]
         self.full_resolution_maps[location] = refined
         _log.info(
-            "coil maps of slice %d drawn at full resolution from its phase "
-            "reference by SPIRiT in %.2f s",
+            "coil maps of slice %d fitted at full resolution to its SPIRiT-filled "
+            "SBRef in %.2f s",
             location,
             time.perf_counter() - start,
         )
