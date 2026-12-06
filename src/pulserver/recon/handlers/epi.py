@@ -1123,25 +1123,9 @@ class EpiRecon(PicsRecon):
         location = int(data.counters.get("slice", 0))
         reference = self.phase_references.get(location)
         if in_plane:
-            if reference is not None and tuple(reference.shape) != tuple(
-                volume.shape[1:]
-            ):
-                reference = None
-            if EPI_BAND_MAPS_FROM_REFERENCE:
-                drawn = _band_planes(
-                    [(0, along, m) for along, m, _ in self.single_band_references],
-                    data,
-                    tuple(volume.shape),
-                )
-                if drawn is not None:
-                    maps = torch.from_numpy(drawn).to(maps.dtype)
-            planes = _band_planes(
-                [(0, along, p) for along, _, p in self.single_band_references],
-                data,
-                tuple(volume.shape),
+            maps, reference = self._from_single_band_references(
+                data, volume, maps, reference
             )
-            if planes is not None:
-                reference = torch.from_numpy(planes[0])
         templates = None
         if shots is not None:
             templates = [("its full-k phase reference", reference)]
@@ -1250,6 +1234,27 @@ class EpiRecon(PicsRecon):
             if image is not None and tuple(image.shape) == grid:
                 return image
         return None
+
+    def _from_single_band_references(self, data, volume, maps, reference):
+        """Return a multiband unit's maps and phase reference, each band's from its slice's single-band full-k reference where one is stored.
+
+        A reference of another shape than the unit's planes is dropped; maps
+        are replaced only with ``EPI_BAND_MAPS_FROM_REFERENCE``.
+        """
+        import torch
+
+        shape = tuple(volume.shape)
+        if reference is not None and tuple(reference.shape) != shape[1:]:
+            reference = None
+        stored = self.single_band_references
+        if EPI_BAND_MAPS_FROM_REFERENCE:
+            drawn = _band_planes([(0, a, m) for a, m, _ in stored], data, shape)
+            if drawn is not None:
+                maps = torch.from_numpy(drawn).to(maps.dtype)
+        planes = _band_planes([(0, a, p) for a, _, p in stored], data, shape)
+        if planes is not None:
+            reference = torch.from_numpy(planes[0])
+        return maps, reference
 
     def _drawn_after_shots(self, volume, location, dtype, context=None):
         """Draw a segmented full-k reference's maps from its k-space with its shot phases removed, and return its image unfolded by them.
