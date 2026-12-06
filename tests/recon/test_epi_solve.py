@@ -108,30 +108,6 @@ def _magnitude_error(solved, magnitude):
     return np.linalg.norm(residual) / np.linalg.norm(magnitude)
 
 
-@pytest.mark.parametrize("ry", [1, 2])
-def test_a_partial_fourier_unit_takes_the_phase_of_its_full_k_reference_and_its_drift(
-    device, ry
-):
-    from pulserver.recon.handlers.epi import EpiRecon, cg_sense
-
-    shape = (1, 48, 48)
-    magnitude, cavity, x, y = _gradient_echo(shape)
-    drift = 0.6 * np.pi * x / 48 - 0.4 * np.pi * y / 48
-    image = (magnitude * np.exp(1j * (cavity + drift))).astype(np.complex64)
-    reference = torch.from_numpy((magnitude * np.exp(1j * cavity)).astype(np.complex64))
-    maps = torch.from_numpy(_maps(shape, coils=12))
-    sampled = _partial_fourier(shape, ry)
-    kspace = _kspace(image, maps.numpy()) * sampled
-    plugin = EpiRecon(0.0)
-
-    solved = plugin._solved(kspace, maps, SimpleNamespace(device=device), reference)
-    zero_filled = cg_sense(kspace, maps, sampled, plugin.iterations, device)
-
-    assert _magnitude_error(solved, magnitude) < 0.3 * _magnitude_error(
-        zero_filled, magnitude
-    )
-
-
 def test_a_spin_echo_partial_fourier_unit_takes_its_own_smooth_phase(device):
     from pulserver.recon.handlers.epi import EpiRecon, cg_sense
 
@@ -151,7 +127,31 @@ def test_a_spin_echo_partial_fourier_unit_takes_its_own_smooth_phase(device):
     )
 
 
-def test_a_gradient_echo_partial_fourier_unit_without_a_reference_is_left_zero_filled_with_a_warning(
+def test_a_gradient_echo_partial_fourier_unit_is_completed_from_the_phase_of_its_own_centre(
+    device,
+):
+    from pulserver.recon.handlers.epi import EpiRecon, cg_sense
+
+    shape = (1, 48, 48)
+    magnitude, cavity, x, y = _gradient_echo(shape)
+    drift = 0.6 * np.pi * x / 48 - 0.4 * np.pi * y / 48
+    image = (magnitude * np.exp(1j * (cavity / 3.0 + drift))).astype(np.complex64)
+    maps = torch.from_numpy(_maps(shape, coils=12))
+    sampled = _partial_fourier(shape)
+    kspace = _kspace(image, maps.numpy()) * sampled
+    plugin = EpiRecon(0.0)
+
+    solved = plugin._solved(kspace, maps, SimpleNamespace(device=device))
+    zero_filled = cg_sense(
+        kspace, maps, sampled, plugin.iterations, device, l2=plugin.l2
+    )
+
+    assert _magnitude_error(solved, magnitude) < 0.6 * _magnitude_error(
+        zero_filled, magnitude
+    )
+
+
+def test_a_gradient_echo_partial_fourier_unit_whose_phase_is_not_smooth_is_left_zero_filled_with_a_warning(
     device, caplog
 ):
     import logging
@@ -173,7 +173,7 @@ def test_a_gradient_echo_partial_fourier_unit_without_a_reference_is_left_zero_f
         kspace, maps, sampled, plugin.iterations, device, l2=plugin.l2
     )
     np.testing.assert_allclose(solved.cpu().numpy(), zero_filled.cpu().numpy())
-    assert any("no full-k phase reference" in r.getMessage() for r in caplog.records)
+    assert any("left empty" in r.getMessage() for r in caplog.records)
 
 
 @pytest.mark.parametrize(
@@ -540,8 +540,8 @@ def test_a_slab_takes_the_slice_wavelet_at_every_caipi_lattice(ry, rz, expected)
         (2, 1, "EPI_WAVELET_MULTIBAND"),
         (2, 2, "EPI_WAVELET_SLICE"),
         (2, 3, "EPI_WAVELET_SLICE"),
-        (3, 1, "EPI_WAVELET_MULTIBAND"),
-        (3, 2, "EPI_WAVELET_MULTIBAND"),
+        (3, 1, "EPI_WAVELET_MULTIBAND_ACCELERATED"),
+        (3, 2, "EPI_WAVELET_MULTIBAND_ACCELERATED"),
         (3, 3, "EPI_WAVELET_SLICE"),
     ],
 )
@@ -1265,31 +1265,6 @@ def test_a_scan_slab_at_another_echo_time_than_its_reference_takes_neither_the_r
     assert recon._slab_template(0, forward_field, volume) is field
     recon.slab_images[0, 0] = last
     assert recon._slab_template(0, 0, volume) is last
-
-
-def test_a_full_k_reference_at_a_longer_echo_time_scaled_to_the_scans_fills_a_partial_fourier_unit_better(
-    device,
-):
-    from pulserver.recon.handlers.epi import EpiRecon, echo_scaled
-
-    shape = (1, 48, 48)
-    magnitude, cavity, x, y = _gradient_echo(shape)
-    cavity = cavity / 3.0  # under a turn between voxels at the reference.s echo time
-    drift = 0.6 * np.pi * x / 48 - 0.4 * np.pi * y / 48
-    image = (magnitude * np.exp(1j * (cavity + drift))).astype(np.complex64)
-    later = torch.from_numpy((magnitude * np.exp(1.6j * cavity)).astype(np.complex64))
-    maps = torch.from_numpy(_maps(shape, coils=12))
-    sampled = _partial_fourier(shape)
-    kspace = _kspace(image, maps.numpy()) * sampled
-    plugin = EpiRecon(0.0)
-    context = SimpleNamespace(device=device)
-
-    as_played = plugin._solved(kspace, maps, context, later)
-    scaled = plugin._solved(kspace, maps, context, echo_scaled(later, 1 / 1.6))
-
-    assert _magnitude_error(scaled, magnitude) < 0.7 * _magnitude_error(
-        as_played, magnitude
-    )
 
 
 def test_a_reference_echo_time_equal_to_the_trains_leaves_the_reference_unchanged():

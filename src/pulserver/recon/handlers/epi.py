@@ -732,18 +732,12 @@ class EpiRecon(PicsRecon):
     ``iterations`` conjugate-gradient steps (:class:`bartorch.optim.CG`). A
     partial-Fourier unit is solved for a real image times a known phase
     (``pics_image`` with ``phase``), so the k-space it leaves unsampled is the
-    conjugate of what it samples. The phase is that of the full-k phase
-    reference volume of its slice (``SET`` 4, played at the echo time of the
-    scan, or at the header's ``ReferenceEchoTime`` with its phase brought to
-    the ``TrainEchoTime`` by :func:`echo_scaled`, unwrapped plane by plane for
-    a slice or a multiband unit whose bands lie on calibrated slices and as
-    one volume for a slab; reconstructed and kept but sent as no image) times
-    the smooth phase of the unit's own image against it, which follows the
-    drift of the field from volume to volume. Without a reference it is the
-    smooth phase of the unit's image, the phase of a spin echo; where that
-    image keeps more than ``SMOOTH_PHASE_RESIDUAL`` of its energy in
-    quadrature to it, as a gradient echo at 7T does near air-tissue
-    interfaces, the unit is left zero-filled and a warning says why.
+    conjugate of what it samples. The phase is the smooth phase of the
+    unit's own zero-filled image, which its symmetrically sampled centre
+    sets, so it follows the field of that volume; where that image keeps more
+    than ``SMOOTH_PHASE_RESIDUAL`` of its energy in quadrature to it, as a
+    gradient echo at 7T can near air-tissue interfaces, the unit is left
+    zero-filled and a warning says why.
 
     A 3D slab is solved as one, the phase of each of its excitations removed
     from its navigator as its readouts arrive (:class:`EpiPhaseCorrection`). A
@@ -1236,7 +1230,7 @@ class EpiRecon(PicsRecon):
         return None
 
     def _from_single_band_references(self, data, volume, maps, reference):
-        """Return a multiband unit's maps and phase reference, each band's from its slice's single-band full-k reference where one is stored.
+        """Return a multiband unit's maps and the image its shot phases are fitted against, each band's from its slice's SBRef where one is stored.
 
         A reference of another shape than the unit's planes is dropped; maps
         are replaced only with ``EPI_BAND_MAPS_FROM_REFERENCE``.
@@ -1438,7 +1432,9 @@ class EpiRecon(PicsRecon):
         A multiband unit read in several shots whose in-plane line step times
         its bands, divided by its shots, is at most
         ``EPI_WAVELET_SEGMENTED_ACCELERATION`` takes ``EPI_WAVELET_SLICE``;
-        any other multiband unit ``EPI_WAVELET_MULTIBAND``. A slab takes
+        any other multiband unit ``EPI_WAVELET_MULTIBAND``, or
+        ``EPI_WAVELET_MULTIBAND_ACCELERATED`` where its in-plane line step
+        exceeds ``EPI_WAVELET_MULTIBAND_STEP``. A slab takes
         ``EPI_WAVELET_SLICE``.
         """
         if not self.automatic_wavelet:
@@ -1451,6 +1447,8 @@ class EpiRecon(PicsRecon):
             per_shot = _line_step(volume) * volume.shape[1] / shots
             if per_shot <= EPI_WAVELET_SEGMENTED_ACCELERATION:
                 return EPI_WAVELET_SLICE
+        if _line_step(volume) > EPI_WAVELET_MULTIBAND_STEP:
+            return EPI_WAVELET_MULTIBAND_ACCELERATED
         return EPI_WAVELET_MULTIBAND
 
     def _solved(
@@ -1508,7 +1506,7 @@ class EpiRecon(PicsRecon):
         ):
             fill = "pocs"
         if partial:
-            phase = self._phase(start, reference, sampled)
+            phase = self._phase(start)
             if phase is not None and fill == "pocs":
                 constrained = phase
             elif phase is not None:
@@ -1893,20 +1891,15 @@ class EpiRecon(PicsRecon):
         )
         return (masks, torch.exp(1j * phases).to(torch.complex64)), image
 
-    def _phase(self, start, reference, sampled):
-        """Return the phase of a partial-Fourier unit whose zero-filled image is ``start``; ``None`` where it has none to take.
+    def _phase(self, start):
+        """Return the phase of a partial-Fourier unit whose zero-filled image is ``start``, the smooth phase of its own centre; ``None`` where that phase does not describe it.
 
-        The drift against the reference is the smooth phase of ``start``
-        against the reference cut to the same range of k-space, so the two
-        share the blur of the lines the unit leaves out.
+        Where ``start`` keeps more than ``SMOOTH_PHASE_RESIDUAL`` of its
+        energy in quadrature to its smooth phase, as a gradient echo at 7T
+        near an air cavity can, the fill would place the conjugate of the
+        sampled side at the wrong phase, and the unit is left zero-filled with
+        a warning.
         """
-        import torch
-        from bartorch import apps
-
-        if reference is not None:
-            unit = torch.exp(1j * torch.angle(reference)).to(torch.complex64)
-            cut = apps.partial_fourier_acquired(reference.to(torch.complex64), sampled)
-            return unit * smooth_phase(start * cut.conj())
         phase = smooth_phase(start)
         energy = float((start.abs() ** 2).sum())
         quadrature = float(((start * phase.conj()).imag ** 2).sum())
@@ -1915,11 +1908,10 @@ class EpiRecon(PicsRecon):
         if "phase" not in self._skips_logged:
             self._skips_logged.add("phase")
             _log.warning(
-                "a partial-Fourier image keeps %.3f of its energy in quadrature to "
-                "its smooth phase and the scan played no full-k phase reference "
-                "(set %d): its unsampled k-space is left empty",
+                "a partial-Fourier image keeps %.3f of its energy in quadrature "
+                "to the smooth phase of its centre: its unsampled k-space is left "
+                "empty",
                 quadrature / max(energy, 1e-30),
-                FULL_K_REFERENCE_SET,
             )
         return None
 
@@ -2416,11 +2408,15 @@ def plane_positions(acquisition, space, count) -> list[float]:
 #: Wavelet ``lambda`` of an undersampled 2D EPI multiband unit, 2D EPI slice
 #: and 3D EPI slab, on data scaled as ``pics`` scales them. A slice's prior is
 #: weak enough to keep the cortex and the deep grey nuclei. A multiband unit
-#: takes the slice's weight: in a noisy 7T simulation of a 1.6 mm MB5 x R2
+#: of in-plane line step at most ``EPI_WAVELET_MULTIBAND_STEP`` takes the
+#: slice's weight: in a noisy 7T simulation of a 1.6 mm MB5 x R2
 #: stack with twelve virtual channels and band maps from single-band
 #: references, it about doubled the temporal SNR of the unregularised solve
 #: while a simulated 2 % change in an 8 mm disc kept about nine tenths of its
-#: amplitude, its response proportional to the change. A slab takes the slice's weight at every
+#: amplitude, its response proportional to the change. One stepping more
+#: lines in plane takes ``EPI_WAVELET_MULTIBAND_ACCELERATED`` against its
+#: in-plane aliases: an MB2 unit at R3 and R4 is left aliased at the slice's
+#: weight. A slab takes the slice's weight at every
 #: CAIPI lattice: in a 7T simulation of a 128 mm slab of 2 mm partitions with
 #: the field, gradient delays, fat, B1+, motion, respiration and correlated
 #: noise, twelve geometrically compressed channels, against the fully
@@ -2430,6 +2426,8 @@ def plane_positions(acquisition, space, count) -> list[float]:
 #: no calibrated slices of their own.
 EPI_WAVELET_SLAB = 0.03
 EPI_WAVELET_MULTIBAND = 0.003
+EPI_WAVELET_MULTIBAND_ACCELERATED = 0.03
+EPI_WAVELET_MULTIBAND_STEP = 2
 EPI_WAVELET_SLICE = 0.003
 
 #: Largest in-plane line step times bands, divided by its shots, of a
@@ -2748,12 +2746,15 @@ def _band_planes(stored, data, shape):
 
 
 #: Whether the bands of a multiband unit take the maps drawn from their
-#: slices' single-band full-k references (SBRef) where the scan played one,
-#: rather than their slices' calibration maps. The bands' partial-Fourier
-#: phase is taken from those references either way. In a 7T simulation of a
-#: 1.6 mm MB5 x R2 stack, calibration maps of 24 lines left a weave along the
-#: phase encode in every band that maps drawn from single-band full-k data
-#: removed, in the simulated data and in the sum of single-band scans alike.
+#: slices' single-band references (SBRef, ``SET`` 4) where the scan played
+#: one, rather than their slices' calibration maps. An SBRef read with the
+#: scan's train leaves the lines the scan leaves out, which SPIRiT fills from
+#: the slice's calibration before the maps are drawn
+#: (:func:`full_resolution_maps`). In a model of a 1.6 mm MB5 x R2 stack with
+#: twelve virtual channels, calibration maps of 24 lines left bright fold
+#: spots in the bands and a streak along the phase encode through a signal
+#: change; maps drawn from the SPIRiT-filled SBRef recovered the change as
+#: the true sensitivities did.
 EPI_BAND_MAPS_FROM_REFERENCE = True
 
 #: Distance (mm) within which a stored slice's position is a band's.
@@ -3388,7 +3389,9 @@ PARTIAL_FOURIER_CONSTRAINED_SOLVE = False
 #: Fraction of a partial-Fourier image's energy in quadrature to its smooth
 #: phase above which that phase does not describe the image. A spin echo
 #: keeps about 0.001 there, a gradient echo at 7T near air-tissue interfaces
-#: 0.015 or more.
+#: 0.015 or more; in a model of a disc whose phase wraps three times within a
+#: few voxels, filling from the smooth phase doubled the magnitude error of
+#: the zero-filled image.
 SMOOTH_PHASE_RESIDUAL = 0.01
 
 #: The package PyHySCO installs, which the susceptibility correction imports.
