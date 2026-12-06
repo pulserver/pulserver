@@ -1164,7 +1164,7 @@ class EpiRecon(PicsRecon):
             if shots is None
             else self._maps(context, data, volume, segmented=True)
         )
-        if EPI_UNIT_RSS_MAPS:
+        if EPI_UNIT_RSS_MAPS and maps is not None:
             maps = unit_rss_maps(maps)
         location = int(data.counters.get("slice", 0))
         reference = self.phase_references.get(location)
