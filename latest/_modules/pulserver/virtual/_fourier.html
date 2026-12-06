@@ -530,6 +530,11 @@
 <span class="c1">#: along each of its axes.</span>
 <span class="n">_OVERSAMPLING</span><span class="p">,</span> <span class="n">_FEWEST_POINTS</span> <span class="o">=</span> <span class="mf">1.25</span><span class="p">,</span> <span class="mi">16</span>
 
+<span class="c1">#: Cycles of phase across the positions along an axis below which a station's</span>
+<span class="c1">#: trajectory leaves that axis off its grid; the phase dropped is at most half</span>
+<span class="c1">#: of it either side of the centre.</span>
+<span class="n">_UNENCODED_CYCLES</span> <span class="o">=</span> <span class="mf">0.05</span>
+
 <span class="c1">#: Bytes of signals and of image batches held on the device at once.</span>
 <span class="n">_BUDGET</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">28</span>
 
@@ -2771,10 +2776,11 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_encoded</span><span class="p">(</span><span class="n">reach</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">extent</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the logical axes a grid spans.</span>
 
-<span class="sd">    Those the trajectory encodes across the positions, and as many of the</span>
-<span class="sd">    widest others as make two, which a transform takes at the least.</span>
+<span class="sd">    Those along which the trajectory turns the positions by at least</span>
+<span class="sd">    :data:`_UNENCODED_CYCLES`, and as many of the widest others as make two,</span>
+<span class="sd">    which a transform takes at the least.</span>
 <span class="sd">    """</span>
-    <span class="n">axes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">reach</span> <span class="o">*</span> <span class="n">extent</span> <span class="o">&gt;=</span> <span class="mf">0.5</span><span class="p">)</span>
+    <span class="n">axes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">reach</span> <span class="o">*</span> <span class="n">extent</span> <span class="o">&gt;=</span> <span class="n">_UNENCODED_CYCLES</span><span class="p">)</span>
     <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">axis</span> <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">extent</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span> <span class="k">if</span> <span class="n">axis</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">axes</span><span class="p">,</span> <span class="n">others</span><span class="p">[:</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">axes</span><span class="o">.</span><span class="n">size</span><span class="p">)]]))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
         <span class="n">np</span><span class="o">.</span><span class="n">int64</span>
