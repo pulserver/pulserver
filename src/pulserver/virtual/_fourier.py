@@ -527,9 +527,18 @@ class FourierPlayer:
         logical = self._entries.positions[basis.local] @ turn
         reach = timeline.readouts.reach[basis.readouts].max(axis=0)
         edges = tissue.axes @ rotation
-        grid = _Grid.of_lattice(logical, tissue.spacing, reach, edges) or _Grid.around(
-            logical, tissue.spacing, reach
-        )
+        grid = _Grid.of_lattice(logical, tissue.spacing, reach, edges)
+        if grid is None:
+            grid = _Grid.around(logical, tissue.spacing, reach)
+            if grid.axes.size > 2 and not getattr(self, "_around_logged", False):
+                self._around_logged = True
+                _log.warning(
+                    "a station off the phantom's lattice (an oblique prescription "
+                    "or a turned phantom) is read off an interpolated grid along "
+                    "%d axes: entries apart along an encoded axis, as the bands of "
+                    "a multiband group, do not add up exactly",
+                    grid.axes.size,
+                )
         cells, shared = torch.unique(grid.cells(logical), dim=0, return_inverse=True)
         del logical
         count = basis.local.numel()
