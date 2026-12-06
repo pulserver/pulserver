@@ -964,6 +964,7 @@ class EpiRecon(PicsRecon):
         self.shot_poses = None
         self.posed_eigen = None
         self.phase_references = {}
+        self.single_band_references = []
         self.reference_echo_scale = 1.0
         self.encoded_maps_radius = None
         self.slab_images = {}
@@ -1009,6 +1010,7 @@ class EpiRecon(PicsRecon):
         self.held_pairs = []
         self.releasing = False
         self.phase_references = {}
+        self.single_band_references = []
         self.reference_echo_scale = _reference_echo_scale(
             getattr(context, "header", None)
         )
@@ -1120,6 +1122,10 @@ class EpiRecon(PicsRecon):
         )
         location = int(data.counters.get("slice", 0))
         reference = self.phase_references.get(location)
+        if in_plane:
+            maps, reference = self._from_single_band_references(
+                data, volume, maps, reference
+            )
         templates = None
         if shots is not None:
             templates = [("its full-k phase reference", reference)]
@@ -1164,6 +1170,15 @@ class EpiRecon(PicsRecon):
             self.phase_references[location] = echo_scaled(
                 image, self.reference_echo_scale, slab=slab
             )
+            drawn = self.full_resolution_maps.get(location)
+            if volume.shape[1] == 1 and drawn is not None:
+                self.single_band_references.append(
+                    (
+                        _along_slice(data.data.reference),
+                        drawn[:, 0].numpy(),
+                        self.phase_references[location].numpy(),
+                    )
+                )
         if unit_set == FIELD_PAIR_SETS[0] and volume.shape[1] == 1:
             self.pair_planes.append((_along_slice(data.data.reference), image))
         if unit_set in FIELD_PAIR_SETS and not in_plane:
@@ -1219,6 +1234,27 @@ class EpiRecon(PicsRecon):
             if image is not None and tuple(image.shape) == grid:
                 return image
         return None
+
+    def _from_single_band_references(self, data, volume, maps, reference):
+        """Return a multiband unit's maps and phase reference, each band's from its slice's single-band full-k reference where one is stored.
+
+        A reference of another shape than the unit's planes is dropped; maps
+        are replaced only with ``EPI_BAND_MAPS_FROM_REFERENCE``.
+        """
+        import torch
+
+        shape = tuple(volume.shape)
+        if reference is not None and tuple(reference.shape) != shape[1:]:
+            reference = None
+        stored = self.single_band_references
+        if EPI_BAND_MAPS_FROM_REFERENCE:
+            drawn = _band_planes([(0, a, m) for a, m, _ in stored], data, shape)
+            if drawn is not None:
+                maps = torch.from_numpy(drawn).to(maps.dtype)
+        planes = _band_planes([(0, a, p) for a, _, p in stored], data, shape)
+        if planes is not None:
+            reference = torch.from_numpy(planes[0])
+        return maps, reference
 
     def _drawn_after_shots(self, volume, location, dtype, context=None):
         """Draw a segmented full-k reference's maps from its k-space with its shot phases removed, and return its image unfolded by them.
@@ -2380,10 +2416,11 @@ def plane_positions(acquisition, space, count) -> list[float]:
 #: Wavelet ``lambda`` of an undersampled 2D EPI multiband unit, 2D EPI slice
 #: and 3D EPI slab, on data scaled as ``pics`` scales them. A slice's prior is
 #: weak enough to keep the cortex and the deep grey nuclei. A multiband unit
-#: unfolds its bands and its in-plane aliases together: in a noisy 7T
-#: simulation of a 2 mm stack at MB2 and R 2 to 4 with six virtual channels,
-#: its bands are closest to a fully sampled gradient echo near this weight, a
-#: slice's leaving R 4 aliased. A slab takes the slice's weight at every
+#: takes the slice's weight: in a noisy 7T simulation of a 1.6 mm MB5 x R2
+#: stack with twelve virtual channels and band maps from single-band
+#: references, it about doubled the temporal SNR of the unregularised solve
+#: while a simulated 2 % change in an 8 mm disc kept about nine tenths of its
+#: amplitude, its response proportional to the change. A slab takes the slice's weight at every
 #: CAIPI lattice: in a 7T simulation of a 128 mm slab of 2 mm partitions with
 #: the field, gradient delays, fat, B1+, motion, respiration and correlated
 #: noise, twelve geometrically compressed channels, against the fully
@@ -2392,7 +2429,7 @@ def plane_positions(acquisition, space, count) -> list[float]:
 #: 0.133. ``EPI_WAVELET_SLAB`` is that of a multiband stack whose bands have
 #: no calibrated slices of their own.
 EPI_WAVELET_SLAB = 0.03
-EPI_WAVELET_MULTIBAND = 0.03
+EPI_WAVELET_MULTIBAND = 0.003
 EPI_WAVELET_SLICE = 0.003
 
 #: Largest in-plane line step times bands, divided by its shots, of a
@@ -2709,6 +2746,15 @@ def _band_planes(stored, data, shape):
         planes.append(found.reshape(found.shape[0], *shape[-2:]))
     return np.ascontiguousarray(np.stack(planes, axis=1))
 
+
+#: Whether the bands of a multiband unit take the maps drawn from their
+#: slices' single-band full-k references (SBRef) where the scan played one,
+#: rather than their slices' calibration maps. The bands' partial-Fourier
+#: phase is taken from those references either way. In a 7T simulation of a
+#: 1.6 mm MB5 x R2 stack, calibration maps of 24 lines left a weave along the
+#: phase encode in every band that maps drawn from single-band full-k data
+#: removed, in the simulated data and in the sum of single-band scans alike.
+EPI_BAND_MAPS_FROM_REFERENCE = True
 
 #: Distance (mm) within which a stored slice's position is a band's.
 BAND_TOLERANCE_MM = 0.01

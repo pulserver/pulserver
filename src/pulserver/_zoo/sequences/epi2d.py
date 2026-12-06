@@ -257,26 +257,21 @@ def _stack_prescans(a, named, stem, raster):
     Each is counted from its one-group design in ``named`` (``n_dummy = 0``)
     by the function's rules: one frame, its dummy cycles packet by packet
     first, at least one with a phase reference, the field pair single-band at
-    its own shortest TR over every slice, the full-k reference at the TR
-    over the slice groups with ``n_shots * ry`` shots.
+    its own shortest TR over every slice, the full-k reference single-band
+    at the TR over every slice with ``n_shots * ry`` shots.
     """
     multiband, n_shots = a["multiband"], a["n_shots"]
     stated = []
     for name, slices, shots, tr in (
         ("field_forward", a["n_slices"], n_shots, a.get("field_pair_tr")),
         ("field_reversed", a["n_slices"], n_shots, a.get("field_pair_tr")),
-        (
-            "full_k_reference",
-            a["n_slices"] // multiband,
-            n_shots * a["ry"],
-            a["tr"],
-        ),
+        ("full_k_reference", a["n_slices"], n_shots * a["ry"], a["tr"]),
     ):
         one = named.get(f"{stem}_{name}")
         if one is None:
             continue
-        # The one group is `multiband` slices single-band, or one group.
-        designed = multiband if name.startswith("field") else 1
+        # The one group is `multiband` slices, each played single-band.
+        designed = multiband
         shot = one.definitions["TR"][0] / (shots * designed)
         sizes, cycles = _cycles(
             {"n_slices": slices, "n_shots": shots, "tr": tr, "n_frames": 1},

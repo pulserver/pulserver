@@ -233,6 +233,17 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             "fmri",
             {"nslices": 16, "Ry": 2, "Rz": 2, "num_shots": 2, "num_frames": 2},
         ),
+        (
+            "epi2d",
+            "multiband-reference",
+            {
+                "nslices": 12,
+                "Ry": 2,
+                "multiband": 4,
+                "TR": 400000,
+                "user2_value": 0.75,
+            },
+        ),
         ("epi2d", "shortest", {"nslices": 6, "TR": TRPreset.MINIMUM}),
         ("gre2d", "saturation", {"nslices": 3, "exsat_mask": 3, "exsat2_loc": 60.0}),
         (
