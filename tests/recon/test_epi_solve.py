@@ -1793,3 +1793,62 @@ def test_a_wavelet_solve_over_a_smooth_phase_is_the_solve_over_the_maps_times_it
     )
 
     assert (by_maps - by_smooth).norm() < 1e-5 * by_maps.norm()
+
+
+def test_the_wavelet_of_a_multiband_unit_keeps_a_change_in_one_band_out_of_the_others(
+    device,
+):
+    from pulserver.recon.handlers.pics import pics_image
+
+    shape = (5, 32, 32)
+    _, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    disc = ((y / 12.0) ** 2 + (x / 10.0) ** 2 < 1).astype(np.complex64)
+    still = disc * (1 + 0.2 * np.arange(5)[:, None, None]).astype(np.complex64)
+    active = still.copy()
+    active[0, 14:18, 14:18] += 0.1
+    maps = _maps(shape, coils=4)
+    sampled = torch.zeros(shape, dtype=torch.bool)
+    sampled[:, ::2] = True
+
+    def solved(image):
+        coils = torch.from_numpy(maps * image[None])
+        kspace = bartorch.fft(coils, (-1, -2, -3), unitary=True).reshape(coils.shape)
+        return pics_image(
+            kspace * sampled,
+            torch.from_numpy(maps),
+            sampled,
+            0.03,
+            100,
+            device,
+            planes=True,
+        ).cpu()
+
+    change = (solved(active) - solved(still)).numpy()
+
+    assert np.abs(change[0, 14:18, 14:18]).mean() > 0.03
+    assert np.abs(change[1:, 14:18, 14:18]).max() < 1e-3
+
+
+def test_a_multiband_unit_reaches_the_wavelet_solve_as_separate_band_planes(
+    monkeypatch,
+):
+    from pulserver.recon.handlers import epi
+
+    bands, maps, calibration, volume = _caipi(3)
+    plugin, context = _calibrated_plugin(calibration, kspace_filter=False)
+    plugin._maps = lambda context, data, volume: torch.from_numpy(maps)
+    plugin.phase_references[0] = torch.from_numpy(bands)
+    unit = _band_unit(2.5)
+    unit.counters = {"set": 0, "slice": 0}
+    planes = []
+    solve = epi.pics_image
+
+    def recorded(*args, **kwargs):
+        planes.append(kwargs.get("planes", False))
+        return solve(*args, **kwargs)
+
+    monkeypatch.setattr(epi, "pics_image", recorded)
+
+    plugin.image(volume.numpy(), tuple(volume.shape[1:]), context, unit)
+
+    assert planes and all(planes)

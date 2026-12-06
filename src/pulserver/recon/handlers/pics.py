@@ -550,6 +550,7 @@ def pics_image(
     motion: Any = None,
     eigen: float | None = None,
     smooth: Any = None,
+    planes: bool = False,
 ) -> Any:
     """Return the complex image ``(z, y, x)`` of ``bart pics -S -R W`` over host k-space ``(coils, z, y, x)``.
 
@@ -592,6 +593,9 @@ def pics_image(
     With ``eigen``, the largest eigenvalue of the encoding's normal operator
     (:func:`pics_eigen`), the FISTA step is ``FISTA_STEP / eigen`` instead
     of ``FISTA_STEP``.
+
+    With ``planes``, the ``z`` entries are separate planes, as the bands of
+    a multiband unit, and the wavelet runs along ``y`` and ``x`` only.
     """
     import bartorch
     import torch
@@ -609,7 +613,9 @@ def pics_image(
     )
     scaling = scaling or 1.0
     if wavelet > 0:
-        axes = wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1)))
+        axes = wavelet_axes(
+            grid, (-1, -2) if planes else tuple(range(-1, -len(grid) - 1, -1))
+        )
         step = FISTA_STEP if eigen is None else FISTA_STEP / float(eigen)
         solve = optim.FISTA(
             priors.Wavelet(axes, wavelet), step=step, maxiter=iterations
