@@ -151,6 +151,38 @@ def test_a_gradient_echo_partial_fourier_unit_is_completed_from_the_phase_of_its
     )
 
 
+def test_every_volume_of_a_partial_fourier_run_is_the_same_linear_map_of_its_data(
+    device,
+):
+    from pulserver.recon.handlers.epi import EpiRecon
+
+    shape = (1, 48, 48)
+    magnitude, cavity, x, y = _gradient_echo(shape)
+    maps = torch.from_numpy(_maps(shape, coils=12))
+    sampled = _partial_fourier(shape)
+    plugin = EpiRecon(0.0)
+    plugin.partial_fourier_phases = {}
+    context = SimpleNamespace(device=device)
+
+    def volume(drift):
+        image = magnitude * np.exp(1j * (cavity / 3.0 + drift * (x + y) / 48))
+        return _kspace(image.astype(np.complex64), maps.numpy()) * sampled
+
+    first, second = volume(0.0), volume(0.8 * np.pi)
+    plugin._solved(first, maps, context, phase_key=0)
+    together = plugin._solved(first + second, maps, context, phase_key=0)
+    apart = plugin._solved(first, maps, context, phase_key=0) + plugin._solved(
+        second, maps, context, phase_key=0
+    )
+
+    np.testing.assert_allclose(
+        together.cpu().numpy(),
+        apart.cpu().numpy(),
+        atol=1e-3 * float(apart.abs().max()),
+    )
+    assert list(plugin.partial_fourier_phases) == [0]
+
+
 def test_a_partial_fourier_unit_whose_phase_wraps_near_a_cavity_still_fills_its_unsampled_lines(
     device,
 ):
