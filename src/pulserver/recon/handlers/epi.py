@@ -1609,7 +1609,29 @@ class EpiRecon(PicsRecon):
         rotations, shifts = (None, None)
         if previous is not None and previous[0].shape[0] == masks.shape[0]:
             rotations, shifts = previous
-        if template is not None:
+        fixed = _pics.POSED_ENCODING == "shear"
+        if SHOT_POSE_FIT == "joint" or template is None:
+            against = "its image"
+            moving = None
+            if fixed and _pics.POSED_MOVING_PHASE == "coil0":
+                moving = maps[0]
+            rotations, shifts, _, residual = tools.estimate_rigid_motion(
+                volume,
+                maps,
+                masks,
+                start,
+                voxel,
+                rotations,
+                shifts,
+                steps=SHOT_MOTION_STEPS,
+                iterations=SHOT_MOTION_ITERATIONS,
+                centre=SHOT_MOTION_CENTRE,
+                tolerance=SHOT_MOTION_TOLERANCE,
+                fixed_coils=fixed,
+                moving_phase=moving,
+                device=context.device,
+            )
+        else:
             against = "its template"
             moving = None
             if _pics.POSED_ENCODING == "shear" and _pics.POSED_MOVING_PHASE == "coil0":
@@ -1633,22 +1655,6 @@ class EpiRecon(PicsRecon):
                     moving_phase=moving,
                     device=context.device,
                 )
-        else:
-            against = "its image"
-            rotations, shifts, _, residual = tools.estimate_rigid_motion(
-                volume,
-                maps,
-                masks,
-                start,
-                voxel,
-                rotations,
-                shifts,
-                steps=SHOT_MOTION_STEPS,
-                iterations=SHOT_MOTION_ITERATIONS,
-                centre=SHOT_MOTION_CENTRE,
-                tolerance=SHOT_MOTION_TOLERANCE,
-                device=context.device,
-            )
         self.shot_poses = (rotations, shifts)
         posed = (masks, voxel, rotations, shifts)
         if _pics.POSED_ENCODING == "shear":
@@ -2897,6 +2903,11 @@ SHOT_MOTION_TOLERANCE = 0.02
 #: turns of 0.11 at 8 x 32 x 32 (4 partitions in the centre), 1.6e-3 at
 #: 16 x 32 x 32 and 2.2e-4 at 32 x 64 x 64 (largest rotation-matrix error).
 SHOT_POSE_CENTRE = 0.5
+#: How a segmented slab's shot poses are fitted: ``"joint"``, with its image on
+#: data consistency (:func:`bartorch.tools.estimate_rigid_motion`, motion-
+#: compensated SENSE), or ``"template"``, each shot against the slab's template
+#: (:func:`bartorch.tools.estimate_shot_poses`).
+SHOT_POSE_FIT = "joint"
 SHOT_POSE_STEPS = 5
 SHOT_POSE_TOLERANCE = 0.05
 SHOT_POSE_CENTRE_POINTS = 8
