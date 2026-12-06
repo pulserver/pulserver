@@ -1792,9 +1792,10 @@ class EpiRecon(PicsRecon):
     def _maps(self, context, data, volume, segmented=False):
         """Return the unit's coil maps shaped as ``volume``: its slice's, its bands' slices', else fitted once to it and kept.
 
-        From a single-band slice's SBRef on, its maps are
-        drawn from the reference: by :func:`fully_encoded_maps` where the
-        reference holds every line, else by :func:`full_resolution_maps`. A
+        From a single-band slice's SBRef on, its maps come from the
+        reference: drawn by :func:`fully_encoded_maps` where the reference
+        holds every line, else fitted by nlinv on every line of its
+        SPIRiT-filled k-space (:func:`full_resolution_maps`). A
         ``segmented`` reference that holds every line is unfolded by its
         slice's calibration maps instead, and its maps are drawn once its shot
         phases are removed (:meth:`_drawn_after_shots`). The bands of a
@@ -2338,22 +2339,18 @@ SPIRIT_KERNEL = 5
 SPIRIT_WEIGHT = 1.0
 SPIRIT_ITERATIONS = 100
 
-#: Root-sum-of-squares, as a fraction of its 99th percentile, at which the
-#: maps of :func:`full_resolution_maps` weigh the reference's coil images and
-#: the calibration's maps equally.
-SPIRIT_MAPS_FLOOR = 0.05
-
 
 def full_resolution_maps(kspace, calibration, maps, device):
-    """Return coil maps of a slice at the resolution of its fully encoded k-space.
+    """Return coil maps of a slice fitted to its SBRef at the SBRef's full resolution.
 
-    ``kspace`` is reconstructed coil by coil by SPIRiT, its kernel fitted to
-    the slice's calibration; its coil images divided by their
-    root-sum-of-squares are the maps where there is signal. Elsewhere the
-    maps fall back to ``maps``, given the phase of the coil images. Maps the
-    calibration's few central lines resolve are too smooth next to the
-    elements of a close-fitting array, where the steep sensitivity of the
-    bright scalp folds it into the brain at ``R=3``.
+    The lattice gaps of ``kspace`` are filled coil by coil by SPIRiT, its
+    kernel fitted to the slice's calibration, and NLINV fits the maps to every
+    line of the filled k-space (:func:`bartorch.apps.nlinv_maps`, at
+    ``EPI_SOBOLEV``). Maps fitted to the calibration's few central lines are
+    too smooth next to the elements of a close-fitting array, where the steep
+    sensitivity of the bright scalp folds into the brain; coil images divided
+    by their root-sum-of-squares carry the reference's noise into every image
+    they unfold.
 
     Parameters
     ----------
@@ -2366,17 +2363,17 @@ def full_resolution_maps(kspace, calibration, maps, device):
     maps : torch.Tensor
         ``(coils, y, x)`` maps of the slice from its calibration.
     device : str or torch.device
-        Device of the kernel fit, the SPIRiT solve and the blend.
+        Device of the kernel fit, the SPIRiT solve and the NLINV fit.
 
     Returns
     -------
     torch.Tensor
-        ``(coils, y, x)`` maps, of unit root-sum-of-squares, on the device of
-        ``maps``; ``maps`` itself where the calibration holds no signal.
+        ``(coils, y, x)`` maps, of unit root-sum-of-squares, on the device and
+        of the dtype of ``maps``; ``maps`` itself where the calibration holds
+        no signal.
     """
-    import bartorch
     import torch
-    from bartorch import linop, optim, tools
+    from bartorch import apps, linop, optim, tools
 
     lines = torch.nonzero(calibration.abs().sum(dim=(0, 2)) > 0)[:, 0]
     if lines.numel() == 0:
@@ -2396,16 +2393,8 @@ def full_resolution_maps(kspace, calibration, maps, device):
         maxiter=SPIRIT_ITERATIONS,
     )
     filled = solve(kspace, sampling).reshape(shape)
-    images = bartorch.fft(filled, (-1, -2), inverse=True, unitary=True).reshape(shape)
-    rss = images.abs().square().sum(dim=0).sqrt()
-    weight = rss / (rss + SPIRIT_MAPS_FLOOR * torch.quantile(rss.flatten(), 0.99))
-    drawn = images / rss.clamp_min(1e-12)
-    given = maps.to(device)
-    phase = torch.exp(1j * torch.angle((given.conj() * drawn).sum(dim=0)))
-    blended = weight * drawn + (1 - weight) * given * phase
-    return (blended / blended.abs().square().sum(dim=0).sqrt().clamp_min(1e-12)).to(
-        maps.device, maps.dtype
-    )
+    fitted = apps.nlinv_maps(filled, size=max(grid), sobolev=EPI_SOBOLEV)
+    return fitted.reshape(shape).to(maps.device, maps.dtype)
 
 
 #: Root-sum-of-squares, as a fraction of its 99th percentile, at which the
