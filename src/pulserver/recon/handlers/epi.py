@@ -3083,9 +3083,21 @@ def jacobi_preconditioner(maps, pattern, l2, device=None):
 
     on = maps.device if device is None else torch.device(device)
     fraction = float(pattern.abs().square().mean())
-    energy = maps.to(on).abs().square().sum(dim=0)
+    energy = _coil_energy(maps, on)
     diagonal = (1.0 / (fraction * energy + float(l2))).to(torch.complex64)
     return linop.Diagonal(diagonal, tuple(pattern.shape))
+
+
+def _coil_energy(maps, device=None):
+    """Return ``sum_c |S_c|^2`` of ``(coils, ...)`` coil maps on ``device`` (that of ``maps`` where ``None``), accumulated one coil at a time so that neither a stack-sized real transient nor a copy of the whole stack is made."""
+    import torch
+
+    on = maps.device if device is None else torch.device(device)
+    real = maps.real.dtype if maps.is_complex() else maps.dtype
+    energy = torch.zeros(maps.shape[1:], dtype=real, device=on)
+    for coil in maps:
+        energy += coil.to(on).abs().square()
+    return energy
 
 
 def unit_rss_maps(maps, support=None):
@@ -3099,7 +3111,7 @@ def unit_rss_maps(maps, support=None):
     import torch
 
     support = EPI_MAPS_SUPPORT if support is None else float(support)
-    rss = maps.abs().square().sum(dim=0).sqrt()
+    rss = _coil_energy(maps).sqrt()
     values = rss.flatten().float().cpu()
     rank = max(1, math.ceil(0.99 * values.numel()))
     floor = float(torch.kthvalue(values, rank).values) * support
