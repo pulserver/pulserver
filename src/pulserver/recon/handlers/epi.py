@@ -647,11 +647,11 @@ EPI_TOLERANCE = 1e-4
 #: right-hand side ``||A^H y||``, at which a warm-started :func:`cg_sense`
 #: stops however far its change is from ``EPI_TOLERANCE`` of itself, so a
 #: frame warm-started from the converged image of the same data takes fewer
-#: steps than one from zero, not the cap. A
-#: noise-free R3 frame warm-started from the image of a frame without a 1 %
-#: change of 9 voxels kept 0.99 of it at this floor, in as many steps as a
-#: solve from zero, and 0.53 at ``EPI_TOLERANCE`` of the frame.
-EPI_WARM_TOLERANCE = 1e-6
+#: steps than one from zero, not the cap (3 against 16 on an R3 frame of 12
+#: coils). A noise-free R3 frame warm-started from the image of a frame
+#: without a 1 % change of 9 voxels kept all of it at this floor in 4 steps,
+#: and 0.53 of it at ``EPI_TOLERANCE`` of the frame.
+EPI_WARM_TOLERANCE = 3e-5
 
 #: Whether :func:`cg_sense` is preconditioned by the inverse of the diagonal
 #: of its normal operator, ``sampled fraction * sum_c |S_c|^2 + lambda`` per
@@ -678,9 +678,9 @@ EPI_MAPS_SUPPORT = 0.05
 #: zero. A series that states a diffusion table starts every volume from
 #: zero: its volumes differ by more than a frame of a time series does. Off
 #: by default: fitting the change between noisy frames to
-#: ``EPI_WARM_TOLERANCE`` took more steps than a solve from zero (52 against
-#: 31 on an R3 frame of 12 coils), and a looser stop lost part of a small
-#: local change (:func:`cg_sense`).
+#: ``EPI_WARM_TOLERANCE`` took as many steps as a solve from zero (32
+#: against 31 on an R3 frame of 12 coils), and a looser stop lost part of a
+#: small local change (:func:`cg_sense`).
 EPI_WARM_START = False
 
 #: Wavelet or partial-Fourier steps, and the most conjugate-gradient steps of
