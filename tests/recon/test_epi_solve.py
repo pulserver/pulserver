@@ -151,12 +151,12 @@ def test_a_gradient_echo_partial_fourier_unit_is_completed_from_the_phase_of_its
     )
 
 
-def test_a_gradient_echo_partial_fourier_unit_whose_phase_is_not_smooth_is_left_zero_filled_with_a_warning(
-    device, caplog
+def test_a_partial_fourier_unit_whose_phase_wraps_near_a_cavity_still_fills_its_unsampled_lines(
+    device,
 ):
-    import logging
+    import bartorch
 
-    from pulserver.recon.handlers.epi import EpiRecon, cg_sense
+    from pulserver.recon.handlers.epi import EpiRecon
 
     shape = (1, 48, 48)
     magnitude, cavity, _, _ = _gradient_echo(shape)
@@ -164,16 +164,14 @@ def test_a_gradient_echo_partial_fourier_unit_whose_phase_is_not_smooth_is_left_
     maps = torch.from_numpy(_maps(shape, coils=12))
     sampled = _partial_fourier(shape)
     kspace = _kspace(image, maps.numpy()) * sampled
-    plugin = EpiRecon(0.0)
 
-    with caplog.at_level(logging.WARNING, logger="pulserver.recon"):
-        solved = plugin._solved(kspace, maps, SimpleNamespace(device=device))
+    solved = EpiRecon(0.0)._solved(kspace, maps, SimpleNamespace(device=device))
 
-    zero_filled = cg_sense(
-        kspace, maps, sampled, plugin.iterations, device, l2=plugin.l2
+    filled = bartorch.fft(solved.cpu(), (-1, -2), unitary=True).reshape(shape)
+    unsampled = ~sampled.numpy()
+    assert np.linalg.norm(filled.numpy()[unsampled]) > 0.1 * np.linalg.norm(
+        filled.numpy()[~unsampled]
     )
-    np.testing.assert_allclose(solved.cpu().numpy(), zero_filled.cpu().numpy())
-    assert any("left empty" in r.getMessage() for r in caplog.records)
 
 
 @pytest.mark.parametrize(

@@ -734,10 +734,7 @@ class EpiRecon(PicsRecon):
     (``pics_image`` with ``phase``), so the k-space it leaves unsampled is the
     conjugate of what it samples. The phase is the smooth phase of the
     unit's own zero-filled image, which its symmetrically sampled centre
-    sets, so it follows the field of that volume; where that image keeps more
-    than ``SMOOTH_PHASE_RESIDUAL`` of its energy in quadrature to it, as a
-    gradient echo at 7T can near air-tissue interfaces, the unit is left
-    zero-filled and a warning says why.
+    sets, so it follows the field of that volume.
 
     A 3D slab is solved as one, the phase of each of its excitations removed
     from its navigator as its readouts arrive (:class:`EpiPhaseCorrection`). A
@@ -1506,10 +1503,10 @@ class EpiRecon(PicsRecon):
         ):
             fill = "pocs"
         if partial:
-            phase = self._phase(start)
-            if phase is not None and fill == "pocs":
+            phase = smooth_phase(start)
+            if fill == "pocs":
                 constrained = phase
-            elif phase is not None:
+            else:
                 constrained = pics_image(
                     volume,
                     maps,
@@ -1890,30 +1887,6 @@ class EpiRecon(PicsRecon):
             seconds,
         )
         return (masks, torch.exp(1j * phases).to(torch.complex64)), image
-
-    def _phase(self, start):
-        """Return the phase of a partial-Fourier unit whose zero-filled image is ``start``, the smooth phase of its own centre; ``None`` where that phase does not describe it.
-
-        Where ``start`` keeps more than ``SMOOTH_PHASE_RESIDUAL`` of its
-        energy in quadrature to its smooth phase, as a gradient echo at 7T
-        near an air cavity can, the fill would place the conjugate of the
-        sampled side at the wrong phase, and the unit is left zero-filled with
-        a warning.
-        """
-        phase = smooth_phase(start)
-        energy = float((start.abs() ** 2).sum())
-        quadrature = float(((start * phase.conj()).imag ** 2).sum())
-        if energy > 0 and quadrature <= SMOOTH_PHASE_RESIDUAL * energy:
-            return phase
-        if "phase" not in self._skips_logged:
-            self._skips_logged.add("phase")
-            _log.warning(
-                "a partial-Fourier image keeps %.3f of its energy in quadrature "
-                "to the smooth phase of its centre: its unsampled k-space is left "
-                "empty",
-                quadrature / max(energy, 1e-30),
-            )
-        return None
 
     def _maps(self, context, data, volume, segmented=False):
         """Return the unit's coil maps shaped as ``volume``: its slice's, its bands' slices', else fitted once to it and kept.
@@ -3385,14 +3358,6 @@ PARTIAL_FOURIER_POCS_ITERATIONS = 20
 #: POCS from the conjugate-gradient image carried each volume's fill into the
 #: next (energy above 0.9 k_max 1.7 to 3.5 over 8 volumes).
 PARTIAL_FOURIER_CONSTRAINED_SOLVE = False
-
-#: Fraction of a partial-Fourier image's energy in quadrature to its smooth
-#: phase above which that phase does not describe the image. A spin echo
-#: keeps about 0.001 there, a gradient echo at 7T near air-tissue interfaces
-#: 0.015 or more; in a model of a disc whose phase wraps three times within a
-#: few voxels, filling from the smooth phase doubled the magnitude error of
-#: the zero-filled image.
-SMOOTH_PHASE_RESIDUAL = 0.01
 
 #: The package PyHySCO installs, which the susceptibility correction imports.
 PYHYSCO_PACKAGE = "EPI_MRI"
