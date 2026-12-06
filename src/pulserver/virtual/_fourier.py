@@ -104,6 +104,11 @@ _COIL_SPACING = 4e-3
 #: along each of its axes.
 _OVERSAMPLING, _FEWEST_POINTS = 1.25, 16
 
+#: Cycles of phase across the positions along an axis below which a station's
+#: trajectory leaves that axis off its grid; the phase dropped is at most half
+#: of it either side of the centre.
+_UNENCODED_CYCLES = 0.05
+
 #: Bytes of signals and of image batches held on the device at once.
 _BUDGET = 1 << 28
 
@@ -2333,10 +2338,11 @@ class _ReadoutBasis:
 def _encoded(reach: np.ndarray, extent: np.ndarray) -> np.ndarray:
     """Return the logical axes a grid spans.
 
-    Those the trajectory encodes across the positions, and as many of the
-    widest others as make two, which a transform takes at the least.
+    Those along which the trajectory turns the positions by at least
+    :data:`_UNENCODED_CYCLES`, and as many of the widest others as make two,
+    which a transform takes at the least.
     """
-    axes = np.flatnonzero(reach * extent >= 0.5)
+    axes = np.flatnonzero(reach * extent >= _UNENCODED_CYCLES)
     others = [axis for axis in np.argsort(-extent, kind="stable") if axis not in axes]
     return np.sort(np.concatenate([axes, others[: max(0, 2 - axes.size)]])).astype(
         np.int64

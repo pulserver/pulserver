@@ -1343,3 +1343,48 @@ def test_an_inversion_recovery_with_one_dummy_nulls_a_long_t2_tissue_as_a_short_
         return max(np.abs(np.asarray(readout)).max() for readout in readouts)
 
     assert peak(2.0) < 1.5 * peak(0.07)
+
+
+def _hard_pulse_then_kz(path, kz):
+    """A hard pulse, moments of ``kz`` (1/m) along z and 100 1/m along y, and a read along x, converted beside ``path``."""
+    seq = pp.Sequence(SYSTEM)
+    seq.add_block(pp.make_block_pulse(np.pi / 36, duration=5e-4, system=SYSTEM))
+    seq.add_block(
+        pp.make_trapezoid("z", area=kz, duration=1e-3, system=SYSTEM),
+        pp.make_trapezoid("y", area=100.0, duration=1e-3, system=SYSTEM),
+    )
+    seq.add_block(
+        pp.make_trapezoid("x", area=-8.0 / 0.064, duration=1e-3, system=SYSTEM)
+    )
+    read = pp.make_trapezoid(
+        "x", flat_area=16.0 / 0.064, flat_time=3.2e-4, system=SYSTEM
+    )
+    adc = pp.make_adc(16, duration=3.2e-4, delay=read.rise_time, system=SYSTEM)
+    seq.add_block(read, adc)
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+    return path
+
+
+@pytest.mark.parametrize("kz", [6.4, 20.0])
+def test_two_slices_apart_along_an_axis_read_with_a_small_moment_add_up_as_each_alone(
+    tmp_path, device, kz
+):
+    # Two discs 16 mm apart along z, encoded along x and y, read with a fraction
+    # of a cycle along z across them: the phase between them is kept, so the
+    # signal of both is the sum of each alone.
+    def disc(x, z):
+        return virtual.Ellipse((x, 0.0, z), (3e-3, 3e-3), t1=1.5, t2=0.05)
+
+    discs = [disc(-0.01, -0.008), disc(0.01, 0.008)]
+    path = _hard_pulse_then_kz(tmp_path / "kz.seq", kz)
+
+    def read(ellipses):
+        tissue = virtual.Phantom(ellipses).tissue(0.5e-3, field_t=3.0)
+        player = virtual.FourierPlayer(path, tissue, device=device)
+        return list(player.readouts(0, player.blocks))[-1].ravel()
+
+    both = read(discs)
+    each = read(discs[:1]) + read(discs[1:])
+
+    assert np.linalg.norm(both - each) <= 1e-2 * np.linalg.norm(each)
