@@ -970,14 +970,16 @@ class EpiRecon(PicsRecon):
         )
         self.pair_geometry = PairGeometry.from_header(context.header)
         # The field is fitted at the pair's own echo time where the header
-        # states it; the unwarp weights the scan's at the scan's.
-        self.pair_jacobian = (
-            jacobian_options(
+        # states it, with the full Jacobian for a spin-echo pair; the unwarp
+        # weights the scan's at the scan's.
+        if self.pair_geometry.spin_echo:
+            self.pair_jacobian = {}
+        elif self.diffusion is None and self.pair_geometry.echo_time is not None:
+            self.pair_jacobian = jacobian_options(
                 self.jacobian_weight, self.t2star, self.pair_geometry.echo_time
             )
-            if self.diffusion is None and self.pair_geometry.echo_time is not None
-            else self.jacobian
-        )
+        else:
+            self.pair_jacobian = self.jacobian
         _log.info(
             "susceptibility field and unwarp weighted by %s",
             ", ".join(f"{k} {v:g}" for k, v in self.jacobian.items())
@@ -2233,6 +2235,9 @@ class PairGeometry(NamedTuple):
         between the pair's successive echoes.
     train_echo_spacing, train_line_step : float | None
         ``TrainEchoSpacing`` (s) and ``TrainLineStep``, the scan's.
+    spin_echo : bool
+        ``FieldPairSpinEcho``: the pair's echo is refocused, its signal not
+        weighted by T2*, so its field is fitted with the full Jacobian.
     """
 
     echo_time: float | None = None
@@ -2240,6 +2245,7 @@ class PairGeometry(NamedTuple):
     line_step: float | None = None
     train_echo_spacing: float | None = None
     train_line_step: float | None = None
+    spin_echo: bool = False
 
     @classmethod
     def from_header(cls, header) -> PairGeometry:
@@ -2260,6 +2266,7 @@ class PairGeometry(NamedTuple):
             line_step=read("FieldPairLineStep"),
             train_echo_spacing=read("TrainEchoSpacing"),
             train_line_step=read("TrainLineStep"),
+            spin_echo=read("FieldPairSpinEcho") is not None,
         )
 
     def pair_mm_per_hz(self, fov_mm) -> float | None:

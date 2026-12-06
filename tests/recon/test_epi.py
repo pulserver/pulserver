@@ -1547,3 +1547,17 @@ def test_slab_volumes_closed_at_their_last_readouts_give_what_they_give_closed_a
     assert still_open == VOLUMES
     assert received == []
     assert at_their_last_readouts == at_the_end
+
+
+@pytest.mark.parametrize("spin_echo", [1, 0])
+def test_a_spin_echo_field_pair_is_fitted_with_the_full_jacobian(spin_echo):
+    from pulserver.recon import ReconContext
+    from pulserver.recon.handlers import epi
+
+    header = _geometry_header(**DECOUPLED, FieldPairSpinEcho=spin_echo)
+    plugin = epi.EpiRecon(gradient_unwarp=False, intensity_correction=False)
+    plugin.startup(ReconContext.offline(header))
+
+    assert plugin.pair_geometry.spin_echo is bool(spin_echo)
+    assert (plugin.pair_jacobian == {}) is bool(spin_echo)
+    assert plugin.jacobian.get("echo_time") == 0.027
