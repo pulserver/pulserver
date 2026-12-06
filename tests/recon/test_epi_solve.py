@@ -1329,26 +1329,14 @@ def test_a_slab_whose_wavelet_solve_in_its_poses_fits_worse_than_no_image_is_sol
     assert float((solved - still).norm() / still.norm()) < 1e-4
 
 
-@pytest.mark.parametrize(
-    ("previous", "expected"),
-    [
-        (True, ["EPI_SLAB_WARM_START_ITERATIONS", "EPI_SLAB_WARM_ITERATIONS"]),
-        (False, ["EPI_SLAB_START_ITERATIONS", "EPI_SLAB_ITERATIONS"]),
-    ],
-)
-def test_a_slab_posed_against_its_last_image_solves_from_it_in_the_warm_steps(
-    monkeypatch, previous, expected
+def test_a_slab_posed_against_a_template_solves_from_zero_in_the_slab_steps(
+    monkeypatch,
 ):
     from pulserver.recon.handlers import epi
 
     kspace, maps, masks, image, voxel = _nodding_slab()
-    for name, steps in (
-        ("EPI_SLAB_ITERATIONS", 9),
-        ("EPI_SLAB_START_ITERATIONS", 5),
-        ("EPI_SLAB_WARM_ITERATIONS", 7),
-        ("EPI_SLAB_WARM_START_ITERATIONS", 3),
-    ):
-        monkeypatch.setattr(epi, name, steps)
+    monkeypatch.setattr(epi, "EPI_SLAB_ITERATIONS", 9)
+    monkeypatch.setattr(epi, "EPI_SLAB_START_ITERATIONS", 5)
     calls = []
     cg, pics = epi.cg_sense, epi.pics_image
 
@@ -1364,18 +1352,14 @@ def test_a_slab_posed_against_its_last_image_solves_from_it_in_the_warm_steps(
     monkeypatch.setattr(epi, "pics_image", counted_pics)
 
     epi.EpiRecon(0.003)._solved(
-        kspace,
-        maps,
-        SimpleNamespace(device=None),
-        motion=(masks, voxel, image),
-        previous=previous,
+        kspace, maps, SimpleNamespace(device=None), motion=(masks, voxel, image)
     )
 
-    assert [steps for steps, _ in calls] == [getattr(epi, name) for name in expected]
-    assert (calls[0][1] is image) == previous
+    assert [steps for steps, _ in calls] == [5, 9]
+    assert calls[0][1] is None
 
 
-def test_a_stated_iteration_count_holds_for_a_slab_posed_against_its_last_image(
+def test_a_stated_iteration_count_holds_for_a_slab_posed_against_a_template(
     monkeypatch,
 ):
     from pulserver.recon.handlers import epi
@@ -1395,7 +1379,6 @@ def test_a_stated_iteration_count_holds_for_a_slab_posed_against_its_last_image(
         maps,
         SimpleNamespace(device=None),
         motion=(masks, voxel, image),
-        previous=True,
     )
 
     assert steps == [11]

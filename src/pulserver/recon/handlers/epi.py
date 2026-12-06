@@ -581,15 +581,6 @@ def _inverted(header) -> bool:
 EPI_ITERATIONS = 30
 EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 30
 
-#: Solve steps, and its start image's, of a segmented slab whose shot poses
-#: are fitted against the previous image of its slab and set, the start image
-#: solved in those poses from that image (:meth:`EpiRecon._shot_poses`). In a
-#: 7T simulation of a 440 x 440 x 32 slab at R 4 x 2 in 3 shots, the second
-#: volume solved so had a 90th-percentile local shift of 2.64 px against 2.62
-#: and a brain NRMSE of 0.211 against 0.206 at the slab steps; solved from
-#: zero, a first volume at these steps had 3.23 px.
-EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS = 40, 20
-
 #: Whether the wavelet solve of a slab in its shot poses steps by the largest
 #: eigenvalue of its normal operator (``pics_image(eigen=...)``), estimated
 #: (``bartorch.optim.maxeigen``) and kept for later volumes while the slab's
@@ -817,16 +808,13 @@ class EpiRecon(PicsRecon):
         for a slice or a slab.
     iterations : int | None, default=None
         Conjugate-gradient steps, or ``pics`` iterations with ``wavelet``.
-        ``None`` takes ``EPI_SLAB_ITERATIONS`` for a 3D slab,
-        ``EPI_SLAB_WARM_ITERATIONS`` for a segmented slab whose shot poses are
-        fitted against its last image of its set, and ``EPI_ITERATIONS`` for
-        any other unit.
+        ``None`` takes ``EPI_SLAB_ITERATIONS`` for a 3D slab and
+        ``EPI_ITERATIONS`` for any other unit.
     start_iterations : int | None, default=None
         Conjugate-gradient steps of the image a wavelet or partial-Fourier
         solve starts from and takes its phase from. ``None`` takes
         ``EPI_SLAB_START_ITERATIONS`` for a 3D slab where ``iterations`` is
-        ``None`` (``EPI_SLAB_WARM_START_ITERATIONS`` where it is posed against
-        its last image), else the unit's ``iterations``.
+        ``None``, else the unit's ``iterations``.
     l2 : float, default=0.0
         Tikhonov weight ``lambda`` of the conjugate-gradient solve, on data
         scaled as ``pics`` scales them.
@@ -1073,13 +1061,8 @@ class EpiRecon(PicsRecon):
                 )
         unit_set = int(data.counters.get("set", 0))
         motion = self._motion(context, data, volume) if slab else None
-        previous = False
         if motion is not None:
-            template = self._slab_template(location, unit_set, volume)
-            motion = (*motion, template)
-            previous = template is not None and template is self.slab_images.get(
-                (location, unit_set)
-            )
+            motion = (*motion, self._slab_template(location, unit_set, volume))
         image = self._solved(
             volume,
             maps,
@@ -1089,10 +1072,9 @@ class EpiRecon(PicsRecon):
             shots,
             templates,
             motion,
-            previous=previous,
         )
         if motion is not None:
-            self.slab_images[location, unit_set] = image
+            self.slab_images.setdefault((location, unit_set), image)
         if (
             shots is not None
             and unit_set == SBREF_SET
@@ -1141,10 +1123,11 @@ class EpiRecon(PicsRecon):
     def _slab_template(self, location, unit_set, volume):
         """Return the image a segmented slab's shot poses are fitted against, ``None`` where it has none.
 
-        It is the last image of the same slab and set, solved in its own
-        fitted poses, so the poses of a series stay those of its first volume;
-        or, for a slab read with the phase encode forward, its SBRef,
-        then the forward volume of its field pair. Each shares the
+        It is the first image of the same slab and set, solved in the poses
+        fitted jointly with it and kept for the series, so every later volume
+        is posed in the first volume's frame; or, for a slab read with the
+        phase encode forward, its SBRef, then the forward volume of its field
+        pair. Each shares the
         slab's contrast and distortion, and the field pair is played first, so
         every forward slab is posed in the frame its displacement field was
         estimated in. A candidate of another grid than the slab's is skipped.
@@ -1392,10 +1375,8 @@ class EpiRecon(PicsRecon):
         shots=None,
         templates=None,
         motion=None,
-        *,
-        previous=False,
     ):
-        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), and with ``previous``, the template being the slab's last image of its set, the start image solved in those poses from the template and both solves at the warm steps (:meth:`_steps`); a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
+        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), every solve from zero; a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
@@ -1413,20 +1394,15 @@ class EpiRecon(PicsRecon):
         self.shot_segments = segments
         if fills and motion is None:
             return sense_combined(volume, maps) if segments is None else start
-        warm = previous and motion is not None and motion[2] is not None
-        steps, start_steps = self._steps(volume.shape[1] > 1 and not bands, warm)
+        steps, start_steps = self._steps(volume.shape[1] > 1 and not bands)
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
             if motion is None or motion[2] is None:
                 start = cg_sense(volume, maps, sampled, begin, context.device, l2=l2)
             if motion is not None:
                 motion, start = self._shot_poses(
-                    volume, maps, sampled, motion, start, begin, context, l2, warm
+                    volume, maps, sampled, motion, start, begin, context, l2
                 )
-                if motion is None and warm:
-                    return self._solved(
-                        volume, maps, context, reference, bands, shots, templates
-                    )
         constrained = None
         fill = PARTIAL_FOURIER_FILL
         if (
@@ -1585,9 +1561,7 @@ class EpiRecon(PicsRecon):
         )
         return None if min(voxel) <= 0 else (masks, voxel)
 
-    def _shot_poses(
-        self, volume, maps, sampled, motion, start, steps, context, l2, warm=False
-    ):
+    def _shot_poses(self, volume, maps, sampled, motion, start, steps, context, l2):
         """Return the ``(masks, voxel_size, rotations, shifts)`` of a segmented slab and its conjugate-gradient image in those poses.
 
         ``motion`` is ``(masks, voxel_size, template)``. Against a template
@@ -1603,8 +1577,7 @@ class EpiRecon(PicsRecon):
         ``SHOT_MOTION_ITERATIONS`` conjugate gradients on the central
         ``SHOT_MOTION_CENTRE`` of k-space, stopping once two steps move no
         voxel by ``SHOT_MOTION_TOLERANCE``). The image returned is then solved
-        in the poses by ``steps`` conjugate-gradient steps, from the template
-        where ``warm``, else from zero. Where that image leaves a relative data
+        in the poses by ``steps`` conjugate-gradient steps from zero. Where that image leaves a relative data
         residual (:func:`data_residual`) of 1 or more, or none that is finite,
         it fits the data no better than no image: the poses are dropped with a
         warning, and ``None`` and the image solved at rest are returned.
@@ -1618,7 +1591,7 @@ class EpiRecon(PicsRecon):
         if previous is not None and previous[0].shape[0] == masks.shape[0]:
             rotations, shifts = previous
         if template is not None:
-            against = "its last image" if warm else "its template"
+            against = "its template"
             centres = [SHOT_POSE_CENTRE]
             if min(volume.shape[1:]) * SHOT_POSE_CENTRE < SHOT_POSE_CENTRE_POINTS:
                 centres.append(1.0)
@@ -1664,7 +1637,6 @@ class EpiRecon(PicsRecon):
             context.device,
             l2=l2,
             motion=posed,
-            x0=template if warm else None,
         )
         fit = data_residual(volume, maps, sampled, image, context.device, posed)
         if not np.isfinite(fit) or fit >= 1.0:
@@ -1681,25 +1653,20 @@ class EpiRecon(PicsRecon):
         )
         _log.info(
             "EPI slab shot poses fitted against %s: turn %s deg, shift %s mm, "
-            "residual %.4f, %.1f s; image solved in them in %d steps from %s",
+            "residual %.4f, %.1f s; image solved in them in %d steps from zero",
             against,
             np.round(turns, 3).tolist(),
             np.round(np.linalg.norm(shifts.numpy(), axis=1) * 1e3, 3).tolist(),
             residual,
             time.perf_counter() - begin,
             steps,
-            "that image" if warm else "zero",
         )
         return posed, image
 
-    def _steps(self, slab: bool, warm: bool = False) -> tuple[int, int]:
-        """Return the solve's steps and its start image's for a unit, a 3D slab or not, ``warm`` for a slab posed against its last image of its set."""
+    def _steps(self, slab: bool) -> tuple[int, int]:
+        """Return the solve's steps and its start image's for a unit, a 3D slab or not."""
         if slab and not self.stated_iterations:
-            steps, start = (
-                (EPI_SLAB_WARM_ITERATIONS, EPI_SLAB_WARM_START_ITERATIONS)
-                if warm
-                else (EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS)
-            )
+            steps, start = EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS
         else:
             steps, start = self.iterations, self.iterations
         return steps, start if self.start_iterations is None else self.start_iterations
@@ -3286,7 +3253,7 @@ PARTIAL_FOURIER_POCS_ITERATIONS = 20
 #: of k-space and their PE shift (p90 2.54 against 2.55 px), lowered the NRMSE
 #: to the GRE (0.199 against 0.204) and raised the energy above 0.9 k_max
 #: (1.65 against 1.37 of the GRE's), 5 s sooner per volume on an A40. Over 8
-#: warm volumes NRMSE and shift level off. Two cheaper fills lost: the
+#: volumes NRMSE and shift level off. Two cheaper fills lost: the
 #: conjugate-gradient image's real part along the phase fills the edge at
 #: half amplitude (8-10 % less transfer in the outer half of k-space), and
 #: POCS from the conjugate-gradient image carried each volume's fill into the
