@@ -202,7 +202,7 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
         ),
         ("epi2d", "packets", {"nslices": 7, "TR": 900000, "Ry": 2, "num_shots": 2}),
         ("epi2d", "no-dummies", {"nslices": 2, "user0_value": 0, "num_frames": 2}),
-        ("epi2d+NAVIGATOR", "navigator", {"nslices": 3, "Ry": 2}),
+        ("epi2d+REFERENCE", "reference", {"nslices": 3, "Ry": 2}),
         ("epi3d+REFERENCE", "reference", {"nx": 64, "ny": 32, "nslices": 8}),
         ("epi2d", "frames", {"nslices": 12, "TR": 5000000, "num_frames": 3}),
         (
@@ -518,7 +518,7 @@ TOGGLED = {
     "fse3d+NAVIGATOR": ("fse3d", {"navigator": True}),
     "fse_pd3d+PD_TARGET": ("fse_pd3d", {"pd_target": True}),
     "mprage3d+NAVIGATOR": ("mprage3d", {"navigator": True}),
-    "epi2d+NAVIGATOR": ("epi2d", {"navigator": True}),
+    "epi2d+REFERENCE": ("epi2d", {"navigator": False}),
     "epi3d+REFERENCE": ("epi3d", {"navigator": False}),
     "epi2d+GRE_CALIBRATION": ("epi2d", {"calibration": "gre"}),
     "epi3d+GRE_CALIBRATION": ("epi3d", {"calibration": "gre"}),

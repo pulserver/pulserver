@@ -278,16 +278,16 @@ class EpiPhaseCorrection(Gadget):
     discards are mirrored with it. Navigator readouts are consumed whether or
     not a reference serves.
 
-    In a 3D encoding space, each excitation of a slab is read over a few
-    partitions only, and a shot of a segmented slab is a run of excitations
-    through every partition, so the phase a breath or a field drift adds
-    changes from excitation to excitation within a shot. Each excitation's
-    phase, a constant and a linear term across the readout, is fitted from
-    its navigator: the mean of its forward navigator readouts, in hybrid
-    space, against the first such mean of its navigator's encoding space and
-    slice (:func:`bartorch.tools.estimate_epi_phase` of
+    Breathing and field drift add a phase that changes from excitation to
+    excitation: from shot to shot of a segmented slice, and within a shot of
+    a 3D slab, which is a run of excitations through every partition. Each
+    excitation's phase, a constant and a linear term across the readout, is
+    fitted from its navigator (DORK; Pfeuffer et al., Magn Reson Med 2002,
+    doi:10.1002/mrm.10159): the mean of its forward navigator readouts, in
+    hybrid space, against the first such mean of its navigator's encoding
+    space and slice (:func:`bartorch.tools.estimate_epi_phase` of
     ``[first, this, first]``), and removed from every imaging readout of the
-    excitation in a 3D encoding space, forward and reversed.
+    excitation, forward and reversed.
     ``excitation_phase=False`` leaves it.
 
     A breath changes the field, and the phase a field offset adds grows with
@@ -311,8 +311,7 @@ class EpiPhaseCorrection(Gadget):
     Parameters
     ----------
     excitation_phase : bool, default=True
-        Remove each excitation's navigator phase from the readouts of a 3D
-        encoding space.
+        Remove each excitation's navigator phase from its readouts.
 
     Attributes
     ----------
@@ -329,12 +328,6 @@ class EpiPhaseCorrection(Gadget):
 
     def startup(self, context):
         super().startup(context)
-        encodings = getattr(getattr(context, "header", None), "encoding", None) or ()
-        self.slabs = {
-            index
-            for index in range(len(encodings))
-            if len(EncodingSpace.from_header(context.header, index).recon_matrix) == 3
-        }
         self.navigator = []
         self.navigator_profiles = {}
         stated = _navigator_echo_scale(getattr(context, "header", None))
@@ -495,8 +488,7 @@ class EpiPhaseCorrection(Gadget):
                     "a navigator: reversed lines are flipped but not phase "
                     "corrected, and the images will show an N/2 ghost"
                 )
-        space = int(getattr(acquisition, "encoding_space_ref", 0) or 0)
-        if self.excitation is not None and space in self.slabs:
+        if self.excitation is not None:
             if reverse:
                 phase = self.excitation if phase is None else phase + self.excitation
             else:
@@ -519,8 +511,8 @@ class EpiPhaseCorrection(Gadget):
         return tools.correct_lines([(line, True)], phase)[0].numpy()
 
     def _excitation_phase(self, acquisition):
-        """Return the coefficients removing the phase of the excitation whose navigator was just read, against the first of its navigator's encoding space and slice; ``None`` for the first, or where no encoding space is 3D."""
-        if not self.excitation_phase or not self.slabs:
+        """Return the coefficients removing the phase of the excitation whose navigator was just read, against the first of its navigator's encoding space and slice; ``None`` for the first."""
+        if not self.excitation_phase:
             return None
         from bartorch import tools
 
@@ -540,8 +532,7 @@ class EpiPhaseCorrection(Gadget):
             _log.info(
                 "each excitation's phase is fitted to its navigator against the "
                 "first of encoding space %d, slice %d, scaled by %.3f to the "
-                "train's echo time%s, and removed from its readouts in a 3D "
-                "encoding space",
+                "train's echo time%s, and removed from its readouts",
                 *location,
                 self.echo_scale,
                 ""
@@ -692,10 +683,12 @@ class EpiRecon(PicsRecon):
     unit's own zero-filled image, which its symmetrically sampled centre
     sets, so it follows the field of that volume.
 
-    A 3D slab is solved as one, the phase of each of its excitations removed
-    from its navigator as its readouts arrive (:class:`EpiPhaseCorrection`). A
-    slice or multiband unit whose lines come from several segments
-    (``SEG``), the interleaved shots of a segmented scan, is solved with the phase each shot adds to the
+    The phase of each excitation is removed from its navigator as its
+    readouts arrive (:class:`EpiPhaseCorrection`), and a gradient-echo unit
+    whose excitations carry navigators is solved as one. A slice or multiband
+    unit of a diffusion series, or of a stream without navigators, whose lines
+    come from several segments (``SEG``), the interleaved shots of a
+    segmented scan, is solved with the phase each shot adds to the
     image, as MUSE solves it (Chen et al., NeuroImage 2013,
     doi:10.1016/j.neuroimage.2013.01.076): breathing and motion change the
     field and the phase of the image from shot to shot, and lines encoded as
@@ -1204,10 +1197,10 @@ class EpiRecon(PicsRecon):
         return sense_combined(corrected, drawn)
 
     def _pair_template(self, data, volume):
-        """Return the complex images of the forward field pair at each plane of a unit, ``(z, y, x)``; ``None`` where the stream holds none for some plane.
+        """Return the complex images of the forward field pair at each plane of a unit, ``(z, y, x)``; ``None`` where the stream holds none for some plane, or holds it on another grid than the unit's.
 
-        The forward pair is read with the scan's train at its echo time, so
-        its planes are distorted as the scan and its SBRef are,
+        A forward pair read with the scan's train at its echo time has its
+        planes distorted as the scan and its SBRef are,
         and its shot phases are fitted first, by the constant search: they are
         the image an SBRef of several shots, played before the scan,
         has its shot phases fitted against (:meth:`_shot_phases`).
@@ -1226,7 +1219,7 @@ class EpiRecon(PicsRecon):
                 for along, image in self.pair_planes
                 if abs(along - position) <= BAND_TOLERANCE_MM
             ]
-            if not found:
+            if not found or found[-1].numel() != math.prod(volume.shape[2:]):
                 return None
             planes.append(found[-1].reshape(1, *volume.shape[2:]))
         return torch.cat(planes).to(torch.complex64)
@@ -1399,7 +1392,7 @@ class EpiRecon(PicsRecon):
         )
         l2 = 0.0 if wavelet > 0 and not fills else self.l2
         segments, start = None, None
-        if shots is not None:
+        if shots is not None and not self._navigated():
             if templates is None:
                 templates = [("its SBRef", reference)]
             segments, start = self._shot_phases(
@@ -1698,6 +1691,18 @@ class EpiRecon(PicsRecon):
         else:
             steps, start = self.iterations, self.iterations
         return steps, start if self.start_iterations is None else self.start_iterations
+
+    def _navigated(self):
+        """Whether a gradient-echo stream's shot phases come from navigators: each excitation's phase is removed as it arrives (:class:`EpiPhaseCorrection`) and none is fitted to the image; a diffusion series keeps the fit."""
+        if getattr(self, "diffusion", None) is not None:
+            return False
+        try:
+            gadget = self.gadget(EpiPhaseCorrection)
+        except LookupError:
+            return False
+        return gadget.excitation_phase and bool(
+            getattr(gadget, "navigator_profiles", None)
+        )
 
     def _shot_phases(self, volume, maps, sampled, masks, templates, context, l2):
         """Return the ``(masks, phases)`` of a segmented unit and its conjugate-gradient image, or ``None`` and its image solved as one.

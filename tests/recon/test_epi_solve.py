@@ -1090,6 +1090,23 @@ def test_a_segmented_unit_whose_shots_agree_is_solved_as_one(device, caplog):
     assert not any("shot phases" in r.getMessage() for r in caplog.records)
 
 
+def test_a_navigated_gradient_echo_unit_fits_no_shot_phases(device):
+    from pulserver.recon.handlers.epi import EpiPhaseCorrection, EpiRecon
+
+    _, maps, kspace, masks = _segmented()
+    plugin = EpiRecon(0.0)
+    plugin.diffusion = None
+    plugin.gadget(EpiPhaseCorrection).navigator_profiles = {(0, 0): None}
+
+    def refused(*args, **kwargs):
+        raise AssertionError("shot phases fitted to a navigated unit")
+
+    plugin._shot_phases = refused
+    plugin._solved(kspace, maps, SimpleNamespace(device=device), None, shots=masks)
+
+    assert plugin.shot_segments is None
+
+
 def test_the_shot_masks_take_each_line_to_its_segment_and_a_single_segment_none():
     from pulserver.recon.handlers.epi import shot_masks
 
@@ -1827,3 +1844,15 @@ def test_an_sbref_is_kept_with_its_drawn_maps_at_its_position(
     assert along == 4.0
     assert _missing(drawn, steep)[inside].max() < 1e-3
     assert plane.shape == (1, 48, 48)
+
+
+def test_a_field_pair_on_its_own_matrix_is_no_shot_phase_template(monkeypatch):
+    from pulserver.recon.handlers import epi
+
+    plugin = epi.EpiRecon(0.0)
+    plugin.pair_planes = [(0.0, torch.ones(12, 10, dtype=torch.complex64))]
+    monkeypatch.setattr(epi, "plane_positions", lambda *args: [0.0])
+    data = SimpleNamespace(data=SimpleNamespace(reference=None, space=None))
+
+    assert plugin._pair_template(data, torch.zeros(2, 1, 16, 14)) is None
+    assert plugin._pair_template(data, torch.zeros(2, 1, 12, 10)).shape == (1, 12, 10)
