@@ -198,7 +198,9 @@ def _vial_echoes(n=40, te=(4e-3, 8e-3, 12e-3), b0=7.0):
     # The vials are darker than the water, as their walls and contents make them.
     density = water * (100.0 - 20.0 * (plus | minus))
     signal = density * np.exp(-np.array(te)[:, None, None, None] / 30e-3)
-    xyz = signal * np.exp(2j * np.pi * hz[None] * np.array(te)[:, None, None, None])
+    # The phase as the scanner's raw data carry it, the opposite of fast-qsm's.
+    turn = qsm.PHASE_SIGN * 2.0 * np.pi * hz[None] * np.array(te)[:, None, None, None]
+    xyz = signal * np.exp(1j * turn)
     return np.transpose(xyz, (0, 3, 2, 1)).astype(np.complex64), plus, minus, list(te)
 
 
@@ -290,6 +292,7 @@ def test_the_phantom_maps_are_rss_t2star_and_a_medi_qsm_with_positive_paramagnet
     assert set(series) == {qsm.SERIES[name] for name in MAPS["phantom"]}
     t2 = np.transpose(series[qsm.SERIES["t2star"]].data, (2, 1, 0))
     assert np.median(t2[plus]) == pytest.approx(30.0, rel=0.05)
+    assert t2.max() <= 1e3 / qsm.R2STAR_FLOOR
     chi = np.transpose(series[qsm.SERIES["qsm"]].data, (2, 1, 0))
     assert np.median(chi[plus]) == pytest.approx(0.4, rel=0.2)
     assert np.median(chi[minus]) == pytest.approx(-0.2, rel=0.2)

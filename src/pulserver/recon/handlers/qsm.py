@@ -37,10 +37,16 @@ SERIES = {
 #: Gyromagnetic ratio of 1H over 2 pi, Hz/T.
 GAMMA_HZ_T = 42.57747892e6
 
-#: Sign of the phase against the frequency in the images of this
-#: reconstruction: 1 when it grows with frequency (fast-qsm's convention).
-#: The paramagnetic Gd vials of a phantom map positive when it is right.
-PHASE_SIGN = 1
+#: Sign that turns the phase of this reconstruction's images into fast-qsm's
+#: convention, phase growing with frequency. GE raw data reconstructed here
+#: carry the opposite sign: with 1, the paramagnetic Gd vials of a phantom map
+#: negative.
+PHASE_SIGN = -1
+
+#: Least R2* (1/s) a voxel reports a T2* for; below it the decay over the echo
+#: train is indistinguishable from none. One DICOM rescale serves the whole
+#: series, so an unbounded T2* would leave every realistic value at zero.
+R2STAR_FLOOR = 1.0
 
 #: Where FreeSurfer's SynthStrip weights are installed, under the site library
 #: (``pulserver site install``) or under the Python environment's prefix.
@@ -304,7 +310,7 @@ def _voxel_size(header: Any) -> tuple[float, float, float]:
 
 
 def _t2star_ms(magnitude: np.ndarray, phase: np.ndarray, te: list[float]) -> np.ndarray:
-    """Return T2* in ms over the object fast-qsm finds from the magnitude, 0 elsewhere and where R2* <= 0."""
+    """Return T2* in ms over the object fast-qsm finds from the magnitude, 0 elsewhere and where R2* < :data:`R2STAR_FLOOR`."""
     import fastqsm
     import torch
     from fastqsm.lab.compartments import object_mask
@@ -316,7 +322,8 @@ def _t2star_ms(magnitude: np.ndarray, phase: np.ndarray, te: list[float]) -> np.
     dphi = fastqsm.unwrap(echo_difference(mag[:2], pha[:2]), mag[0], obj)
     fit = core_fit_field(mag, pha, dphi, te, mag.device)
     r2 = torch.as_tensor(fit.r2star).float()
-    t2 = torch.where((r2 > 0) & obj, 1e3 / r2.clamp_min(1e-6), torch.zeros_like(r2))
+    keep = (r2 >= R2STAR_FLOOR) & obj
+    t2 = torch.where(keep, 1e3 / r2.clamp_min(R2STAR_FLOOR), torch.zeros_like(r2))
     return t2.numpy()
 
 
