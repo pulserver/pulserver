@@ -568,12 +568,6 @@ def _navigator_echo_scale(header) -> float | None:
     return train / navigator
 
 
-def _inverted(header) -> bool:
-    """Return whether the header states an inversion time."""
-    parameters = getattr(header, "sequenceParameters", None)
-    return any(float(t) > 0.0 for t in (getattr(parameters, "TI", None) or ()))
-
-
 #: Solve steps of an EPI unit, and of a 3D slab with its start image's. In a
 #: 7T simulation of a 128 mm slab with every physical effect, brain NRMSE at
 #: 60 steps from a 30-step start was 0.112 at R3 x 2 and 0.104 at R4 x 2,
@@ -910,7 +904,6 @@ class EpiRecon(PicsRecon):
         self.posed_eigen = None
         self.phase_references = {}
         self.single_band_references = []
-        self.encoded_maps_radius = None
         self.slab_images = {}
         self._skips_logged = set()
         compression = (
@@ -955,11 +948,6 @@ class EpiRecon(PicsRecon):
         self.releasing = False
         self.phase_references = {}
         self.single_band_references = []
-        self.encoded_maps_radius = (
-            INVERSION_ENCODED_MAPS_RADIUS
-            if _inverted(getattr(context, "header", None))
-            else None
-        )
         self.slab_images = {}
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
@@ -1177,12 +1165,12 @@ class EpiRecon(PicsRecon):
         return maps, reference
 
     def _drawn_after_shots(self, volume, location, dtype, context=None):
-        """Draw a segmented SBRef's maps from its k-space with its shot phases removed, and return its image unfolded by them.
+        """Fit a segmented SBRef's maps to its k-space with its shot phases removed, and return its image unfolded by them.
 
         Each coil's image is solved with the phases fitted to the reference
-        (:func:`shot_corrected`), so the coil images the maps are drawn from
-        (:func:`fully_encoded_maps`) hold no alias of one shot's phase
-        against another's; drawn from the k-space as read, every map would.
+        (:func:`shot_corrected`), so the k-space the maps are fitted to
+        (:func:`reference_maps`) holds no alias of one shot's phase against
+        another's.
         """
         corrected = volume
         if self.shot_segments is not None:
@@ -1192,12 +1180,13 @@ class EpiRecon(PicsRecon):
             on = torch.device(device) if device is not None else volume.device
             masks, phases = self.shot_segments
             corrected = shot_corrected(volume.to(on), masks.to(on), phases.to(on)).cpu()
-        drawn = fully_encoded_maps(corrected[:, 0], self.encoded_maps_radius)[
+        drawn = reference_maps(corrected[:, 0], getattr(context, "device", None))[
             :, None
         ].to(dtype)
         self.full_resolution_maps[location] = drawn
         _log.info(
-            "coil maps of slice %d drawn from its fully encoded phase reference%s",
+            "coil maps of slice %d fitted by nlinv to its fully encoded phase "
+            "reference%s",
             location,
             "" if self.shot_segments is None else ", its shot phases removed",
         )
@@ -1821,12 +1810,12 @@ class EpiRecon(PicsRecon):
         """Return the unit's coil maps shaped as ``volume``: its slice's, its bands' slices', else fitted once to it and kept.
 
         From a single-band slice's SBRef on, its maps come from the
-        reference: drawn by :func:`fully_encoded_maps` where the reference
-        holds every line, else fitted by nlinv on every line of its
+        reference: fitted by nlinv on every line of it where it holds every
+        line (:func:`reference_maps`), else on every line of its
         SPIRiT-filled k-space (:func:`full_resolution_maps`). A
         ``segmented`` reference that holds every line is unfolded by its
-        slice's calibration maps instead, and its maps are drawn once its shot
-        phases are removed (:meth:`_drawn_after_shots`). The bands of a
+        slice's calibration maps instead, and its maps are fitted once its
+        shot phases are removed (:meth:`_drawn_after_shots`). The bands of a
         multiband unit keep their slices' calibration maps.
         """
         try:
@@ -1864,15 +1853,16 @@ class EpiRecon(PicsRecon):
         if fully_encoded(volume[:, 0]):
             if segmented:
                 return maps
-            drawn = fully_encoded_maps(volume[:, 0], self.encoded_maps_radius)[
-                :, None
-            ].to(maps.dtype)
-            self.full_resolution_maps[location] = drawn
+            fitted = reference_maps(volume[:, 0], context.device)[:, None].to(
+                maps.dtype
+            )
+            self.full_resolution_maps[location] = fitted
             _log.info(
-                "coil maps of slice %d drawn from its fully encoded phase reference",
+                "coil maps of slice %d fitted by nlinv to every line of its fully "
+                "encoded phase reference",
                 location,
             )
-            return drawn
+            return fitted
         calibration = self._slice_calibration(data)
         if calibration is None:
             return maps
@@ -2373,8 +2363,7 @@ def full_resolution_maps(kspace, calibration, maps, device):
 
     The lattice gaps of ``kspace`` are filled coil by coil by SPIRiT, its
     kernel fitted to the slice's calibration, and NLINV fits the maps to every
-    line of the filled k-space (:func:`bartorch.apps.nlinv_maps`, at
-    ``EPI_SOBOLEV``). Maps fitted to the calibration's few central lines are
+    line of the filled k-space (:func:`reference_maps`). Maps fitted to the calibration's few central lines are
     too smooth next to the elements of a close-fitting array, where the steep
     sensitivity of the bright scalp folds into the brain; coil images divided
     by their root-sum-of-squares carry the reference's noise into every image
@@ -2401,7 +2390,7 @@ def full_resolution_maps(kspace, calibration, maps, device):
         no signal.
     """
     import torch
-    from bartorch import apps, linop, optim, tools
+    from bartorch import linop, optim, tools
 
     lines = torch.nonzero(calibration.abs().sum(dim=(0, 2)) > 0)[:, 0]
     if lines.numel() == 0:
@@ -2421,23 +2410,7 @@ def full_resolution_maps(kspace, calibration, maps, device):
         maxiter=SPIRIT_ITERATIONS,
     )
     filled = solve(kspace, sampling).reshape(shape)
-    fitted = apps.nlinv_maps(filled, size=max(grid), sobolev=EPI_SOBOLEV)
-    return fitted.reshape(shape).to(maps.device, maps.dtype)
-
-
-#: Root-sum-of-squares, as a fraction of its 99th percentile, at which the
-#: maps of :func:`fully_encoded_maps` weigh a pixel's own coil images and
-#: the NLINV maps equally.
-ENCODED_MAPS_FLOOR = 0.02
-
-#: Radius, as a fraction of the Nyquist edge, of the Hann window applied to
-#: the k-space of an inversion-recovery scan's SBRef before its
-#: maps are drawn (:func:`fully_encoded_maps`). A tissue near its null is
-#: still settling from shot to shot after the dummies, so the reference
-#: departs from the scan pixel by pixel; maps drawn at full resolution carry
-#: that departure, and the phase-constrained partial-Fourier solve turns it
-#: into stripes along the phase encode.
-INVERSION_ENCODED_MAPS_RADIUS = 0.5
+    return reference_maps(filled).to(maps.device, maps.dtype)
 
 
 def fully_encoded(kspace):
@@ -2445,56 +2418,38 @@ def fully_encoded(kspace):
     return bool((kspace.abs().sum(dim=(0, 2)) > 0).all())
 
 
-def fully_encoded_maps(kspace, radius=None):
-    """Return coil maps of a slice drawn from k-space that encodes it whole.
+def reference_maps(kspace, device=None):
+    """Return coil maps NLINV fits to every line of a slice's fully encoded k-space.
 
-    The coil images divided by their root-sum-of-squares are the maps where
-    there is signal. A reference read with the echo train and at the echo
-    time of the imaging holds, pixel by pixel, the sensitivity the imaging
-    signal of that pixel is received with, also where the field has piled
-    the signal of several places, each at its own phase, onto one pixel:
-    there no map smooth in space, and none fitted at another echo time,
-    unfolds the imaging. Where a pixel has little signal its maps are those
-    NLINV fits to the central lines of the same k-space
-    (:func:`epi_nlinv_estimate`), smooth into the air around the head.
+    Fitted at the reference's full resolution (:func:`bartorch.apps.nlinv_maps`
+    at ``EPI_SOBOLEV``), the maps follow the steep sensitivity of a
+    close-fitting array and stay smooth, without the reference's noise and
+    phase that coil images divided by their root-sum-of-squares carry into
+    every image they unfold.
 
     Parameters
     ----------
     kspace : torch.Tensor
         ``(coils, y, x)`` centred k-space of the slice, every phase-encode
         line sampled.
-    radius : float or None, default=None
-        Radius, as a fraction of the Nyquist edge, of a Hann window applied
-        to ``kspace`` before the coil images are formed; ``None`` draws the
-        maps at full resolution.
+    device : str or torch.device, default=None
+        Device of the fit; ``None`` is that of ``kspace``.
 
     Returns
     -------
     torch.Tensor
-        ``(coils, y, x)`` maps, complex64, of unit root-sum-of-squares.
+        ``(coils, y, x)`` maps, complex64, of unit root-sum-of-squares, on the
+        device of ``kspace``.
     """
-    import bartorch
     import torch
+    from bartorch import apps
 
     shape = tuple(kspace.shape)
-    axes = (-1, -2)
-    windowed = kspace.to(torch.complex64)
-    if radius is not None:
-        windowed = windowed * bartorch.hann_window(shape[1:], radius=radius).to(
-            kspace.device
-        )
-    images = bartorch.fft(windowed, axes, inverse=True, unitary=True).reshape(shape)
-    rss = images.abs().square().sum(dim=0).sqrt()
-    floor = ENCODED_MAPS_FLOOR * torch.quantile(rss.flatten(), 0.99)
-    weight = rss.square() / (rss.square() + floor.square()).clamp_min(1e-30)
-    drawn = images / rss.clamp_min(1e-12)
-    nearby = torch.as_tensor(epi_nlinv_estimate(kspace.to(torch.complex64)[:, None]))
-    nearby = nearby.reshape(shape).to(images.device, torch.complex64)
-    phase = torch.exp(1j * torch.angle((nearby.conj() * drawn).sum(dim=0)))
-    blended = weight * drawn + (1 - weight) * nearby * phase
-    return (blended / blended.abs().square().sum(dim=0).sqrt().clamp_min(1e-12)).to(
-        torch.complex64
+    on = kspace.device if device is None else torch.device(device)
+    fitted = apps.nlinv_maps(
+        kspace.to(on, torch.complex64), size=max(shape[1:]), sobolev=EPI_SOBOLEV
     )
+    return fitted.reshape(shape).to(kspace.device, torch.complex64)
 
 
 def epi_nlinv_estimate(kspace):

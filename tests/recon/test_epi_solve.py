@@ -747,23 +747,23 @@ def _missing(maps, true):
     return np.sqrt(np.clip(1.0 - overlap**2, 0.0, None))
 
 
-def test_maps_drawn_from_fully_encoded_kspace_are_its_sensitivities_where_there_is_signal():
-    from pulserver.recon.handlers.epi import fully_encoded_maps
+def test_reference_maps_of_fully_encoded_kspace_follow_steep_sensitivities_where_there_is_signal(
+    device,
+):
+    from pulserver.recon.handlers.epi import reference_maps
 
     y, x = np.meshgrid(*(np.arange(48) - 24,) * 2, indexing="ij")
     image = ((y / 21.0) ** 2 + (x / 17.0) ** 2 < 1) * np.exp(0.3j * np.sin(x / 3.0))
     true = _steep_maps()
 
-    maps = fully_encoded_maps(_kspace(image.astype(np.complex64), true)).numpy()
+    maps = reference_maps(_kspace(image.astype(np.complex64), true), device).numpy()
 
-    np.testing.assert_allclose((np.abs(maps) ** 2).sum(axis=0), 1.0, rtol=1e-5)
-    assert _missing(maps, true)[np.abs(image) > 0].max() < 1e-3
+    np.testing.assert_allclose((np.abs(maps) ** 2).sum(axis=0), 1.0, rtol=1e-4)
+    assert np.median(_missing(maps, true)[np.abs(image) > 0]) < 0.05
 
 
-def test_maps_drawn_from_fully_encoded_kspace_take_the_sensitivity_of_the_signal_nearby_where_there_is_none():
-    import bartorch
-
-    from pulserver.recon.handlers.epi import fully_encoded_maps
+def test_reference_maps_carry_no_noise_of_the_reference_where_there_is_no_signal():
+    from pulserver.recon.handlers.epi import reference_maps
 
     y, x = np.meshgrid(*(np.arange(48) - 24,) * 2, indexing="ij")
     radius = np.sqrt((y / 15.0) ** 2 + (x / 12.0) ** 2)
@@ -773,44 +773,10 @@ def test_maps_drawn_from_fully_encoded_kspace_take_the_sensitivity_of_the_signal
     noise = rng.standard_normal((8, 48, 48)) + 1j * rng.standard_normal((8, 48, 48))
     kspace = _kspace(image, true) + 1e-3 * torch.from_numpy(noise.astype(np.complex64))
 
-    maps = fully_encoded_maps(kspace).numpy()
+    maps = reference_maps(kspace).numpy()
 
-    own = bartorch.fft(kspace, (-1, -2), inverse=True, unitary=True).reshape(8, 48, 48)
-    own = (own / own.abs().square().sum(dim=0).sqrt()).numpy()
     beside = (radius > 1.05) & (radius < 1.3)
-    assert np.median(_missing(own, true)[beside]) > 0.8
     assert np.median(_missing(maps, true)[beside]) < 0.4
-
-
-def test_maps_drawn_through_a_window_ignore_a_departure_of_the_reference_at_the_pixel_scale():
-    from pulserver.recon.handlers.epi import fully_encoded_maps
-
-    y, x = np.meshgrid(*(np.arange(48) - 24,) * 2, indexing="ij")
-    image = ((y / 21.0) ** 2 + (x / 17.0) ** 2 < 1).astype(np.complex64)
-    true = _steep_maps()
-    patch = (np.abs(y) < 6) & (np.abs(x) < 6)
-    alternating = (0.3 * patch * (-1.0) ** y).astype(np.complex64)
-    other = np.roll(true, 3, axis=0)
-    kspace = _kspace(image, true) + _kspace(alternating, other)
-
-    full = fully_encoded_maps(kspace).numpy()
-    windowed = fully_encoded_maps(kspace, radius=0.5).numpy()
-
-    assert np.median(_missing(full, true)[patch]) > 0.1
-    assert np.median(_missing(windowed, true)[patch]) < 0.02
-
-
-def test_only_a_header_stating_an_inversion_time_is_an_inversion_recovery_scan():
-    from pulserver.recon.handlers.epi import _inverted
-
-    def header(ti):
-        return SimpleNamespace(sequenceParameters=SimpleNamespace(TI=ti))
-
-    assert _inverted(header([580.0]))
-    assert not _inverted(header([]))
-    assert not _inverted(header(None))
-    assert not _inverted(SimpleNamespace(sequenceParameters=None))
-    assert not _inverted(None)
 
 
 def test_kspace_missing_a_phase_encode_line_is_not_fully_encoded():
@@ -832,7 +798,7 @@ def _reference_unit(unit_set):
     )
 
 
-def test_a_slice_takes_the_maps_drawn_from_its_fully_encoded_phase_reference_from_then_on(
+def test_a_slice_takes_the_maps_fitted_to_its_fully_encoded_phase_reference_from_then_on(
     monkeypatch,
 ):
     from pulserver.recon import ReconContext
@@ -858,7 +824,7 @@ def test_a_slice_takes_the_maps_drawn_from_its_fully_encoded_phase_reference_fro
     after = plugin._maps(context, _reference_unit(0), imaging)
 
     assert torch.equal(before, smooth)
-    assert _missing(drawn[:, 0].numpy(), steep)[inside].max() < 1e-3
+    assert np.median(_missing(drawn[:, 0].numpy(), steep)[inside]) < 0.05
     assert after is drawn
 
 
@@ -1794,7 +1760,7 @@ def test_a_multiband_unit_takes_its_bands_maps_and_phase_from_their_single_band_
     np.testing.assert_allclose(seen[0][1].numpy(), bands)
 
 
-def test_an_sbref_is_kept_with_its_drawn_maps_at_its_position(
+def test_an_sbref_is_kept_with_its_fitted_maps_at_its_position(
     monkeypatch,
 ):
     from pulserver.recon import ReconContext
@@ -1825,5 +1791,5 @@ def test_an_sbref_is_kept_with_its_drawn_maps_at_its_position(
     ((along, drawn, plane),) = plugin.single_band_references
     inside = np.abs(image) > 0
     assert along == 4.0
-    assert _missing(drawn, steep)[inside].max() < 1e-3
+    assert np.median(_missing(drawn, steep)[inside]) < 0.05
     assert plane.shape == (1, 48, 48)
