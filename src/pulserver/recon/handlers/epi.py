@@ -602,11 +602,12 @@ EPI_LINEAR_ITERATIONS = 100
 #: whose inverses take more than ``EPI_UNFOLD_MAX_BYTES``, is solved by
 #: conjugate gradients. The unfoldings of the most recent units are kept up to
 #: ``EPI_UNFOLD_CACHE_BYTES`` in all, so a series cycling through its slice
-#: groups builds each once when they fit.
+#: groups builds each once when they fit: an HCP-style 2D scan of 17 MB5 x R2
+#: slice groups holds about 10 GiB, within a 16 GB recon GPU.
 EPI_LINEAR_SOLVER = "unfold"
 EPI_UNFOLD_MAX_SET = 1024
 EPI_UNFOLD_MAX_BYTES = 2 << 30
-EPI_UNFOLD_CACHE_BYTES = 6 << 30
+EPI_UNFOLD_CACHE_BYTES = 12 << 30
 
 #: Whether the wavelet solve of a slab in its shot poses steps by the largest
 #: eigenvalue of its normal operator (``pics_image(eigen=...)``), estimated
