@@ -165,6 +165,7 @@ limits for the prescription's rotation:
 | `design_rf_ringdown_time` | Least time from the end of an RF pulse to the end of its block, in s |
 | `design_adc_dead_time` | Least delay of a readout in its block, and least time after it, in s |
 | `design_max_b1` | Peak B1 the pulses are designed to, in µT, below `max_b1` |
+| `design_period_<name>_us` | Length in µs a scanner asks for the period `<name>` of the `[Padding]` block, longer than the one the evaluation states; the plugin reads it with {func}`~pulserver.design.design_period` |
 
 A sequence that sets `EnablePmc`, as the navigator option of `fse3d` and
 `mprage3d` does, is turned during the scan by the poses its reconstruction

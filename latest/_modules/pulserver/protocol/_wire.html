@@ -441,6 +441,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
@@ -507,6 +508,61 @@
 <span class="n">_DISPLAY</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"[Display]"</span><span class="p">,</span> <span class="s2">"[Display End]"</span><span class="p">)</span>
 
 
+<span class="n">_PERIOD_NAME</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Za-z0-9_]+"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="DesignPeriod">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.DesignPeriod.html#pulserver.protocol.DesignPeriod">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DesignPeriod</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A period of the design that a scanner may lengthen: the repetition time of a prescan the console does not set.</span>
+
+<span class="sd">    A scanner whose safety models find the subsequences at this period over</span>
+<span class="sd">    a limit asks a longer one back as the design limit</span>
+<span class="sd">    ``design_period_&lt;name&gt;_us``, which :func:`pulserver.design.design_period` reads from the</span>
+<span class="sd">    design limits; the protocol's TR is never one.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    name</span>
+<span class="sd">        Letters, digits and underscores.</span>
+<span class="sd">    subsequences</span>
+<span class="sd">        The files of the generated chain that repeat at this period, numbered</span>
+<span class="sd">        from 0 in chain order, prescans first.</span>
+<span class="sd">    period</span>
+<span class="sd">        The period in seconds the protocol prescribes, its shortest where it</span>
+<span class="sd">        prescribes none; a period asked back lengthens what is played, not</span>
+<span class="sd">        this.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the name is not a token, no subsequence is given, a subsequence is</span>
+<span class="sd">        negative or the period is not positive.</span>
+<span class="sd">    """</span>
+
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">subsequences</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="n">period</span><span class="p">:</span> <span class="nb">float</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_PERIOD_NAME</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"a period is named by letters, digits and underscores, not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">subsequences</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="o">!=</span> <span class="n">i</span> <span class="ow">or</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">subsequences</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"a period names one or more subsequences from 0, not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">subsequences</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">period</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"the period </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be positive, not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">period</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="Validation">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.Validation.html#pulserver.protocol.Validation">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -535,6 +591,9 @@
 <span class="sd">        The gradient layout of a valid evaluation; ``None`` where the plugin</span>
 <span class="sd">        states none, for an invalid request, and for a reply read from text.</span>
 <span class="sd">        Excluded from equality and from the representation.</span>
+<span class="sd">    periods</span>
+<span class="sd">        The periods of a valid evaluation a scanner may lengthen; none for an</span>
+<span class="sd">        invalid request and for a reply read from text.</span>
 <span class="sd">    """</span>
 
     <span class="n">valid</span><span class="p">:</span> <span class="nb">bool</span>
@@ -543,7 +602,8 @@
     <span class="n">values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">]</span>
     <span class="n">rf_layout</span><span class="p">:</span> <span class="n">RfLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">display</span><span class="p">:</span> <span class="n">Display</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">Display</span><span class="p">)</span>
-    <span class="n">grad_layout</span><span class="p">:</span> <span class="n">GradLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></div>
+    <span class="n">grad_layout</span><span class="p">:</span> <span class="n">GradLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">periods</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span></div>
 
 
 
@@ -768,7 +828,7 @@
 <span class="sd">    gradient layout continues with its ``[GradLayout]`` block, as</span>
 <span class="sd">    :func:`format_grad_layout` formats it. With ``tr_padding`` not ``None``,</span>
 <span class="sd">    a valid reply continues with the ``[Padding]`` block</span>
-<span class="sd">    (:func:`format_tr_padding`). A valid reply whose evaluation states a figure for</span>
+<span class="sd">    (:func:`format_tr_padding`), with the evaluation's periods. A valid reply whose evaluation states a figure for</span>
 <span class="sd">    display ends with a ``[Display]`` block of ``Name: value`` lines, one per</span>
 <span class="sd">    figure stated: ``EchoSpacing`` and ``FrameTime`` in seconds,</span>
 <span class="sd">    ``PixelBandwidth`` in Hz.</span>
@@ -785,7 +845,7 @@
     <span class="k">if</span> <span class="n">grad_layout</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">grad_layout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">text</span> <span class="o">+=</span> <span class="n">format_grad_layout</span><span class="p">(</span><span class="n">validation</span><span class="o">.</span><span class="n">grad_layout</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">tr_padding</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
-        <span class="n">text</span> <span class="o">+=</span> <span class="n">format_tr_padding</span><span class="p">(</span><span class="n">tr_padding</span><span class="p">)</span>
+        <span class="n">text</span> <span class="o">+=</span> <span class="n">format_tr_padding</span><span class="p">(</span><span class="n">tr_padding</span><span class="p">,</span> <span class="n">validation</span><span class="o">.</span><span class="n">periods</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
         <span class="n">text</span> <span class="o">+=</span> <span class="n">_format_display</span><span class="p">(</span><span class="n">validation</span><span class="o">.</span><span class="n">display</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">text</span></div>
@@ -1394,17 +1454,21 @@
 
 <div class="viewcode-block" id="format_tr_padding">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.format_tr_padding.html#pulserver.protocol.format_tr_padding">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">format_tr_padding</span><span class="p">(</span><span class="n">allowed</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Format the ``[Padding]`` block of a ``validate`` reply: one line, ``tr_padding: allowed`` or ``tr_padding: none``.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">format_tr_padding</span><span class="p">(</span><span class="n">allowed</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">periods</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">]</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Format the ``[Padding]`` block of a ``validate`` reply.</span>
 
-<span class="sd">    ``allowed`` where a longer TR lengthens only the pure delay that closes</span>
-<span class="sd">    each repetition of the plugin's design, so a scanner may pad the TR</span>
-<span class="sd">    without moving another timing.</span>
+<span class="sd">    The first line is ``tr_padding: allowed`` where a longer TR lengthens only</span>
+<span class="sd">    the pure delay that closes each repetition of the plugin's design, so a</span>
+<span class="sd">    scanner may pad the TR without moving another timing, else</span>
+<span class="sd">    ``tr_padding: none``. One line ``period &lt;name&gt; &lt;subsequences&gt; &lt;period_us&gt;``</span>
+<span class="sd">    follows per period a scanner may lengthen, the subsequences separated by</span>
+<span class="sd">    commas.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="p">(</span>
-        <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">_PADDING</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"tr_padding: </span><span class="si">{</span><span class="n">_TR_PADDING</span><span class="p">[</span><span class="n">allowed</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">_PADDING</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
-        <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
-    <span class="p">)</span></div>
+    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">_PADDING</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"tr_padding: </span><span class="si">{</span><span class="n">_TR_PADDING</span><span class="p">[</span><span class="n">allowed</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">period</span> <span class="ow">in</span> <span class="n">periods</span><span class="p">:</span>
+        <span class="n">files</span> <span class="o">=</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">period</span><span class="o">.</span><span class="n">subsequences</span><span class="p">)</span>
+        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"period </span><span class="si">{</span><span class="n">period</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">files</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">round</span><span class="p">(</span><span class="mf">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">period</span><span class="o">.</span><span class="n">period</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="n">_PADDING</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span></div>
 
 
 
@@ -1416,20 +1480,49 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the block is not closed or its line is not ``tr_padding: allowed``</span>
-<span class="sd">        or ``tr_padding: none``.</span>
+<span class="sd">        If the block is malformed (:func:`parse_design_periods`).</span>
 <span class="sd">    """</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="n">_padding</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">found</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="parse_design_periods">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_design_periods.html#pulserver.protocol.parse_design_periods">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_design_periods</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Read the periods of the ``[Padding]`` block of a ``validate`` reply; none where the text holds no block.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the block is not closed, its first line is not ``tr_padding:</span>
+<span class="sd">        allowed`` or ``tr_padding: none``, or a later line is not a period.</span>
+<span class="sd">    """</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="n">_padding</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">()</span> <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">found</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_padding</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="n">_block</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="n">_PADDING</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">lines</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="n">entries</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span> <span class="k">if</span> <span class="n">line</span><span class="p">]</span>
     <span class="n">words</span> <span class="o">=</span> <span class="p">{</span><span class="n">value</span><span class="p">:</span> <span class="n">allowed</span> <span class="k">for</span> <span class="n">allowed</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_TR_PADDING</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">entries</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">entries</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">": "</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"tr_padding"</span> <span class="ow">and</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">words</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">words</span><span class="p">[</span><span class="n">value</span><span class="p">]</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a padding block: </span><span class="si">{</span><span class="n">entries</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span></div>
-
+    <span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="p">(</span><span class="n">entries</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">entries</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">": "</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"tr_padding"</span> <span class="ow">or</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">words</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a padding block: </span><span class="si">{</span><span class="n">entries</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">periods</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">4</span> <span class="ow">or</span> <span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"period"</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span>
+            <span class="n">files</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">))</span>
+            <span class="n">periods</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">DesignPeriod</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">files</span><span class="p">,</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">])))</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a period of a padding block: </span><span class="si">{</span><span class="n">line</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+    <span class="k">return</span> <span class="n">words</span><span class="p">[</span><span class="n">value</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">periods</span><span class="p">)</span>
 </pre></div>
 
                 </article>

@@ -448,6 +448,7 @@
     <span class="n">FOV_OFFSET</span><span class="p">,</span>
     <span class="n">FOV_ROTATION</span><span class="p">,</span>
     <span class="n">PRESCRIPTION</span><span class="p">,</span>
+    <span class="n">DesignPeriod</span><span class="p">,</span>
     <span class="n">Display</span><span class="p">,</span>
     <span class="n">InputMode</span><span class="p">,</span>
     <span class="n">Kind</span><span class="p">,</span>
@@ -482,6 +483,18 @@
 <span class="n">_INFEASIBLE</span> <span class="o">=</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">AssertionError</span><span class="p">)</span>
 
 <span class="n">_FIRST_FILE</span> <span class="o">=</span> <span class="s2">"sequence.seq"</span>
+
+
+<div class="viewcode-block" id="design_period">
+<a class="viewcode-back" href="../../../generated/pulserver.design.design_period.html#pulserver.design.design_period">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">design_period</span><span class="p">(</span><span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the period, in s, a scanner asked back for the :class:`DesignPeriod` named ``name``; ``None`` where it asked none.</span>
+
+<span class="sd">    The design limits carry it as ``design_period_&lt;name&gt;_us``; a plugin plays</span>
+<span class="sd">    the subsequences of that period at no shorter a period.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="s2">"design_periods"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span></div>
+
 
 
 <div class="viewcode-block" id="Evaluation">
@@ -539,6 +552,10 @@
 <span class="sd">        The time one frame of a scan of several takes, in seconds: the volume</span>
 <span class="sd">        TR of a time series, the frame of a cine. ``None``, the default,</span>
 <span class="sd">        states none.</span>
+<span class="sd">    periods</span>
+<span class="sd">        The periods of the design a scanner may lengthen</span>
+<span class="sd">        (:class:`DesignPeriod`), each at most once by name; ``()``, the</span>
+<span class="sd">        default, states none.</span>
 <span class="sd">    """</span>
 
     <span class="n">protocol</span><span class="p">:</span> <span class="n">Protocol</span>
@@ -549,7 +566,8 @@
     <span class="n">sequence</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">echo_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">pixel_bandwidth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">frame_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+    <span class="n">frame_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">periods</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span></div>
 
 
 
@@ -1030,6 +1048,7 @@
                 <span class="n">evaluation</span> <span class="o">=</span> <span class="n">Evaluation</span><span class="p">(</span><span class="n">protocol</span><span class="p">)</span>
             <span class="n">layout</span> <span class="o">=</span> <span class="n">_stated_layout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="p">,</span> <span class="n">evaluation</span><span class="p">)</span>
             <span class="n">grad</span> <span class="o">=</span> <span class="n">_stated_grad_layout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="p">,</span> <span class="n">evaluation</span><span class="p">)</span>
+            <span class="n">periods</span> <span class="o">=</span> <span class="n">_stated_periods</span><span class="p">(</span><span class="n">evaluation</span><span class="p">)</span>
             <span class="n">wire</span> <span class="o">=</span> <span class="n">evaluation</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">to_wire</span><span class="p">()</span>
             <span class="n">duration</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">evaluation</span><span class="o">.</span><span class="n">duration</span><span class="p">)</span> <span class="o">*</span> <span class="n">_averages</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="p">,</span> <span class="n">evaluation</span><span class="o">.</span><span class="n">protocol</span>
@@ -1054,7 +1073,7 @@
             <span class="n">_log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">valid</span> <span class="o">=</span> <span class="n">Validation</span><span class="p">(</span>
-                <span class="kc">True</span><span class="p">,</span> <span class="n">duration</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">wire</span><span class="p">,</span> <span class="n">layout</span><span class="p">,</span> <span class="n">display</span><span class="p">,</span> <span class="n">grad</span>
+                <span class="kc">True</span><span class="p">,</span> <span class="n">duration</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">wire</span><span class="p">,</span> <span class="n">layout</span><span class="p">,</span> <span class="n">display</span><span class="p">,</span> <span class="n">grad</span><span class="p">,</span> <span class="n">periods</span>
             <span class="p">)</span>
             <span class="k">return</span> <span class="n">valid</span><span class="p">,</span> <span class="n">protocol</span><span class="p">,</span> <span class="n">sequence</span>
         <span class="n">asked</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">listing</span><span class="p">}</span>
@@ -1164,6 +1183,26 @@
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2"> is not positive"</span>
             <span class="p">)</span>
     <span class="k">return</span> <span class="n">layout</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">layout</span><span class="o">.</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_stated_periods</span><span class="p">(</span><span class="n">evaluation</span><span class="p">:</span> <span class="n">Evaluation</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the evaluation's periods.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If a period is not a :class:`DesignPeriod`.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If two periods share a name.</span>
+<span class="sd">    """</span>
+    <span class="n">periods</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">evaluation</span><span class="o">.</span><span class="n">periods</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">period</span> <span class="ow">in</span> <span class="n">periods</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="n">DesignPeriod</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a period is a DesignPeriod, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">period</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">period</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">period</span> <span class="ow">in</span> <span class="n">periods</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a period is stated once by name, not </span><span class="si">{</span><span class="n">names</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">periods</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_stated_grad_layout</span><span class="p">(</span>

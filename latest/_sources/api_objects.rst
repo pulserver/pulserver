@@ -20,6 +20,7 @@ from.
    ScannerSequence
    load_plugin
    load_exam
+   design_period
    option
    OptionParam
    OptionError
@@ -171,6 +172,8 @@ from.
    parse_grad_layout
    format_tr_padding
    parse_tr_padding
+   DesignPeriod
+   parse_design_periods
 
 .. autosummary::
    :toctree: generated

@@ -502,10 +502,13 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.protocol.format_tr_padding">
 <span class="sig-prename descclassname"><span class="pre">pulserver.protocol.</span></span><span class="sig-name descname"><span class="pre">format_tr_padding</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/protocol/_wire.html#format_tr_padding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.protocol.format_tr_padding" title="Link to this definition">#</a></dt>
-<dd><p>Format the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply: one line, <code class="docutils literal notranslate"><span class="pre">tr_padding:</span> <span class="pre">allowed</span></code> or <code class="docutils literal notranslate"><span class="pre">tr_padding:</span> <span class="pre">none</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">allowed</span></code> where a longer TR lengthens only the pure delay that closes
-each repetition of the plugin’s design, so a scanner may pad the TR
-without moving another timing.</p>
+<dd><p>Format the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p>
+<p>The first line is <code class="docutils literal notranslate"><span class="pre">tr_padding:</span> <span class="pre">allowed</span></code> where a longer TR lengthens only
+the pure delay that closes each repetition of the plugin’s design, so a
+scanner may pad the TR without moving another timing, else
+<code class="docutils literal notranslate"><span class="pre">tr_padding:</span> <span class="pre">none</span></code>. One line <code class="docutils literal notranslate"><span class="pre">period</span> <span class="pre">&lt;name&gt;</span> <span class="pre">&lt;subsequences&gt;</span> <span class="pre">&lt;period_us&gt;</span></code>
+follows per period a scanner may lengthen, the subsequences separated by
+commas.</p>
 </dd></dl>
 
 </section>

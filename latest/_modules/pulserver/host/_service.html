@@ -763,7 +763,9 @@
 <span class="sd">    under in T/m/s, ``DesignMaxGrad``, the gradient amplitude per logical</span>
 <span class="sd">    axis, in mT/m, and, where the design limits peak B1, ``DesignMaxB1``,</span>
 <span class="sd">    the peak its pulses are fitted to, in µT -- each the limit with the</span>
-<span class="sd">    design margin taken, not the design limit sent -- and the manifest</span>
+<span class="sd">    design margin taken, not the design limit sent -- and, per period a</span>
+<span class="sd">    scanner asked back, ``DesignPeriod&lt;Name&gt;``, the name in camel case, the</span>
+<span class="sd">    period in s; the manifest</span>
 <span class="sd">    records them and the passes. A strict</span>
 <span class="sd">    plugin (:attr:`~pulserver.design.SequencePlugin.strict_limits`), whose</span>
 <span class="sd">    files set ``StrictLimits``, or a design that sets ``StrictLimits`` itself,</span>
@@ -1034,6 +1036,9 @@
     <span class="n">definitions</span><span class="p">[</span><span class="s2">"DesignMaxGrad"</span><span class="p">]</span> <span class="o">=</span> <span class="n">designed</span><span class="p">[</span><span class="s2">"design_max_grad_mt_per_m"</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">designed</span><span class="p">[</span><span class="s2">"design_max_b1_ut"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">definitions</span><span class="p">[</span><span class="s2">"DesignMaxB1"</span><span class="p">]</span> <span class="o">=</span> <span class="n">designed</span><span class="p">[</span><span class="s2">"design_max_b1_ut"</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">period</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="s2">"design_periods"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">camel</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">word</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">+</span> <span class="n">word</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"_"</span><span class="p">))</span>
+        <span class="n">definitions</span><span class="p">[</span><span class="sa">f</span><span class="s2">"DesignPeriod</span><span class="si">{</span><span class="n">camel</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">period</span>
     <span class="k">if</span> <span class="n">strict</span><span class="p">:</span>
         <span class="n">definitions</span><span class="p">[</span><span class="s2">"StrictLimits"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">source</span> <span class="o">=</span> <span class="n">_source</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span>
