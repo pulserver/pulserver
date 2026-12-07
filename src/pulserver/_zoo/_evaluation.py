@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import logging
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import numpy as np
@@ -22,6 +22,7 @@ from ..design import (
     SequencePlugin,
     StatedParam,
     _grad,
+    design_period,
 )
 from ..design._grad import GradControl
 from ..protocol import ImagingMode, ProtocolKey, UIParam
@@ -483,6 +484,20 @@ def count_excitations(sequence: pp.Sequence) -> int:
 #: Prescans of an EPI scan that image the whole stack or slab as volumes of
 #: their own: the field pair and the single-band reference (SBRef).
 STACK_PRESCANS = ("field_forward", "field_reversed", "sbref")
+#: The field pair among them: it repeats at a period of its own, ``field_pair``,
+#: which a scanner lengthens where the pair is over a limit
+#: (:class:`pulserver.design.DesignPeriod`), so no layout of the TR states it.
+FIELD_PAIR = ("field_forward", "field_reversed")
+
+
+def stretched_pair(system: pp.Opts, given: Mapping[str, Any]) -> dict[str, Any]:
+    """Return an EPI app's arguments with the field pair at no shorter a TR than a scanner asked back for ``field_pair``."""
+    asked = design_period(system, "field_pair")
+    if asked is None:
+        return dict(given)
+    return dict(given) | {
+        "field_pair_tr": max(asked, given.get("field_pair_tr") or 0.0)
+    }
 
 
 def stack_prescans(chain: list[pp.Sequence]) -> list[pp.Sequence]:

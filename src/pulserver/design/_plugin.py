@@ -22,6 +22,7 @@ from ..protocol import (
     FOV_OFFSET,
     FOV_ROTATION,
     PRESCRIPTION,
+    DesignPeriod,
     Display,
     InputMode,
     Kind,
@@ -56,6 +57,15 @@ OFFSET_LIMIT_MM = 1000.0
 _INFEASIBLE = (ValueError, AssertionError)
 
 _FIRST_FILE = "sequence.seq"
+
+
+def design_period(system: pp.Opts, name: str) -> float | None:
+    """Return the period, in s, a scanner asked back for the :class:`DesignPeriod` named ``name``; ``None`` where it asked none.
+
+    The design limits carry it as ``design_period_<name>_us``; a plugin plays
+    the subsequences of that period at no shorter a period.
+    """
+    return getattr(system, "design_periods", {}).get(name)
 
 
 @dataclass(frozen=True)
@@ -111,6 +121,10 @@ class Evaluation:
         The time one frame of a scan of several takes, in seconds: the volume
         TR of a time series, the frame of a cine. ``None``, the default,
         states none.
+    periods
+        The periods of the design a scanner may lengthen
+        (:class:`DesignPeriod`), each at most once by name; ``()``, the
+        default, states none.
     """
 
     protocol: Protocol
@@ -122,6 +136,7 @@ class Evaluation:
     echo_spacing: float | None = None
     pixel_bandwidth: float | None = None
     frame_time: float | None = None
+    periods: tuple[DesignPeriod, ...] = ()
 
 
 def _warn_deprecated(cls: type) -> None:
@@ -584,6 +599,7 @@ class SequencePlugin:
                 evaluation = Evaluation(protocol)
             layout = _stated_layout(self.protocol, evaluation)
             grad = _stated_grad_layout(self.protocol, evaluation)
+            periods = _stated_periods(evaluation)
             wire = evaluation.protocol.to_wire()
             duration = float(evaluation.duration) * _averages(
                 self.protocol, evaluation.protocol
@@ -608,7 +624,7 @@ class SequencePlugin:
             _log.error("%s", message, exc_info=True)
         else:
             valid = Validation(
-                True, duration or None, info, wire, layout, display, grad
+                True, duration or None, info, wire, layout, display, grad, periods
             )
             return valid, protocol, sequence
         asked = {key: value for key, value in values.items() if key in listing}
@@ -711,6 +727,26 @@ def _stated_layout(
                 f"{value!r} is not positive"
             )
     return layout if len(layout.instances.definition) else None
+
+
+def _stated_periods(evaluation: Evaluation) -> tuple[DesignPeriod, ...]:
+    """Return the evaluation's periods.
+
+    Raises
+    ------
+    TypeError
+        If a period is not a :class:`DesignPeriod`.
+    ValueError
+        If two periods share a name.
+    """
+    periods = tuple(evaluation.periods)
+    for period in periods:
+        if not isinstance(period, DesignPeriod):
+            raise TypeError(f"a period is a DesignPeriod, not {type(period).__name__}")
+    names = [period.name for period in periods]
+    if len(set(names)) != len(names):
+        raise ValueError(f"a period is stated once by name, not {names}")
+    return periods
 
 
 def _stated_grad_layout(

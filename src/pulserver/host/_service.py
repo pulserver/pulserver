@@ -337,7 +337,9 @@ def generate(
     under in T/m/s, ``DesignMaxGrad``, the gradient amplitude per logical
     axis, in mT/m, and, where the design limits peak B1, ``DesignMaxB1``,
     the peak its pulses are fitted to, in µT -- each the limit with the
-    design margin taken, not the design limit sent -- and the manifest
+    design margin taken, not the design limit sent -- and, per period a
+    scanner asked back, ``DesignPeriod<Name>``, the name in camel case, the
+    period in s; the manifest
     records them and the passes. A strict
     plugin (:attr:`~pulserver.design.SequencePlugin.strict_limits`), whose
     files set ``StrictLimits``, or a design that sets ``StrictLimits`` itself,
@@ -608,6 +610,9 @@ def _generate(
     definitions["DesignMaxGrad"] = designed["design_max_grad_mt_per_m"]
     if designed["design_max_b1_ut"] is not None:
         definitions["DesignMaxB1"] = designed["design_max_b1_ut"]
+    for name, period in getattr(design, "design_periods", {}).items():
+        camel = "".join(word[:1].upper() + word[1:] for word in name.split("_"))
+        definitions[f"DesignPeriod{camel}"] = period
     if strict:
         definitions["StrictLimits"] = 1
     source = _source(variant)

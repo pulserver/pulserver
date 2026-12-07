@@ -38,12 +38,13 @@ from pulserver._zoo._evaluation import (
     packets,
     pixel_bandwidth,
     rf_layout,
-    rf_of_shots,
+    stretched_pair,
 )
 from pulserver._zoo._slab import slab
 from pulserver._zoo._user import OPTIONS, OWN, user_entries
 from pulserver.design import (
     ChoiceParam,
+    DesignPeriod,
     Evaluation,
     FloatParam,
     GradLayout,
@@ -138,13 +139,17 @@ class Epi3D(SequencePlugin):
 
     protocol |= user_entries(app, protocol)
 
+    def generate(self, system, protocol):
+        return self.app(system, **stretched_pair(system, protocol.arguments))
+
     def evaluate(self, system, protocol):
         # A TR is a volume: one shot of every shell, each an excitation, the
         # navigator lines when asked and a train. The shot is built from the
         # modules the function builds it from, at its prescription, and the
         # shots the scan plays, prescans included, are counted from the
         # function's own rules; no sequence of the chain is designed.
-        a = arguments(self, protocol)
+        own = arguments(self, protocol)
+        a = stretched_pair(system, own)
         # The function encodes a margin of partitions beyond the prescribed
         # slab and excites SLAB_COVERAGE of the prescribed thickness.
         planes = a["n_z"]
@@ -214,10 +219,19 @@ class Epi3D(SequencePlugin):
         # once after its dummies, fully sampled at its own matrix and shots,
         # at its shortest echo time and TR unless prescribed; its shots, as
         # the scan's, each close with their own wait.
+        # The pair repeats at a period of its own, stated as prescribed, which
+        # a scanner lengthens where it is over a limit; no layout of the TR
+        # states it.
+        periods = ()
+        own_tr = own.get("field_pair_tr")
+        files = (2 if CALIBRATION == "gre" and calibration is not None else 1,)
+        files += (files[0] + 1,)
         if a.get("field_pair", True) and a.get("field_pair_spin_echo", True):
-            each, pair_rf, pair_grad = _spin_echo_pair(given, a, planes, prescribed)
+            each, pair_tr, pair_grad = _spin_echo_pair(
+                given, a, planes, prescribed, own_tr
+            )
             duration += 2 * each
-            prescans += [pair_rf, pair_rf]
+            periods = (DesignPeriod("field_pair", files, pair_tr),)
             grad.append(pair_grad)
         elif a.get("field_pair", True):
             pair = _field_pair(a, planes, prescribed)
@@ -226,9 +240,13 @@ class Epi3D(SequencePlugin):
                 pair, pair_shells, pair_epi, raster, "the field pair: "
             )
             played = _dummy_shots(pair, each, 1, count) + count
-            for _ in range(2):
-                duration += played * each
-                prescans.append(rf_of_shots(excitation, 1, played, played * each))
+            duration += 2 * played * each
+            shortest = count * (pair_epi.duration + raster)
+            periods = (
+                DesignPeriod(
+                    "field_pair", files, shortest if own_tr is None else own_tr
+                ),
+            )
             grad.append(
                 grad_repetition(
                     _edge_shot(system, pair_epi, raster),
@@ -272,11 +290,14 @@ class Epi3D(SequencePlugin):
                 int(epi.adc.num_samples), float(epi.adc.dwell)
             ),
             frame_time=tr if a["n_frames"] > 1 else None,
+            periods=periods,
         )
 
 
-def _spin_echo_pair(system: pp.Opts, a: dict, planes: int, prescribed: float):
-    """Return the duration (s) of one volume of the spin-echo field pair as the function plays it, its RF layout and its gradient repetition.
+def _spin_echo_pair(
+    system: pp.Opts, a: dict, planes: int, prescribed: float, own: float | None = None
+):
+    """Return the duration (s) of one volume of the spin-echo field pair as the function plays it, its TR (s) at ``own`` (``None`` its shortest) and its gradient repetition.
 
     The pair is ``epi2D_sequence``'s spin-echo field pair over the slab,
     contiguous slices of ``prescribed / n_slices``; one slice designed alone
@@ -316,13 +337,16 @@ def _spin_echo_pair(system: pp.Opts, a: dict, planes: int, prescribed: float):
     settling = {"n_dummy": a["n_dummy"] if dummy is None else dummy}
     played = dummies(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
     duration = played * sum(cycles)
-    rf = rf_of_shots(one, shots, played * n_slices, duration)
     grad = None
     if -(-one.num_blocks // one.repetition()[0]) == count_excitations(one):
         grad = grad_repetition(
             one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
         )
-    return duration, rf, grad
+    if own is None:
+        own = shots * max(
+            cycles if tr is None else packets(n_slices, None, shot, raster)[1]
+        )
+    return duration, own, grad
 
 
 def _field_pair(a: dict, planes: int, prescribed: float) -> dict:

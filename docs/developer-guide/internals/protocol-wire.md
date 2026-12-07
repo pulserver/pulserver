@@ -293,6 +293,29 @@ plugin without an editable TR, or whose default protocol is invalid or cannot
 be designed, is `none`. The answer is kept with the loaded plugin, in the
 process and, under a warm server, for every call after the first that asks.
 
+A design may also state periods a scanner may lengthen without changing the
+TR: the repetition period of a prescan subsequence, such as the spin-echo
+field pair of an EPI chain, whose RF power is costed on its own span and not
+on the scan TR ({class}`~pulserver.protocol.DesignPeriod`). Each is one line
+after `tr_padding`:
+
+```text
+[Padding]
+tr_padding: allowed
+period field_pair 1,2 412000
+[Padding End]
+```
+
+`period <name> <subsequences> <period_us>`: the name, the zero-based indices of
+the files of the `NextSequence` chain that play it, separated by commas, and
+the period in µs as the protocol prescribes it, its shortest where it
+prescribes none, as a Minimum TR is the plugin's own. A scanner that lengthens
+one sends the longer period back as the design limit `design_period_<name>_us`,
+scaling from the stated period; the plugin reads it with
+{func}`~pulserver.design.design_period`, the design records it as
+`DesignPeriod<Name>` in s, and the evaluation states the same period and TR and
+a longer scan.
+
 (display-block)=
 ## Display figures
 

@@ -18,6 +18,7 @@ from _host import LIMITS, shipped_options, value_block
 from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
 from pulserver._zoo._evaluation import (
+    FIELD_PAIR,
     achieved,
     cartesian_2d,
     densest,
@@ -585,9 +586,14 @@ def _prescans(plugin, protocol, name="calibration"):
 
 
 def _repeating_prescans(plugin, protocol):
-    """The prescans of the chain ``plugin`` designs for ``protocol`` that repeat at a TR of their own: its calibration and the volumes of its whole stack."""
+    """The prescans of the chain ``plugin`` designs for ``protocol`` that repeat at a TR of their own and that a layout of the TR states: its calibration and the volumes of its whole stack but the field pair."""
     chain = _chain(plugin.generate(SYSTEM, protocol))
-    return [*_prescans(plugin, protocol), *stack_prescans(chain)]
+    stem = chain[-1].definitions["Name"]
+    pair = {f"{stem}_{name}" for name in FIELD_PAIR}
+    stacks = [
+        seq for seq in stack_prescans(chain) if seq.definitions["Name"] not in pair
+    ]
+    return [*_prescans(plugin, protocol), *stacks]
 
 
 def _stated_power(designed, period, prescans):
@@ -2674,3 +2680,47 @@ def test_the_rf_of_shots_refuses_shots_that_are_not_alike():
         rf_of_shots(_shots(30, 60), 2, 5, 1.0)
     with pytest.raises(ValueError, match="alike"):
         rf_of_shots(_shots(30, 30, 30), 2, 5, 1.0)
+
+
+#: EPI protocols that play a field pair, by name.
+PAIRED = [
+    pytest.param("epi2d", {"nx": 32, "ny": 32, "nslices": 4}, id="epi2d"),
+    pytest.param("epi3d", {"nx": 32, "ny": 32, "nslices": 8}, id="epi3d"),
+]
+
+
+@pytest.mark.parametrize(("name", "changes"), PAIRED)
+def test_the_field_pair_period_names_the_pair_files_of_the_chain(zoo, name, changes):
+    plugin = zoo[name]
+    protocol = _protocol(plugin, changes)
+
+    (period,) = plugin.evaluate(SYSTEM, protocol).periods
+    chain = _chain(plugin.generate(SYSTEM, protocol))
+
+    stem = chain[-1].definitions["Name"]
+    named = [chain[i].definitions["Name"] for i in period.subsequences]
+    assert period.name == "field_pair"
+    assert named == [f"{stem}_{name}" for name in FIELD_PAIR]
+
+
+@pytest.mark.parametrize(("name", "changes"), PAIRED)
+def test_a_field_pair_period_asked_back_lengthens_the_pair_and_the_scan_and_not_the_tr(
+    zoo, name, changes
+):
+    plugin = zoo[name]
+    protocol = _protocol(plugin, changes)
+    plain = plugin.evaluate(SYSTEM, protocol)
+    (period,) = plain.periods
+    longer = 3 * period.period
+    stretched = design_system(LIMITS | {"design_period_field_pair_us": 1e6 * longer})
+
+    asked = plugin.evaluate(stretched, protocol)
+    chain = _chain(plugin.generate(stretched, protocol))
+
+    assert asked.periods == plain.periods
+    assert asked.protocol.to_wire()["TR"] == plain.protocol.to_wire()["TR"]
+    assert asked.rf_layout.period == pytest.approx(plain.rf_layout.period, rel=1e-12)
+    assert asked.duration > plain.duration
+    played = sum(seq.duration()[0] for seq in chain)
+    rounding = SYSTEM.block_duration_raster * sum(map(_excitations, chain))
+    assert abs(asked.duration - played) <= rounding + 1e-9

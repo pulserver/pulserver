@@ -182,6 +182,8 @@ QUANTITIES = ("duration", "rf_energy", "rf_peak", "grad_energy", "grad_period")
 KNOWN = {
     # The FLEET calibration's pulses stand for a TR of the listed protocol.
     ("epi2d-default", "rf_energy"): "1.31: the calibration's pulses over the TR",
+    # Those pulses are the layout, so the multiband excitation's peak is not.
+    ("epi2d-default", "rf_peak"): "0.31: the calibration's peak, not the scan's",
 }
 
 
@@ -283,6 +285,9 @@ def _measured(key, changes):
       densest segment between two triggers of a triggered one, or a prescan
       over its own duration, whichever plays the most power.
     - ``rf_peak``: the largest RF amplitude stated to the largest played.
+
+      The subsequences of a period the evaluation states a scanner may
+      lengthen are costed on their own and left out of both.
     - ``grad_energy:<name>``: the gradient energy a stated period plays to
       the energy the design's heaviest repetition of that sequence plays in
       as long (:func:`pulserver.ir.heaviest_repetitions`); and
@@ -325,13 +330,15 @@ def _measured(key, changes):
             else _densest_energy(main, layout.period)
         )
         powers = [densest / layout.period]
+        own = {i for period in validation.periods for i in period.subsequences}
+        costed = [s for i, s in enumerate(chain) if i not in own]
         powers += [
             rf_power(RfLayout.of(s, None))
-            for s in chain[:-1]
+            for s in costed[:-1]
             if s.rf_instances().definition.size
         ]
         ratios["rf_energy"] = rf_power(layout) / max(powers)
-        ratios["rf_peak"] = _stated_peak(layout) / max(map(_peak, chain))
+        ratios["rf_peak"] = _stated_peak(layout) / max(map(_peak, costed))
 
     if validation.grad_layout is not None:
         heaviest = ir.heaviest_repetitions(chain, SYSTEM)
