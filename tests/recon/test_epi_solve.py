@@ -1695,6 +1695,7 @@ def test_a_multiband_unit_reaches_the_wavelet_solve_as_separate_band_planes(
 ):
     from pulserver.recon.handlers import epi
 
+    monkeypatch.setattr(epi, "PARTIAL_FOURIER_FILL", "margosian")
     bands, maps, calibration, volume = _caipi(3)
     plugin, context = _calibrated_plugin(calibration, kspace_filter=False)
     plugin._maps = lambda context, data, volume: torch.from_numpy(maps)
