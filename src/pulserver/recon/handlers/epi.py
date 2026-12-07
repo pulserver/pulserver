@@ -1384,6 +1384,9 @@ class EpiRecon(PicsRecon):
         steps, start_steps = self._steps(
             volume.shape[1] > 1 and not bands, wavelet <= 0
         )
+        zero_filled = partial and wavelet <= 0 and PARTIAL_FOURIER_FILL == "zero"
+        if zero_filled:
+            partial = False
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
             start = cg_sense(volume, maps, sampled, begin, context.device, l2=l2)
@@ -1392,7 +1395,7 @@ class EpiRecon(PicsRecon):
                     volume, maps, sampled, motion, start, begin, context, l2
                 )
         constrained = None
-        fill = PARTIAL_FOURIER_FILL
+        fill = "margosian" if PARTIAL_FOURIER_FILL == "zero" else PARTIAL_FOURIER_FILL
         if (
             fill == "margosian"
             and wavelet > 0
@@ -2678,7 +2681,7 @@ def _partial_fourier_filled(image, constrained, sampled, fill=None, device=None)
     from bartorch import apps
 
     fill = PARTIAL_FOURIER_FILL if fill is None else fill
-    if constrained is None or fill == "constrained":
+    if constrained is None or fill in ("constrained", "zero"):
         return image
     if fill == "pocs":
         on = image.device if device is None else device
@@ -3191,8 +3194,11 @@ REVERSED_SETS = (1, FIELD_PAIR_SETS[1], SBREF_SET + 1)
 #: second, constrained solve (a slab in its shot poses takes ``"pocs"``
 #: unless ``PARTIAL_FOURIER_CONSTRAINED_SOLVE``); ``"pocs"``, the solve without the constraint filled outside the
 #: acquired range by ``PARTIAL_FOURIER_POCS_ITERATIONS`` POCS sweeps against
-#: the phase (:func:`bartorch.apps.partial_fourier_pocs`).
-PARTIAL_FOURIER_FILL = "margosian"
+#: the phase (:func:`bartorch.apps.partial_fourier_pocs`); ``"zero"``, the
+#: linear solve's unconstrained image alone, the lines partial Fourier leaves
+#: out zero, as product fMRI reconstructions do (the wavelet solve keeps
+#: ``"margosian"``).
+PARTIAL_FOURIER_FILL = "zero"
 PARTIAL_FOURIER_POCS_ITERATIONS = 20
 
 #: Whether a slab solved in its shot poses under the wavelet prior keeps the
