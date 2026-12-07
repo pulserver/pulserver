@@ -182,9 +182,63 @@ def test_a_linear_partial_fourier_unit_is_zero_filled_by_default_in_one_solve(
     monkeypatch.setattr(epi, "pics_image", refused)
     solved = plugin._solved(kspace, maps, SimpleNamespace(device=device))
     steps, _ = plugin._steps(False, True)
-    zero_filled = epi.cg_sense(kspace, maps, sampled, steps, device, l2=plugin.l2)
+    lattice = torch.ones_like(sampled)
+    zero_filled = epi.cg_sense(kspace, maps, lattice, steps, device, l2=plugin.l2)
 
     assert torch.allclose(solved.cpu(), zero_filled.cpu(), atol=1e-5)
+
+
+@pytest.mark.parametrize("solver", ["unfold", "cg"])
+def test_a_linear_unit_is_solved_by_its_linear_solver(device, monkeypatch, solver):
+    from pulserver.recon.handlers import epi
+
+    shape = (1, 48, 48)
+    magnitude, cavity, _, _ = _gradient_echo(shape)
+    image = (magnitude * np.exp(1j * cavity / 3.0)).astype(np.complex64)
+    maps = torch.from_numpy(_maps(shape, coils=12))
+    sampled = _partial_fourier(shape, ry=2)
+    sampled[:, : shape[1] // 4 : 2] = True
+    kspace = _kspace(image, maps.numpy()) * sampled
+    monkeypatch.setattr(epi, "EPI_LINEAR_SOLVER", solver)
+    plugin = epi.EpiRecon(0.0)
+
+    solved = plugin._solved(kspace, maps, SimpleNamespace(device=device))
+    steps, _ = plugin._steps(False, True)
+    reference = epi.cg_sense(kspace, maps, sampled, steps, device, l2=plugin.l2)
+
+    unfoldings = list(getattr(plugin, "_unfoldings", {}).values())
+    assert (unfoldings != [] and unfoldings[0] is not None) == (solver == "unfold")
+    assert torch.allclose(solved.cpu(), reference.cpu(), atol=1e-4)
+
+
+def test_the_unfoldings_of_alternating_slice_groups_are_each_built_once(
+    device, monkeypatch
+):
+    from bartorch import apps
+
+    from pulserver.recon.handlers import epi
+
+    shape = (1, 32, 32)
+    magnitude, _, _, _ = _gradient_echo(shape)
+    image = magnitude.astype(np.complex64)
+    groups = [torch.from_numpy(_maps(shape, coils=8)) for _ in range(2)]
+    groups[1] = groups[1].roll(5, -1)
+    sampled = _partial_fourier(shape, ry=2)
+    sampled[:, : shape[1] // 4 : 2] = True
+    built = []
+    real = apps.SenseUnfolding
+
+    def counted(*args, **kwargs):
+        built.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(apps, "SenseUnfolding", counted)
+    plugin = epi.EpiRecon(0.0)
+    for maps in groups * 3:
+        kspace = _kspace(image, maps.numpy()) * sampled
+        plugin._solved(kspace, maps, SimpleNamespace(device=device))
+
+    assert len(built) == 2
 
 
 def test_a_partial_fourier_unit_whose_phase_wraps_near_a_cavity_still_fills_its_unsampled_lines(
