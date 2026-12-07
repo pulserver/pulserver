@@ -31,22 +31,23 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
 from pulserver._zoo._evaluation import (
     arguments,
     bandwidth_note,
-    densest,
+    count_excitations,
     dummies,
     grad_repetition,
+    packets,
     pixel_bandwidth,
     rf_layout,
-    rf_of_shots,
+    stretched_pair,
 )
 from pulserver._zoo._slab import slab
 from pulserver._zoo._user import OPTIONS, OWN, user_entries
 from pulserver.design import (
     ChoiceParam,
+    DesignPeriod,
     Evaluation,
     FloatParam,
     GradLayout,
     IntParam,
-    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -136,13 +137,17 @@ class Epi3D(SequencePlugin):
 
     protocol |= user_entries(app, protocol)
 
+    def generate(self, system, protocol):
+        return self.app(system, **stretched_pair(system, protocol.arguments))
+
     def evaluate(self, system, protocol):
         # A TR is a volume: one shot of every shell, each an excitation, the
         # navigator lines when asked and a train. The shot is built from the
         # modules the function builds it from, at its prescription, and the
         # shots the scan plays, prescans included, are counted from the
         # function's own rules; no sequence of the chain is designed.
-        a = arguments(self, protocol)
+        own = arguments(self, protocol)
+        a = stretched_pair(system, own)
         # The function encodes a margin of partitions beyond the prescribed
         # slab and excites SLAB_COVERAGE of the prescribed thickness.
         planes = a["n_z"]
@@ -151,6 +156,7 @@ class Epi3D(SequencePlugin):
         a["fov_z"] = prescribed * (a["n_z"] + 2 * margin) / a["n_z"]
         a["n_z"] += 2 * margin
         a["slab_thickness"] = SLAB_COVERAGE * prescribed
+        given = system
         system = pp.cap_system(system, max_grad=MAX_GRAD, max_slew=MAX_SLEW)
         raster = system.block_duration_raster
         exc = sequences.make_excitation(
@@ -184,26 +190,8 @@ class Epi3D(SequencePlugin):
         calibration, calibrating, period, repeats = _calibration(system, a, exc, epi)
         if not (CALIBRATION == "fleet" and repeats):
             duration += (dummy + volume) * shot
-        prescans = []
         if repeats:
-            # Its pulse is the excitation's waveform at CALIBRATION_FLIP_DEG,
-            # so it times as the excitation does, and it repeats at the
-            # calibration's own TR, which the console's does not set: where
-            # it plays more RF power than a TR, the layout states its power.
             duration += repeats * period
-            pulse = RfLayout.of(excitation, None, period=period)
-            weak = CALIBRATION_FLIP_DEG / a["flip_angle_deg"]
-            prescans.append(
-                RfLayout(
-                    pp.RfInstances(
-                        pulse.instances.definitions,
-                        pulse.instances.definition,
-                        pulse.instances.amplitude * weak,
-                    ),
-                    pulse.control,
-                    pulse.period,
-                )
-            )
         # A TR plays the shots of a volume, each closed by its own wait,
         # stated at the shortest shot.
         grad = [grad_repetition(edge, "main", tr, groups=volume, control=UIParam.TR)]
@@ -211,16 +199,34 @@ class Epi3D(SequencePlugin):
         # once after its dummies, fully sampled at its own matrix and shots,
         # at its shortest echo time and TR unless prescribed; its shots, as
         # the scan's, each close with their own wait.
-        if a.get("field_pair", True):
+        # The pair repeats at a period of its own, stated as prescribed, which
+        # a scanner lengthens where it is over a limit; no layout of the TR
+        # states it.
+        periods = ()
+        own_tr = own.get("field_pair_tr")
+        files = (2 if CALIBRATION == "gre" and calibration is not None else 1,)
+        files += (files[0] + 1,)
+        if a.get("field_pair", True) and a.get("field_pair_spin_echo", True):
+            each, pair_tr, pair_grad = _spin_echo_pair(
+                given, a, planes, prescribed, own_tr
+            )
+            duration += 2 * each
+            periods = (DesignPeriod("field_pair", files, pair_tr),)
+            grad.append(pair_grad)
+        elif a.get("field_pair", True):
             pair = _field_pair(a, planes, prescribed)
             pair_shells, pair_epi = _train(system, pair, exc, 1.0, 1.0, pair["te"])
             count, each = _timing(
                 pair, pair_shells, pair_epi, raster, "the field pair: "
             )
             played = _dummy_shots(pair, each, 1, count) + count
-            for _ in range(2):
-                duration += played * each
-                prescans.append(rf_of_shots(excitation, 1, played, played * each))
+            duration += 2 * played * each
+            shortest = count * (pair_epi.duration + raster)
+            periods = (
+                DesignPeriod(
+                    "field_pair", files, shortest if own_tr is None else own_tr
+                ),
+            )
             grad.append(
                 grad_repetition(
                     _edge_shot(system, pair_epi, raster),
@@ -255,16 +261,70 @@ class Epi3D(SequencePlugin):
                 int(epi.adc.num_samples),
                 float(epi.adc.dwell),
             ),
-            rf_layout=densest(
-                rf_layout(excitation, scaled=True, copies=volume), *prescans
-            ),
+            rf_layout=rf_layout(excitation, scaled=True, copies=volume),
             grad_layout=GradLayout.of(grad),
             echo_spacing=epi.esp,
             pixel_bandwidth=pixel_bandwidth(
                 int(epi.adc.num_samples), float(epi.adc.dwell)
             ),
             frame_time=tr if a["n_frames"] > 1 else None,
+            periods=periods,
         )
+
+
+def _spin_echo_pair(
+    system: pp.Opts, a: dict, planes: int, prescribed: float, own: float | None = None
+):
+    """Return the duration (s) of one volume of the spin-echo field pair as the function plays it, its TR (s) at ``own`` (``None`` its shortest) and its gradient repetition.
+
+    The pair is ``epi2D_sequence``'s spin-echo field pair over the slab,
+    contiguous slices of ``prescribed / n_slices``; one slice designed alone
+    holds a shot of it, and the volume is counted from it by that function's
+    rules: a cycle plays one shot of every slice of a packet, its dummy
+    cycles first, settled at 90 degrees.
+    """
+    n_x = _pair_matrix(a["n_x"], a["fov_x"], a.get("field_pair_n_x"))
+    n_y = _pair_matrix(a["n_y"], a["fov_y"], a.get("field_pair_n_y"))
+    n_slices = _pair_matrix(planes, prescribed, a.get("field_pair_n_z"))
+    shots = a.get("field_pair_shots") or a["ry"] * a["n_shots"]
+    tr = a.get("field_pair_tr")
+    chain = sequences.epi2D_sequence(
+        system,
+        fov_x=a["fov_x"],
+        fov_y=a["fov_y"],
+        n_x=n_x,
+        n_y=n_y,
+        n_slices=1,
+        slice_thickness=prescribed / n_slices,
+        n_shots=shots,
+        readout_bandwidth_hz=a["readout_bandwidth_hz"],
+        readout_oversampling=a["readout_oversampling"],
+        n_dummy=0,
+        field_pair_n_x=n_x,
+        field_pair_n_y=n_y,
+        field_pair_spin_echo=True,
+        calibration="gre",
+        sbref=False,
+    )
+    (one,) = [s for s in chain if str(s.definitions["Name"]).endswith("_forward")]
+    raster = one.system.block_duration_raster
+    shot = one.definitions["TR"][0] / shots
+    cycle = None if tr is None else tr / shots
+    sizes, cycles = packets(n_slices, cycle, shot, raster)
+    dummy = a.get("field_pair_dummies")
+    settling = {"n_dummy": a["n_dummy"] if dummy is None else dummy}
+    played = dummies(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
+    duration = played * sum(cycles)
+    grad = None
+    if -(-one.num_blocks // one.repetition()[0]) == count_excitations(one):
+        grad = grad_repetition(
+            one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
+        )
+    if own is None:
+        own = shots * max(
+            cycles if tr is None else packets(n_slices, None, shot, raster)[1]
+        )
+    return duration, own, grad
 
 
 def _field_pair(a: dict, planes: int, prescribed: float) -> dict:

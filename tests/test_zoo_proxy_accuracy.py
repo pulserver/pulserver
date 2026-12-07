@@ -17,7 +17,7 @@ import pytest
 
 from pulserver import _plugins, ir
 from pulserver._zoo._evaluation import rf_power
-from pulserver.design import Protocol, RfLayout, load_plugin
+from pulserver.design import Protocol, load_plugin
 from pulserver.host._limits import design_system, split_limits
 from pulserver.protocol import TRPreset
 
@@ -179,10 +179,7 @@ QUANTITIES = ("duration", "rf_energy", "rf_peak", "grad_energy", "grad_period")
 
 #: Proxies known to be off, by case and quantity, with the ratio each read
 #: when marked.
-KNOWN = {
-    # The FLEET calibration's pulses stand for a TR of the listed protocol.
-    ("epi2d-default", "rf_energy"): "1.31: the calibration's pulses over the TR",
-}
+KNOWN = {}
 
 
 def _plugin(key):
@@ -279,10 +276,10 @@ def _measured(key, changes):
       sequencer timing; a scan gated by a trigger lasts its trigger period
       per segment however long the segment plays.
     - ``rf_energy``: the RF energy of the layout's period to that of the
-      densest stretch of the design as long -- of the main sequence, the
-      densest segment between two triggers of a triggered one, or a prescan
-      over its own duration, whichever plays the most power.
-    - ``rf_peak``: the largest RF amplitude stated to the largest played.
+      densest stretch of the main sequence as long, or of the densest segment
+      between two triggers of a triggered one.
+    - ``rf_peak``: the largest RF amplitude stated to the largest the main
+      sequence plays. A scanner costs each prescan over its own span.
     - ``grad_energy:<name>``: the gradient energy a stated period plays to
       the energy the design's heaviest repetition of that sequence plays in
       as long (:func:`pulserver.ir.heaviest_repetitions`); and
@@ -324,14 +321,8 @@ def _measured(key, changes):
             if triggered
             else _densest_energy(main, layout.period)
         )
-        powers = [densest / layout.period]
-        powers += [
-            rf_power(RfLayout.of(s, None))
-            for s in chain[:-1]
-            if s.rf_instances().definition.size
-        ]
-        ratios["rf_energy"] = rf_power(layout) / max(powers)
-        ratios["rf_peak"] = _stated_peak(layout) / max(map(_peak, chain))
+        ratios["rf_energy"] = rf_power(layout) / (densest / layout.period)
+        ratios["rf_peak"] = _stated_peak(layout) / _peak(main)
 
     if validation.grad_layout is not None:
         heaviest = ir.heaviest_repetitions(chain, SYSTEM)

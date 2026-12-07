@@ -46,6 +46,8 @@ _DESIGN_TIMES = {
 }
 #: The peak B1 a design's pulses are fitted to, in µT.
 _DESIGN_B1 = "design_max_b1"
+#: A period of the design a scanner lengthened, in µs (pulserver.design.DesignPeriod).
+_DESIGN_PERIOD = re.compile(r"design_period_([A-Za-z0-9_]+)_us")
 _CHRONAXIE = {
     "pns_chronaxie": "chronaxie",
     "pns_rheobase": "rheobase",
@@ -194,7 +196,11 @@ def design_system(
     to, which lengthens a pulse that peaks above it (``pypulseqpp``'s
     ``b1_fitted`` and ``adiabatic_fitted``); without it the cap is the
     scanner's ``max_b1``, and with neither the pulses are not limited. One
-    above the scanner's leaves the scanner's. The result is then
+    above the scanner's leaves the scanner's. ``design_period_<name>_us`` is
+    a period a scanner asked back for the
+    :class:`pulserver.design.DesignPeriod` named ``name``, which
+    :func:`pulserver.design.design_period` reads from the result in s. The
+    result is then
     derated by ``pypulseqpp.apply_system_derates``: the gradient amplitude,
     the slew rate and the peak B1 are designed to ``pypulseqpp.MAX_GRAD_DERATE``,
     ``MAX_SLEW_DERATE`` and ``MAX_B1_DERATE`` of them, a margin the modules
@@ -248,7 +254,21 @@ def design_system(
     system = pp.apply_system_derates(system)
     if max_slew is not None and max_slew < system.max_slew:
         system = pp.cap_system(system, max_slew=max_slew, slew_unit="Hz/m/s")
+    periods = _design_periods(limits)
+    if periods:
+        system = copy.copy(system)
+        system.design_periods = periods
     return system
+
+
+def _design_periods(limits: Mapping[str, Any]) -> dict[str, float]:
+    """Return the periods a scanner asked back, in s by name."""
+    found = {}
+    for key, value in limits.items():
+        match = _DESIGN_PERIOD.fullmatch(key)
+        if match:
+            found[match.group(1)] = 1e-6 * float(value)
+    return found
 
 
 def follows_poses(limits: Mapping[str, Any]) -> bool:
@@ -281,11 +301,13 @@ def _design_ceilings(
         and k not in _ANY_ROTATION
         and k not in _DESIGN_TIMES
         and k != _DESIGN_B1
+        and not _DESIGN_PERIOD.fullmatch(k)
     ]
     if unknown:
         raise ValueError(f"not design limits: {unknown}")
     _design_times(limits)
-    for key in (*_ANY_ROTATION, _DESIGN_B1):
+    periods = [k for k in limits if _DESIGN_PERIOD.fullmatch(k)]
+    for key in (*_ANY_ROTATION, _DESIGN_B1, *periods):
         if key in limits and not float(limits[key]) > 0.0:
             raise ValueError(f"the design limit {key} must be positive: {limits[key]}")
     if "pmc_enable" in limits and float(limits["pmc_enable"]) not in (0.0, 1.0):

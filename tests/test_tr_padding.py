@@ -9,7 +9,12 @@ from pulserver.host import _service as service
 from pulserver.host import call
 from pulserver.host._limits import design_system
 from pulserver.host._padding import pads_tr
-from pulserver.protocol import format_tr_padding, parse_tr_padding
+from pulserver.protocol import (
+    DesignPeriod,
+    format_tr_padding,
+    parse_design_periods,
+    parse_tr_padding,
+)
 
 
 def _validate(plugin, values=None, plugins=PLUGINS, **flags):
@@ -121,3 +126,39 @@ def test_a_malformed_padding_block_is_refused(text):
 
 def test_a_reply_without_a_padding_block_reads_as_none():
     assert parse_tr_padding(_validate("gre2d")) is None
+
+
+def test_the_padding_block_states_the_periods_a_scanner_may_lengthen():
+    periods = (DesignPeriod("field_pair", (1, 2), 1.5), DesignPeriod("cal", (0,), 0.02))
+
+    text = format_tr_padding(True, periods)
+
+    assert "period field_pair 1,2 1500000\n" in text
+    assert parse_tr_padding(text) is True
+    assert parse_design_periods(text) == periods
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "period field_pair 1,2",
+        "period field-pair 1 10",
+        "period p -1 10",
+        "period p 1 0",
+        "span p 1 10",
+    ],
+)
+def test_a_malformed_period_is_refused(line):
+    with pytest.raises(ValueError):
+        parse_design_periods(f"[Padding]\ntr_padding: none\n{line}\n[Padding End]\n")
+
+
+@pytest.mark.parametrize("name", ["epi2d", "epi3d"])
+def test_an_epi_validation_states_its_field_pair_period(name):
+    reply = _validate(name, plugins=[_plugins.SEQUENCES], tr_padding=True)
+
+    (period,) = parse_design_periods(reply)
+
+    assert period.name == "field_pair"
+    assert len(period.subsequences) == 2
+    assert period.period > 0

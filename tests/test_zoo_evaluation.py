@@ -18,13 +18,10 @@ from _host import LIMITS, shipped_options, value_block
 from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
 from pulserver._zoo._evaluation import (
+    FIELD_PAIR,
     achieved,
     cartesian_2d,
-    densest,
     rf_layout,
-    rf_of_shots,
-    rf_power,
-    stack_prescans,
 )
 from pulserver._zoo._evaluation import arguments as app_arguments
 from pulserver._zoo._fse import bounding_train
@@ -466,9 +463,8 @@ LARGE = {
 # The RF uses of one TR at the default protocol, in play order, where a TR is
 # not one excitation followed, in a spin echo, by one refocusing pulse; by name.
 TRAINS: dict[str, list[str]] = {
-    # The FLEET calibration, its fat saturation before every shot, outweighs a
-    # TR: its pulses as many as it plays in a TR, the strongest first.
-    "epi2d": ["saturation"] * 3 + ["excitation"] * 3 + ["saturation"],
+    # Fat saturation before the excitation of every shot.
+    "epi2d": ["saturation", "excitation"],
     "epi3d": ["excitation"] * 36,
     "fse3d": ["excitation"] + ["refocusing"] * 45,
     "fse_pd3d": ["excitation"] + ["refocusing"] * 51,
@@ -582,31 +578,6 @@ def _prescans(plugin, protocol, name="calibration"):
         for sequence in chain[:-1]
         if str(sequence.definitions.get("Name", "")).endswith(f"_{name}")
     ]
-
-
-def _repeating_prescans(plugin, protocol):
-    """The prescans of the chain ``plugin`` designs for ``protocol`` that repeat at a TR of their own: its calibration and the volumes of its whole stack."""
-    chain = _chain(plugin.generate(SYSTEM, protocol))
-    return [*_prescans(plugin, protocol), *stack_prescans(chain)]
-
-
-def _stated_power(designed, period, prescans):
-    """The mean RF power in Hz² a layout of ``period`` states for a TR of power ``designed`` and the RF of ``prescans``: the strongest prescan's pulses, as many as it plays in the period rounded up, where it plays more beyond ``POWER_RTOL``."""
-    layouts = [RfLayout.of(prescan, None) for prescan in prescans]
-    strongest = max(layouts, key=rf_power, default=None)
-    if strongest is None or rf_power(strongest) <= designed * (1 + POWER_RTOL):
-        return designed
-    played = len(strongest.instances.definition)
-    count = int(np.ceil(period * played / strongest.period - 1e-9))
-    energy = np.array(
-        [
-            _unit_energy(d.time, d.waveform) * d.peak_hz**2
-            for d in strongest.instances.definitions
-        ]
-    )
-    each = strongest.instances.amplitude**2 * energy[strongest.instances.definition]
-    picked = np.sort(each)[::-1][np.arange(count) % played]
-    return float(picked.sum() / period)
 
 
 def _bounding(plugin, protocol, peak):
@@ -850,14 +821,6 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
     scaled = UIParam.FLIP in plugin.protocol and not name.startswith("fse")
     banded = UIParam.EXSAT_MASK in plugin.protocol or UIParam.FAT_SAT in plugin.protocol
     expected = rf_layout(main, scaled, start=start, banded=banded)
-    # A calibration that plays more RF power than a TR is stated in its place.
-    expected = densest(
-        expected,
-        *(
-            RfLayout.of(prescan, None)
-            for prescan in _repeating_prescans(plugin, protocol)
-        ),
-    )
     amplitude = expected.instances.amplitude.copy()
     if name in OPTIMIZED:
         # The layout is the train of the largest RF power, its pulses past its
@@ -1079,10 +1042,7 @@ def test_each_zoo_layout_plays_the_rf_power_of_the_last_tr_of_the_design(zoo, na
         # pulse at its largest, plays at least the power of that train.
         assert _layout_power(layout) >= designed
         designed = _layout_power(_solved(plugin, protocol, PRESCRIBED[name])[0])
-    stated = _stated_power(
-        designed, main.definitions["TR"][0], _repeating_prescans(plugin, protocol)
-    )
-    assert _layout_power(layout) == pytest.approx(stated, rel=POWER_RTOL)
+    assert _layout_power(layout) == pytest.approx(designed, rel=POWER_RTOL)
 
 
 @pytest.mark.parametrize("name", SHIPPED)
@@ -1098,14 +1058,6 @@ def test_each_zoo_layout_is_one_tr_of_an_excitation_and_a_spin_echo_refocusing_p
     uses = [instances.definitions[number].use for number in instances.definition]
     main = _main(plugin, protocol)
     assert layout.period == pytest.approx(_period(main), rel=1e-12)
-    designed = _last_tr_power(main, LAST_TR_BLOCKS.get(name))
-    if (
-        _stated_power(designed, layout.period, _repeating_prescans(plugin, protocol))
-        > designed
-    ):
-        # A prescan plays more power than a TR, and the layout states its
-        # strongest pulses (test_an_epi_layout_plays_the_rf_power_of_its_strongest_prescan).
-        return
     single = ["excitation", "refocusing"] if name in SPIN_ECHO else ["excitation"]
     assert uses == TRAINS.get(name, single)
 
@@ -1128,8 +1080,6 @@ def test_changing_the_flip_angle_scales_exactly_the_instances_a_zoo_layout_marks
     listed = plugin.listing()[UIParam.FLIP]
     changes = FLIP_PROTOCOLS.get(name, {})
     value = changes.get(UIParam.FLIP, listed.value)
-    # Raising the flip angle keeps the imaging train the densest: a calibration
-    # played at its own fixed flip angle can outweigh a lowered one.
     factor = 2.0 if 2.0 * value <= listed.range_max else 0.5
     flip = factor * value
 
@@ -1294,10 +1244,7 @@ def test_the_listed_definitions_and_the_validated_layout_play_the_rf_power_of_th
     if name in PRESCRIBED:
         assert _wire_power(listed, layout) >= designed
         designed = _layout_power(_solved(plugin, protocol, PRESCRIBED[name])[0])
-    stated = _stated_power(
-        designed, main.definitions["TR"][0], _repeating_prescans(plugin, protocol)
-    )
-    assert _wire_power(listed, layout) == pytest.approx(stated, rel=POWER_RTOL)
+    assert _wire_power(listed, layout) == pytest.approx(designed, rel=POWER_RTOL)
 
 
 @pytest.mark.parametrize("name", ["fse3d+NAVIGATOR", "mprage3d+NAVIGATOR"])
@@ -1474,34 +1421,20 @@ def _wire_block(changes):
 
 
 @pytest.mark.parametrize(("name", "changes"), CALIBRATED)
-def test_an_epi_layout_plays_the_rf_power_of_its_strongest_prescan(zoo, name, changes):
-    listed = parse_rf_definitions(_reply("list", name, rf_definitions=True))
-    validated = _reply("validate", name, block=_wire_block(changes), rf_layout=True)
-    assert validated.startswith("VALID"), validated
-    layout = parse_rf_layout(validated)
+def test_an_epi_layout_states_the_main_tr_where_a_prescan_plays_more_rf_power(
+    zoo, name, changes
+):
     plugin = zoo[name]
     protocol = _protocol(plugin, changes)
-    prescan = max(
-        _repeating_prescans(plugin, protocol),
-        key=lambda seq: seq.calc_rf_power()[3] / seq.duration()[0],
-    )
-    rate = len(prescan.rf_instances().definition) / prescan.duration()[0]
-    own = prescan.calc_rf_power()[3] / prescan.duration()[0]
+    layout = plugin.evaluate(SYSTEM, protocol).rf_layout
+    main = _main(plugin, protocol)
+    prescans = _chain(plugin.generate(SYSTEM, protocol))[:-1]
+    strongest = max(seq.calc_rf_power()[3] / seq.duration()[0] for seq in prescans)
 
-    # The prescan's pulses over the period, rounded up to a whole pulse, its
-    # strongest first: at least the prescan's power at every TR.
-    count = len(layout.definition)
-    assert own > _last_tr_power(_main(plugin, protocol))
-    assert count == np.ceil(layout.period * rate)
-    assert _wire_power(listed, layout) == pytest.approx(
-        _stated_power(0.0, layout.period, [prescan]), rel=POWER_RTOL
-    )
-    assert _wire_power(listed, layout) >= own * (1 - POWER_RTOL)
-    assert set(layout.control) == {None}
-    instances = prescan.rf_instances()
-    assert {listed[number].use for number in layout.definition} == {
-        instances.definitions[number].use for number in instances.definition
-    }
+    # A prescan is costed by a scanner over its own span, never on the TR.
+    assert strongest > _last_tr_power(main)
+    assert layout.period == pytest.approx(main.definitions["TR"][0], rel=1e-12)
+    assert _layout_power(layout) == pytest.approx(_last_tr_power(main), rel=POWER_RTOL)
 
 
 @pytest.mark.parametrize("fat_saturation", [True, False])
@@ -2650,27 +2583,45 @@ def test_an_inflow_mra_inverts_to_null_venous_blood_at_the_scanners_field(zoo, f
     assert chosen.definitions["InversionTime"][0] == pytest.approx(0.9)
 
 
-def _shots(*flips):
-    system = pp.Opts()
-    seq = pp.Sequence(system)
-    for flip in flips:
-        seq.add_block(
-            pp.make_block_pulse(np.deg2rad(flip), duration=1e-3, system=system)
-        )
-        seq.add_block(pp.make_delay(5e-3))
-    return seq
+#: EPI protocols that play a field pair, by name.
+PAIRED = [
+    pytest.param("epi2d", {"nx": 32, "ny": 32, "nslices": 4}, id="epi2d"),
+    pytest.param("epi3d", {"nx": 32, "ny": 32, "nslices": 8}, id="epi3d"),
+]
 
 
-def test_the_rf_of_shots_tiles_one_shot_as_often_as_it_plays():
-    layout = rf_of_shots(_shots(30, 30), 2, 5, 1.0)
+@pytest.mark.parametrize(("name", "changes"), PAIRED)
+def test_the_field_pair_period_names_the_pair_files_of_the_chain(zoo, name, changes):
+    plugin = zoo[name]
+    protocol = _protocol(plugin, changes)
 
-    assert len(layout.instances.definition) == 5
-    assert len(set(layout.instances.amplitude)) == 1
-    assert layout.period == 1.0
+    (period,) = plugin.evaluate(SYSTEM, protocol).periods
+    chain = _chain(plugin.generate(SYSTEM, protocol))
+
+    stem = chain[-1].definitions["Name"]
+    named = [chain[i].definitions["Name"] for i in period.subsequences]
+    assert period.name == "field_pair"
+    assert named == [f"{stem}_{name}" for name in FIELD_PAIR]
 
 
-def test_the_rf_of_shots_refuses_shots_that_are_not_alike():
-    with pytest.raises(ValueError, match="alike"):
-        rf_of_shots(_shots(30, 60), 2, 5, 1.0)
-    with pytest.raises(ValueError, match="alike"):
-        rf_of_shots(_shots(30, 30, 30), 2, 5, 1.0)
+@pytest.mark.parametrize(("name", "changes"), PAIRED)
+def test_a_field_pair_period_asked_back_lengthens_the_pair_and_the_scan_and_not_the_tr(
+    zoo, name, changes
+):
+    plugin = zoo[name]
+    protocol = _protocol(plugin, changes)
+    plain = plugin.evaluate(SYSTEM, protocol)
+    (period,) = plain.periods
+    longer = 3 * period.period
+    stretched = design_system(LIMITS | {"design_period_field_pair_us": 1e6 * longer})
+
+    asked = plugin.evaluate(stretched, protocol)
+    chain = _chain(plugin.generate(stretched, protocol))
+
+    assert asked.periods == plain.periods
+    assert asked.protocol.to_wire()["TR"] == plain.protocol.to_wire()["TR"]
+    assert asked.rf_layout.period == pytest.approx(plain.rf_layout.period, rel=1e-12)
+    assert asked.duration > plain.duration
+    played = sum(seq.duration()[0] for seq in chain)
+    rounding = SYSTEM.block_duration_raster * sum(map(_excitations, chain))
+    assert abs(asked.duration - played) <= rounding + 1e-9
