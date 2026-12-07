@@ -689,8 +689,10 @@ class EpiRecon(PicsRecon):
     partial-Fourier unit is solved for a real image times a known phase
     (``pics_image`` with ``phase``), so the k-space it leaves unsampled is the
     conjugate of what it samples. The phase is the smooth phase of the
-    unit's own zero-filled image, which its symmetrically sampled centre
-    sets, so it follows the field of that volume.
+    zero-filled image of the unit's first volume, which its symmetrically
+    sampled centre sets, held for the run so that every volume of a series is
+    the same linear map of its data; a slab in its shot poses takes its own
+    volume's.
 
     A 3D slab is solved as one, the phase of each of its excitations removed
     from its navigator as its readouts arrive (:class:`EpiPhaseCorrection`). A
@@ -912,6 +914,7 @@ class EpiRecon(PicsRecon):
         self.single_band_references = []
         self.encoded_maps_radius = None
         self.slab_images = {}
+        self.partial_fourier_phases = {}
         self._skips_logged = set()
         compression = (
             ()
@@ -961,6 +964,7 @@ class EpiRecon(PicsRecon):
             else None
         )
         self.slab_images = {}
+        self.partial_fourier_phases = {}
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
         self.jacobian = jacobian_options(
@@ -1084,6 +1088,7 @@ class EpiRecon(PicsRecon):
             shots,
             templates,
             motion,
+            phase_key=(location, unit_set, tuple(volume.shape)),
         )
         if motion is not None:
             self.slab_images.setdefault((location, unit_set), image)
@@ -1389,8 +1394,9 @@ class EpiRecon(PicsRecon):
         shots=None,
         templates=None,
         motion=None,
+        phase_key=None,
     ):
-        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), every solve from zero; a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
+        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), every solve from zero; a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning; ``phase_key`` names the unit whose partial-Fourier phase, that of the first volume solved under it, is held for the run (a slab in its shot poses takes its own)."""
         sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
@@ -1430,6 +1436,8 @@ class EpiRecon(PicsRecon):
             fill = "pocs"
         if partial:
             phase = smooth_phase(start)
+            if phase_key is not None and motion is None:
+                phase = self.partial_fourier_phases.setdefault(phase_key, phase)
             if fill == "pocs":
                 constrained = phase
             else:
