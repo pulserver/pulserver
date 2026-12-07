@@ -97,6 +97,12 @@ def _gradient_echo(shape=(1, 48, 48)):
     return magnitude, cavity, x, y
 
 
+def epi_module():
+    from pulserver.recon.handlers import epi
+
+    return epi
+
+
 def _partial_fourier(shape, ry=1):
     sampled = torch.zeros(shape, dtype=torch.bool)
     sampled[:, shape[1] // 4 :: ry] = True
@@ -108,8 +114,12 @@ def _magnitude_error(solved, magnitude):
     return np.linalg.norm(residual) / np.linalg.norm(magnitude)
 
 
-def test_a_spin_echo_partial_fourier_unit_takes_its_own_smooth_phase(device):
+def test_a_spin_echo_partial_fourier_unit_takes_its_own_smooth_phase(
+    device, monkeypatch
+):
     from pulserver.recon.handlers.epi import EpiRecon, cg_sense
+
+    monkeypatch.setattr(epi_module(), "PARTIAL_FOURIER_FILL", "margosian")
 
     shape = (1, 48, 48)
     magnitude, _, x, _ = _gradient_echo(shape)
@@ -128,9 +138,11 @@ def test_a_spin_echo_partial_fourier_unit_takes_its_own_smooth_phase(device):
 
 
 def test_a_gradient_echo_partial_fourier_unit_is_completed_from_the_phase_of_its_own_centre(
-    device,
+    device, monkeypatch
 ):
     from pulserver.recon.handlers.epi import EpiRecon, cg_sense
+
+    monkeypatch.setattr(epi_module(), "PARTIAL_FOURIER_FILL", "margosian")
 
     shape = (1, 48, 48)
     magnitude, cavity, x, y = _gradient_echo(shape)
@@ -151,12 +163,38 @@ def test_a_gradient_echo_partial_fourier_unit_is_completed_from_the_phase_of_its
     )
 
 
+def test_a_linear_partial_fourier_unit_is_zero_filled_by_default_in_one_solve(
+    device, monkeypatch
+):
+    from pulserver.recon.handlers import epi
+
+    shape = (1, 48, 48)
+    magnitude, cavity, _, _ = _gradient_echo(shape)
+    image = (magnitude * np.exp(1j * cavity / 3.0)).astype(np.complex64)
+    maps = torch.from_numpy(_maps(shape, coils=12))
+    sampled = _partial_fourier(shape)
+    kspace = _kspace(image, maps.numpy()) * sampled
+    plugin = epi.EpiRecon(0.0)
+
+    def refused(*args, **kwargs):
+        raise AssertionError("a zero-filled unit runs no constrained solve")
+
+    monkeypatch.setattr(epi, "pics_image", refused)
+    solved = plugin._solved(kspace, maps, SimpleNamespace(device=device))
+    steps, _ = plugin._steps(False, True)
+    zero_filled = epi.cg_sense(kspace, maps, sampled, steps, device, l2=plugin.l2)
+
+    assert torch.allclose(solved.cpu(), zero_filled.cpu(), atol=1e-5)
+
+
 def test_a_partial_fourier_unit_whose_phase_wraps_near_a_cavity_still_fills_its_unsampled_lines(
-    device,
+    device, monkeypatch
 ):
     import bartorch
 
     from pulserver.recon.handlers.epi import EpiRecon
+
+    monkeypatch.setattr(epi_module(), "PARTIAL_FOURIER_FILL", "margosian")
 
     shape = (1, 48, 48)
     magnitude, cavity, _, _ = _gradient_echo(shape)
@@ -1259,7 +1297,7 @@ def test_the_shift_of_a_nodded_slab_shot_is_recovered_to_a_twentieth_of_a_voxel(
     assert abs(float(shifts[1, 2]) + 0.8e-3) < 0.1e-3
 
 
-@pytest.mark.parametrize("fill", ["constrained", "margosian", "pocs"])
+@pytest.mark.parametrize("fill", ["constrained", "margosian", "pocs", "zero"])
 def test_every_partial_fourier_fill_leaves_an_image_without_a_constraint_as_it_is(
     monkeypatch, fill
 ):
@@ -1657,6 +1695,7 @@ def test_a_multiband_unit_reaches_the_wavelet_solve_as_separate_band_planes(
 ):
     from pulserver.recon.handlers import epi
 
+    monkeypatch.setattr(epi, "PARTIAL_FOURIER_FILL", "margosian")
     bands, maps, calibration, volume = _caipi(3)
     plugin, context = _calibrated_plugin(calibration, kspace_filter=False)
     plugin._maps = lambda context, data, volume: torch.from_numpy(maps)
