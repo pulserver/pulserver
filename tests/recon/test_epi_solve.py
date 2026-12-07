@@ -348,7 +348,6 @@ def _caipi(ry, coils=6, grid=(48, 48)):
     Returns the bands, their maps, their single-band calibration (the central
     third of k-space) and the volume.
     """
-    import bartorch
 
     y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in grid), indexing="ij")
     first = ((y / 21.0) ** 2 + (x / 17.0) ** 2 < 1) + 0.5 * (
@@ -363,6 +362,14 @@ def _caipi(ry, coils=6, grid=(48, 48)):
     maps = np.stack(
         [steep, np.roll(steep, 1, axis=0) * np.exp(1j * x / grid[1])], axis=1
     ).astype(np.complex64)
+    return _caipi_of(bands, maps, ry)
+
+
+def _caipi_of(bands, maps, ry):
+    """``bands`` received by ``maps`` and read as the blipped-CAIPI volume of :func:`_caipi`."""
+    import bartorch
+
+    coils, grid = maps.shape[0], bands.shape[1:]
     singles = _kspace(bands, maps).transpose(0, 1)
     weights = bartorch.fft(
         torch.eye(2, dtype=torch.complex64), (1,), unitary=True
@@ -385,10 +392,13 @@ def _caipi(ry, coils=6, grid=(48, 48)):
 
 
 @pytest.mark.parametrize(("ry", "bound"), [(3, 0.25), (4, 0.3)])
-def test_a_caipi_multiband_unit_beyond_twofold_in_plane_is_unfolded_by_one_solve_of_its_bands(
-    ry, bound
+def test_a_caipi_multiband_unit_beyond_twofold_in_plane_is_unfolded_by_one_wavelet_solve_of_its_bands(
+    ry, bound, monkeypatch
 ):
     """Separated first by split-slice GRAPPA and solved band by band, its bands erred by 0.34 of their norm at R3 and by 1.1 at R4."""
+    from pulserver.recon.handlers import epi
+
+    monkeypatch.setattr(epi, "EPI_SOLVE", "wavelet")
     bands, maps, calibration, volume = _caipi(ry)
     plugin, context = _calibrated_plugin(calibration, kspace_filter=False)
     plugin._maps = lambda context, data, volume: torch.from_numpy(maps)
@@ -401,6 +411,60 @@ def test_a_caipi_multiband_unit_beyond_twofold_in_plane_is_unfolded_by_one_solve
     for band in range(2):
         error = np.linalg.norm(np.abs(image[band]) - np.abs(bands[band]))
         assert error / np.linalg.norm(bands[band]) < bound
+
+
+@pytest.mark.parametrize(("ry", "bound"), [(3, 0.3), (4, 0.4)])
+def test_a_caipi_multiband_unit_beyond_twofold_in_plane_is_unfolded_by_one_linear_solve_better_than_split_slice_grappa(
+    ry, bound
+):
+    """Split-slice GRAPPA, band by band, erred by 0.34 of the bands' norm at R3 and by 1.1 at R4."""
+    bands, maps, calibration, volume = _caipi(ry)
+    plugin, context = _calibrated_plugin(calibration, kspace_filter=False)
+    plugin._maps = lambda context, data, volume: torch.from_numpy(maps)
+    plugin.phase_references[0] = torch.from_numpy(bands)
+    unit = _band_unit(2.5)
+    unit.counters = {"set": 0, "slice": 0}
+
+    image = plugin.image(volume.numpy(), tuple(volume.shape[1:]), context, unit)
+
+    for band in range(2):
+        error = np.linalg.norm(np.abs(image[band]) - np.abs(bands[band]))
+        assert error / np.linalg.norm(bands[band]) < bound
+
+
+def test_a_unit_whose_wavelet_is_not_stated_is_solved_linearly_in_the_linear_steps():
+    from pulserver.recon.handlers import epi
+
+    plugin = epi.EpiRecon()
+    volume = torch.zeros((2, 2, 16, 8), dtype=torch.complex64)
+    volume[:, :, ::2] = 1.0
+
+    assert plugin._wavelet(volume, bands=True) == 0.0
+    assert plugin._steps(False, True) == (epi.EPI_LINEAR_ITERATIONS,) * 2
+    assert plugin._steps(True, True) == (epi.EPI_LINEAR_ITERATIONS,) * 2
+    assert plugin.l2 == epi.EPI_LINEAR_L2
+
+
+def test_the_linear_solve_of_a_multiband_unit_reads_a_signal_change_in_proportion_to_it():
+    bands, maps, calibration, volume = _caipi(3)
+    plugin, context = _calibrated_plugin(calibration, kspace_filter=False)
+    plugin._maps = lambda context, data, volume: torch.from_numpy(maps)
+    plugin.phase_references[0] = torch.from_numpy(bands)
+    unit = _band_unit(2.5)
+    unit.counters = {"set": 0, "slice": 0}
+    spot = np.zeros(bands.shape, np.complex64)
+    spot[0, 20:23, 10:13] = 0.05 * bands[0, 20:23, 10:13]
+    _, _, _, moved = _caipi_of(bands + spot, maps, 3)
+
+    still = plugin.image(volume.numpy(), tuple(volume.shape[1:]), context, unit)
+    changed = plugin.image(moved.numpy(), tuple(volume.shape[1:]), context, unit)
+    twice = plugin.image(
+        (2 * moved - volume).numpy(), tuple(volume.shape[1:]), context, unit
+    )
+
+    assert np.linalg.norm(
+        (twice - still) - 2 * (changed - still)
+    ) < 0.05 * np.linalg.norm(changed - still)
 
 
 def test_the_bands_of_a_multiband_unit_are_unwarped_and_divided_by_a_field_each_in_its_plane():
@@ -499,9 +563,11 @@ def test_a_calibration_is_fitted_at_the_epi_sobolev_weight_and_a_slab_without_ph
     ],
 )
 def test_an_undersampled_unit_takes_the_wavelet_of_a_slab_multiband_unit_or_slice_unless_one_is_given(
-    wavelet, partitions, bands, expected
+    wavelet, partitions, bands, expected, monkeypatch
 ):
     from pulserver.recon.handlers import epi
+
+    monkeypatch.setattr(epi, "EPI_SOLVE", "wavelet")
 
     plugin = epi.EpiRecon(wavelet)
     volume = np.zeros((2, partitions, 4, 4), np.complex64)
@@ -520,8 +586,12 @@ def test_an_undersampled_unit_takes_the_wavelet_of_a_slab_multiband_unit_or_slic
         (3, 3, "EPI_WAVELET_SLICE"),
     ],
 )
-def test_a_slab_takes_the_slice_wavelet_at_every_caipi_lattice(ry, rz, expected):
+def test_a_slab_takes_the_slice_wavelet_at_every_caipi_lattice(
+    ry, rz, expected, monkeypatch
+):
     from pulserver.recon.handlers import epi
+
+    monkeypatch.setattr(epi, "EPI_SOLVE", "wavelet")
 
     volume = np.zeros((2, 8, 24, 8), np.complex64)
     # A CAIPI lattice over a partial-Fourier extent: the lines before the
@@ -544,9 +614,11 @@ def test_a_slab_takes_the_slice_wavelet_at_every_caipi_lattice(ry, rz, expected)
     ],
 )
 def test_a_segmented_multiband_unit_takes_the_slice_wavelet_at_low_acceleration_per_shot(
-    step, shots, expected
+    step, shots, expected, monkeypatch
 ):
     from pulserver.recon.handlers import epi
+
+    monkeypatch.setattr(epi, "EPI_SOLVE", "wavelet")
 
     volume = np.zeros((2, 2, 24, 8), np.complex64)
     for line in range(0, 24, step):
@@ -1151,7 +1223,9 @@ def _nodding_slab(shape=(8, 32, 32), coils=8, voxel=(2e-3, 2e-3, 2e-3)):
     )
     rotations = torch.stack([torch.eye(3, dtype=torch.float64), turn @ turn])
     shifts = torch.tensor([[0, 0, 0], [0, 0.6e-3, -0.8e-3]], dtype=torch.float64)
-    kspace = tools.rigid_encoding(maps, masks, voxel, rotations, shifts)(image)
+    kspace = tools.shot_sense(maps, masks, voxel, moving_phase=maps[0]).posed(
+        rotations, shifts
+    )(image)
     return kspace, maps, masks, image, voxel
 
 

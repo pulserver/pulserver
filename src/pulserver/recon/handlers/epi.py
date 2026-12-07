@@ -581,6 +581,16 @@ def _inverted(header) -> bool:
 EPI_ITERATIONS = 30
 EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 30
 
+#: Solve of an EPI unit whose wavelet weight is not stated: ``"linear"``, a
+#: Tikhonov SENSE solve of weight ``EPI_LINEAR_L2`` in ``EPI_LINEAR_ITERATIONS``
+#: conjugate-gradient steps, the same linear map for every volume of a series,
+#: as fMRI analysis assumes; ``"wavelet"``, the wavelet solve at the weights of
+#: :meth:`EpiRecon._wavelet`. A wavelet threshold shrinks a small signal change
+#: and leaks part of it to the unit's alias positions.
+EPI_SOLVE = "linear"
+EPI_LINEAR_L2 = 1e-3
+EPI_LINEAR_ITERATIONS = 100
+
 #: Whether the wavelet solve of a slab in its shot poses steps by the largest
 #: eigenvalue of its normal operator (``pics_image(eigen=...)``), estimated
 #: (``bartorch.optim.maxeigen``) and kept for later volumes while the slab's
@@ -799,8 +809,9 @@ class EpiRecon(PicsRecon):
     ----------
     wavelet : float | None, default=None
         ``lambda`` of a wavelet ``pics`` solve of undersampled units; zero
-        solves them by conjugate gradients. ``None`` takes
-        ``EPI_WAVELET_MULTIBAND`` for a multiband unit whose bands lie on
+        solves them by conjugate gradients. ``None`` solves them linearly
+        where ``EPI_SOLVE`` is ``"linear"``, the default; with ``"wavelet"`` it
+        takes ``EPI_WAVELET_MULTIBAND`` for a multiband unit whose bands lie on
         calibrated slices (``EPI_WAVELET_SLICE`` for one read in shots enough
         to bring its acceleration per shot to
         ``EPI_WAVELET_SEGMENTED_ACCELERATION``), ``EPI_WAVELET_SLAB`` for a
@@ -808,16 +819,17 @@ class EpiRecon(PicsRecon):
         for a slice or a slab.
     iterations : int | None, default=None
         Conjugate-gradient steps, or ``pics`` iterations with ``wavelet``.
-        ``None`` takes ``EPI_SLAB_ITERATIONS`` for a 3D slab and
-        ``EPI_ITERATIONS`` for any other unit.
+        ``None`` takes ``EPI_LINEAR_ITERATIONS`` for a unit solved linearly
+        under an unstated ``wavelet``, else ``EPI_SLAB_ITERATIONS`` for a 3D
+        slab and ``EPI_ITERATIONS`` for any other unit.
     start_iterations : int | None, default=None
         Conjugate-gradient steps of the image a wavelet or partial-Fourier
         solve starts from and takes its phase from. ``None`` takes
         ``EPI_SLAB_START_ITERATIONS`` for a 3D slab where ``iterations`` is
         ``None``, else the unit's ``iterations``.
-    l2 : float, default=0.0
+    l2 : float | None, default=None
         Tikhonov weight ``lambda`` of the conjugate-gradient solve, on data
-        scaled as ``pics`` scales them.
+        scaled as ``pics`` scales them; ``None`` takes ``EPI_LINEAR_L2``.
     virtual_coils : int | None, default=VIRTUAL_COILS
         As :class:`~pulserver.recon.handlers.pics.PicsRecon`, raised to
         ``EPI_VIRTUAL_COILS_ACCELERATED`` where the header's acceleration per
@@ -855,7 +867,7 @@ class EpiRecon(PicsRecon):
         iterations: int | None = None,
         *,
         start_iterations: int | None = None,
-        l2: float = 0.0,
+        l2: float | None = None,
         virtual_coils: int | None = VIRTUAL_COILS,
         kspace_filter: bool = True,
         gradient_unwarp: bool = True,
@@ -875,7 +887,7 @@ class EpiRecon(PicsRecon):
         )
         self.triggers = {"imaging": EPI_UNIT_ENDS}
         self.automatic_wavelet = wavelet is None
-        self.l2 = float(l2)
+        self.l2 = EPI_LINEAR_L2 if l2 is None else float(l2)
         self.stated_iterations = iterations is not None
         self.start_iterations = (
             None if start_iterations is None else int(start_iterations)
@@ -1353,6 +1365,8 @@ class EpiRecon(PicsRecon):
         """
         if not self.automatic_wavelet:
             return self.wavelet
+        if EPI_SOLVE == "linear":
+            return 0.0
         if volume.shape[1] == 1:
             return EPI_WAVELET_SLICE
         if not bands:
@@ -1394,7 +1408,9 @@ class EpiRecon(PicsRecon):
         self.shot_segments = segments
         if fills and motion is None:
             return sense_combined(volume, maps) if segments is None else start
-        steps, start_steps = self._steps(volume.shape[1] > 1 and not bands)
+        steps, start_steps = self._steps(
+            volume.shape[1] > 1 and not bands, wavelet <= 0
+        )
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
             if motion is None or motion[2] is None:
@@ -1569,7 +1585,10 @@ class EpiRecon(PicsRecon):
         template's is fitted from the data of that shot alone on the central
         ``SHOT_POSE_CENTRE`` of k-space, then on all of it where that centre
         keeps fewer than ``SHOT_POSE_CENTRE_POINTS`` points along an axis
-        (:func:`bartorch.tools.estimate_shot_poses`, ``SHOT_POSE_*``), from
+        (:func:`bartorch.tools.estimate_shot_poses`, ``SHOT_POSE_*``), with
+        the object moving inside fixed coils under ``POSED_ENCODING =
+        "shear"`` (the first coil's phase moving with it under
+        ``POSED_MOVING_PHASE = "coil0"``), from
         the previous slab's poses where it had as many shots. Without one,
         each shot's pose relative to the first's is fitted together with the
         image, from ``start`` (:func:`bartorch.tools.estimate_rigid_motion`,
@@ -1592,6 +1611,9 @@ class EpiRecon(PicsRecon):
             rotations, shifts = previous
         if template is not None:
             against = "its template"
+            moving = None
+            if _pics.POSED_ENCODING == "shear" and _pics.POSED_MOVING_PHASE == "coil0":
+                moving = maps[0]
             centres = [SHOT_POSE_CENTRE]
             if min(volume.shape[1:]) * SHOT_POSE_CENTRE < SHOT_POSE_CENTRE_POINTS:
                 centres.append(1.0)
@@ -1607,6 +1629,8 @@ class EpiRecon(PicsRecon):
                     steps=SHOT_POSE_STEPS,
                     centre=centre,
                     tolerance=SHOT_POSE_TOLERANCE,
+                    fixed_coils=_pics.POSED_ENCODING == "shear",
+                    moving_phase=moving,
                     device=context.device,
                 )
         else:
@@ -1663,9 +1687,13 @@ class EpiRecon(PicsRecon):
         )
         return posed, image
 
-    def _steps(self, slab: bool) -> tuple[int, int]:
-        """Return the solve's steps and its start image's for a unit, a 3D slab or not."""
-        if slab and not self.stated_iterations:
+    def _steps(self, slab: bool, linear: bool = False) -> tuple[int, int]:
+        """Return the solve's steps and its start image's for a unit, a 3D slab or not, solved linearly or not."""
+        if self.stated_iterations:
+            steps = start = self.iterations
+        elif linear and self.automatic_wavelet:
+            steps = start = EPI_LINEAR_ITERATIONS
+        elif slab:
             steps, start = EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS
         else:
             steps, start = self.iterations, self.iterations
