@@ -63,10 +63,12 @@ FISTA_STEP = 0.95
 #: Cartesian lines; the at-rest part is built once per series.
 POSED_ENCODING = "shear"
 
-#: Under ``POSED_ENCODING = "shear"``, ``"coil0"`` takes the phase of the
-#: first coil's sensitivity out of the maps and moves it with the object
-#: (``shot_sense(moving_phase=maps[0])``); ``None`` keeps the maps as given.
-POSED_MOVING_PHASE = "coil0"
+#: Under ``POSED_ENCODING = "shear"``, ``None`` keeps the maps as given, at
+#: rest; ``"coil0"`` takes the phase of the first coil's sensitivity out of
+#: the maps and moves it with the object (``shot_sense(moving_phase=maps[0])``),
+#: which a joint fit of an object turning in fixed coils reads as about a
+#: third less turn.
+POSED_MOVING_PHASE = None
 
 #: Least Tikhonov weight of the real-image conjugate-gradient solve, on data
 #: scaled as ``pics`` scales them. Two partial-Fourier axes leave out k-space
@@ -709,7 +711,7 @@ def sense_encoding(maps, pattern, device, motion=None):
 
 
 def shot_sense_base(maps, masks, voxel, device):
-    """Return the at-rest shot SENSE base of a segmented slab (:func:`bartorch.tools.shot_sense`), posed per volume: the maps on ``device``, each shot's lines and their transforms, with the first coil's phase moving with the object under ``POSED_MOVING_PHASE = "coil0"``."""
+    """Return the at-rest shot SENSE base of a segmented slab (:func:`bartorch.tools.shot_sense`), posed per volume: the maps on ``device``, each shot's lines and their transforms, its maps at rest, or with the first coil's phase moving with the object under ``POSED_MOVING_PHASE = "coil0"``."""
     from bartorch import tools
 
     moving = maps[0] if POSED_MOVING_PHASE == "coil0" else None

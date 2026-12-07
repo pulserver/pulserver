@@ -1223,9 +1223,7 @@ def _nodding_slab(shape=(8, 32, 32), coils=8, voxel=(2e-3, 2e-3, 2e-3)):
     )
     rotations = torch.stack([torch.eye(3, dtype=torch.float64), turn @ turn])
     shifts = torch.tensor([[0, 0, 0], [0, 0.6e-3, -0.8e-3]], dtype=torch.float64)
-    kspace = tools.shot_sense(maps, masks, voxel, moving_phase=maps[0]).posed(
-        rotations, shifts
-    )(image)
+    kspace = tools.shot_sense(maps, masks, voxel).posed(rotations, shifts)(image)
     return kspace, maps, masks, image, voxel
 
 
@@ -1238,7 +1236,7 @@ def nodding_slab_solved():
     context = SimpleNamespace(device=None)
     still = epi.EpiRecon(0.0, 20)._solved(kspace, maps, context)
     recon = epi.EpiRecon(0.0, 20)
-    posed = recon._solved(kspace, maps, context, motion=(masks, voxel, None))
+    posed = recon._solved(kspace, maps, context, motion=(masks, voxel))
     return image, still, posed, recon.shot_poses
 
 
@@ -1261,67 +1259,6 @@ def test_the_shift_of_a_nodded_slab_shot_is_recovered_to_a_twentieth_of_a_voxel(
     assert abs(float(shifts[1, 2]) + 0.8e-3) < 0.1e-3
 
 
-@pytest.fixture(scope="module")
-def nodding_slab_against_its_image():
-    """The nodding slab's object, its solve in the shot poses fitted against the object, and those poses."""
-    from pulserver.recon.handlers import epi
-
-    kspace, maps, masks, image, voxel = _nodding_slab()
-    recon = epi.EpiRecon(0.0, 20)
-    posed = recon._solved(
-        kspace, maps, SimpleNamespace(device=None), motion=(masks, voxel, image)
-    )
-    return image, posed, recon.shot_poses
-
-
-def test_shot_poses_fitted_against_a_template_are_the_true_poses_of_every_shot(
-    nodding_slab_against_its_image,
-):
-    _, _, (rotations, shifts) = nodding_slab_against_its_image
-
-    half = 0.04 / 2
-    turn = torch.tensor(
-        [[1, 0, 0], [0, np.cos(half), -np.sin(half)], [0, np.sin(half), np.cos(half)]],
-        dtype=torch.float64,
-    )
-    true = torch.stack([torch.eye(3, dtype=torch.float64), turn @ turn])
-    assert float((rotations - true).abs().max()) < 1e-3
-    assert float((shifts[1] - torch.tensor([0, 0.6e-3, -0.8e-3])).abs().max()) < 0.05e-3
-    assert float(shifts[0].abs().max()) < 0.05e-3
-
-
-def test_a_slab_solved_in_poses_fitted_against_a_template_is_closer_than_its_joint_fit(
-    nodding_slab_against_its_image, nodding_slab_solved
-):
-    image, against, _ = nodding_slab_against_its_image
-    joint = nodding_slab_solved[2]
-
-    def error(solved):
-        return float((solved - image).norm() / image.norm())
-
-    assert error(against) < error(joint)
-
-
-def test_a_slab_takes_its_last_image_of_the_set_then_its_sbref_then_its_forward_field_volume_as_template():
-    from pulserver.recon.handlers import epi
-
-    recon = epi.EpiRecon(0.0, 20)
-    volume = torch.zeros((2, 4, 8, 8), dtype=torch.complex64)
-    field, reference, last = (k * torch.ones((4, 8, 8)) for k in (1, 2, 3))
-    forward_field, reversed_field = epi.FIELD_PAIR_SETS
-    recon.phase_references = {}
-    recon.slab_images = {(0, forward_field): field, (0, reversed_field): field}
-
-    assert recon._slab_template(0, 0, volume) is field
-    assert recon._slab_template(0, epi.SBREF_SET, volume) is field
-    assert recon._slab_template(0, reversed_field + 2, volume) is None
-    recon.phase_references = {0: reference}
-    assert recon._slab_template(0, 0, volume) is reference
-    recon.slab_images[0, 0] = last
-    assert recon._slab_template(0, 0, volume) is last
-    assert recon._slab_template(0, 0, volume[:, :2]) is None
-
-
 @pytest.mark.parametrize("fill", ["constrained", "margosian", "pocs"])
 def test_every_partial_fourier_fill_leaves_an_image_without_a_constraint_as_it_is(
     monkeypatch, fill
@@ -1341,11 +1278,15 @@ def test_the_data_residual_of_the_object_in_its_poses_is_round_off_and_of_no_ima
     from pulserver.recon.handlers import epi
 
     kspace, maps, masks, image, voxel = _nodding_slab()
-    rotations, shifts = tools.estimate_shot_poses(
-        kspace, maps, masks, image, voxel, steps=5
-    )[:2]
+    half = 0.04 / 2
+    turn = torch.tensor(
+        [[1, 0, 0], [0, np.cos(half), -np.sin(half)], [0, np.sin(half), np.cos(half)]],
+        dtype=torch.float64,
+    )
+    rotations = torch.stack([torch.eye(3, dtype=torch.float64), turn @ turn])
+    shifts = torch.tensor([[0, 0, 0], [0, 0.6e-3, -0.8e-3]], dtype=torch.float64)
     sampled = masks.any(0)[..., None].expand(kspace.shape[1:])
-    posed = (masks, voxel, rotations, shifts)
+    posed = (masks, voxel, rotations, shifts, tools.shot_sense(maps, masks, voxel))
 
     assert epi.data_residual(kspace, maps, sampled, image, None, posed) < 1e-2
     assert epi.data_residual(kspace, maps, sampled, 0 * image, None, posed) == 1.0
@@ -1369,7 +1310,7 @@ def test_a_slab_whose_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_r
     monkeypatch.setattr(epi, "cg_sense", diverged)
     recon = epi.EpiRecon(0.0, 20)
     with caplog.at_level("WARNING"):
-        solved = recon._solved(kspace, maps, context, motion=(masks, voxel, None))
+        solved = recon._solved(kspace, maps, context, motion=(masks, voxel))
 
     assert recon.shot_poses is None
     assert "no better than no image" in caplog.text
@@ -1396,19 +1337,19 @@ def test_a_slab_whose_wavelet_solve_in_its_poses_fits_worse_than_no_image_is_sol
     monkeypatch.setattr(epi, "pics_image", diverged)
     recon = epi.EpiRecon(0.003, 20)
     with caplog.at_level("WARNING"):
-        solved = recon._solved(kspace, maps, context, motion=(masks, voxel, None))
+        solved = recon._solved(kspace, maps, context, motion=(masks, voxel))
 
     assert recon.shot_poses is None
     assert "with the wavelet prior" in caplog.text
     assert float((solved - still).norm() / still.norm()) < 1e-4
 
 
-def test_a_slab_posed_against_a_template_solves_from_zero_in_the_slab_steps(
+def test_a_posed_slab_solves_from_zero_in_the_slab_steps(
     monkeypatch,
 ):
     from pulserver.recon.handlers import epi
 
-    kspace, maps, masks, image, voxel = _nodding_slab()
+    kspace, maps, masks, _image, voxel = _nodding_slab()
     monkeypatch.setattr(epi, "EPI_SLAB_ITERATIONS", 9)
     monkeypatch.setattr(epi, "EPI_SLAB_START_ITERATIONS", 5)
     calls = []
@@ -1426,19 +1367,19 @@ def test_a_slab_posed_against_a_template_solves_from_zero_in_the_slab_steps(
     monkeypatch.setattr(epi, "pics_image", counted_pics)
 
     epi.EpiRecon(0.003)._solved(
-        kspace, maps, SimpleNamespace(device=None), motion=(masks, voxel, image)
+        kspace, maps, SimpleNamespace(device=None), motion=(masks, voxel)
     )
 
-    assert [steps for steps, _ in calls] == [5, 9]
-    assert calls[0][1] is None
+    assert [steps for steps, _ in calls] == [5, 5, 9]
+    assert calls[0][1] is None and calls[1][1] is None
 
 
-def test_a_stated_iteration_count_holds_for_a_slab_posed_against_a_template(
+def test_a_stated_iteration_count_holds_for_a_posed_slab(
     monkeypatch,
 ):
     from pulserver.recon.handlers import epi
 
-    kspace, maps, masks, image, voxel = _nodding_slab()
+    kspace, maps, masks, _image, voxel = _nodding_slab()
     steps = []
     cg = epi.cg_sense
 
@@ -1452,10 +1393,10 @@ def test_a_stated_iteration_count_holds_for_a_slab_posed_against_a_template(
         kspace,
         maps,
         SimpleNamespace(device=None),
-        motion=(masks, voxel, image),
+        motion=(masks, voxel),
     )
 
-    assert steps == [11]
+    assert steps == [11, 11]
 
 
 def test_conjugate_gradients_started_from_the_object_stay_at_it(device):
@@ -1475,34 +1416,6 @@ def test_conjugate_gradients_started_from_the_object_stay_at_it(device):
 
     assert error(from_object) < 1e-3
     assert error(from_object) < 0.01 * error(from_zero)
-
-
-@pytest.mark.parametrize(
-    ("partitions", "centres"),
-    [(16, ["SHOT_POSE_CENTRE"]), (8, ["SHOT_POSE_CENTRE", 1.0])],
-)
-def test_template_shot_poses_are_fitted_on_the_central_kspace_then_all_of_a_thin_slabs(
-    monkeypatch, partitions, centres
-):
-    from bartorch import tools
-
-    from pulserver.recon.handlers import epi
-
-    kspace, maps, masks, image, voxel = _nodding_slab(shape=(partitions, 32, 32))
-    stages = []
-    fit = tools.estimate_shot_poses
-
-    def recorded(*args, **kwargs):
-        stages.append(kwargs["centre"])
-        return fit(*args, **kwargs)
-
-    monkeypatch.setattr(tools, "estimate_shot_poses", recorded)
-
-    epi.EpiRecon(0.0, 20)._solved(
-        kspace, maps, SimpleNamespace(device=None), motion=(masks, voxel, image)
-    )
-
-    assert stages == [getattr(epi, c) if isinstance(c, str) else c for c in centres]
 
 
 def _posed(rotations, shifts):
@@ -1611,7 +1524,7 @@ def test_a_partial_fourier_slab_in_its_shot_poses_is_filled_by_pocs_after_one_wa
         monkeypatch.setattr(epi, "PARTIAL_FOURIER_CONSTRAINED_SOLVE", solve)
         solves.clear()
         solved = epi.EpiRecon(1e-4, 30)._solved(
-            kspace, maps, context, motion=(masks, voxel, None)
+            kspace, maps, context, motion=(masks, voxel)
         )
         assert solves == ([True, False] if solve else [False])
         errors[solve] = float((solved.abs() - image.abs()).norm() / image.abs().norm())
