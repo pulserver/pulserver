@@ -911,7 +911,6 @@ class EpiRecon(PicsRecon):
         self.phase_references = {}
         self.single_band_references = []
         self.encoded_maps_radius = None
-        self.slab_images = {}
         self._skips_logged = set()
         compression = (
             ()
@@ -960,7 +959,6 @@ class EpiRecon(PicsRecon):
             if _inverted(getattr(context, "header", None))
             else None
         )
-        self.slab_images = {}
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
         self.jacobian = jacobian_options(
@@ -1075,8 +1073,6 @@ class EpiRecon(PicsRecon):
                 )
         unit_set = int(data.counters.get("set", 0))
         motion = self._motion(context, data, volume) if slab else None
-        if motion is not None:
-            motion = (*motion, self._slab_template(location, unit_set, volume))
         image = self._solved(
             volume,
             maps,
@@ -1087,8 +1083,6 @@ class EpiRecon(PicsRecon):
             templates,
             motion,
         )
-        if motion is not None:
-            self.slab_images.setdefault((location, unit_set), image)
         if (
             shots is not None
             and unit_set == SBREF_SET
@@ -1133,29 +1127,6 @@ class EpiRecon(PicsRecon):
             np.array(center_crop(image, shape[-image.ndim :])),
             (-2, -1) if in_plane else None,
         )
-
-    def _slab_template(self, location, unit_set, volume):
-        """Return the image a segmented slab's shot poses are fitted against, ``None`` where it has none.
-
-        It is the first image of the same slab and set, solved in the poses
-        fitted jointly with it and kept for the series, so every later volume
-        is posed in the first volume's frame; or, for a slab read with the
-        phase encode forward, its SBRef, then the forward volume of its field
-        pair. Each shares the
-        slab's contrast and distortion, and the field pair is played first, so
-        every forward slab is posed in the frame its displacement field was
-        estimated in. A candidate of another grid than the slab's is skipped.
-        """
-        grid = tuple(volume.shape[1:])
-        forward = unit_set not in REVERSED_SETS
-        for image in (
-            self.slab_images.get((location, unit_set)),
-            self.phase_references.get(location) if forward else None,
-            self.slab_images.get((location, FIELD_PAIR_SETS[0])) if forward else None,
-        ):
-            if image is not None and tuple(image.shape) == grid:
-                return image
-        return None
 
     def _from_single_band_references(self, data, volume, maps, reference):
         """Return a multiband unit's maps and the image its shot phases are fitted against, each band's from its slice's SBRef where one is stored.
@@ -1392,7 +1363,7 @@ class EpiRecon(PicsRecon):
         templates=None,
         motion=None,
     ):
-        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size, template)`` of a segmented slab, has each shot's rigid pose fitted and encoded (:meth:`_shot_poses`), every solve from zero; a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
+        """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size)`` of a segmented slab, has each shot's rigid pose fitted jointly with its image and encoded (:meth:`_shot_poses`), every solve from zero; a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
@@ -1415,8 +1386,7 @@ class EpiRecon(PicsRecon):
         )
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
-            if motion is None or motion[2] is None:
-                start = cg_sense(volume, maps, sampled, begin, context.device, l2=l2)
+            start = cg_sense(volume, maps, sampled, begin, context.device, l2=l2)
             if motion is not None:
                 motion, start = self._shot_poses(
                     volume, maps, sampled, motion, start, begin, context, l2
@@ -1582,21 +1552,18 @@ class EpiRecon(PicsRecon):
     def _shot_poses(self, volume, maps, sampled, motion, start, steps, context, l2):
         """Return the ``(masks, voxel_size, rotations, shifts)`` of a segmented slab and its conjugate-gradient image in those poses.
 
-        ``motion`` is ``(masks, voxel_size, template)``. Against a template
-        (:meth:`_slab_template`), every shot's rigid pose relative to the
-        template's is fitted from the data of that shot alone on the central
-        ``SHOT_POSE_CENTRE`` of k-space, then on all of it where that centre
-        keeps fewer than ``SHOT_POSE_CENTRE_POINTS`` points along an axis
-        (:func:`bartorch.tools.estimate_shot_poses`, ``SHOT_POSE_*``), with
-        the object moving inside fixed coils under ``POSED_ENCODING =
-        "shear"`` (the first coil's phase moving with it under
-        ``POSED_MOVING_PHASE = "coil0"``), from
-        the previous slab's poses where it had as many shots. Without one,
-        each shot's pose relative to the first's is fitted together with the
-        image, from ``start`` (:func:`bartorch.tools.estimate_rigid_motion`,
+        ``motion`` is ``(masks, voxel_size)``. Each shot's pose relative to the
+        first's is fitted together with the image, the object turning inside
+        fixed coils under ``POSED_ENCODING = "shear"`` (motion-compensated
+        SENSE, as mcSENSE: Chen, Wu and Chiew, Magn Reson Med 2024,
+        doi:10.1002/mrm.30019), from ``start`` and from the previous slab's
+        poses where it had as many shots
+        (:func:`bartorch.tools.estimate_rigid_motion`,
         at most ``SHOT_MOTION_STEPS`` Gauss-Newton steps of
         ``SHOT_MOTION_ITERATIONS`` conjugate gradients on the central
-        ``SHOT_MOTION_CENTRE`` of k-space, stopping once two steps move no
+        ``SHOT_MOTION_CENTRE`` of k-space (all of it by default), all of it where that centre keeps
+        fewer than ``SHOT_MOTION_CENTRE_POINTS`` points along an axis,
+        stopping once two steps move no
         voxel by ``SHOT_MOTION_TOLERANCE``). The image returned is then solved
         in the poses by ``steps`` conjugate-gradient steps from zero. Where that image leaves a relative data
         residual (:func:`data_residual`) of 1 or more, or none that is finite,
@@ -1606,51 +1573,32 @@ class EpiRecon(PicsRecon):
         from bartorch import tools
 
         begin = time.perf_counter()
-        masks, voxel, template = motion
+        masks, voxel = motion
         previous = self.shot_poses
         rotations, shifts = (None, None)
         if previous is not None and previous[0].shape[0] == masks.shape[0]:
             rotations, shifts = previous
-        if template is not None:
-            against = "its template"
-            moving = None
-            if _pics.POSED_ENCODING == "shear" and _pics.POSED_MOVING_PHASE == "coil0":
-                moving = maps[0]
-            centres = [SHOT_POSE_CENTRE]
-            if min(volume.shape[1:]) * SHOT_POSE_CENTRE < SHOT_POSE_CENTRE_POINTS:
-                centres.append(1.0)
-            for centre in centres:
-                rotations, shifts, residual = tools.estimate_shot_poses(
-                    volume,
-                    maps,
-                    masks,
-                    template,
-                    voxel,
-                    rotations,
-                    shifts,
-                    steps=SHOT_POSE_STEPS,
-                    centre=centre,
-                    tolerance=SHOT_POSE_TOLERANCE,
-                    fixed_coils=_pics.POSED_ENCODING == "shear",
-                    moving_phase=moving,
-                    device=context.device,
-                )
-        else:
-            against = "its image"
-            rotations, shifts, _, residual = tools.estimate_rigid_motion(
-                volume,
-                maps,
-                masks,
-                start,
-                voxel,
-                rotations,
-                shifts,
-                steps=SHOT_MOTION_STEPS,
-                iterations=SHOT_MOTION_ITERATIONS,
-                centre=SHOT_MOTION_CENTRE,
-                tolerance=SHOT_MOTION_TOLERANCE,
-                device=context.device,
-            )
+        fixed = _pics.POSED_ENCODING == "shear"
+        moving = maps[0] if fixed and _pics.POSED_MOVING_PHASE == "coil0" else None
+        centre = SHOT_MOTION_CENTRE
+        if min(volume.shape[1:]) * centre < SHOT_MOTION_CENTRE_POINTS:
+            centre = 1.0
+        rotations, shifts, _, residual = tools.estimate_rigid_motion(
+            volume,
+            maps,
+            masks,
+            start,
+            voxel,
+            rotations,
+            shifts,
+            steps=SHOT_MOTION_STEPS,
+            iterations=SHOT_MOTION_ITERATIONS,
+            centre=centre,
+            tolerance=SHOT_MOTION_TOLERANCE,
+            fixed_coils=fixed,
+            moving_phase=moving,
+            device=context.device,
+        )
         self.shot_poses = (rotations, shifts)
         posed = (masks, voxel, rotations, shifts)
         if _pics.POSED_ENCODING == "shear":
@@ -1678,9 +1626,9 @@ class EpiRecon(PicsRecon):
             np.arccos(np.clip((np.einsum("sii->s", rotations.numpy()) - 1) / 2, -1, 1))
         )
         _log.info(
-            "EPI slab shot poses fitted against %s: turn %s deg, shift %s mm, "
-            "residual %.4f, %.1f s; image solved in them in %d steps from zero",
-            against,
+            "EPI slab shot poses fitted jointly with its image: turn %s deg, "
+            "shift %s mm, residual %.4f, %.1f s; image solved in them in %d steps "
+            "from zero",
             np.round(turns, 3).tolist(),
             np.round(np.linalg.norm(shifts.numpy(), axis=1) * 1e3, 3).tolist(),
             residual,
@@ -2871,43 +2819,23 @@ SHOT_PHASE_ITERATIONS = 8
 SHOT_PHASE_TOLERANCE = 0.02
 
 #: Most Gauss-Newton steps of the joint fit of a segmented slab's image and
-#: shot poses, the conjugate gradients of each, the central fraction of
-#: k-space the fit reads, and the largest displacement of a voxel, in voxels
+#: shot poses, the conjugate gradients of each, the fraction of k-space about
+#: its centre the fit reads, and the largest displacement of a voxel, in voxels
 #: of the fit's grid, by each of two successive steps at which the steps stop
-#: (:meth:`EpiRecon._shot_poses`). At R 8 the conjugate gradients of a step
-#: are truncated well short of its solution, so the fitted fraction of the
-#: poses grows with the total number of iterations, not with the steps. On a
-#: 0.5 x 0.5 x 0.8 mm slab read at R 8 in 3 shots in a 7T simulation (drift
-#: plus jumps of about 0.3 mm and 0.3 deg), from an image solved at rest, the
-#: fit on the central half of k-space recovered 0.67 of the simulated turns
-#: in 4 steps of 60 (3.8 s on an A40) and 0.99 under this stopping rule, in
-#: 40-iteration steps (11.8 s); 0.05 voxel, at 60, stopped at 0.96. Through the whole
-#: reconstruction of that simulation, the scan's fitted turns came within
-#: 0.04 deg of the simulated ones against 0.20 in 4 steps of 60, shifts within
-#: 0.09 mm against 0.26, brain NRMSE 0.193 against 0.201 (0.187 without
-#: motion), for 37 s of pose setup against 29 s on an A40. All of k-space
-#: brought the turns to 0.27 of the simulated ones against 0.5 on its central
-#: half, in 6 times the time.
+#: (:meth:`EpiRecon._shot_poses`). On a cheap 2 mm slab read at R 2 x 4 in 4
+#: shots, the head turning 2 deg and shifting 2 mm inside fixed coils within a
+#: frame, noise-free, the fit on all of k-space read 0.97 of the turns and 0.99
+#: of the shifts with fitted maps (1.00 with the simulated maps), on its central
+#: half 0.92 and 0.97: the edges of k-space carry the turn.
 SHOT_MOTION_STEPS = 30
 SHOT_MOTION_ITERATIONS = 40
-SHOT_MOTION_CENTRE = 0.5
+SHOT_MOTION_CENTRE = 1.0
 SHOT_MOTION_TOLERANCE = 0.02
-#: Gauss-Newton steps of each shot's pose against a template image
-#: (:meth:`EpiRecon._shot_poses`): at most ``SHOT_POSE_STEPS`` on the central
-#: ``SHOT_POSE_CENTRE`` of k-space, stopping once a step moves no voxel by
-#: ``SHOT_POSE_TOLERANCE`` voxels, then as many on all of it where that centre
-#: keeps fewer than ``SHOT_POSE_CENTRE_POINTS`` points along an axis. In a 7T
-#: simulation of a 440 x 440 x 32 slab at R 4 x 2 in 3 shots, the steps on all
-#: of k-space left the second volume's local shifts and brain NRMSE as they
-#: were and took 0.6 s of the 1.6 s of the fit on an A40. On noise-free
-#: 8-coil slabs with no motion against the template, the centre alone fitted
-#: turns of 0.11 at 8 x 32 x 32 (4 partitions in the centre), 1.6e-3 at
-#: 16 x 32 x 32 and 2.2e-4 at 32 x 64 x 64 (largest rotation-matrix error).
-SHOT_POSE_CENTRE = 0.5
-SHOT_POSE_STEPS = 5
-SHOT_POSE_TOLERANCE = 0.05
-SHOT_POSE_CENTRE_POINTS = 8
-
+#: Fewest points along an axis the central ``SHOT_MOTION_CENTRE`` of k-space
+#: keeps for the joint pose fit to run on it; a thinner slab is fitted on all
+#: of its k-space. On a noise-free 8 x 32 x 32 slab of two still shots, the
+#: central half (4 partitions) fitted a turn of 1.6 deg, all of it 0.003 deg.
+SHOT_MOTION_CENTRE_POINTS = 8
 #: Gauss-Newton steps of each shot-phase fit, and their Levenberg damping, a
 #: fraction of the mean curvature.
 SHOT_PHASE_STEPS = 2
