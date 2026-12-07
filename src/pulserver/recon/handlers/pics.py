@@ -683,9 +683,6 @@ def pics_eigen(
 def sense_encoding(maps, pattern, device, motion=None):
     """Return the SENSE encoding of ``maps`` ``(coils, *grid)`` over ``pattern``, or, with ``motion`` ``(masks, voxel_size, rotations, shifts)``, of each shot's lines in its rigid pose (:func:`bartorch.tools.rigid_encoding`), or, where ``motion`` carries a fifth item, a shot SENSE base (:func:`shot_sense_base`), that base posed (``maps`` and ``pattern`` are then the base's).
 
-    A pattern that samples whole readouts is passed as one column, so the
-    normal transforms only the phase-encode axes (``linop.CartesianSense``).
-
     The maps and pattern are moved to ``device`` once: an operator on a card
     given host maps copies them at every application, which on an A40 more
     than doubled a CG iteration of a 72 x 120 x 120 slab of 12 coils.
@@ -704,8 +701,6 @@ def sense_encoding(maps, pattern, device, motion=None):
         return tools.rigid_encoding(
             maps, masks, voxel, rotations, shifts, device=device
         )
-    if pattern.shape[-1] > 1 and bool((pattern == pattern[..., :1]).all()):
-        pattern = pattern[..., :1].contiguous()
     return linop.CartesianSense(
         maps,
         grid,

@@ -931,24 +931,3 @@ def test_a_sense_encoding_is_built_from_maps_on_its_device(device, posed, monkey
     pics.sense_encoding(maps, pattern, device, motion)
 
     assert seen == [device]
-
-
-def test_a_sense_encoding_of_whole_readouts_is_the_encoding_of_the_full_pattern(device):
-    import torch
-    from bartorch import linop
-
-    from pulserver.recon.handlers import pics
-
-    generator = torch.Generator().manual_seed(3)
-    shape = (4, 12, 10)
-    maps = torch.randn((3, *shape), dtype=torch.complex64, generator=generator)
-    pattern = torch.zeros(shape, dtype=torch.complex64)
-    pattern[::2, 1::2] = 1
-    image = torch.randn(shape, dtype=torch.complex64, generator=generator)
-
-    collapsed = pics.sense_encoding(maps, pattern, device)
-    full = linop.CartesianSense(maps.to(device), shape, pattern=pattern.to(device), device=device)
-    x = image.to(device)
-
-    assert torch.allclose(collapsed.forward(x), full.forward(x), atol=1e-4)
-    assert torch.allclose(collapsed.normal(x), full.normal(x), atol=1e-4)
