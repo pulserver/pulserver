@@ -51,11 +51,12 @@ bands and a fat saturation are the exception a console needs, since it places
 them without listing again: the listing's evaluation places every band the
 plugin offers and its fat saturation, and the shipped plugins number the
 saturation pulses after the others, so one placed or removed changes no other
-number. A prescan of the chain that repeats at its own TR, such as the
-calibration of the EPI plugins, is costed by a scanner over its own
-repetition; where it plays more RF power than a TR, beyond rounding, the layout
-is its pulses over the TR, the strongest first, each numbered as the pulse of
-the listing it plays, or else the first of its use.
+number. The layout is always one TR of the main sequence, the last of the
+chain, which the console's entries set. A prescan of the chain that repeats at
+its own TR, such as the calibration or the field pair of the EPI plugins, is
+costed by a scanner over its own repetition when the design is checked, never
+on the TR; a period of its own that the scanner may lengthen is stated in the
+`[Padding]` block ({ref}`padding-block`).
 
 The layout is an estimate for the prescription. An evaluation that states none
 states no estimate and is valid, and what the scanner checks before the scan is

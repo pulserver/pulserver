@@ -32,7 +32,6 @@ from pulserver._zoo._evaluation import (
     arguments,
     bandwidth_note,
     count_excitations,
-    densest,
     dummies,
     grad_repetition,
     packets,
@@ -49,7 +48,6 @@ from pulserver.design import (
     FloatParam,
     GradLayout,
     IntParam,
-    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -192,26 +190,8 @@ class Epi3D(SequencePlugin):
         calibration, calibrating, period, repeats = _calibration(system, a, exc, epi)
         if not (CALIBRATION == "fleet" and repeats):
             duration += (dummy + volume) * shot
-        prescans = []
         if repeats:
-            # Its pulse is the excitation's waveform at CALIBRATION_FLIP_DEG,
-            # so it times as the excitation does, and it repeats at the
-            # calibration's own TR, which the console's does not set: where
-            # it plays more RF power than a TR, the layout states its power.
             duration += repeats * period
-            pulse = RfLayout.of(excitation, None, period=period)
-            weak = CALIBRATION_FLIP_DEG / a["flip_angle_deg"]
-            prescans.append(
-                RfLayout(
-                    pp.RfInstances(
-                        pulse.instances.definitions,
-                        pulse.instances.definition,
-                        pulse.instances.amplitude * weak,
-                    ),
-                    pulse.control,
-                    pulse.period,
-                )
-            )
         # A TR plays the shots of a volume, each closed by its own wait,
         # stated at the shortest shot.
         grad = [grad_repetition(edge, "main", tr, groups=volume, control=UIParam.TR)]
@@ -281,9 +261,7 @@ class Epi3D(SequencePlugin):
                 int(epi.adc.num_samples),
                 float(epi.adc.dwell),
             ),
-            rf_layout=densest(
-                rf_layout(excitation, scaled=True, copies=volume), *prescans
-            ),
+            rf_layout=rf_layout(excitation, scaled=True, copies=volume),
             grad_layout=GradLayout.of(grad),
             echo_spacing=epi.esp,
             pixel_bandwidth=pixel_bandwidth(

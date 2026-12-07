@@ -268,40 +268,6 @@ def rf_layout(
     return RfLayout(instances, control, tr if period is None else period)
 
 
-def rf_of_shots(
-    sequence: pp.Sequence, shots: int, played: int, period: float
-) -> RfLayout:
-    """Return the RF a prescan plays: ``played`` shots alike the ``shots`` of ``sequence``, over its duration ``period`` (s).
-
-    The instances of one shot of ``sequence`` are repeated ``played`` times
-    in play order, numbered as :meth:`RfLayout.of` numbers them, with no
-    control: the layout :meth:`RfLayout.of` states of the prescan designed
-    whole, where every shot plays the RF of every other.
-
-    Raises
-    ------
-    ValueError
-        If the instances of ``sequence`` are not ``shots`` alike shots.
-    """
-    instances = sequence.rf_instances()
-    count, left = divmod(len(instances.definition), shots)
-    pattern = instances.definition[:count], instances.amplitude[:count]
-    if left or not (
-        np.array_equal(np.tile(pattern[0], shots), instances.definition)
-        and np.array_equal(np.tile(pattern[1], shots), instances.amplitude)
-    ):
-        raise ValueError(f"the RF of the sequence is not {shots} alike shots")
-    return RfLayout(
-        pp.RfInstances(
-            instances.definitions,
-            np.tile(pattern[0], played),
-            np.tile(pattern[1], played),
-        ),
-        (None,) * (count * played),
-        period,
-    )
-
-
 def rf_power(layout: RfLayout) -> float:
     """Return the mean RF power of a layout over its period, in Hz².
 
@@ -322,97 +288,6 @@ def rf_power(layout: RfLayout) -> float:
     )
     played = instances.amplitude**2 * energy[instances.definition]
     return float(np.sum(played) / layout.period)
-
-
-def _same_pulse(a: pp.RfDefinition, b: pp.RfDefinition) -> bool:
-    """Whether two definitions play one pulse: one use, sample times and unit-peak waveform."""
-    return (
-        a.use == b.use
-        and a.time.shape == b.time.shape
-        and a.waveform.shape == b.waveform.shape
-        and np.allclose(a.time, b.time, rtol=0.0, atol=1e-9)
-        and np.allclose(a.waveform, b.waveform, rtol=0.0, atol=1e-6)
-    )
-
-
-#: The relative excess over a layout's RF power within which a prescan plays
-#: the same power: a prescan that plays a TR's pulses at the TR's rate, such
-#: as a gradient-echo field pair at the shortest TR, exceeds it by rounding
-#: alone, and the wire writes amplitudes to nine significant digits.
-SAME_POWER_RTOL = 1e-9
-
-
-def densest(layout: RfLayout, *prescans: RfLayout, numbered_from: int = 0) -> RfLayout:
-    """Return ``layout``, or the RF of a prescan of the chain where it plays more RF power, over the layout's period.
-
-    A scanner costs each sequence of a chain over its own repetition, and a
-    layout is one TR of the main sequence. A prescan that does not repeat at
-    the TR, such as a calibration at its own shortest TR, can play more RF
-    power than the TR does, and a protocol whose TR meets the limits is then
-    refused before the scan. Each of ``prescans`` states the prescan's
-    instances over its duration (:meth:`RfLayout.of`). The one of the most RF
-    power (:func:`rf_power`), where it is more than the layout's beyond
-    ``SAME_POWER_RTOL``, is returned as its instances of the most energy
-    first, then in play order, repeated, as many as it plays in
-    ``layout.period``, rounded up, over that period: a prescan of unequal
-    pulses, such as a spin echo's excitation and refocusing, states its
-    refocusing pulses first. The period stays the TR the console sets, and
-    the power is at least the prescan's at every TR, so a scanner that
-    lengthens the TR to meet its limits cannot meet them for a prescan that
-    exceeds them.
-
-    The prescan's definitions take the numbers of the layout's, which the
-    listing names: the definition that plays the same pulse, else the first
-    of its use, and the amplitudes are over that definition's peak, so the
-    peak each instance plays is its own. A definition of a use the layout
-    plays no pulse of, such as a spin-echo field pair's refocusing pulse, is
-    numbered after the layout's, from ``numbered_from`` at the earliest, so
-    its number does not depend on how many pulses the protocol's TR plays.
-    The instances follow no
-    control: they play the amplitudes of the evaluated protocol.
-    """
-    strongest = max(prescans, key=rf_power, default=None)
-    if strongest is None or rf_power(strongest) <= rf_power(layout) * (
-        1 + SAME_POWER_RTOL
-    ):
-        return layout
-    own = layout.instances.definitions
-    definitions = list(own)
-    numbers = []
-    for pulse in strongest.instances.definitions:
-        number = next((i for i, d in enumerate(own) if _same_pulse(d, pulse)), None)
-        if number is None:
-            number = next((i for i, d in enumerate(own) if d.use == pulse.use), None)
-        if number is None:
-            while len(definitions) < numbered_from:
-                definitions.append(own[0])
-            number = len(definitions)
-            definitions.append(pulse)
-        numbers.append(number)
-    peak = np.array([d.peak_hz for d in strongest.instances.definitions])
-    over = np.array([definitions[n].peak_hz for n in numbers])
-    scale = np.divide(peak, over, out=np.ones_like(peak), where=over > 0)
-    played = len(strongest.instances.definition)
-    count = math.ceil(layout.period * played / strongest.period - 1e-9)
-    energy = np.array(
-        [
-            d.peak_hz**2
-            * sum(np.trapezoid(np.abs(channel) ** 2, d.time) for channel in d.waveform)
-            for d in strongest.instances.definitions
-        ]
-    )
-    played_energy = (
-        strongest.instances.amplitude**2 * energy[strongest.instances.definition]
-    )
-    order = np.argsort(-played_energy, kind="stable")
-    picks = order[np.arange(count) % played]
-    which = strongest.instances.definition[picks]
-    instances = pp.RfInstances(
-        tuple(definitions),
-        np.asarray(numbers)[which],
-        strongest.instances.amplitude[picks] * scale[which],
-    )
-    return RfLayout(instances, (None,) * count, layout.period)
 
 
 def grad_repetition(

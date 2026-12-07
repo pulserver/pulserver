@@ -17,14 +17,12 @@ from pulserver._zoo._evaluation import (
     arguments,
     bandwidth_note,
     count_excitations,
-    densest,
     dummies,
     first_readout,
     grad_repetition,
     packets,
     pixel_bandwidth,
     rf_layout,
-    rf_of_shots,
     stretched_pair,
 )
 from pulserver._zoo._user import OPTIONS, OWN, user_entries
@@ -35,7 +33,6 @@ from pulserver.design import (
     FloatParam,
     GradLayout,
     IntParam,
-    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -133,9 +130,8 @@ class Epi2D(SequencePlugin):
         # One design of one slice group, one frame and no dummies holds a shot
         # of every sequence of the chain; the scan's are counted from it by
         # the function's own rules. A cycle plays one shot of every slice
-        # group of a packet, and a TR the shots of a volume. The prescans
-        # repeat at their own TR, which the console's does not set: where one
-        # plays more RF power than a TR, the layout states its power. The
+        # group of a packet, and a TR the shots of a volume. The RF layout is
+        # the TR alone; a scanner costs each prescan over its own TR. The
         # gradient layout costs a shot of that group over the TR, and a
         # calibration shot of it, at its shortest, over the period the scan's
         # calibration plays.
@@ -192,17 +188,6 @@ class Epi2D(SequencePlugin):
         # stack once.
         calibration = named.get(f"{stem}_calibration")
         stacks = _stack_prescans(a, named, stem, raster, own.get("field_pair_tr"))
-        prescan_rf = [stack.rf for stack in stacks if stack.name not in FIELD_PAIR]
-        if calibration is not None:
-            prescan_rf.insert(
-                0,
-                rf_of_shots(
-                    calibration,
-                    multiband,
-                    a["n_slices"],
-                    groups * calibration.duration()[0],
-                ),
-            )
         # The fat saturation is numbered after the excitation, so the
         # excitation keeps the number the listing, made with it on, gives it.
         layout = rf_layout(
@@ -235,7 +220,7 @@ class Epi2D(SequencePlugin):
             info=bandwidth_note(
                 system, a["readout_bandwidth_hz"], *first_readout(volume)
             ),
-            rf_layout=densest(layout, *prescan_rf, numbered_from=2),
+            rf_layout=layout,
             grad_layout=GradLayout.of(shots),
             sequence=volume,
             echo_spacing=volume.definitions["EchoSpacing"][0],
@@ -263,7 +248,7 @@ class _Stack:
     ``shot`` is the prescan of one slice group, without dummies, whose shots
     every shot of the prescan plays alike; ``sizes`` and ``cycles`` are the
     packets of the prescan and the duration (s) of one cycle of each;
-    ``duration`` (s), ``rf`` and ``tr`` (s) are the prescan's as it plays,
+    ``duration`` (s) and ``tr`` (s) are the prescan's as it plays,
     ``own`` (s) its TR before a scanner lengthened it.
     """
 
@@ -272,7 +257,6 @@ class _Stack:
     sizes: list[int]
     cycles: list[float]
     duration: float
-    rf: RfLayout
     tr: float
     own: float
 
@@ -321,9 +305,6 @@ def _stack_prescans(a, named, stem, raster, own_pair_tr=None):
                 sizes,
                 cycles,
                 played * sum(cycles),
-                rf_of_shots(
-                    one, shots * designed, played * slices, played * sum(cycles)
-                ),
                 shots * max(cycles) if tr is None else tr,
                 _own_period(
                     slices,

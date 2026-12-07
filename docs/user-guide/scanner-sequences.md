@@ -838,19 +838,13 @@ repetition from the modules their function is built from.
   excitation and refocusing pulses is that of the design. The prescans of
   `epi2d` and `epi3d` each repeat at their own shortest TR, which the console's
   TR does not set: the calibration, FLEET or gradient echo, and the volumes of
-  the whole stack or slab, the field pair and the SBRef. A
-  scanner costs each sequence of the chain over its own repetition. Where a
-  prescan plays more RF power than a TR, as a slice a long TR apart, a few
-  long 3D shots, the fat saturation the FLEET calibration of `epi2d` plays
-  before every shot or a spin-echo field pair allow, the layout is its
-  pulses, the strongest first, as many as it plays in a TR, over the TR, with
-  no control: the console then refuses a protocol whose prescan exceeds the
-  RF limits, whatever its TR. A gradient-echo field pair at the shortest TR
-  plays a TR's power, and the layout is then the TR. The calibration plays
-  the excitation's waveform at `CALIBRATION_FLIP_DEG` of the sequence
-  function, 10 degrees, and the fat saturation of `epi2d` is numbered after
-  the excitation, so the excitation keeps the number the listing gives it
-  with the fat saturation on or off.
+  the whole stack or slab, the field pair and the SBRef. The layout is the
+  TR of the main sequence alone: a scanner costs each prescan over its own
+  repetition when it checks the design, lowering the peak B1 and, for the
+  field pair, lengthening the pair's own period (`field_pair` in the
+  `[Padding]` block), never the TR. The fat saturation of `epi2d` is
+  numbered after the excitation, so the excitation keeps the number the
+  listing gives it with the fat saturation on or off.
 - **Gradient layout.** The heaviest repetition of the representative design,
   repeated as the TR plays it, over the TR: once, or once per shot of the
   largest packet, for the plugins whose evaluation designs a few
