@@ -591,6 +591,16 @@ EPI_SOLVE = "linear"
 EPI_LINEAR_L2 = 1e-3
 EPI_LINEAR_ITERATIONS = 100
 
+#: Solver of an unposed, unsegmented linear unit: ``"unfold"``, the closed-form
+#: Tikhonov SENSE solution per aliasing set of the unit's periodic sampling
+#: lattice (:class:`bartorch.apps.SenseUnfolding`), built once for the unit's
+#: maps and sampling and applied to every volume; ``"cg"``,
+#: ``EPI_LINEAR_ITERATIONS`` conjugate-gradient steps. A lattice whose
+#: aliasing sets hold more than ``EPI_UNFOLD_MAX_SET`` voxels is solved by
+#: conjugate gradients.
+EPI_LINEAR_SOLVER = "unfold"
+EPI_UNFOLD_MAX_SET = 64
+
 #: Whether the wavelet solve of a slab in its shot poses steps by the largest
 #: eigenvalue of its normal operator (``pics_image(eigen=...)``), estimated
 #: (``bartorch.optim.maxeigen``) and kept for later volumes while the slab's
@@ -1387,6 +1397,8 @@ class EpiRecon(PicsRecon):
         zero_filled = partial and wavelet <= 0 and PARTIAL_FOURIER_FILL == "zero"
         if zero_filled:
             partial = False
+        if start is None and wavelet <= 0 and not partial and motion is None:
+            start = self._unfolded(volume, maps, sampled, context, l2)
         if start is None:
             begin = start_steps if wavelet > 0 or partial else steps
             start = cg_sense(volume, maps, sampled, begin, context.device, l2=l2)
@@ -1639,6 +1651,41 @@ class EpiRecon(PicsRecon):
             steps,
         )
         return posed, image
+
+    def _unfolded(self, volume, maps, sampled, context, l2):
+        """Return the unit's image by :class:`bartorch.apps.SenseUnfolding`, kept for the next unit of the same maps and sampling, or ``None`` where ``EPI_LINEAR_SOLVER`` or the lattice calls for conjugate gradients."""
+        import torch
+        from bartorch import apps
+
+        if EPI_LINEAR_SOLVER != "unfold" or self.stated_iterations:
+            return None
+        grid = tuple(volume.shape[2:] if volume.shape[1] == 1 else volume.shape[1:])
+        pattern = sampled.reshape(grid)
+        key = (
+            maps.data_ptr(),
+            tuple(maps.shape),
+            hash(pattern.numpy().tobytes()),
+            float(l2),
+            context.device,
+        )
+        cached = getattr(self, "_unfolding", None)
+        if cached is None or cached[0] != key:
+            on = torch.device(context.device) if context.device else maps.device
+            try:
+                unfolding = apps.SenseUnfolding(
+                    maps.reshape(maps.shape[0], *grid).to(on),
+                    pattern.to(on),
+                    max(float(l2), CG_MIN_L2),
+                    max_set=EPI_UNFOLD_MAX_SET,
+                )
+            except ValueError as error:
+                _log.info("EPI unit solved by conjugate gradients: %s", error)
+                unfolding = None
+            cached = self._unfolding = (key, unfolding)
+        if cached[1] is None:
+            return None
+        image = cached[1]((volume * sampled).reshape(volume.shape[0], *grid))
+        return image.to(volume.device).reshape(volume.shape[1:])
 
     def _steps(self, slab: bool, linear: bool = False) -> tuple[int, int]:
         """Return the solve's steps and its start image's for a unit, a 3D slab or not, solved linearly or not."""
