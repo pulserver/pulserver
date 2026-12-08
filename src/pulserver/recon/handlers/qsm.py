@@ -13,10 +13,20 @@ from typing import Any
 import numpy as np
 
 from ... import _site_packages
+from ...mrd._images import center_crop
 from ...mrd._metadata import user_parameter
 from .._buffers import ReconData
 from ..plugin import ReconContext, ReconResult
-from .pics import IMAGINARY_SERIES, MAGNITUDE_SERIES, REAL_SERIES, PicsRecon
+from .pics import (
+    IMAGINARY_SERIES,
+    MAGNITUDE_SERIES,
+    REAL_SERIES,
+    PicsRecon,
+    averaged,
+    compressed,
+    partial_fourier_axes,
+    pics_echoes,
+)
 
 _log = logging.getLogger(__name__)
 
@@ -89,6 +99,14 @@ class QsmRecon(PicsRecon):
     SynthStrip weights are those of :func:`synthstrip_weights`. Without
     fast-qsm the plugin makes the root sum of squares alone and logs why.
 
+    The echoes of a Cartesian volume are solved together once the last is in
+    (:func:`~pulserver.recon.handlers.pics.pics_echoes`): one encoding over
+    the echoes, one data scaling, and the wavelet coefficients of the echoes
+    kept or zeroed together, so the regularisation leaves the same structure
+    in every echo and the decay between them is that of the data. Echoes
+    that sample different lines, a partial-Fourier axis, a wave-CAIPI volume
+    or ``joint_echoes=False`` solve each echo on its own as ``pics`` does.
+
     Each echo is Fermi filtered and corrected for gradient nonlinearity as a
     complex image, and its magnitude series alone is divided by the receive
     field (:class:`~pulserver.recon.Corrections`). The maps are made from the
@@ -98,27 +116,101 @@ class QsmRecon(PicsRecon):
 
     Parameters
     ----------
+    joint_echoes : bool, default=True
+        Solve the echoes of a volume together.
     **kwargs
         As :class:`~pulserver.recon.handlers.pics.PicsRecon`.
     """
 
-    def __init__(self, **kwargs: Any) -> None:
+    def __init__(self, joint_echoes: bool = True, **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        self.joint_echoes = joint_echoes
         self._echoes: dict[tuple[int, ...], dict[int, tuple[np.ndarray, Any]]] = {}
+        self._kspace: dict[tuple[int, ...], dict[int, tuple[Any, ...]]] = {}
 
     def spawn(self) -> QsmRecon:
         clone = super().spawn()
         clone._echoes = {}
+        clone._kspace = {}
         return clone
 
     def recon(
         self, context: ReconContext, branch: str, data: ReconData
     ) -> list[ReconResult] | ReconResult | None:
-        result = super().recon(context, branch, data)
+        te = _echo_times(context.header)
+        buffer = data.data
+        if (
+            not self.joint_echoes
+            or len(te) < 2
+            or buffer is None
+            or not buffer.space.cartesian
+            or not self._contrasts_are_images(context, buffer)
+        ):
+            return self._held(context, data, te, super().recon(context, branch, data))
+        data = compressed(context, data, self.virtual_coils)
+        buffer = data.data
+        held = self._kspace.setdefault(_position(data), {})
+        held[int(buffer.reference.idx.contrast)] = (averaged(buffer), buffer, data)
+        if len(held) < len(te):
+            return []
+        del self._kspace[_position(data)]
+        units = [held[echo] for echo in sorted(held)]
+        joint = self._joint_images(context, units)
+        out: list[ReconResult] | ReconResult | None = []
+        for echo, (kspace, buffer_, data_) in enumerate(units):
+            if joint is None:
+                image = self.image(kspace, buffer_.image_shape, context, data_)
+            else:
+                image = self._filtered(joint[echo])
+            out = self._held(
+                context, data_, te, self.unit_results(context, data_, buffer_, image)
+            )
+        return out
+
+    def _joint_images(
+        self, context: ReconContext, units: list[tuple[Any, ...]]
+    ) -> np.ndarray | None:
+        """Return the complex images ``(echoes, ...)`` of the echoes' ``(kspace, buffer, data)`` solved together, cropped and not yet filtered; ``None`` where the echoes sample different lines or an axis is partial Fourier."""
+        import torch
+
+        volumes = torch.stack(
+            [
+                torch.from_numpy(
+                    np.ascontiguousarray(
+                        kspace if kspace.ndim == 4 else kspace[:, None],
+                        dtype=np.complex64,
+                    )
+                )
+                for kspace, _, _ in units
+            ]
+        )
+        sampled = volumes.abs().sum(dim=1) > 0
+        if bool((sampled != sampled[:1]).any()) or partial_fourier_axes(
+            sampled[0].numpy()
+        ):
+            _log.info("qsm: echoes solved one at a time")
+            return None
+        _, buffer, data = units[-1]
+        maps = self.unit_maps(context, data, volumes[0])
+        images = pics_echoes(
+            volumes, maps, sampled[0], self.wavelet, self.iterations, context.device
+        ).numpy()
+        if units[0][0].ndim == 3:
+            images = images[:, 0]
+        shape = buffer.image_shape[-images.ndim + 1 :]
+        return np.stack([np.array(center_crop(image, shape)) for image in images])
+
+    def _held(
+        self,
+        context: ReconContext,
+        data: ReconData,
+        te: list[float],
+        result: list[ReconResult] | ReconResult | None,
+    ) -> list[ReconResult] | ReconResult | None:
+        """Keep the complex image of one echo's ``pics`` series; return the maps once its volume's last echo is in, nothing before, and the series of a scan that makes no maps as they are."""
         if not isinstance(result, list):
             return result
         parts = {r.series_index: r for r in result}
-        te = _echo_times(context.header)
         if len(te) < 2 or REAL_SERIES not in parts or IMAGINARY_SERIES not in parts:
             return [
                 r
@@ -128,9 +220,8 @@ class QsmRecon(PicsRecon):
         image = np.asarray(parts[REAL_SERIES].data) + 1j * np.asarray(
             parts[IMAGINARY_SERIES].data
         )
-        idx = data.data.reference.idx
-        echo = int(idx.contrast)
-        position = (int(idx.slice), int(idx.phase), int(idx.set), int(idx.repetition))
+        echo = int(data.data.reference.idx.contrast)
+        position = _position(data)
         held = self._echoes.setdefault(position, {})
         held[echo] = (image.astype(np.complex64), parts.get(MAGNITUDE_SERIES))
         if len(held) < len(te):
@@ -274,6 +365,12 @@ def synthstrip_weights() -> str | None:
         if shipped.is_file():
             return str(shipped)
     return None
+
+
+def _position(data: ReconData) -> tuple[int, int, int, int]:
+    """Return the slice, cardiac phase, set and repetition of the unit, which its echoes share."""
+    idx = data.data.reference.idx
+    return (int(idx.slice), int(idx.phase), int(idx.set), int(idx.repetition))
 
 
 def _echo_times(header: Any) -> list[float]:

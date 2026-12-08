@@ -58,14 +58,16 @@ def magnitudes(results):
     ]
 
 
-def multi_echo(te_ms, echoes=None):
-    """Echoes ``vials`` then ``coil_phantom`` unless ``echoes`` gives the k-space of each."""
+def multi_echo(te_ms, echoes=None, lines=None):
+    """Echoes ``vials`` then ``coil_phantom`` unless ``echoes`` gives the k-space of each, every line of each unless ``lines`` gives those of each."""
     if echoes is None:
         echoes = [vials(), coil_phantom(COILS, MATRIX)[2]]
     echoes = list(echoes)[: len(te_ms)]
+    if lines is None:
+        lines = [range(MATRIX)] * len(echoes)
     acquisitions = []
-    for echo, kspace in enumerate(echoes):
-        for acquisition in stream(kspace, range(MATRIX)):
+    for echo, (kspace, sampled) in enumerate(zip(echoes, lines, strict=False)):
+        for acquisition in stream(kspace, sampled):
             acquisition.idx.contrast = echo
             acquisitions.append(acquisition)
     header = contrasts_in_header(len(echoes))
@@ -73,11 +75,11 @@ def multi_echo(te_ms, echoes=None):
     return echoes, acquisitions, header
 
 
-def test_the_maps_follow_the_last_echo_once_and_take_each_echo_as_pics_makes_it(
+def test_the_maps_follow_the_last_echo_once_and_take_each_echo_as_pics_makes_it_solved_alone(
     device,
 ):
     _, acquisitions, header = multi_echo([3.0, 8.0])
-    plugin = Maps()
+    plugin = Maps(joint_echoes=False)
 
     reconstruct(acquisitions, header, device=device, plugin=plugin)
     pics = Images()
@@ -117,6 +119,49 @@ def test_the_magnitudes_the_rss_takes_are_intensity_corrected_and_the_complex_ec
         assert "N4" in history
     np.testing.assert_allclose(
         echoes, reference, rtol=1e-5, atol=1e-6 * np.abs(reference).max()
+    )
+
+
+def test_echoes_solved_together_keep_the_ratio_of_echoes_that_differ_by_a_factor(
+    device,
+):
+    kspace = vials()
+    _, acquisitions, header = multi_echo([3.0, 8.0], echoes=[kspace, 0.4 * kspace])
+    plugin = Maps()
+
+    reconstruct(acquisitions, header, device=device, plugin=plugin)
+
+    ((echoes, _, _),) = plugin.calls
+    np.testing.assert_allclose(
+        echoes[1], 0.4 * echoes[0], rtol=1e-4, atol=1e-5 * np.abs(echoes[0]).max()
+    )
+
+
+def test_echoes_solved_together_differ_from_echoes_solved_alone():
+    _, acquisitions, header = multi_echo([3.0, 8.0])
+    joint, alone = Maps(), Maps(joint_echoes=False)
+
+    reconstruct(acquisitions, header, plugin=joint)
+    reconstruct(acquisitions, header, plugin=alone)
+
+    ((together, _, _),) = joint.calls
+    ((separate, _, _),) = alone.calls
+    assert together.shape == separate.shape
+    assert not np.allclose(together, separate, rtol=1e-3)
+
+
+def test_echoes_that_sample_different_lines_are_solved_alone():
+    lines = [range(MATRIX), [line for line in range(MATRIX) if line % 4 != 1]]
+    _, acquisitions, header = multi_echo([3.0, 8.0], lines=lines)
+    joint, alone = Maps(), Maps(joint_echoes=False)
+
+    reconstruct(acquisitions, header, plugin=joint)
+    reconstruct(acquisitions, header, plugin=alone)
+
+    ((together, _, _),) = joint.calls
+    ((separate, _, _),) = alone.calls
+    np.testing.assert_allclose(
+        together, separate, rtol=1e-5, atol=1e-6 * np.abs(separate).max()
     )
 
 

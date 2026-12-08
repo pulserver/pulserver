@@ -230,6 +230,16 @@ class PicsRecon(ReconPlugin):
         if unit is None:
             return None
         buffer, data, image = unit
+        return self.unit_results(context, data, buffer, image)
+
+    def unit_results(
+        self,
+        context: ReconContext,
+        data: ReconData,
+        buffer: ReconBuffer,
+        image: np.ndarray,
+    ) -> ReconResult | list[ReconResult]:
+        """Return the series of the unit's image as :meth:`unit_image` makes it: corrected for gradient nonlinearity, its magnitude, and with more than one contrast its real and imaginary parts, the magnitude alone divided by the receive field."""
         corrections = self.corrections
         history = ["PULSERVER", "PYTHON", "PICS"]
         if corrections is not None:
@@ -310,23 +320,7 @@ class PicsRecon(ReconPlugin):
 
         volume = kspace if kspace.ndim == 4 else kspace[:, None]
         volume = torch.from_numpy(np.ascontiguousarray(volume, dtype=np.complex64))
-        try:
-            maps = coil_maps(context, data, estimate=nlinv_estimate).reshape(
-                volume.shape
-            )
-        except MissingCalibration as missing:
-            reason = missing
-            maps = context.memoized(
-                (
-                    "pics own maps",
-                    int(data.counters.get("slice", 0)),
-                    int(data.counters.get("set", 0)),
-                    _id(context.noise),
-                    _id(context.coil_compression),
-                    tuple(volume.shape),
-                ),
-                lambda: self._own_maps(context, data, reason, volume),
-            )
+        maps = self.unit_maps(context, data, volume)
         sampled = volume.abs().sum(dim=0) > 0
         image = pics_image(
             volume, maps, sampled, self.wavelet, self.iterations, context.device
@@ -347,6 +341,26 @@ class PicsRecon(ReconPlugin):
         if kspace.ndim == 3:
             image = image[0]
         return self._filtered(np.array(center_crop(image, shape[-image.ndim :])))
+
+    def unit_maps(self, context: ReconContext, data: ReconData, volume: Any) -> Any:
+        """Return the coil sensitivities of the unit, ``(coils, z, y, x)`` as ``volume``: the calibrated maps of :func:`~pulserver.recon.coil_maps`, else those fitted to the centre of the first unit of its slice and set."""
+        try:
+            return coil_maps(context, data, estimate=nlinv_estimate).reshape(
+                volume.shape
+            )
+        except MissingCalibration as missing:
+            reason = missing
+            return context.memoized(
+                (
+                    "pics own maps",
+                    int(data.counters.get("slice", 0)),
+                    int(data.counters.get("set", 0)),
+                    _id(context.noise),
+                    _id(context.coil_compression),
+                    tuple(volume.shape),
+                ),
+                lambda: self._own_maps(context, data, reason, volume),
+            )
 
     def _own_maps(
         self,
@@ -635,6 +649,59 @@ def pics_image(
     if phase is None:
         return image
     return image.real.to(torch.complex64) * phase.reshape(image.shape)
+
+
+def pics_echoes(
+    kspace: Any,
+    maps: Any,
+    sampled: Any,
+    wavelet: float,
+    iterations: int,
+    device: str | None,
+) -> Any:
+    """Return the complex images ``(echoes, z, y, x)`` of host k-space ``(echoes, coils, z, y, x)`` whose echoes sample the same ``(z, y, x)`` lines ``sampled``, solved as one ``pics``.
+
+    The echoes are a batch of one SENSE encoding over the maps ``(coils, z,
+    y, x)``, scaled by the data scaling of the first echo, and FISTA runs over
+    the wavelet term of weight ``wavelet`` along the axes of
+    :func:`pics_image`, a coefficient kept or zeroed in every echo together
+    (:class:`bartorch.priors.Wavelet` with ``joint_axes`` the echo axis). The
+    iteration runs on ``device``; ``None`` is the host. The images are
+    returned on the host.
+    """
+    import bartorch
+    import torch
+    from bartorch import linop, optim, priors
+
+    echoes, coils = int(kspace.shape[0]), int(kspace.shape[1])
+    grid = tuple(kspace.shape[3:] if kspace.shape[2] == 1 else kspace.shape[2:])
+    shape = (echoes, *grid)
+    on = torch.device(device) if device is not None else kspace.device
+    pattern = sampled.reshape(grid).to(torch.complex64)
+    measured = kspace * sampled
+    scaling = optim.data_scaling(
+        bartorch.fftmod(measured[0], axes=(-1, -2, -3), inverse=True)
+    )
+    scaling = scaling or 1.0
+    encoding = linop.CartesianSense(
+        maps.reshape(coils, *grid).to(on),
+        shape,
+        pattern=pattern.to(on),
+        device=device,
+        coil_batch=sense_coil_batch(coils, shape),
+    )
+    solve = optim.FISTA(
+        priors.Wavelet(
+            wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1))),
+            wavelet,
+            joint_axes=(-len(grid) - 1,),
+        ),
+        step=FISTA_STEP,
+        maxiter=iterations,
+    )
+    data = (measured * (1.0 / scaling)).reshape(echoes, coils, *grid)
+    image = scaling * solve(data.to(on), encoding)
+    return image.to("cpu").reshape(kspace.shape[:1] + kspace.shape[2:])
 
 
 def pics_encoding(
