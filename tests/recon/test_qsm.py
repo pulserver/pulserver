@@ -75,11 +75,11 @@ def multi_echo(te_ms, echoes=None, lines=None):
     return echoes, acquisitions, header
 
 
-def test_the_maps_follow_the_last_echo_once_and_take_each_echo_as_pics_makes_it_solved_alone(
+def test_the_maps_follow_the_last_echo_once_and_take_each_echo_as_pics_makes_it(
     device,
 ):
     _, acquisitions, header = multi_echo([3.0, 8.0])
-    plugin = Maps(joint_echoes=False)
+    plugin = Maps()
 
     reconstruct(acquisitions, header, device=device, plugin=plugin)
     pics = Images()
@@ -127,7 +127,7 @@ def test_echoes_solved_together_keep_the_ratio_of_echoes_that_differ_by_a_factor
 ):
     kspace = vials()
     _, acquisitions, header = multi_echo([3.0, 8.0], echoes=[kspace, 0.4 * kspace])
-    plugin = Maps()
+    plugin = Maps(joint_echoes=True)
 
     reconstruct(acquisitions, header, device=device, plugin=plugin)
 
@@ -139,7 +139,7 @@ def test_echoes_solved_together_keep_the_ratio_of_echoes_that_differ_by_a_factor
 
 def test_echoes_solved_together_differ_from_echoes_solved_alone():
     _, acquisitions, header = multi_echo([3.0, 8.0])
-    joint, alone = Maps(), Maps(joint_echoes=False)
+    joint, alone = Maps(joint_echoes=True), Maps()
 
     reconstruct(acquisitions, header, plugin=joint)
     reconstruct(acquisitions, header, plugin=alone)
@@ -153,7 +153,7 @@ def test_echoes_solved_together_differ_from_echoes_solved_alone():
 def test_echoes_that_sample_different_lines_are_solved_alone():
     lines = [range(MATRIX), [line for line in range(MATRIX) if line % 4 != 1]]
     _, acquisitions, header = multi_echo([3.0, 8.0], lines=lines)
-    joint, alone = Maps(), Maps(joint_echoes=False)
+    joint, alone = Maps(joint_echoes=True), Maps()
 
     reconstruct(acquisitions, header, plugin=joint)
     reconstruct(acquisitions, header, plugin=alone)

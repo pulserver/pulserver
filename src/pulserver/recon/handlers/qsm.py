@@ -99,13 +99,13 @@ class QsmRecon(PicsRecon):
     SynthStrip weights are those of :func:`synthstrip_weights`. Without
     fast-qsm the plugin makes the root sum of squares alone and logs why.
 
-    The echoes of a Cartesian volume are solved together once the last is in
+    With ``joint_echoes``, the echoes of a Cartesian volume are solved
+    together once the last is in
     (:func:`~pulserver.recon.handlers.pics.pics_echoes`): one encoding over
     the echoes, one data scaling, and the wavelet coefficients of the echoes
-    kept or zeroed together, so the regularisation leaves the same structure
-    in every echo and the decay between them is that of the data. Echoes
-    that sample different lines, a partial-Fourier axis, a wave-CAIPI volume
-    or ``joint_echoes=False`` solve each echo on its own as ``pics`` does.
+    kept or zeroed together. Without it, and for echoes that sample different
+    lines, a partial-Fourier axis or a wave-CAIPI volume, each echo is its
+    own ``pics`` solve.
 
     Each echo is Fermi filtered and corrected for gradient nonlinearity as a
     complex image, and its magnitude series alone is divided by the receive
@@ -116,13 +116,13 @@ class QsmRecon(PicsRecon):
 
     Parameters
     ----------
-    joint_echoes : bool, default=True
+    joint_echoes : bool, default=False
         Solve the echoes of a volume together.
     **kwargs
         As :class:`~pulserver.recon.handlers.pics.PicsRecon`.
     """
 
-    def __init__(self, joint_echoes: bool = True, **kwargs: Any) -> None:
+    def __init__(self, joint_echoes: bool = False, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.joint_echoes = joint_echoes
         self._echoes: dict[tuple[int, ...], dict[int, tuple[np.ndarray, Any]]] = {}
