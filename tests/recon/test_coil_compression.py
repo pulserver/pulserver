@@ -471,6 +471,27 @@ def test_a_stack_whose_slices_each_carry_calibration_gives_one_basis_from_every_
     np.testing.assert_allclose(np.linalg.norm(kept), np.linalg.norm(samples), rtol=1e-4)
 
 
+def test_a_readout_held_for_a_missing_slices_calibration_costs_the_same_however_many_are_held(
+    monkeypatch,
+):
+    _, _, kspace = coil_phantom(8, MATRIX)
+    context = recon.ReconContext(
+        header=calibration_header(8, MATRIX, slices=2), exam=recon.ExamCache("exam")
+    )
+    gadget = started(recon.CompressChannels(4), context)
+    stream = led_by_calibration(kspace)
+    checks = []
+    original = recon.gadgets.carries
+    monkeypatch.setattr(
+        recon.gadgets, "carries", lambda *args: checks.append(1) or original(*args)
+    )
+
+    for acquisition in stream:
+        assert gadget(acquisition, np.asarray(acquisition.data)) is None
+
+    assert len(checks) <= 4 * len(stream)
+
+
 @pytest.mark.parametrize(
     "flag",
     ["ACQ_IS_NAVIGATION_DATA", "ACQ_IS_RTFEEDBACK_DATA", "ACQ_IS_PHASECORR_DATA"],
