@@ -39,13 +39,16 @@ _pics.coil_maps = _first_echo_maps
 
 
 # The wave-CAIPI solve fits its maps by calling nlinv_estimate on each echo's
-# wave-free calibration readouts directly; the first echo's are kept on the
-# series' context and given to the later echoes.
+# wave-free calibration readouts directly; the first echo's are kept in the
+# stream's memos (ReconContext takes no new attributes) and given to the later
+# echoes.
 import threading  # noqa: E402
 
 from pulserver.recon.handlers.qsm import QsmRecon  # noqa: E402
 
 _unit = threading.local()
+#: Key of the first echo's wave-CAIPI maps in :attr:`ReconContext.memos`.
+_WAVE_MAPS = "qsm first-echo wave-CAIPI maps"
 _wave_image = QsmRecon.wave_image
 _nlinv_estimate = _pics.nlinv_estimate
 
@@ -63,7 +66,7 @@ def _first_echo_nlinv(kspace, traj=None, shape=None):
     if current is None:
         return _nlinv_estimate(kspace, traj, shape)
     context, echo = current
-    kept = getattr(context, "_first_echo_wave_maps", None)
+    kept = context.memos.get(_WAVE_MAPS)
     if (
         echo > 0
         and kept is not None
@@ -75,7 +78,7 @@ def _first_echo_nlinv(kspace, traj=None, shape=None):
         return kept.clone()
     maps = _nlinv_estimate(kspace, traj, shape)
     if echo == 0:
-        context._first_echo_wave_maps = maps
+        context.memos[_WAVE_MAPS] = maps
     return maps
 
 
