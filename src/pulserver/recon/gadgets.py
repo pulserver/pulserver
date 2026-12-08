@@ -323,7 +323,7 @@ class CompressChannels(Gadget):
     def startup(self, context):
         super().startup(context)
         self._held: list[tuple[Any, np.ndarray]] = []
-        self._held_calibrated: set[int] = set()
+        self._held_calibrated: dict[int, set[int]] = {}
         self._held_leading = 0
         self._queued: list[tuple[Any, np.ndarray]] = []
         self._after_following = False
@@ -347,7 +347,10 @@ class CompressChannels(Gadget):
             return self._unchanged(acquisition, data)
         self._held.append((acquisition, np.array(data)))
         if carries(acquisition, CALIBRATION):
-            self._held_calibrated.add(
+            calibration_space = int(
+                acquisition_label(acquisition, "encoding_space_ref", 0) or 0
+            )
+            self._held_calibrated.setdefault(calibration_space, set()).add(
                 int(acquisition_label(acquisition, "slice", 0) or 0)
             )
         if not carries(acquisition, _FOLLOWING):
@@ -356,9 +359,11 @@ class CompressChannels(Gadget):
             return None
         space = int(acquisition_label(acquisition, "encoding_space_ref", 0) or 0)
         calibrated = self._held_calibrated
-        if calibrated and len(calibrated) < self._slices.get(space, 1):
+        if any(
+            len(slices) < self._slices.get(on, 1) for on, slices in calibrated.items()
+        ):
             # Calibration read slice by slice, as a single-shot train carries
-            # it: the basis waits for every slice's.
+            # it: the basis waits for every slice its own space states.
             return None
         if not calibrated:
             # A Cartesian scan that opens with no calibration gives the basis
@@ -394,7 +399,7 @@ class CompressChannels(Gadget):
     def _unchanged(self, acquisition: Any, data: np.ndarray) -> Any:
         """Return ``data``, after the readouts held as they arrived when there are any."""
         held, self._held = self._held, []
-        self._held_calibrated, self._held_leading = set(), 0
+        self._held_calibrated, self._held_leading = {}, 0
         return [*held, (acquisition, data)] if held else data
 
     def _batched(self, acquisition: Any, data: np.ndarray) -> Any:
@@ -416,7 +421,7 @@ class CompressChannels(Gadget):
             return []
         basis = self.context.coil_compression or self._basis()
         held, self._held, self._queued = [*self._held, *self._queued], [], []
-        self._held_calibrated, self._held_leading = set(), 0
+        self._held_calibrated, self._held_leading = {}, 0
         if self.batch > 1:
             return self._projected(held, basis)
         return [

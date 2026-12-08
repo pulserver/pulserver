@@ -492,6 +492,24 @@ def test_a_readout_held_for_a_missing_slices_calibration_costs_the_same_however_
     assert len(checks) <= 4 * len(stream)
 
 
+def test_a_calibration_space_of_one_slice_gives_the_basis_at_the_first_imaging_readout_of_a_slab_of_many():
+    _, _, kspace = coil_phantom(8, MATRIX)
+    header = calibration_header(8, MATRIX, slices=4, calibration=MATRIX)
+    header.encoding[1].encodingLimits.slice = None
+    context = recon.ReconContext(header=header, exam=recon.ExamCache("exam"))
+    gadget = started(recon.CompressChannels(4), context)
+    calibration = readouts(kspace, "ACQ_IS_PARALLEL_CALIBRATION", lines=range(8, 24))
+    for acquisition in calibration:
+        acquisition.encoding_space_ref = 1
+    (imaging,) = readouts(kspace, lines=[2])
+
+    held = [gadget(a, np.asarray(a.data)) for a in calibration]
+    given = gadget(imaging, np.asarray(imaging.data))
+
+    assert held == [None] * len(calibration)
+    assert [acquisition for acquisition, _ in given] == [*calibration, imaging]
+
+
 @pytest.mark.parametrize(
     "flag",
     ["ACQ_IS_NAVIGATION_DATA", "ACQ_IS_RTFEEDBACK_DATA", "ACQ_IS_PHASECORR_DATA"],
