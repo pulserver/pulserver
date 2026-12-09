@@ -17,6 +17,7 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     PULSE_DURATION,
     SPOILING_CYCLES,
     SPSP_SPATIAL_TIME_BW_PRODUCT,
+    SPSP_TIMING_THICKNESS,
     TIME_BW_PRODUCT,
     _pair_matrix,
     caipi_shift,
@@ -174,6 +175,7 @@ class Epi3D(SequencePlugin):
             duration_s=PULSE_DURATION,
             time_bw_product=TIME_BW_PRODUCT,
             spatial_time_bw_product=SPSP_SPATIAL_TIME_BW_PRODUCT,
+            spsp_timing_thickness_m=SPSP_TIMING_THICKNESS,
             hard_duration_s=HARD_PULSE_DURATION,
             fat_shift_ppm=FAT_SHIFT_PPM,
         )
@@ -507,6 +509,7 @@ def _calibration(system: pp.Opts, a: dict, exc, epi):
         duration_s=held or PULSE_DURATION,
         time_bw_product=TIME_BW_PRODUCT,
         spatial_time_bw_product=SPSP_SPATIAL_TIME_BW_PRODUCT,
+        spsp_timing_thickness_m=SPSP_TIMING_THICKNESS,
         hard_duration_s=held or HARD_PULSE_DURATION,
         fat_shift_ppm=FAT_SHIFT_PPM,
     )
