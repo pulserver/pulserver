@@ -9,6 +9,7 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     CALIBRATION_FLIP_DEG,
     CALIBRATIONS,
     FAT_SHIFT_PPM,
+    FIELD_PAIR_FAT_SATURATION,
     FLEET_DUMMY_SHOTS,
     HARD_PULSE_DURATION,
     MAX_GRAD,
@@ -333,6 +334,7 @@ def _spin_echo_pair(
         field_pair_n_x=n_x,
         field_pair_n_y=n_y,
         field_pair_spin_echo=True,
+        fat_saturation=FIELD_PAIR_FAT_SATURATION,
         calibration="gre",
         sbref=False,
     )
