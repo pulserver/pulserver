@@ -55,6 +55,7 @@ from pulserver.design import (
     StatedParam,
     TimeParam,
     option,
+    recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 
@@ -73,6 +74,13 @@ CALIBRATION = option(
 #: phase and partition encode at zero, which the reconstruction fits echo by
 #: echo.
 NAVIGATOR = option("navigator", True, **OPTIONS["navigator"])
+#: The unfold of an undersampled slab, stated to the reconstruction as its
+#: ``EpiUnfold`` parameter: ``"sense"``, by the slab's coil maps; or
+#: ``"grappa"``, the samples the lattice skips filled first by lattice GRAPPA
+#: calibrated on the forward calibration.
+UNFOLD = option(
+    "unfold", "sense", choices=("sense", "grappa"), user=OWN + 2, label="Unfold"
+)
 #: Navigator lines every shot reads.
 _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 
@@ -150,7 +158,10 @@ class Epi3D(SequencePlugin):
     protocol |= user_entries(app, protocol)
 
     def generate(self, system, protocol):
-        return self.app(system, **stretched_pair(system, protocol.arguments))
+        designed = self.app(system, **stretched_pair(system, protocol.arguments))
+        for part in designed if isinstance(designed, list) else [designed]:
+            recon_parameters(part, EpiUnfold=UNFOLD)
+        return designed
 
     def evaluate(self, system, protocol):
         # A TR is a volume: one shot of every shell, each an excitation, the
