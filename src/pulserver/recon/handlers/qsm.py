@@ -58,6 +58,12 @@ PHASE_SIGN = -1
 #: series, so an unbounded T2* would leave every realistic value at zero.
 R2STAR_FLOOR = 1.0
 
+#: Wavelet weight and iterations of the echoes' ``pics`` solve for a phantom.
+#: At wave-CAIPI R 15 the shipped ``pics`` weight shrinks the weak late echoes,
+#: steepening the decay and hiding vials from fast-qsm's compartment search.
+PHANTOM_WAVELET = 0.001
+PHANTOM_ITERATIONS = 100
+
 #: Where FreeSurfer's SynthStrip weights are installed, under the site library
 #: (``pulserver site install``) or under the Python environment's prefix.
 SYNTHSTRIP_WEIGHTS = "share/fastqsm/synthstrip.1.pt"
@@ -118,15 +124,35 @@ class QsmRecon(PicsRecon):
     ----------
     joint_echoes : bool, default=False
         Solve the echoes of a volume together.
+    phantom_wavelet, phantom_iterations : float, int
+        ``wavelet`` and ``iterations`` of a stream whose anatomy is
+        ``phantom``, in place of those of ``kwargs``.
     **kwargs
         As :class:`~pulserver.recon.handlers.pics.PicsRecon`.
     """
 
-    def __init__(self, joint_echoes: bool = False, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        joint_echoes: bool = False,
+        phantom_wavelet: float = PHANTOM_WAVELET,
+        phantom_iterations: int = PHANTOM_ITERATIONS,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
         self.joint_echoes = joint_echoes
+        self.phantom_wavelet = phantom_wavelet
+        self.phantom_iterations = phantom_iterations
+        self._solve = (self.wavelet, self.iterations)
         self._echoes: dict[tuple[int, ...], dict[int, tuple[np.ndarray, Any]]] = {}
         self._kspace: dict[tuple[int, ...], dict[int, tuple[Any, ...]]] = {}
+
+    def startup(self, context: ReconContext) -> None:
+        super().startup(context)
+        self.wavelet, self.iterations = (
+            (self.phantom_wavelet, self.phantom_iterations)
+            if _anatomy(context.header) == "phantom"
+            else self._solve
+        )
 
     def spawn(self) -> QsmRecon:
         clone = super().spawn()

@@ -30,10 +30,15 @@ class Maps(QsmRecon):
         super().__init__(**{**UNCORRECTED, **kwargs})
         self.results = []
         self.calls = []
+        self.solves = []
 
     def spawn(self):
         clone = super().spawn()
-        clone.results, clone.calls = self.results, self.calls
+        clone.results, clone.calls, clone.solves = (
+            self.results,
+            self.calls,
+            self.solves,
+        )
         return clone
 
     def recon(self, context, branch, data):
@@ -43,6 +48,7 @@ class Maps(QsmRecon):
 
     def maps(self, context, data, echoes, te, magnitudes=None):
         self.calls.append((echoes, te, magnitudes))
+        self.solves.append((self.wavelet, self.iterations))
         return []
 
 
@@ -82,7 +88,7 @@ def test_the_maps_follow_the_last_echo_once_and_take_each_echo_as_pics_makes_it(
     plugin = Maps()
 
     reconstruct(acquisitions, header, device=device, plugin=plugin)
-    pics = Images()
+    pics = Images(wavelet=qsm.PHANTOM_WAVELET, iterations=qsm.PHANTOM_ITERATIONS)
     reconstruct(acquisitions, header, device=device, plugin=pics)
 
     expected = magnitudes(pics.results)
@@ -392,3 +398,29 @@ def test_the_rss_is_that_of_the_corrected_magnitudes_with_their_attributes():
     np.testing.assert_allclose(rss.data, 5.0)
     assert rss.attributes["ImageProcessingHistory"] == ["PULSERVER", "N4"]
     assert rss.attributes["SeriesDescriptionAdditional"] == "_RSS"
+
+
+@pytest.mark.parametrize(
+    ("value", "solve"),
+    [
+        (None, (qsm.PHANTOM_WAVELET, qsm.PHANTOM_ITERATIONS)),
+        ("1", (0.004, 20)),
+        ("2", (0.004, 20)),
+    ],
+)
+def test_a_phantom_is_solved_with_the_phantom_wavelet_and_iterations_and_the_rest_as_configured(
+    value, solve
+):
+    _, acquisitions, header = multi_echo([3.0, 8.0])
+    strings = [] if value is None else [SimpleNamespace(name="QsmAnatomy", value=value)]
+    header.userParameters = SimpleNamespace(
+        userParameterLong=[],
+        userParameterDouble=[],
+        userParameterString=strings,
+        userParameterBase64=[],
+    )
+    plugin = Maps(wavelet=0.004, iterations=20)
+
+    reconstruct(acquisitions, header, plugin=plugin)
+
+    assert plugin.solves == [solve]
