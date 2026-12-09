@@ -1833,3 +1833,47 @@ def test_an_sbref_is_kept_with_its_drawn_maps_at_its_position(
     assert along == 4.0
     assert _missing(drawn, steep)[inside].max() < 1e-3
     assert plane.shape == (1, 48, 48)
+
+
+def _slab_maps(shape=(8, 32, 32), coils=8):
+    z, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    maps = np.stack(
+        [
+            np.exp(
+                -(((y - 10 * np.cos(c)) / 14.0) ** 2)
+                - ((x - 10 * np.sin(c)) / 14.0) ** 2
+                - ((z - 3 * np.cos(2 * c)) / 6.0) ** 2
+            )
+            * np.exp(1j * c)
+            for c in range(coils)
+        ]
+    ).astype(np.complex64)
+    return maps / np.sqrt((np.abs(maps) ** 2).sum(axis=0, keepdims=True))
+
+
+def test_a_slab_whose_header_states_grappa_is_filled_on_its_lattice_before_the_solve(
+    device,
+):
+    from bartorch import fft
+
+    from pulserver.recon.handlers import epi
+
+    shape = (8, 32, 32)
+    z, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    image = (((y / 11.0) ** 2 + (x / 9.0) ** 2 + (z / 5.0) ** 2) < 1).astype(
+        np.complex64
+    )
+    maps = _slab_maps(shape)
+    full = fft(torch.from_numpy(maps * image[None]), (-1, -2, -3), unitary=True)
+    sampled = torch.zeros(shape, dtype=torch.bool)
+    sampled[0::2, 0::2] = True
+    sampled[1::2, 1::2] = True
+    plugin = epi.EpiRecon(0.0)
+    plugin.unfold = "grappa"
+    plugin.grappa_calibration = full[:, 1:7, 10:22, 10:22].numpy()
+
+    filled = plugin._grappa_filled((full * sampled).to(device), sampled.to(device))
+
+    assert len(plugin.grappa_kernels) == 1
+    skipped = full * ~sampled
+    assert (filled.cpu() - full).norm() < 0.1 * skipped.norm()

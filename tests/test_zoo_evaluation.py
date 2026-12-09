@@ -2625,3 +2625,16 @@ def test_a_field_pair_period_asked_back_lengthens_the_pair_and_the_scan_and_not_
     played = sum(seq.duration()[0] for seq in chain)
     rounding = SYSTEM.block_duration_raster * sum(map(_excitations, chain))
     assert abs(asked.duration - played) <= rounding + 1e-9
+
+
+@pytest.mark.parametrize("unfold", ["sense", "grappa"])
+def test_an_epi3d_scan_states_the_slab_unfold_it_is_loaded_with_to_its_reconstruction(
+    unfold,
+):
+    plugin = load_plugin(_plugins.SEQUENCES / "epi3d.py", {"unfold": unfold})
+    protocol = _protocol(plugin, {"nx": 64, "ny": 32, "nslices": 8})
+
+    main = _main(plugin, protocol)
+
+    assert main.get_definition("EpiUnfold") == unfold
+    assert "EpiUnfold" in main.get_definition("ReconParameters").split()

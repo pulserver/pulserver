@@ -626,6 +626,19 @@ EPI_SOLVE = "linear"
 EPI_LINEAR_L2 = 1e-3
 EPI_LINEAR_ITERATIONS = 100
 
+#: Unfold of an undersampled slab without a shot-pose fit: ``"sense"``, by the
+#: slab's coil maps; ``"grappa"``, the samples its lattice skips filled first by
+#: lattice GRAPPA (:func:`bartorch.tools.grappa`) calibrated on the slab's
+#: forward calibration, whose kernels carry the coils' variation along the
+#: partitions that maps fitted on a few coarse partitions smooth away. The
+#: header's ``EpiUnfold`` user parameter states it for a scan.
+EPI_UNFOLD = "sense"
+#: Kernel extent of the slab GRAPPA fill along the phase encode and the
+#: readout; along the partitions it spans one lattice period and the samples
+#: either side.
+EPI_GRAPPA_KERNEL = (5, 5)
+EPI_GRAPPA_LAMBDA = 1e-3
+
 #: Solver of an unposed, unsegmented linear unit: ``"unfold"``, the closed-form
 #: Tikhonov SENSE solution per aliasing set of the unit's sampling lattice
 #: (:class:`bartorch.apps.SenseUnfolding`), built once for the unit's maps and
@@ -959,6 +972,9 @@ class EpiRecon(PicsRecon):
         self.pair_jacobian = {}
         self.pair_geometry = PairGeometry()
         self.shot_segments = None
+        self.unfold = EPI_UNFOLD
+        self.grappa_calibration = None
+        self.grappa_kernels = {}
         self.shot_poses = None
         self.posed_eigen = None
         self.phase_references = {}
@@ -998,6 +1014,13 @@ class EpiRecon(PicsRecon):
         self.calibrations = {}
         self.slice_calibrations = []
         self.receive_fields = {}
+        self.unfold = str(
+            user_parameter(context.header, "EpiUnfold", EPI_UNFOLD) or EPI_UNFOLD
+        ).lower()
+        if self.unfold not in ("sense", "grappa"):
+            raise ValueError(f"EpiUnfold is 'sense' or 'grappa', got {self.unfold!r}")
+        self.grappa_calibration = None
+        self.grappa_kernels = {}
         self.full_resolution_maps = {}
         self.field = None
         self.field_pair = {}
@@ -1281,6 +1304,9 @@ class EpiRecon(PicsRecon):
             for unit in units:
                 maps = coil_maps(context, unit, estimate=epi_nlinv_estimate)
                 kspace = _zero_filled(unit.ref)
+                slab = int(np.prod(kspace.shape[1:-2])) > 1
+                if self.unfold == "grappa" and polarity == 0 and slab:
+                    self.grappa_calibration = _acquired_region(kspace)
                 if int(np.prod(kspace.shape[1:-2])) == 1 and polarity == 0:
                     self._measure_receive_field(context, unit, kspace, maps)
                 if int(np.prod(kspace.shape[1:-2])) == 1:
@@ -1418,6 +1444,11 @@ class EpiRecon(PicsRecon):
     ):
         """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size)`` of a segmented slab, has each shot's rigid pose fitted jointly with its image and encoded (:meth:`_shot_poses`), every solve from zero; a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
+        if self.unfold == "grappa" and motion is None and not bands:
+            filled = self._grappa_filled(volume, sampled)
+            if filled is not None:
+                volume = filled
+                sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
         wavelet = self._wavelet(
@@ -1694,6 +1725,41 @@ class EpiRecon(PicsRecon):
             steps,
         )
         return posed, image
+
+    def _grappa_filled(self, volume, sampled):
+        """Return a slab's ``(coils, z, y, x)`` k-space with the samples its lattice skips filled by GRAPPA within its acquired range, or ``None`` where it is no undersampled slab or no forward slab calibration is held.
+
+        The kernels of each lattice are fitted once (:func:`bartorch.tools.grappa_kernel`).
+        """
+        import torch
+        from bartorch import tools
+
+        calibration = self.grappa_calibration
+        if calibration is None or volume.shape[1] < 2 or bool(sampled.all()):
+            return None
+        cell = tools.lattice_cell(sampled.cpu())
+        key = (tuple(cell.shape), cell.numpy().tobytes(), str(volume.device))
+        kernels = self.grappa_kernels.get(key)
+        if kernels is None:
+            size = (cell.shape[0] + 1 + cell.shape[0] % 2, *EPI_GRAPPA_KERNEL)
+            start = time.perf_counter()
+            kernels = tools.grappa_kernel(
+                torch.as_tensor(calibration).to(volume.device, volume.dtype),
+                cell,
+                size,
+                EPI_GRAPPA_LAMBDA,
+            )
+            self.grappa_kernels[key] = kernels
+            _log.info(
+                "EPI slab unfolded by GRAPPA: lattice cell %s, %d kernels of %s "
+                "fitted in %.2f s",
+                tuple(cell.shape),
+                len(kernels),
+                size,
+                time.perf_counter() - start,
+            )
+        filled = tools.grappa(volume, kernels, cell)
+        return filled * _acquired_box(sampled).to(filled.device)
 
     def _unfolded(self, volume, maps, sampled, context, l2):
         """Return the unit's image by :class:`bartorch.apps.SenseUnfolding`, kept for later units of the same maps and sampling, or ``None`` where ``EPI_LINEAR_SOLVER`` or the lattice calls for conjugate gradients."""
@@ -2568,6 +2634,32 @@ def fully_encoded_maps(kspace, radius=None):
     return (blended / blended.abs().square().sum(dim=0).sqrt().clamp_min(1e-12)).to(
         torch.complex64
     )
+
+
+def _acquired_box(sampled):
+    """Return the box of a ``(z, y, x)`` sampling mask's acquired range along every axis, as a mask."""
+    import torch
+
+    box = torch.ones(sampled.shape, dtype=torch.bool)
+    for axis in range(sampled.ndim):
+        others = tuple(a for a in range(sampled.ndim) if a != axis)
+        lines = sampled.cpu().any(dim=others).nonzero().flatten()
+        index = torch.arange(sampled.shape[axis])
+        shape = [1] * sampled.ndim
+        shape[axis] = -1
+        box &= ((index >= lines.min()) & (index <= lines.max())).reshape(shape)
+    return box
+
+
+def _acquired_region(kspace):
+    """Return ``(coils, *grid)`` calibration k-space cropped to the box its samples span."""
+    acquired = np.abs(kspace).sum(axis=0) > 0
+    spans = []
+    for axis in range(acquired.ndim):
+        others = tuple(a for a in range(acquired.ndim) if a != axis)
+        lines = np.flatnonzero(acquired.any(axis=others))
+        spans.append(slice(int(lines[0]), int(lines[-1]) + 1))
+    return np.ascontiguousarray(kspace[(slice(None), *spans)])
 
 
 def epi_nlinv_estimate(kspace):
