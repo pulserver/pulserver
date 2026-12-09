@@ -639,10 +639,46 @@ def test_a_calibration_is_fitted_at_the_epi_sobolev_weight_and_a_slab_without_ph
         epi, "nlinv_estimate", lambda kspace, **options: given.update(options)
     )
     monkeypatch.setattr(epi, "EPI_SOBOLEV", 1.0)
+    monkeypatch.setattr(epi, "EPI_MAP_CROP", None)
 
     epi.epi_nlinv_estimate(np.ones(shape, np.complex64))
 
     assert given == {"sobolev": 1.0, **pole}
+
+
+@pytest.mark.parametrize(
+    ("voxel_mm", "margin"), [((1.0, 2.0, 2.0), 6), ((0.8, 0.5, 0.5), 12), (None, 3)]
+)
+def test_epi_maps_are_cropped_with_the_margin_in_voxels_of_the_finest_axis(
+    monkeypatch, voxel_mm, margin
+):
+    from pulserver.recon.handlers import epi
+
+    given = {}
+    monkeypatch.setattr(
+        epi, "nlinv_estimate", lambda kspace, **options: given.update(options)
+    )
+    monkeypatch.setattr(epi, "EPI_MAP_CROP", 0.8)
+    monkeypatch.setattr(epi, "EPI_MAP_MARGIN_MM", 6.0)
+
+    epi.epi_nlinv_estimate(np.ones((2, 1, 4, 4), np.complex64), voxel_mm)
+
+    assert given["crop"] == 0.8
+    assert given["margin"] == margin
+
+
+def test_maps_blended_into_a_fully_encoded_reference_are_not_cropped(monkeypatch):
+    from pulserver.recon.handlers import epi
+
+    given = {}
+    monkeypatch.setattr(
+        epi, "nlinv_estimate", lambda kspace, **options: given.update(options)
+    )
+    monkeypatch.setattr(epi, "EPI_MAP_CROP", 0.8)
+
+    epi.epi_nlinv_estimate(np.ones((2, 1, 4, 4), np.complex64), crop=False)
+
+    assert "crop" not in given
 
 
 @pytest.mark.parametrize(

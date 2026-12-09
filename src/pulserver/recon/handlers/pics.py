@@ -488,6 +488,8 @@ def nlinv_estimate(
     *,
     sobolev: float | None = None,
     phase_pole: bool = True,
+    crop: float | None = None,
+    margin: int = 0,
 ) -> Any:
     """Return the coil maps :func:`bartorch.apps.nlinv_maps` fits to ``kspace``, with phase-pole correction unless ``phase_pole`` is false.
 
@@ -502,7 +504,10 @@ def nlinv_estimate(
     k-space whose calibration grid has such an axis, a slab of 3 partitions
     or fewer on a matrix of 48 or more, is fitted without it. ``sobolev`` is
     the Sobolev weight of the maps on the calibration grid
-    (:func:`bartorch.apps.nlinv_maps`); ``None`` for BART's.
+    (:func:`bartorch.apps.nlinv_maps`); ``None`` for BART's. ``crop`` and
+    ``margin`` crop Cartesian maps to their ESPIRiT support grown by
+    ``margin`` voxels (:func:`bartorch.apps.nlinv_maps`); ``None`` keeps them
+    everywhere.
     """
     from bartorch import apps
 
@@ -517,6 +522,7 @@ def nlinv_estimate(
         shape=shape,
         phase_pole=PHASE_POLE_STEP if detectable else None,
         **({} if sobolev is None else {"sobolev": sobolev}),
+        **({} if crop is None else {"crop": crop, "margin": margin}),
     )
 
 

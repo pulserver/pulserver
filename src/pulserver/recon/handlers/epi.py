@@ -7,6 +7,7 @@ from typing import NamedTuple
 __all__ = ["PLUGIN", "EpiPhaseCorrection", "EpiRecon", "RampSampling"]
 
 import dataclasses
+import functools
 import importlib.util
 import logging
 import math
@@ -1042,7 +1043,9 @@ class EpiRecon(PicsRecon):
             return False
         if data.ref is not None:
             return False
-        stored = coil_maps(context, data, estimate=epi_nlinv_estimate, required=False)
+        stored = coil_maps(
+            context, data, estimate=_maps_estimate(context, data), required=False
+        )
         return stored is None and slab_plane_maps(context, data) is None
 
     def _release_pairs(self, context) -> None:
@@ -1244,7 +1247,7 @@ class EpiRecon(PicsRecon):
         """Estimate the maps of each held calibration slice on its own, and keep its position and k-space: the position places the bands of a multiband unit (:meth:`_band_positions`), the k-space trains :func:`full_resolution_maps`; a slice of the forward polarity also has its receive field measured (:meth:`_measure_receive_field`)."""
         for polarity, units in self.calibrations.items():
             for unit in units:
-                maps = coil_maps(context, unit, estimate=epi_nlinv_estimate)
+                maps = coil_maps(context, unit, estimate=_maps_estimate(context, unit))
                 kspace = _zero_filled(unit.ref)
                 if int(np.prod(kspace.shape[1:-2])) == 1 and polarity == 0:
                     self._measure_receive_field(context, unit, kspace, maps)
@@ -1558,19 +1561,8 @@ class EpiRecon(PicsRecon):
         if not self.shot_motion:
             return None
         masks = shot_masks(data.data, tuple(volume.shape[1:]))
-        encodings = getattr(context.header, "encoding", None) or ()
-        index = int(getattr(data.data.reference, "encoding_space_ref", 0) or 0)
-        if masks is None or index >= len(encodings):
-            return None
-        space = encodings[index].encodedSpace
-        fov, matrix = space.fieldOfView_mm, space.matrixSize
-        voxel = tuple(
-            float(getattr(fov, axis) or 0)
-            / 1000.0
-            / max(int(getattr(matrix, axis) or 1), 1)
-            for axis in ("z", "y", "x")
-        )
-        return None if min(voxel) <= 0 else (masks, voxel)
+        voxel = None if masks is None else _voxel_mm(context, data)
+        return None if voxel is None else (masks, tuple(v / 1000.0 for v in voxel))
 
     def _shot_poses(self, volume, maps, sampled, motion, start, steps, context, l2):
         """Return the ``(masks, voxel_size, rotations, shifts)`` of a segmented slab and its conjugate-gradient image in those poses.
@@ -1864,7 +1856,9 @@ class EpiRecon(PicsRecon):
         """
         try:
             maps = coil_maps(
-                context, _polarity_of(data, volume), estimate=epi_nlinv_estimate
+                context,
+                _polarity_of(data, volume),
+                estimate=_maps_estimate(context, data),
             ).reshape(volume.shape)
         except MissingCalibration as missing:
             bands = band_maps(context, data, volume.shape)
@@ -1884,7 +1878,7 @@ class EpiRecon(PicsRecon):
 
             def fitted():
                 self._self_calibrated(context, data, reason)
-                return epi_nlinv_estimate(volume)
+                return epi_nlinv_estimate(volume, _voxel_mm(context, data))
 
             return context.memoized(key, fitted)
         if volume.shape[1] != 1:
@@ -1917,6 +1911,7 @@ class EpiRecon(PicsRecon):
             torch.from_numpy(np.ascontiguousarray(calibration, dtype=np.complex64)),
             maps[:, 0],
             context.device,
+            _voxel_mm(context, data),
         )[:, None]
         self.full_resolution_maps[location] = refined
         _log.info(
@@ -2398,6 +2393,16 @@ EPI_VIRTUAL_COILS_ACCELERATED = 12
 #: other.
 EPI_SOBOLEV = 1.0
 
+#: ESPIRiT eigenvalue at and below which the coil maps of EPI calibration and
+#: SBRef data are set to zero (:func:`bartorch.apps.nlinv_maps` ``crop``), and
+#: the margin, in mm, by which that support is grown so that a head moved by up
+#: to that much stays inside it. Maps that run on smoothly into the air leave a
+#: band of residual in the low-signal background behind the occiput, where an
+#: unfolding takes their extrapolation for signal; ``None`` keeps the maps
+#: everywhere. Images are zero outside the grown support.
+EPI_MAP_CROP: float | None = 0.8
+EPI_MAP_MARGIN_MM = 6.0
+
 
 #: Kernel extent, consistency weight and conjugate-gradient steps of the
 #: SPIRiT reconstruction :func:`full_resolution_maps` draws coil maps from.
@@ -2406,7 +2411,7 @@ SPIRIT_WEIGHT = 1.0
 SPIRIT_ITERATIONS = 100
 
 
-def full_resolution_maps(kspace, calibration, maps, device):
+def full_resolution_maps(kspace, calibration, maps, device, voxel_mm=None):
     """Return coil maps of a slice fitted to its SBRef at the SBRef's full resolution.
 
     The lattice gaps of ``kspace`` are filled coil by coil by SPIRiT, its
@@ -2430,11 +2435,14 @@ def full_resolution_maps(kspace, calibration, maps, device):
         ``(coils, y, x)`` maps of the slice from its calibration.
     device : str or torch.device
         Device of the kernel fit, the SPIRiT solve and the NLINV fit.
+    voxel_mm : tuple of float, default=None
+        In-plane voxel size in mm, for the margin of the maps' crop
+        (:func:`map_crop`).
 
     Returns
     -------
     torch.Tensor
-        ``(coils, y, x)`` maps, of unit root-sum-of-squares, on the device and
+        ``(coils, y, x)`` maps, of unit root-sum-of-squares inside their support, on the device and
         of the dtype of ``maps``; ``maps`` itself where the calibration holds
         no signal.
     """
@@ -2459,7 +2467,9 @@ def full_resolution_maps(kspace, calibration, maps, device):
         maxiter=SPIRIT_ITERATIONS,
     )
     filled = solve(kspace, sampling).reshape(shape)
-    fitted = apps.nlinv_maps(filled, size=max(grid), sobolev=EPI_SOBOLEV)
+    fitted = apps.nlinv_maps(
+        filled, size=max(grid), sobolev=EPI_SOBOLEV, **map_crop(voxel_mm)
+    )
     return fitted.reshape(shape).to(maps.device, maps.dtype)
 
 
@@ -2526,7 +2536,9 @@ def fully_encoded_maps(kspace, radius=None):
     floor = ENCODED_MAPS_FLOOR * torch.quantile(rss.flatten(), 0.99)
     weight = rss.square() / (rss.square() + floor.square()).clamp_min(1e-30)
     drawn = images / rss.clamp_min(1e-12)
-    nearby = torch.as_tensor(epi_nlinv_estimate(kspace.to(torch.complex64)[:, None]))
+    nearby = torch.as_tensor(
+        epi_nlinv_estimate(kspace.to(torch.complex64)[:, None], crop=False)
+    )
     nearby = nearby.reshape(shape).to(images.device, torch.complex64)
     phase = torch.exp(1j * torch.angle((nearby.conj() * drawn).sum(dim=0)))
     blended = weight * drawn + (1 - weight) * nearby * phase
@@ -2535,18 +2547,56 @@ def fully_encoded_maps(kspace, radius=None):
     )
 
 
-def epi_nlinv_estimate(kspace):
+def _voxel_mm(context, data):
+    """Return the ``(z, y, x)`` voxel size in mm of the encoded space of ``data``; ``None`` where the header states none."""
+    encodings = getattr(getattr(context, "header", None), "encoding", None) or ()
+    reference = getattr(getattr(data, "data", None), "reference", None)
+    index = int(getattr(reference, "encoding_space_ref", 0) or 0)
+    if index >= len(encodings):
+        return None
+    space = encodings[index].encodedSpace
+    fov, matrix = space.fieldOfView_mm, space.matrixSize
+    voxel = tuple(
+        float(getattr(fov, axis) or 0) / max(int(getattr(matrix, axis) or 1), 1)
+        for axis in ("z", "y", "x")
+    )
+    return None if min(voxel) <= 0 else voxel
+
+
+def _maps_estimate(context, data):
+    """:func:`epi_nlinv_estimate` with the voxel size of ``data`` for its crop."""
+    return functools.partial(epi_nlinv_estimate, voxel_mm=_voxel_mm(context, data))
+
+
+def map_crop(voxel_mm=None):
+    """Return the ``crop`` and ``margin`` options of :func:`bartorch.apps.nlinv_maps` for ``EPI_MAP_CROP``.
+
+    ``margin`` is ``EPI_MAP_MARGIN_MM`` in voxels of the smallest of
+    ``voxel_mm``, rounded up; with no voxel size given, ``EPI_MAP_MARGIN_MM``
+    over 2 mm. Empty where ``EPI_MAP_CROP`` is ``None``.
+    """
+    if EPI_MAP_CROP is None:
+        return {}
+    size = min(v for v in voxel_mm if v > 0) if voxel_mm else 2.0
+    return {"crop": EPI_MAP_CROP, "margin": math.ceil(EPI_MAP_MARGIN_MM / size)}
+
+
+def epi_nlinv_estimate(kspace, voxel_mm=None, *, crop=True):
     """Return the coil maps of EPI calibration k-space by :func:`~pulserver.recon.handlers.pics.nlinv_estimate` at ``EPI_SOBOLEV``.
 
     A slab's maps are fitted without phase-pole correction: at ``EPI_SOBOLEV``
     the correction makes BART's fit of a 7T head calibration over ten times
     slower, and in a simulation of a 128 mm slab the images came out as close
-    to the fully sampled gradient echo without it, with no dark spot.
+    to the fully sampled gradient echo without it, with no dark spot. Unless
+    ``crop`` is false, the maps are cropped to their support
+    (:func:`map_crop`, ``voxel_mm`` the voxel size of ``kspace`` in mm).
     """
     slab = kspace.ndim == 4 and kspace.shape[1] > 1
     options = {} if EPI_SOBOLEV is None else {"sobolev": EPI_SOBOLEV}
     if slab:
         options["phase_pole"] = False
+    if crop:
+        options.update(map_crop(voxel_mm))
     return nlinv_estimate(kspace, **options)
 
 
