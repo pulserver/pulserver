@@ -22,10 +22,12 @@ from .pics import (
     MAGNITUDE_SERIES,
     REAL_SERIES,
     PicsRecon,
+    _volume,
     averaged,
     compressed,
     partial_fourier_axes,
     pics_echoes,
+    wave_echoes,
 )
 
 _log = logging.getLogger(__name__)
@@ -105,13 +107,15 @@ class QsmRecon(PicsRecon):
     SynthStrip weights are those of :func:`synthstrip_weights`. Without
     fast-qsm the plugin makes the root sum of squares alone and logs why.
 
-    With ``joint_echoes``, the echoes of a Cartesian volume are solved
-    together once the last is in
-    (:func:`~pulserver.recon.handlers.pics.pics_echoes`): one encoding over
-    the echoes, one data scaling, and the wavelet coefficients of the echoes
-    kept or zeroed together. Without it, and for echoes that sample different
-    lines, a partial-Fourier axis or a wave-CAIPI volume, each echo is its
-    own ``pics`` solve.
+    With ``joint_echoes``, the echoes of a volume are solved together once
+    the last is in: one encoding over the echoes and one data scaling
+    (:func:`~pulserver.recon.handlers.pics.pics_echoes`, the wavelet
+    coefficients of the echoes kept or zeroed together). A wave-CAIPI volume
+    takes the first echo's maps and point-spread function for every echo,
+    and ``joint_prior`` couples the echoes
+    (:func:`~pulserver.recon.handlers.pics.wave_echoes`). Without it, and for
+    echoes that sample different lines or a Cartesian partial-Fourier axis,
+    each echo is its own ``pics`` solve.
 
     Each echo is Fermi filtered and corrected for gradient nonlinearity as a
     complex image, and its magnitude series alone is divided by the receive
@@ -129,6 +133,10 @@ class QsmRecon(PicsRecon):
         of ``kwargs``.
     phantom_iterations : int, default=PHANTOM_ITERATIONS
         ``iterations`` of a stream whose anatomy is ``phantom``.
+    joint_prior : {"wavelet", "llr"}, default="wavelet"
+        Prior of wave-CAIPI echoes solved together, of weight ``wavelet``.
+    joint_block : int, default=8
+        Block edge of the ``"llr"`` prior.
     **kwargs
         As :class:`~pulserver.recon.handlers.pics.PicsRecon`.
     """
@@ -138,10 +146,14 @@ class QsmRecon(PicsRecon):
         joint_echoes: bool = False,
         phantom_wavelet: float = PHANTOM_WAVELET,
         phantom_iterations: int = PHANTOM_ITERATIONS,
+        joint_prior: str = "wavelet",
+        joint_block: int = 8,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
         self.joint_echoes = joint_echoes
+        self.joint_prior = joint_prior
+        self.joint_block = joint_block
         self.phantom_wavelet = phantom_wavelet
         self.phantom_iterations = phantom_iterations
         self._solve = (self.wavelet, self.iterations)
@@ -171,22 +183,28 @@ class QsmRecon(PicsRecon):
             not self.joint_echoes
             or len(te) < 2
             or buffer is None
-            or not buffer.space.cartesian
+            or not (buffer.space.cartesian or data.ref is not None)
             or not self._contrasts_are_images(context, buffer)
         ):
             return self._held(context, data, te, super().recon(context, branch, data))
         data = compressed(context, data, self.virtual_coils)
         buffer = data.data
         held = self._kspace.setdefault(_position(data), {})
-        held[int(buffer.reference.idx.contrast)] = (averaged(buffer), buffer, data)
+        kspace = averaged(buffer) if buffer.space.cartesian else None
+        held[int(buffer.reference.idx.contrast)] = (kspace, buffer, data)
         if len(held) < len(te):
             return []
         del self._kspace[_position(data)]
         units = [held[echo] for echo in sorted(held)]
-        joint = self._joint_images(context, units)
+        if buffer.space.cartesian:
+            joint = self._joint_images(context, units)
+        else:
+            joint = self._joint_wave_images(context, units)
         out: list[ReconResult] | ReconResult | None = []
         for echo, (kspace, buffer_, data_) in enumerate(units):
-            if joint is None:
+            if joint is None and kspace is None:
+                image = self.wave_image(context, data_)
+            elif joint is None:
                 image = self.image(kspace, buffer_.image_shape, context, data_)
             else:
                 image = self._filtered(joint[echo])
@@ -227,6 +245,42 @@ class QsmRecon(PicsRecon):
             images = images[:, 0]
         shape = buffer.image_shape[-images.ndim + 1 :]
         return np.stack([np.array(center_crop(image, shape)) for image in images])
+
+    def _joint_wave_images(
+        self, context: ReconContext, units: list[tuple[Any, ...]]
+    ) -> np.ndarray | None:
+        """Return the complex images ``(echoes, z, y, x)`` of the wave-CAIPI echoes' ``(None, buffer, data)`` solved together over the first echo's maps and point-spread function, not yet filtered; ``None`` where the echoes sample different lines."""
+        import torch
+
+        shape, _, maps, psf = self.wave_operands(units[0][2])
+        waves = torch.stack(
+            [
+                torch.from_numpy(
+                    np.ascontiguousarray(_volume(buffer, shape), dtype=np.complex64)
+                )
+                for _, buffer, _ in units
+            ]
+        )
+        sampled = waves.abs().sum(dim=1) > 0
+        if bool((sampled != sampled[:1]).any()):
+            _log.info("qsm: echoes solved one at a time")
+            return None
+        _log.info(
+            "qsm: %d wave-CAIPI echoes solved together (%s)",
+            len(units),
+            self.joint_prior,
+        )
+        return wave_echoes(
+            waves,
+            maps,
+            psf,
+            shape,
+            self.wavelet,
+            self.iterations,
+            context.device,
+            prior=self.joint_prior,
+            block=self.joint_block,
+        ).numpy()
 
     def _held(
         self,

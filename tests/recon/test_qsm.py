@@ -21,6 +21,7 @@ from pulserver.recon.handlers.pics import MAGNITUDE_SERIES
 from pulserver.recon.handlers.qsm import QsmRecon
 
 pytest.importorskip("bartorch")
+torch = pytest.importorskip("torch")
 
 
 class Maps(QsmRecon):
@@ -424,3 +425,96 @@ def test_a_phantom_is_solved_with_the_phantom_wavelet_and_iterations_and_the_res
     reconstruct(acquisitions, header, plugin=plugin)
 
     assert plugin.solves == [solve]
+
+
+def _wave_echoes_problem(echoes=3):
+    """Wave-encoded k-space of ``echoes`` decaying copies of a block, Ry2 x Rz2, with its maps and point-spread function."""
+    from bartorch import linop
+
+    gen = torch.Generator().manual_seed(0)
+    shape, readout, coils = (8, 16, 16), 32, 4
+    t = np.arange(readout) / readout
+    k = np.stack(
+        [60.0 * np.cos(2 * np.pi * 3 * t), 60.0 * np.sin(2 * np.pi * 3 * t)], axis=-1
+    )
+    psf = linop.wave_psf(k, shape, (0.04, 0.08))
+    _, y, x = torch.meshgrid(*(torch.linspace(-1, 1, n) for n in shape), indexing="ij")
+    maps = torch.stack(
+        [
+            torch.exp(1j * (c * x + 0.5 * y) - 0.3 * (y - c / 4) ** 2)
+            for c in range(coils)
+        ]
+    ).to(torch.complex64)
+    maps = maps / (maps.abs() ** 2).sum(dim=0).sqrt()
+    obj = torch.zeros(shape, dtype=torch.complex64)
+    obj[2:6, 4:12, 3:13] = 1.0
+    obj[3:5, 6:10, 6:10] = 2.0
+    truth = torch.stack([obj * 0.8**e for e in range(echoes)])
+    pattern = torch.zeros(shape[0], shape[1], readout, dtype=torch.complex64)
+    pattern[::2, ::2] = 1
+    pattern[1::2, 1::2] = 1
+    pattern[3:5, 6:10] = 1
+    encoding = linop.WaveSense(
+        maps, (echoes, *shape), readout, pattern, centred=True, psf=psf
+    )
+    waves = encoding(truth) + 1e-4 * torch.randn(
+        echoes, coils, shape[0], shape[1], readout, dtype=torch.complex64, generator=gen
+    )
+    return waves * pattern, maps, psf, shape, truth
+
+
+@pytest.mark.parametrize("prior", ["wavelet", "llr"])
+def test_wave_echoes_solved_together_reach_each_echo(prior):
+    from bartorch.tools import nrmse
+
+    from pulserver.recon.handlers.pics import wave_echoes
+
+    waves, maps, psf, shape, truth = _wave_echoes_problem()
+    images = wave_echoes(waves, maps, psf, shape, 1e-4, 200, None, prior=prior)
+    assert images.shape == truth.shape
+    for image, echo in zip(images, truth, strict=True):
+        assert float(nrmse(echo, image)) < 0.1
+
+
+def test_wave_echoes_refuse_an_unknown_prior():
+    from pulserver.recon.handlers.pics import wave_echoes
+
+    waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=2)
+    with pytest.raises(ValueError, match="'wavelet' or 'llr'"):
+        wave_echoes(waves, maps, psf, shape, 1e-4, 1, None, prior="tv")
+
+
+def _wave_units(waves):
+    return [
+        (None, SimpleNamespace(kspace=w.numpy(), origin={}), SimpleNamespace())
+        for w in waves
+    ]
+
+
+def test_a_wave_volumes_echoes_are_solved_together_over_the_first_echos_operands(
+    monkeypatch,
+):
+    waves, maps, psf, shape, truth = _wave_echoes_problem()
+    plugin = QsmRecon(joint_echoes=True, wavelet=1e-4, iterations=200)
+    operands = []
+    monkeypatch.setattr(
+        plugin,
+        "wave_operands",
+        lambda data: operands.append(data) or (shape, None, maps, psf),
+    )
+    units = _wave_units(waves)
+    images = plugin._joint_wave_images(SimpleNamespace(device=None), units)
+    assert operands == [units[0][2]]
+    for image, echo in zip(images, truth.numpy(), strict=True):
+        assert np.linalg.norm(image - echo) / np.linalg.norm(echo) < 0.1
+
+
+def test_wave_echoes_that_sample_different_lines_are_solved_alone(monkeypatch):
+    waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=2)
+    waves[1, :, 0, 0] = 0
+    plugin = QsmRecon(joint_echoes=True)
+    monkeypatch.setattr(plugin, "wave_operands", lambda data: (shape, None, maps, psf))
+    assert (
+        plugin._joint_wave_images(SimpleNamespace(device=None), _wave_units(waves))
+        is None
+    )

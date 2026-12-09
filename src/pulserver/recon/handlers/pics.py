@@ -435,8 +435,38 @@ class PicsRecon(ReconPlugin):
             If the unit is not one volume of wave-encoded and wave-free
             readouts, or no line was acquired both with and without the wave.
         """
-        import torch
         from bartorch import linop, optim, priors
+
+        shape, wave, maps, psf = self.wave_operands(data)
+        encoding = linop.WaveSense(
+            maps,
+            shape,
+            wave.shape[-1],
+            _complex(np.abs(wave).sum(axis=0) > 0),
+            centred=True,
+            psf=psf,
+            device=context.device,
+        )
+        measured = _complex(wave)
+        scaling = optim.data_scaling(measured, A=encoding)
+        solve = optim.FISTA(
+            priors.Wavelet(wavelet_axes(shape, (-1, -2, -3)), self.wavelet),
+            maxiter=self.iterations,
+        )
+        image = scaling * solve(measured * (1.0 / scaling), encoding)
+        return self._filtered(image.numpy())
+
+    def wave_operands(
+        self, data: ReconData
+    ) -> tuple[tuple[int, ...], np.ndarray, Any, Any]:
+        """Return the image shape, the wave-encoded k-space ``(coils, z, y, readout)``, the maps and the point-spread function of a wave-CAIPI unit, as :meth:`wave_image` solves it.
+
+        Raises
+        ------
+        ValueError
+            As :meth:`wave_image`.
+        """
+        from bartorch import linop
 
         buffer, ref = data.data, data.ref
         volume = ("coil", "partition", "phase_encode", "readout")
@@ -458,28 +488,8 @@ class PicsRecon(ReconPlugin):
         k = _wave_trajectory(buffer, ref)
         scale, delay = linop.wave_calibrate(reference, wave, k, fov)
         psf = linop.wave_psf(k, shape, fov, scale=scale, delay=delay, centred=True)
-
-        def tensor(array: np.ndarray) -> torch.Tensor:
-            return torch.from_numpy(np.ascontiguousarray(array, dtype=np.complex64))
-
-        maps = center_crop(nlinv_estimate(tensor(reference)), shape[-1:])
-        encoding = linop.WaveSense(
-            maps.contiguous(),
-            shape,
-            wave.shape[-1],
-            tensor(np.abs(wave).sum(axis=0) > 0),
-            centred=True,
-            psf=tensor(psf.numpy()),
-            device=context.device,
-        )
-        measured = tensor(wave)
-        scaling = optim.data_scaling(measured, A=encoding)
-        solve = optim.FISTA(
-            priors.Wavelet(wavelet_axes(shape, (-1, -2, -3)), self.wavelet),
-            maxiter=self.iterations,
-        )
-        image = scaling * solve(measured * (1.0 / scaling), encoding)
-        return self._filtered(image.numpy())
+        maps = center_crop(nlinv_estimate(_complex(reference)), shape[-1:])
+        return shape, wave, maps.contiguous(), _complex(psf.numpy())
 
 
 PLUGIN = PicsRecon()
@@ -649,6 +659,72 @@ def pics_image(
     if phase is None:
         return image
     return image.real.to(torch.complex64) * phase.reshape(image.shape)
+
+
+def _complex(array: Any) -> Any:
+    """Return ``array`` as a contiguous complex64 host tensor."""
+    import torch
+
+    return torch.from_numpy(np.ascontiguousarray(array, dtype=np.complex64))
+
+
+def wave_echoes(
+    waves: Any,
+    maps: Any,
+    psf: Any,
+    shape: tuple[int, ...],
+    weight: float,
+    iterations: int,
+    device: str | None,
+    prior: str = "wavelet",
+    block: int = 8,
+) -> Any:
+    """Return the complex images ``(echoes, z, y, x)`` of wave-encoded host k-space ``(echoes, coils, z, y, readout)`` solved as one wave-CAIPI ``pics``.
+
+    The echoes are a batch of one :class:`bartorch.linop.WaveSense` over the
+    maps ``(coils, z, y, x)`` and one point-spread function, sampled where
+    the first echo was, and scaled by the data scaling of the first echo.
+    FISTA runs over ``prior``: ``"wavelet"`` keeps or zeroes a coefficient in
+    every echo together (:class:`bartorch.priors.Wavelet` with ``joint_axes``
+    the echo axis); ``"llr"`` penalises the nuclear norm of each
+    ``block``-edge spatial block's echo matrix
+    (:class:`bartorch.priors.LocallyLowRank`). The iteration runs on
+    ``device``; ``None`` is the host. The images are returned on the host.
+
+    Raises
+    ------
+    ValueError
+        If ``prior`` is neither ``"wavelet"`` nor ``"llr"``.
+    """
+    import torch
+    from bartorch import linop, optim, priors
+
+    echoes = int(waves.shape[0])
+    spatial = (-1, -2, -3)
+    if prior == "wavelet":
+        term = priors.Wavelet(wavelet_axes(shape, spatial), weight, joint_axes=(-4,))
+    elif prior == "llr":
+        term = priors.LocallyLowRank(spatial, weight, joint_axes=(-4,), block=block)
+    else:
+        raise ValueError(f"wave_echoes takes prior 'wavelet' or 'llr', not {prior!r}")
+    pattern = (waves[0].abs().sum(dim=0) > 0).to(torch.complex64)
+    first = linop.WaveSense(
+        maps, shape, int(waves.shape[-1]), pattern, centred=True, psf=psf, device=device
+    )
+    scaling = optim.data_scaling(waves[0] * pattern, A=first) or 1.0
+    del first
+    encoding = linop.WaveSense(
+        maps,
+        (echoes, *shape),
+        int(waves.shape[-1]),
+        pattern,
+        centred=True,
+        psf=psf,
+        device=device,
+    )
+    solve = optim.FISTA(term, maxiter=iterations)
+    image = scaling * solve(waves * pattern * (1.0 / scaling), encoding)
+    return image.to("cpu")
 
 
 def pics_echoes(
