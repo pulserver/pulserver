@@ -22,6 +22,7 @@ from .pics import (
     MAGNITUDE_SERIES,
     REAL_SERIES,
     PicsRecon,
+    _sampled,
     _volume,
     averaged,
     compressed,
@@ -159,6 +160,7 @@ class QsmRecon(PicsRecon):
         self._solve = (self.wavelet, self.iterations)
         self._echoes: dict[tuple[int, ...], dict[int, tuple[np.ndarray, Any]]] = {}
         self._kspace: dict[tuple[int, ...], dict[int, tuple[Any, ...]]] = {}
+        self._waves: dict[tuple[int, ...], _WaveVolume] = {}
 
     def startup(self, context: ReconContext) -> None:
         super().startup(context)
@@ -172,6 +174,7 @@ class QsmRecon(PicsRecon):
         clone = super().spawn()
         clone._echoes = {}
         clone._kspace = {}
+        clone._waves = {}
         return clone
 
     def recon(
@@ -189,22 +192,18 @@ class QsmRecon(PicsRecon):
             return self._held(context, data, te, super().recon(context, branch, data))
         data = compressed(context, data, self.virtual_coils)
         buffer = data.data
+        if not buffer.space.cartesian:
+            return self._wave_echo(context, data, te)
         held = self._kspace.setdefault(_position(data), {})
-        kspace = averaged(buffer) if buffer.space.cartesian else None
-        held[int(buffer.reference.idx.contrast)] = (kspace, buffer, data)
+        held[int(buffer.reference.idx.contrast)] = (averaged(buffer), buffer, data)
         if len(held) < len(te):
             return []
         del self._kspace[_position(data)]
         units = [held[echo] for echo in sorted(held)]
-        if buffer.space.cartesian:
-            joint = self._joint_images(context, units)
-        else:
-            joint = self._joint_wave_images(context, units)
+        joint = self._joint_images(context, units)
         out: list[ReconResult] | ReconResult | None = []
         for echo, (kspace, buffer_, data_) in enumerate(units):
-            if joint is None and kspace is None:
-                image = self.wave_image(context, data_)
-            elif joint is None:
+            if joint is None:
                 image = self.image(kspace, buffer_.image_shape, context, data_)
             else:
                 image = self._filtered(joint[echo])
@@ -246,41 +245,92 @@ class QsmRecon(PicsRecon):
         shape = buffer.image_shape[-images.ndim + 1 :]
         return np.stack([np.array(center_crop(image, shape)) for image in images])
 
-    def _joint_wave_images(
-        self, context: ReconContext, units: list[tuple[Any, ...]]
-    ) -> np.ndarray | None:
-        """Return the complex images ``(echoes, z, y, x)`` of the wave-CAIPI echoes' ``(None, buffer, data)`` solved together over the first echo's maps and point-spread function, not yet filtered; ``None`` where the echoes sample different lines."""
+    def _wave_echo(
+        self, context: ReconContext, data: ReconData, te: list[float]
+    ) -> list[ReconResult] | ReconResult | None:
+        """Place one compressed wave-CAIPI echo into its volume's echo stack; solve the echoes at the last and return :meth:`_held`'s result, nothing before.
+
+        The stack ``(echoes, coils, z, y, readout)`` is allocated once per
+        volume; each echo's k-space is released once placed. The operands are
+        those of the first echo. Echoes that sample the same lines are solved
+        together (:func:`~pulserver.recon.handlers.pics.wave_echoes`), each
+        echo alone over its own lines otherwise.
+        """
         import torch
 
-        shape, _, maps, psf = self.wave_operands(units[0][2])
-        waves = torch.stack(
-            [
-                torch.from_numpy(
-                    np.ascontiguousarray(_volume(buffer, shape), dtype=np.complex64)
-                )
-                for _, buffer, _ in units
+        buffer = data.data
+        echo = int(buffer.reference.idx.contrast)
+        volume = self._waves.get(_position(data))
+        if volume is None:
+            shape = tuple(buffer.image_shape)
+            volume = _WaveVolume(
+                shape,
+                torch.zeros(
+                    (
+                        len(te),
+                        buffer.kspace.shape[0],
+                        *shape[:2],
+                        buffer.kspace.shape[-1],
+                    ),
+                    dtype=torch.complex64,
+                ),
+            )
+            self._waves[_position(data)] = volume
+        if echo == 0:
+            _, _, volume.maps, volume.psf = self.wave_operands(data)
+        _volume(buffer, volume.shape, out=volume.waves[echo].numpy())
+        volume.patterns[echo] = _sampled(buffer, volume.shape)
+        buffer.kspace = np.zeros((0,), dtype=np.complex64)
+        volume.units[echo] = (buffer, data)
+        if len(volume.units) < len(te):
+            return []
+        del self._waves[_position(data)]
+        images = self._wave_images(context, volume)
+        out: list[ReconResult] | ReconResult | None = []
+        for e in sorted(volume.units):
+            buffer_, data_ = volume.units[e]
+            out = self._held(
+                context,
+                data_,
+                te,
+                self.unit_results(context, data_, buffer_, self._filtered(images[e])),
+            )
+        return out
+
+    def _wave_images(self, context: ReconContext, volume: _WaveVolume) -> np.ndarray:
+        """Return the complex images ``(echoes, z, y, x)`` of a filled wave-CAIPI echo stack, not yet filtered."""
+        first = volume.patterns[0]
+        together = all(np.array_equal(p, first) for p in volume.patterns.values())
+        groups = (
+            [(slice(None), first)]
+            if together
+            else [
+                (slice(e, e + 1), volume.patterns[e]) for e in sorted(volume.patterns)
             ]
         )
-        sampled = waves.abs().sum(dim=1) > 0
-        if bool((sampled != sampled[:1]).any()):
-            _log.info("qsm: echoes solved one at a time")
-            return None
         _log.info(
-            "qsm: %d wave-CAIPI echoes solved together (%s)",
-            len(units),
+            "qsm: %d wave-CAIPI echoes solved %s (%s)",
+            len(volume.patterns),
+            "together" if together else "one at a time",
             self.joint_prior,
         )
-        return wave_echoes(
-            waves,
-            maps,
-            psf,
-            shape,
-            self.wavelet,
-            self.iterations,
-            context.device,
-            prior=self.joint_prior,
-            block=self.joint_block,
-        ).numpy()
+        return np.concatenate(
+            [
+                wave_echoes(
+                    volume.waves[echoes],
+                    volume.maps,
+                    volume.psf,
+                    volume.shape,
+                    self.wavelet,
+                    self.iterations,
+                    context.device,
+                    prior=self.joint_prior,
+                    block=self.joint_block,
+                    pattern=pattern,
+                ).numpy()
+                for echoes, pattern in groups
+            ]
+        )
 
     def _held(
         self,
@@ -447,6 +497,18 @@ def synthstrip_weights() -> str | None:
         if shipped.is_file():
             return str(shipped)
     return None
+
+
+class _WaveVolume:
+    """Echo stack of one wave-CAIPI volume while its echoes arrive."""
+
+    def __init__(self, shape: tuple[int, ...], waves: Any) -> None:
+        self.shape = shape
+        self.waves = waves
+        self.maps: Any = None
+        self.psf: Any = None
+        self.patterns: dict[int, np.ndarray] = {}
+        self.units: dict[int, tuple[Any, ReconData]] = {}
 
 
 def _position(data: ReconData) -> tuple[int, int, int, int]:

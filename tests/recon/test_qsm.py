@@ -484,37 +484,92 @@ def test_wave_echoes_refuse_an_unknown_prior():
         wave_echoes(waves, maps, psf, shape, 1e-4, 1, None, prior="tv")
 
 
-def _wave_units(waves):
-    return [
-        (None, SimpleNamespace(kspace=w.numpy(), origin={}), SimpleNamespace())
-        for w in waves
-    ]
+def _wave_unit(kspace, echo):
+    idx = SimpleNamespace(contrast=echo, slice=0, phase=0, set=0, repetition=0)
+    buffer = SimpleNamespace(
+        kspace=np.ascontiguousarray(kspace.numpy()),
+        mask=kspace.abs().sum(dim=0).numpy() > 0,
+        origin={},
+        image_shape=None,
+        reference=SimpleNamespace(idx=idx),
+    )
+    return SimpleNamespace(data=buffer)
+
+
+def _wave_plugin(monkeypatch, shape, maps, psf, **kwargs):
+    plugin = QsmRecon(joint_echoes=True, **kwargs)
+    operands, held = [], []
+    monkeypatch.setattr(
+        plugin,
+        "wave_operands",
+        lambda data: operands.append(data) or (shape, None, maps, psf),
+    )
+    monkeypatch.setattr(
+        plugin, "unit_results", lambda context, data, buffer, image: image
+    )
+    monkeypatch.setattr(
+        plugin,
+        "_held",
+        lambda context, data, te, result: held.append((data, result)) or [],
+    )
+    return plugin, operands, held
+
+
+def _wave_stream(plugin, waves, shape):
+    units = [_wave_unit(w, e) for e, w in enumerate(waves)]
+    for unit in units:
+        unit.data.image_shape = shape
+        out = plugin._wave_echo(
+            SimpleNamespace(device=None),
+            unit,
+            [0.005 * (e + 1) for e in range(len(waves))],
+        )
+    return units, out
 
 
 def test_a_wave_volumes_echoes_are_solved_together_over_the_first_echos_operands(
     monkeypatch,
 ):
     waves, maps, psf, shape, truth = _wave_echoes_problem()
-    plugin = QsmRecon(joint_echoes=True, wavelet=1e-4, iterations=200)
-    operands = []
-    monkeypatch.setattr(
-        plugin,
-        "wave_operands",
-        lambda data: operands.append(data) or (shape, None, maps, psf),
+    plugin, operands, held = _wave_plugin(
+        monkeypatch, shape, maps, psf, wavelet=1e-4, iterations=200
     )
-    units = _wave_units(waves)
-    images = plugin._joint_wave_images(SimpleNamespace(device=None), units)
-    assert operands == [units[0][2]]
-    for image, echo in zip(images, truth.numpy(), strict=True):
+    units, _ = _wave_stream(plugin, waves, shape)
+    assert operands == [units[0]]
+    assert [data for data, _ in held] == units
+    for (_, image), echo in zip(held, truth.numpy(), strict=True):
         assert np.linalg.norm(image - echo) / np.linalg.norm(echo) < 0.1
 
 
-def test_wave_echoes_that_sample_different_lines_are_solved_alone(monkeypatch):
+def test_a_placed_wave_echo_releases_its_kspace_and_nothing_returns_before_the_last(
+    monkeypatch,
+):
     waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=2)
+    plugin, _, held = _wave_plugin(monkeypatch, shape, maps, psf, iterations=1)
+    unit = _wave_unit(waves[0], 0)
+    unit.data.image_shape = shape
+    assert plugin._wave_echo(SimpleNamespace(device=None), unit, [0.005, 0.01]) == []
+    assert unit.data.kspace.size == 0
+    assert held == []
+
+
+def test_wave_echoes_that_sample_different_lines_are_solved_alone(monkeypatch):
+    waves, maps, psf, shape, truth = _wave_echoes_problem(echoes=2)
     waves[1, :, 0, 0] = 0
-    plugin = QsmRecon(joint_echoes=True)
-    monkeypatch.setattr(plugin, "wave_operands", lambda data: (shape, None, maps, psf))
-    assert (
-        plugin._joint_wave_images(SimpleNamespace(device=None), _wave_units(waves))
-        is None
+    plugin, _, held = _wave_plugin(
+        monkeypatch, shape, maps, psf, wavelet=1e-4, iterations=200
     )
+    solved = []
+    from pulserver.recon.handlers import qsm as module
+
+    original = module.wave_echoes
+
+    def spy(waves_, *args, **kwargs):
+        solved.append(int(waves_.shape[0]))
+        return original(waves_, *args, **kwargs)
+
+    monkeypatch.setattr(module, "wave_echoes", spy)
+    _wave_stream(plugin, waves, shape)
+    assert solved == [1, 1]
+    for (_, image), echo in zip(held, truth.numpy(), strict=True):
+        assert np.linalg.norm(image - echo) / np.linalg.norm(echo) < 0.1

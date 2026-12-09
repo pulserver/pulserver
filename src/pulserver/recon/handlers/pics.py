@@ -678,12 +678,15 @@ def wave_echoes(
     device: str | None,
     prior: str = "wavelet",
     block: int = 8,
+    pattern: Any = None,
 ) -> Any:
     """Return the complex images ``(echoes, z, y, x)`` of wave-encoded host k-space ``(echoes, coils, z, y, readout)`` solved as one wave-CAIPI ``pics``.
 
     The echoes are a batch of one :class:`bartorch.linop.WaveSense` over the
-    maps ``(coils, z, y, x)`` and one point-spread function, sampled where
-    the first echo was, and scaled by the data scaling of the first echo.
+    maps ``(coils, z, y, x)`` and one point-spread function, sampled at
+    ``pattern`` ``(z, y, readout)``, where the first echo was when not given,
+    and scaled by the data scaling of the first echo. ``waves`` is zero
+    outside the pattern and is divided by that scaling in place.
     FISTA runs over ``prior``: ``"wavelet"`` keeps or zeroes a coefficient in
     every echo together (:class:`bartorch.priors.Wavelet` with ``joint_axes``
     the echo axis); ``"llr"`` penalises the nuclear norm of each
@@ -707,11 +710,13 @@ def wave_echoes(
         term = priors.LocallyLowRank(spatial, weight, joint_axes=(-4,), block=block)
     else:
         raise ValueError(f"wave_echoes takes prior 'wavelet' or 'llr', not {prior!r}")
-    pattern = (waves[0].abs().sum(dim=0) > 0).to(torch.complex64)
+    if pattern is None:
+        pattern = waves[0].abs().sum(dim=0) > 0
+    pattern = torch.as_tensor(pattern).to(torch.complex64)
     first = linop.WaveSense(
         maps, shape, int(waves.shape[-1]), pattern, centred=True, psf=psf, device=device
     )
-    scaling = optim.data_scaling(waves[0] * pattern, A=first) or 1.0
+    scaling = optim.data_scaling(waves[0], A=first) or 1.0
     del first
     encoding = linop.WaveSense(
         maps,
@@ -723,8 +728,8 @@ def wave_echoes(
         device=device,
     )
     solve = optim.FISTA(term, maxiter=iterations)
-    image = scaling * solve(waves * pattern * (1.0 / scaling), encoding)
-    return image.to("cpu")
+    image = solve(waves.mul_(1.0 / scaling), encoding)
+    return image.mul_(scaling).to("cpu")
 
 
 def pics_echoes(
@@ -920,18 +925,37 @@ def averaged(buffer: ReconBuffer) -> np.ndarray:
     return kspace
 
 
-def _volume(buffer: ReconBuffer, shape: tuple[int, ...]) -> np.ndarray:
-    """Return the k-space of a wave-CAIPI buffer on the ``(partitions, lines)`` grid of ``shape``, zero where nothing was placed."""
+def _volume(
+    buffer: ReconBuffer, shape: tuple[int, ...], out: np.ndarray | None = None
+) -> np.ndarray:
+    """Return the k-space of a wave-CAIPI buffer on the ``(partitions, lines)`` grid of ``shape``, zero where nothing was placed.
+
+    Written into ``out``, ``(coils, z, y, readout)`` and zero outside the
+    buffer's window, when given.
+    """
     kspace = buffer.kspace
-    grid = np.zeros((kspace.shape[0], *shape[:2], kspace.shape[-1]), kspace.dtype)
-    window = tuple(
+    if out is None:
+        out = np.zeros((kspace.shape[0], *shape[:2], kspace.shape[-1]), kspace.dtype)
+    out[(slice(None), *_window(buffer))] = kspace
+    return out
+
+
+def _sampled(buffer: ReconBuffer, shape: tuple[int, ...]) -> np.ndarray:
+    """Return the ``(z, y, readout)`` samples of a wave-CAIPI buffer placed on the grid of ``shape``."""
+    mask = buffer.mask
+    grid = np.zeros((*shape[:2], mask.shape[-1]), dtype=bool)
+    grid[_window(buffer)] = mask
+    return grid
+
+
+def _window(buffer: ReconBuffer) -> tuple[slice, slice]:
+    """Return the ``(partition, phase_encode)`` window of a wave-CAIPI buffer on its grid."""
+    return tuple(
         slice(buffer.origin.get(name, 0), buffer.origin.get(name, 0) + extent)
         for name, extent in zip(
-            ("partition", "phase_encode"), kspace.shape[1:3], strict=True
+            ("partition", "phase_encode"), buffer.kspace.shape[1:3], strict=True
         )
     )
-    grid[(slice(None), *window)] = kspace
-    return grid
 
 
 def _wave_trajectory(buffer: ReconBuffer, ref: ReconBuffer) -> np.ndarray:
