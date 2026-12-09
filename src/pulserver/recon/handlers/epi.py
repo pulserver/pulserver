@@ -636,7 +636,7 @@ EPI_UNFOLD = "sense"
 #: Kernel extent of the slab GRAPPA fill along the phase encode and the
 #: readout; along the partitions it spans one lattice period and the samples
 #: either side.
-EPI_GRAPPA_KERNEL = (5, 5)
+EPI_GRAPPA_KERNEL = (9, 9)
 EPI_GRAPPA_LAMBDA = 1e-3
 
 #: Solver of an unposed, unsegmented linear unit: ``"unfold"``, the closed-form

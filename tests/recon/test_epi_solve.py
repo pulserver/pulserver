@@ -1870,7 +1870,7 @@ def test_a_slab_whose_header_states_grappa_is_filled_on_its_lattice_before_the_s
     sampled[1::2, 1::2] = True
     plugin = epi.EpiRecon(0.0)
     plugin.unfold = "grappa"
-    plugin.grappa_calibration = full[:, 1:7, 10:22, 10:22].numpy()
+    plugin.grappa_calibration = full[:, 1:7, 4:28, 4:28].numpy()
 
     filled = plugin._grappa_filled((full * sampled).to(device), sampled.to(device))
 
