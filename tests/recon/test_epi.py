@@ -7,7 +7,12 @@ import pytest
 
 from pulserver.mrd import AcquisitionFlag
 from pulserver.recon._buffers import ReconData
-from pulserver.recon.handlers.epi import EpiPhaseCorrection, RampSampling, _polarity_of
+from pulserver.recon.handlers.epi import (
+    EpiPhaseCorrection,
+    RampSampling,
+    _pair_navigator_scale,
+    _polarity_of,
+)
 
 pytest.importorskip("bartorch")
 
@@ -1593,3 +1598,20 @@ def test_a_spin_echo_field_pair_is_fitted_with_the_full_jacobian(spin_echo):
     assert plugin.pair_geometry.spin_echo is bool(spin_echo)
     assert (plugin.pair_jacobian == {}) is bool(spin_echo)
     assert plugin.jacobian.get("echo_time") == 0.027
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        None,
+        _timed_header(
+            0.025, 0.005, FieldPairEchoTime="late", FieldPairNavigatorEchoTime=0.004
+        ),
+        _timed_header(0.025, 0.005, FieldPairEchoTime=0.02),
+    ],
+    ids=["no header", "unreadable", "no navigator time"],
+)
+def test_a_field_pair_without_a_readable_navigator_time_keeps_its_excitation_phase(
+    header,
+):
+    assert _pair_navigator_scale(header) is None
