@@ -1877,3 +1877,32 @@ def test_a_slab_whose_header_states_grappa_is_filled_on_its_lattice_before_the_s
     assert len(plugin.grappa_kernels) == 1
     skipped = full * ~sampled
     assert (filled.cpu() - full).norm() < 0.1 * skipped.norm()
+
+
+def test_a_host_slab_filled_by_grappa_on_the_recon_device_comes_back_on_the_host(
+    device,
+):
+    from bartorch import fft
+
+    from pulserver.recon.handlers import epi
+
+    shape = (8, 32, 32)
+    z, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    image = (((y / 11.0) ** 2 + (x / 9.0) ** 2 + (z / 5.0) ** 2) < 1).astype(
+        np.complex64
+    )
+    full = fft(
+        torch.from_numpy(_slab_maps(shape) * image[None]), (-1, -2, -3), unitary=True
+    )
+    sampled = torch.zeros(shape, dtype=torch.bool)
+    sampled[0::2, 0::2] = True
+    sampled[1::2, 1::2] = True
+    plugin = epi.EpiRecon(0.0)
+    plugin.unfold = "grappa"
+    plugin.grappa_calibration = full[:, 1:7, 4:28, 4:28].numpy()
+
+    filled = plugin._grappa_filled(full * sampled, sampled, device)
+
+    assert filled.device == torch.device("cpu")
+    assert next(iter(plugin.grappa_kernels))[-1] == str(torch.device(device))
+    assert (filled - full).norm() < 0.1 * (full * ~sampled).norm()

@@ -1445,7 +1445,7 @@ class EpiRecon(PicsRecon):
         """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size)`` of a segmented slab, has each shot's rigid pose fitted jointly with its image and encoded (:meth:`_shot_poses`), every solve from zero; a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
         if self.unfold == "grappa" and motion is None and not bands:
-            filled = self._grappa_filled(volume, sampled)
+            filled = self._grappa_filled(volume, sampled, context.device)
             if filled is not None:
                 volume = filled
                 sampled = volume.abs().sum(dim=0) > 0
@@ -1726,10 +1726,12 @@ class EpiRecon(PicsRecon):
         )
         return posed, image
 
-    def _grappa_filled(self, volume, sampled):
+    def _grappa_filled(self, volume, sampled, device=None):
         """Return a slab's ``(coils, z, y, x)`` k-space with the samples its lattice skips filled by GRAPPA within its acquired range, or ``None`` where it is no undersampled slab or no forward slab calibration is held.
 
         The kernels of each lattice are fitted once (:func:`bartorch.tools.grappa_kernel`).
+        Fit and fill run on ``device`` (the volume's own where ``None``); the
+        filled k-space is returned on the volume's device.
         """
         import torch
         from bartorch import tools
@@ -1737,14 +1739,16 @@ class EpiRecon(PicsRecon):
         calibration = self.grappa_calibration
         if calibration is None or volume.shape[1] < 2 or bool(sampled.all()):
             return None
+        home = volume.device
+        on = torch.device(device) if device else home
         cell = tools.lattice_cell(sampled.cpu())
-        key = (tuple(cell.shape), cell.numpy().tobytes(), str(volume.device))
+        key = (tuple(cell.shape), cell.numpy().tobytes(), str(on))
         kernels = self.grappa_kernels.get(key)
         if kernels is None:
             size = (cell.shape[0] + 1 + cell.shape[0] % 2, *EPI_GRAPPA_KERNEL)
             start = time.perf_counter()
             kernels = tools.grappa_kernel(
-                torch.as_tensor(calibration).to(volume.device, volume.dtype),
+                torch.as_tensor(calibration).to(on, volume.dtype),
                 cell,
                 size,
                 EPI_GRAPPA_LAMBDA,
@@ -1758,8 +1762,9 @@ class EpiRecon(PicsRecon):
                 size,
                 time.perf_counter() - start,
             )
-        filled = tools.grappa(volume, kernels, cell)
-        return filled * _acquired_box(sampled).to(filled.device)
+        filled = tools.grappa(volume.to(on), kernels, cell)
+        filled *= _acquired_box(sampled).to(on)
+        return filled.to(home)
 
     def _unfolded(self, volume, maps, sampled, context, l2):
         """Return the unit's image by :class:`bartorch.apps.SenseUnfolding`, kept for later units of the same maps and sampling, or ``None`` where ``EPI_LINEAR_SOLVER`` or the lattice calls for conjugate gradients."""
