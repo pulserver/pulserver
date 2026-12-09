@@ -465,7 +465,7 @@ LARGE = {
 TRAINS: dict[str, list[str]] = {
     # Fat saturation before the excitation of every shot.
     "epi2d": ["saturation", "excitation"],
-    "epi3d": ["excitation"] * 36,
+    "epi3d": ["excitation"] * 40,
     "fse3d": ["excitation"] + ["refocusing"] * 45,
     "fse_pd3d": ["excitation"] + ["refocusing"] * 51,
     "mprage3d": ["inversion"] + ["excitation"] * 256,
