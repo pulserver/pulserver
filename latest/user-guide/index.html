@@ -538,8 +538,7 @@ interfaces, units and defaults in <a class="reference internal" href="../api/ind
 </div>
 <section id="supported-platforms">
 <h2>Supported platforms<a class="headerlink" href="#supported-platforms" title="Link to this heading">#</a></h2>
-<p>pulserver supports Python 3.10 through 3.14; CI tests both bounds on Linux and
-macOS. On Windows, sequence design, the safety checks and conversion run from
+<p>pulserver supports Python 3.10 through 3.14; CI tests both bounds on Linux. On Windows, sequence design, the safety checks and conversion run from
 the wheel; the warm design server and the reconstruction runtime do not, since
 they fork one process per call, listen on Unix sockets and lock files with
 <code class="docutils literal notranslate"><span class="pre">fcntl</span></code>.</p>
@@ -553,10 +552,7 @@ they fork one process per call, listen on Unix sockets and lock files with
 <tr class="row-even"><td><p>Linux</p></td>
 <td><p>x86-64, glibc (<code class="docutils literal notranslate"><span class="pre">manylinux</span></code>)</p></td>
 </tr>
-<tr class="row-odd"><td><p>macOS</p></td>
-<td><p>Apple silicon</p></td>
-</tr>
-<tr class="row-even"><td><p>Windows</p></td>
+<tr class="row-odd"><td><p>Windows</p></td>
 <td><p>x86-64</p></td>
 </tr>
 </tbody>
