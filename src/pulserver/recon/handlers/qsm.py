@@ -124,9 +124,11 @@ class QsmRecon(PicsRecon):
     ----------
     joint_echoes : bool, default=False
         Solve the echoes of a volume together.
-    phantom_wavelet, phantom_iterations : float, int
-        ``wavelet`` and ``iterations`` of a stream whose anatomy is
-        ``phantom``, in place of those of ``kwargs``.
+    phantom_wavelet : float, default=PHANTOM_WAVELET
+        ``wavelet`` of a stream whose anatomy is ``phantom``, in place of that
+        of ``kwargs``.
+    phantom_iterations : int, default=PHANTOM_ITERATIONS
+        ``iterations`` of a stream whose anatomy is ``phantom``.
     **kwargs
         As :class:`~pulserver.recon.handlers.pics.PicsRecon`.
     """
