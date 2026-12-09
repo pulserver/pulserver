@@ -296,6 +296,10 @@ class EpiPhaseCorrection(Gadget):
     ``NavigatorEchoTime`` the header states (in s, as user parameters), the
     constant taken within half a turn of zero first. A header without them
     has the phase removed as the navigator reads it, and the log says so.
+    The readouts of a gradient-echo field pair (sets
+    :data:`FIELD_PAIR_SETS`) have it removed too, scaled by the
+    ``FieldPairEchoTime`` over the ``FieldPairNavigatorEchoTime``, so the two
+    polarities agree to the field alone; a spin-echo pair refocuses it.
 
     A delay of the read gradient moves every sample along the trajectory by
     the gradient times the delay, which on the ramps is not the shift a linear
@@ -312,7 +316,7 @@ class EpiPhaseCorrection(Gadget):
     ----------
     excitation_phase : bool, default=True
         Remove each excitation's navigator phase from the readouts of a 3D
-        encoding space.
+        encoding space and of a gradient-echo field pair.
 
     Attributes
     ----------
@@ -340,6 +344,7 @@ class EpiPhaseCorrection(Gadget):
         stated = _navigator_echo_scale(getattr(context, "header", None))
         self.echo_scale = 1.0 if stated is None else stated
         self.echo_scale_stated = stated is not None
+        self.pair_scale = _pair_navigator_scale(getattr(context, "header", None))
         self.excitation = None
         self.phase = None
         self.pending = {}
@@ -496,15 +501,25 @@ class EpiPhaseCorrection(Gadget):
                     "corrected, and the images will show an N/2 ghost"
                 )
         space = int(getattr(acquisition, "encoding_space_ref", 0) or 0)
-        if self.excitation is not None and space in self.slabs:
+        scale = self._excitation_scale(acquisition, space)
+        if self.excitation is not None and scale is not None:
+            excitation = self.excitation * scale
             if reverse:
-                phase = self.excitation if phase is None else phase + self.excitation
+                phase = excitation if phase is None else phase + excitation
             else:
                 # A forward line takes the phase correct_lines gives a
                 # reversed one, flipped back into its own order first.
                 line = (torch.flip(line[0], [-1]), True)
-                phase = self.excitation
+                phase = excitation
         return self._corrected(line[0].numpy(), line[1], phase)
+
+    def _excitation_scale(self, acquisition, space):
+        """Return the factor scaling an excitation's navigator phase to the readout's train; ``None`` where the phase is not removed."""
+        if self.pair_scale is not None and (
+            int(acquisition_label(acquisition, "set", 0) or 0) in FIELD_PAIR_SETS
+        ):
+            return self.pair_scale
+        return self.echo_scale if space in self.slabs else None
 
     def _corrected(self, data, reverse, phase):
         """Return ``data`` as :func:`bartorch.tools.correct_lines` corrects it."""
@@ -520,7 +535,7 @@ class EpiPhaseCorrection(Gadget):
 
     def _excitation_phase(self, acquisition):
         """Return the coefficients removing the phase of the excitation whose navigator was just read, against the first of its navigator's encoding space and slice; ``None`` for the first, or where no encoding space is 3D."""
-        if not self.excitation_phase or not self.slabs:
+        if not self.excitation_phase or not (self.slabs or self.pair_scale is not None):
             return None
         from bartorch import tools
 
@@ -551,7 +566,7 @@ class EpiPhaseCorrection(Gadget):
             return None
         phase = tools.estimate_epi_phase([first, profile, first])
         phase[0] = math.remainder(float(phase[0]), 2.0 * math.pi)
-        return phase * self.echo_scale
+        return phase
 
 
 def _navigator_echo_scale(header) -> float | None:
@@ -566,6 +581,26 @@ def _navigator_echo_scale(header) -> float | None:
     if train <= 0.0 or navigator <= 0.0:
         return None
     return train / navigator
+
+
+def _pair_navigator_scale(header) -> float | None:
+    """Return ``FieldPairEchoTime`` over ``FieldPairNavigatorEchoTime``: the factor scaling a gradient-echo field pair's navigator phase to its echo.
+
+    ``None`` where either is missing or not positive, or for a spin-echo pair
+    (``FieldPairSpinEcho``), whose echo refocuses an offset constant over the
+    excitation.
+    """
+    if header is None:
+        return None
+    try:
+        navigator = float(user_parameter(header, "FieldPairNavigatorEchoTime", 0.0))
+        echo = float(user_parameter(header, "FieldPairEchoTime", 0.0))
+        spin_echo = int(user_parameter(header, "FieldPairSpinEcho", 0) or 0)
+    except (TypeError, ValueError):
+        return None
+    if spin_echo or navigator <= 0.0 or echo <= 0.0:
+        return None
+    return echo / navigator
 
 
 def _inverted(header) -> bool:

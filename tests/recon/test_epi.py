@@ -7,16 +7,24 @@ import pytest
 
 from pulserver.mrd import AcquisitionFlag
 from pulserver.recon._buffers import ReconData
-from pulserver.recon.handlers.epi import EpiPhaseCorrection, RampSampling, _polarity_of
+from pulserver.recon.handlers.epi import (
+    EpiPhaseCorrection,
+    RampSampling,
+    _pair_navigator_scale,
+    _polarity_of,
+)
 
 pytest.importorskip("bartorch")
 
 COLUMNS, FOV = 32, 0.2
 
 
-def _acquisition(flags=0, traj=None, space=0):
+def _acquisition(flags=0, traj=None, space=0, set_=0):
     return SimpleNamespace(
-        flags=int(getattr(flags, "value", flags)), traj=traj, encoding_space_ref=space
+        flags=int(getattr(flags, "value", flags)),
+        traj=traj,
+        encoding_space_ref=space,
+        idx=SimpleNamespace(set=set_),
     )
 
 
@@ -148,7 +156,7 @@ def _phased(line, constant, linear):
     return _hybrid(_hybrid(line, True) * np.exp(1j * (constant + linear * u)), False)
 
 
-def _excitation(gadget, constant, linear, echo_scale=1.0):
+def _excitation(gadget, constant, linear, echo_scale=1.0, set_=0):
     """Read one excitation's three-line navigator, in an encoding space of its own, carrying the phase ``constant + linear * u``, and a forward and a reversed imaging line carrying ``echo_scale`` times it; return the two imaging lines as corrected."""
     grid = (np.arange(COLUMNS) - COLUMNS // 2) / COLUMNS
     navigator = _phased(_sampled(grid), constant, linear)
@@ -160,10 +168,10 @@ def _excitation(gadget, constant, linear, echo_scale=1.0):
         (backward, navigator[::-1][None]),
         (forward, navigator[None]),
     ):
-        assert gadget(_acquisition(flags | nav, space=1), data) is None
+        assert gadget(_acquisition(flags | nav, space=1, set_=set_), data) is None
     return (
-        gadget(_acquisition(forward), line[None])[0],
-        gadget(_acquisition(backward), line[::-1][None])[0],
+        gadget(_acquisition(forward, set_=set_), line[None])[0],
+        gadget(_acquisition(backward, set_=set_), line[::-1][None])[0],
     )
 
 
@@ -196,10 +204,11 @@ def test_each_slab_excitation_has_its_navigator_phase_removed_from_every_readout
         np.testing.assert_allclose(got, want, atol=1e-4 * scale)
 
 
-def _timed_header(train, navigator):
+def _timed_header(train, navigator, **stated):
     strings = [
         SimpleNamespace(name="TrainEchoTime", value=str(train)),
         SimpleNamespace(name="NavigatorEchoTime", value=str(navigator)),
+        *(SimpleNamespace(name=k, value=str(v)) for k, v in stated.items()),
     ]
     return SimpleNamespace(
         encoding=(),
@@ -219,6 +228,34 @@ def test_a_slab_excitation_phase_is_scaled_from_the_navigator_echo_time_to_the_t
 
     scale = np.abs(first[0]).max()
     for got, want in zip(later, first, strict=True):
+        np.testing.assert_allclose(got, want, atol=1e-4 * scale)
+
+
+@pytest.mark.parametrize("spin_echo", [False, True])
+def test_a_field_pair_excitation_phase_is_removed_at_the_pair_echo_unless_a_spin_echo_refocuses_it(
+    spin_echo,
+):
+    from pulserver.recon.handlers.epi import FIELD_PAIR_SETS
+
+    header = _timed_header(
+        0.025,
+        0.005,
+        FieldPairEchoTime=0.04,
+        FieldPairNavigatorEchoTime=0.01,
+        FieldPairSpinEcho=int(spin_echo),
+    )
+    gadget = EpiPhaseCorrection()
+    gadget.startup(SimpleNamespace(header=header))
+    gadget.slabs = set()
+    pair = FIELD_PAIR_SETS[0]
+    first = _excitation(gadget, 0.0, 0.0, set_=pair)
+
+    later = _excitation(gadget, 0.3, -0.1, echo_scale=4.0, set_=pair)
+
+    grid = (np.arange(COLUMNS) - COLUMNS // 2) / COLUMNS
+    left = [_phased(_sampled(grid), 1.2, -0.4)] * 2
+    scale = np.abs(first[0]).max()
+    for got, want in zip(later, left if spin_echo else first, strict=True):
         np.testing.assert_allclose(got, want, atol=1e-4 * scale)
 
 
@@ -1561,3 +1598,20 @@ def test_a_spin_echo_field_pair_is_fitted_with_the_full_jacobian(spin_echo):
     assert plugin.pair_geometry.spin_echo is bool(spin_echo)
     assert (plugin.pair_jacobian == {}) is bool(spin_echo)
     assert plugin.jacobian.get("echo_time") == 0.027
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        None,
+        _timed_header(
+            0.025, 0.005, FieldPairEchoTime="late", FieldPairNavigatorEchoTime=0.004
+        ),
+        _timed_header(0.025, 0.005, FieldPairEchoTime=0.02),
+    ],
+    ids=["no header", "unreadable", "no navigator time"],
+)
+def test_a_field_pair_without_a_readable_navigator_time_keeps_its_excitation_phase(
+    header,
+):
+    assert _pair_navigator_scale(header) is None
