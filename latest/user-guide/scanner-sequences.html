@@ -657,7 +657,7 @@ generated (<a class="reference internal" href="#evaluating-a-protocol"><span cla
 <span class="gp">... </span>    <span class="p">}</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">listing</span> <span class="o">=</span> <span class="n">PulseAcquire</span><span class="p">()</span><span class="o">.</span><span class="n">listing</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">{</span><span class="n">key</span><span class="o">.</span><span class="n">value</span><span class="p">:</span> <span class="n">listing</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">PulseAcquire</span><span class="o">.</span><span class="n">protocol</span><span class="p">}</span>
-<span class="go">{'flip': 90.0, 'TR': 100000, 'nex': 8}</span>
+<span class="go">{'flip': 90.0, 'TR': 100000, 'nex': 8, 'swap_phase_freq': True}</span>
 
 </pre></div>
 </div>
@@ -674,6 +674,7 @@ schema, as the <code class="docutils literal notranslate"><span class="pre">list
 <span class="go">fov: float|typein|220.0|50.0|500.0|1.0|mm</span>
 <span class="go">nx: int|typein|128|32|512|2|</span>
 <span class="go">nex: float|typein|1.0|1.0|16.0|1.0|</span>
+<span class="go">swap_phase_freq: bool|true</span>
 <span class="go">fov_offset_x: float|off|0.0|-1000.0|1000.0|0.1|mm</span>
 <span class="go">fov_offset_y: float|off|0.0|-1000.0|1000.0|0.1|mm</span>
 <span class="go">fov_offset_z: float|off|0.0|-1000.0|1000.0|0.1|mm</span>
@@ -700,6 +701,13 @@ its main sequence that many times, written into the block table once the
 sequence is designed, each repetition past the first numbered by <code class="docutils literal notranslate"><span class="pre">AVG</span></code>, and the
 scan time counts each. A plugin that binds <code class="docutils literal notranslate"><span class="pre">nex</span></code> to an argument of its sequence
 function, as <code class="docutils literal notranslate"><span class="pre">PulseAcquire</span></code> above does, plays its averages itself.</p>
+<p><code class="docutils literal notranslate"><span class="pre">swap_phase_freq</span></code> is the console’s phase/frequency swap, also listed by every
+plugin (<a class="reference internal" href="../generated/pulserver.design.FrequencyDirectionParam.html#pulserver.design.FrequencyDirectionParam" title="pulserver.design.FrequencyDirectionParam"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrequencyDirectionParam</span></code></a>). It exchanges the
+physical axes the readout and the phase encoding run along, and the
+interpreter states the result in the prescription rotation: the design stays in
+its logical frame, and the gradient
+checks, the readouts’ directions in the MRD stream and the displayed images
+follow the rotation. A plugin binds no argument to it.</p>
 <p><a class="reference internal" href="../generated/pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> evaluates a request under the
 scanner limits and returns the protocol the design plays. Entries the request
 omits keep their initial values. The default evaluation accepts the protocol

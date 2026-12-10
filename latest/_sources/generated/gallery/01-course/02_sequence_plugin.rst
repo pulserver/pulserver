@@ -155,6 +155,7 @@ Start with one item, the flip angle:
     [Protocol]
     flip: float|typein|12.0|1|90|1.0|deg
     nex: float|typein|1.0|1.0|16.0|1.0|
+    swap_phase_freq: bool|true
     [Protocol End]
 
 
@@ -220,6 +221,7 @@ lines:
     TR: int|typein|250000|1000|5000000|1|us
     ny: int|typein|128|32|512|2|
     nex: float|typein|1.0|1.0|16.0|1.0|
+    swap_phase_freq: bool|true
     [Protocol End]
 
 
@@ -454,6 +456,7 @@ whatever the operator typed.
     TR: int|typein|250000|1000|5000000|1|us
     ny: int|typein|128|32|512|2|
     nex: float|typein|1.0|1.0|16.0|1.0|
+    swap_phase_freq: bool|true
     bandwidth: float|typein|250000.0|1000.0|1000000.0|1.0|Hz
     [Protocol End]
 
@@ -550,7 +553,7 @@ What this lesson built, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.378 seconds)
+   **Total running time of the script:** (0 minutes 0.632 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_02_sequence_plugin.py:

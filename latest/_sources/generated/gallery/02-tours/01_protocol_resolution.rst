@@ -127,6 +127,7 @@ The reply carries these values and the scan time.
     fov: float|typein|220.0|50.0|500.0|1.0|mm
     nx: int|typein|128|32|512|2|
     nex: float|typein|1.0|1.0|16.0|1.0|
+    swap_phase_freq: bool|true
     fov_offset_x: float|off|0.0|-1000.0|1000.0|0.1|mm
     fov_offset_y: float|off|0.0|-1000.0|1000.0|0.1|mm
     fov_offset_z: float|off|0.0|-1000.0|1000.0|0.1|mm
@@ -351,6 +352,7 @@ can be identified by its resolved protocol
     fov: 220.0
     nx: 192
     nex: 1.0
+    swap_phase_freq: True
     True scan time 41.0 s
 
 
@@ -359,7 +361,7 @@ can be identified by its resolved protocol
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.169 seconds)
+   **Total running time of the script:** (0 minutes 1.896 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_01_protocol_resolution.py:

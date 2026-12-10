@@ -39,6 +39,7 @@ from.
    ChoiceParam
    StringListParam
    AveragesParam
+   FrequencyDirectionParam
    StatedParam
    ConfigParam
    Description

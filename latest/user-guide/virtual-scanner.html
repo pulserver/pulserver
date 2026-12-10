@@ -740,6 +740,12 @@ physical direction of each logical axis:</p>
 the field-of-view centre, in mm along the physical axes. They replace the
 field-of-view entries of the protocol block.</p>
 </li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--no-swap-phase-freq</span></code> turns the console’s phase/frequency swap off, which
+is on as the interpreter starts it: the readout then runs along the
+physical direction the orientation’s phase encoding runs along and the
+reverse, an axial scan reading along +y and encoding phase along +x, and the
+slice axis is the readout’s cross the phase encoding’s. It replaces the
+<code class="docutils literal notranslate"><span class="pre">swap_phase_freq</span></code> entry of the protocol block.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--phantom</span></code> is a JSON file of ellipses, each an object of the fields of
 <a class="reference internal" href="../generated/pulserver.virtual.Ellipse.html#pulserver.virtual.Ellipse" title="pulserver.virtual.Ellipse"><code class="xref py py-class docutils literal notranslate"><span class="pre">Ellipse</span></code></a>, in its units, <code class="docutils literal notranslate"><span class="pre">t2_prime</span></code> in s among
 them:</p>
