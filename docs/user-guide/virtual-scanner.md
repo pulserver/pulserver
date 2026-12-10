@@ -220,6 +220,12 @@ line, is written to standard output, and the scan clock to standard error.
   `--rotation` gives the nine elements of another, row by row, and `--center`
   the field-of-view centre, in mm along the physical axes. They replace the
   field-of-view entries of the protocol block.
+- `--no-swap-phase-freq` turns the console's phase/frequency swap off, which
+  is on as the interpreter starts it: the readout then runs along the
+  physical direction the orientation's phase encoding runs along and the
+  reverse, an axial scan reading along +y and encoding phase along +x, and the
+  slice axis is the readout's cross the phase encoding's. It replaces the
+  `swap_phase_freq` entry of the protocol block.
 - `--phantom` is a JSON file of ellipses, each an object of the fields of
   {class}`~pulserver.virtual.Ellipse`, in its units, `t2_prime` in s among
   them:

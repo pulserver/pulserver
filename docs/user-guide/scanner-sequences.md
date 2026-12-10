@@ -160,6 +160,14 @@ sequence is designed, each repetition past the first numbered by `AVG`, and the
 scan time counts each. A plugin that binds `nex` to an argument of its sequence
 function, as `PulseAcquire` above does, plays its averages itself.
 
+`swap_phase_freq` is the console's phase/frequency swap, also listed by every
+plugin ({class}`~pulserver.design.FrequencyDirectionParam`). It exchanges the
+physical axes the readout and the phase encoding run along, and the
+interpreter states the result in the prescription rotation: the design stays in
+its logical frame, and the gradient
+checks, the readouts' directions in the MRD stream and the displayed images
+follow the rotation. A plugin binds no argument to it.
+
 {meth}`~pulserver.design.SequencePlugin.validate` evaluates a request under the
 scanner limits and returns the protocol the design plays. Entries the request
 omits keep their initial values. The default evaluation accepts the protocol
