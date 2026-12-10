@@ -1892,7 +1892,7 @@ class EpiRecon(PicsRecon):
         grid = tuple(volume.shape[2:] if volume.shape[1] == 1 else volume.shape[1:])
         pattern = sampled.reshape(grid)
         key = (
-            maps.data_ptr(),
+            _fingerprint(maps),
             tuple(maps.shape),
             hash(pattern.numpy().tobytes()),
             float(l2),
@@ -2770,6 +2770,18 @@ def _slice_calibration(stored, position, polarity):
             if entry == wanted and abs(along - position) <= BAND_TOLERANCE_MM:
                 return kspace
     return None
+
+
+def _fingerprint(maps):
+    """Return a hash of the values of ``maps``, at most 65536 of them evenly spaced.
+
+    Identifies the maps an unfolding was built for by their contents: the
+    storage of a unit's maps is freed after the unit, and the next unit's maps,
+    another slice's, can be allocated at the same address.
+    """
+    flat = maps.reshape(-1)
+    step = max(1, flat.numel() // 65536)
+    return hash(flat[::step].detach().cpu().numpy().tobytes())
 
 
 def _acquired_box(sampled):

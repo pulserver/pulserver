@@ -5,11 +5,13 @@ import shutil
 import threading
 from pathlib import Path
 
+import bartorch.tools
 import ismrmrd
 import ismrmrd.hdf5
 import numpy as np
 import pypulseqpp as pp
 import pytest
+import torch
 from _host import ANY_ORIENTATION, FIXTURE_LIMITS, FIXTURES, PLUGINS
 from scipy.io import wavfile
 
@@ -304,3 +306,72 @@ def test_a_phantom_file_lists_the_fields_of_its_ellipses(tmp_path):
 def test_the_command_without_a_known_subcommand_prints_its_usage(capsys):
     assert _cli.main(["simulate"]) == 2
     assert "pulserver scan" in capsys.readouterr().err
+
+
+def test_the_swap_turned_off_exchanges_the_readout_and_phase_axes_of_the_prescription():
+    from pulserver.virtual._command import _parser, prescription
+
+    on = _parser().parse_args(["--seq", "x.seq", "--limits", "l.txt"])
+    off = _parser().parse_args(
+        ["--seq", "x.seq", "--limits", "l.txt", "--no-swap-phase-freq"]
+    )
+    np.testing.assert_array_equal(prescription(on)[0], ORIENTATIONS["axial"])
+    rotation = prescription(off)[0]
+    np.testing.assert_array_equal(rotation[:, 0], ORIENTATIONS["axial"][:, 1])
+    np.testing.assert_array_equal(rotation[:, 1], ORIENTATIONS["axial"][:, 0])
+    np.testing.assert_array_equal(
+        rotation[:, 2], np.cross(rotation[:, 0], rotation[:, 1])
+    )
+
+
+def _swapped_scan(proxy, tmp_path, swap):
+    folder = tmp_path / ("on" if swap else "off")
+    folder.mkdir()
+    protocol = folder / "protocol.txt"
+    protocol.write_text(f"{PROTOCOL_BEGIN}\nTE: 5000\nnx: 32\nny: 32\n{PROTOCOL_END}\n")
+    status = _cli.main(
+        [
+            "scan",
+            "--plugins",
+            str(PLUGINS),
+            "--plugin",
+            "gre2d",
+            "--protocol",
+            str(protocol),
+            "--limits",
+            str(_limits(folder / "limits.txt", ANY_ORIENTATION)),
+            "--store",
+            str(tmp_path / "designs"),
+            "--swap-phase-freq" if swap else "--no-swap-phase-freq",
+            "--spacing",
+            "2",
+            "--recon",
+            f"127.0.0.1:{proxy.port}",
+            "--reconstruction",
+            "gre2d",
+            "--output",
+            str(folder / "images"),
+        ]
+    )
+    assert status == 0
+    dataset = ismrmrd.hdf5.Dataset(
+        str(folder / "images" / "images.h5"), "dataset", create_if_needed=False
+    )
+    try:
+        return dataset.read_image("images", 0)
+    finally:
+        dataset.close()
+
+
+def test_the_swap_turned_off_images_the_same_plane_with_readout_and_phase_exchanged(
+    proxy, tmp_path, capsys
+):
+    on = _swapped_scan(proxy, tmp_path, True)
+    off = _swapped_scan(proxy, tmp_path, False)
+    np.testing.assert_allclose(off.read_dir, on.phase_dir, atol=1e-6)
+    np.testing.assert_allclose(off.phase_dir, on.read_dir, atol=1e-6)
+    # Indexed (phase, read), the image read along y is the transpose of the one
+    # read along x, up to the half-voxel shift of the centred grids.
+    reference = torch.from_numpy(np.abs(np.squeeze(on.data)).copy())
+    exchanged = torch.from_numpy(np.abs(np.squeeze(off.data)).T.copy())
+    assert bartorch.tools.nrmse(reference, exchanged) < 0.15

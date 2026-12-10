@@ -81,6 +81,14 @@ def _parser() -> argparse.ArgumentParser:
         help="rotation from logical to physical axes, row by row",
     )
     parser.add_argument(
+        "--swap-phase-freq",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="the console's phase/frequency swap, on as the interpreter starts "
+        "it; off exchanges the physical axes the readout and phase encoding of "
+        "the prescription run along",
+    )
+    parser.add_argument(
         "--center",
         type=float,
         nargs=3,
@@ -206,12 +214,19 @@ def read_phantom(path: Path | str, coils: int = 1) -> Any:
 def prescription(args: argparse.Namespace) -> tuple[np.ndarray, np.ndarray]:
     """Return the rotation from logical to physical axes and the field-of-view offset in mm.
 
-    The offset is along the logical axes.
+    The offset is along the logical axes. With the phase/frequency swap off,
+    the readout runs along the physical direction the phase encoding of
+    ``--orientation`` or ``--rotation`` runs along and the reverse, and the
+    slice axis is the readout's cross the phase encoding's, as the
+    interpreter states it.
     """
     if args.rotation is not None:
         rotation = np.asarray(args.rotation, dtype=float).reshape(3, 3)
     else:
         rotation = ORIENTATIONS[args.orientation or "axial"]
+    if not getattr(args, "swap_phase_freq", True):
+        read, phase = rotation[:, 1], rotation[:, 0]
+        rotation = np.column_stack([read, phase, np.cross(read, phase)])
     return rotation, rotation.T @ np.asarray(args.center, dtype=float)
 
 
@@ -248,6 +263,7 @@ def _design_call(args: argparse.Namespace, store: Path, scan: str) -> tuple[int,
         FOV_ROTATION,
         PROTOCOL_BEGIN,
         PROTOCOL_END,
+        UIParam,
         format_prescription,
     )
 
@@ -268,14 +284,15 @@ def _design_call(args: argparse.Namespace, store: Path, scan: str) -> tuple[int,
         **dict(zip(FOV_OFFSET, offset, strict=True)),
         **dict(zip(FOV_ROTATION, rotation.ravel(), strict=True)),
     }
+    swap = f"{UIParam.SWAP_PHASE_FREQ}: {'true' if args.swap_phase_freq else 'false'}"
     given = [] if args.protocol is None else args.protocol.read_text().splitlines()
     kept = [
         line
         for line in given
         if line.strip() not in (PROTOCOL_BEGIN, PROTOCOL_END)
-        and line.partition(": ")[0] not in prescribed
+        and line.partition(": ")[0] not in (*prescribed, UIParam.SWAP_PHASE_FREQ)
     ]
-    lines = format_prescription(prescribed)
+    lines = [swap, *format_prescription(prescribed)]
     call.update(
         call="generate",
         plugins=[str(path.absolute()) for path in args.plugins],

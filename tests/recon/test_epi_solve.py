@@ -241,6 +241,31 @@ def test_the_unfoldings_of_alternating_slice_groups_are_each_built_once(
     assert len(built) == 2
 
 
+def test_a_slices_unit_is_unfolded_by_its_own_maps_when_another_slices_maps_held_the_same_storage(
+    device,
+):
+    from pulserver.recon.handlers import epi
+
+    shape = (1, 32, 32)
+    magnitude, _, _, _ = _gradient_echo(shape)
+    image = magnitude.astype(np.complex64)
+    first = torch.from_numpy(_maps(shape, coils=8))
+    second = first.roll(9, -1).roll(5, -2)
+    sampled = _partial_fourier(shape, ry=2)
+    sampled[:, : shape[1] // 4 : 2] = True
+    storage = torch.empty_like(first)
+    plugin = epi.EpiRecon(0.0)
+    for maps in (first, second):
+        storage.copy_(maps)
+        kspace = _kspace(image, maps.numpy()) * sampled
+        solved = plugin._solved(kspace, storage, SimpleNamespace(device=device))
+    alone = epi.EpiRecon(0.0)._solved(
+        _kspace(image, second.numpy()) * sampled, second, SimpleNamespace(device=device)
+    )
+
+    assert torch.allclose(solved.cpu(), alone.cpu(), atol=1e-5)
+
+
 def test_a_partial_fourier_unit_whose_phase_wraps_near_a_cavity_still_fills_its_unsampled_lines(
     device, monkeypatch
 ):
