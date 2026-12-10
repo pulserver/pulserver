@@ -114,7 +114,7 @@ generated ({ref}`evaluating-a-protocol`).
 ...     }
 >>> listing = PulseAcquire().listing()
 >>> {key.value: listing[key].value for key in PulseAcquire.protocol}
-{'flip': 90.0, 'TR': 100000, 'nex': 8}
+{'flip': 90.0, 'TR': 100000, 'nex': 8, 'swap_phase_freq': True}
 
 ```
 
@@ -132,6 +132,7 @@ TR: int|dropdown|250000|1000|5000000|1|us|-1
 fov: float|typein|220.0|50.0|500.0|1.0|mm
 nx: int|typein|128|32|512|2|
 nex: float|typein|1.0|1.0|16.0|1.0|
+swap_phase_freq: bool|true
 fov_offset_x: float|off|0.0|-1000.0|1000.0|0.1|mm
 fov_offset_y: float|off|0.0|-1000.0|1000.0|0.1|mm
 fov_offset_z: float|off|0.0|-1000.0|1000.0|0.1|mm

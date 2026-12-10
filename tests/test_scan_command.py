@@ -5,11 +5,13 @@ import shutil
 import threading
 from pathlib import Path
 
+import bartorch.tools
 import ismrmrd
 import ismrmrd.hdf5
 import numpy as np
 import pypulseqpp as pp
 import pytest
+import torch
 from _host import ANY_ORIENTATION, FIXTURE_LIMITS, FIXTURES, PLUGINS
 from scipy.io import wavfile
 
@@ -370,6 +372,6 @@ def test_the_swap_turned_off_images_the_same_plane_with_readout_and_phase_exchan
     np.testing.assert_allclose(off.phase_dir, on.read_dir, atol=1e-6)
     # Indexed (phase, read), the image read along y is the transpose of the one
     # read along x, up to the half-voxel shift of the centred grids.
-    a = np.abs(np.squeeze(on.data))
-    b = np.abs(np.squeeze(off.data)).T
-    assert np.corrcoef(a.ravel(), b.ravel())[0, 1] > 0.98
+    reference = torch.from_numpy(np.abs(np.squeeze(on.data)).copy())
+    exchanged = torch.from_numpy(np.abs(np.squeeze(off.data)).T.copy())
+    assert bartorch.tools.nrmse(reference, exchanged) < 0.15
