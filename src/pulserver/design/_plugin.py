@@ -37,6 +37,7 @@ from ._entries import (
     AveragesParam,
     Description,
     Entry,
+    FrequencyDirectionParam,
     OptionParam,
     Protocol,
     _choice,
@@ -346,6 +347,7 @@ class SequencePlugin:
         keyed = _keyed_entries(cls.__name__, entries)
         keyed |= _option_entries(cls.__name__, keyed, options)
         keyed.setdefault(UIParam.NEX, AveragesParam())
+        keyed.setdefault(UIParam.SWAP_PHASE_FREQ, FrequencyDirectionParam())
         cls.protocol = keyed
         if "ui" in declared:
             cls.ui = keyed
