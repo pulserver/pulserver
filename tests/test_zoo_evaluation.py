@@ -1451,17 +1451,23 @@ def test_the_2d_epi_states_its_excitation_by_the_number_the_listing_gives_it(
     layout = parse_rf_layout(validated)
 
     uses = [listed[number].use for number in layout.definition]
-    assert uses == ["saturation", "excitation"] if fat_saturation else ["excitation"]
+    assert uses == ["inversion", "excitation"] if fat_saturation else ["excitation"]
 
 
-def test_the_2d_epi_saturates_fat_and_plays_no_band(zoo):
+def test_the_2d_epi_inverts_fat_and_plays_no_band(zoo):
     plugin = zoo["epi2d"]
     *_, main = plugin.generate(SYSTEM, _protocol(plugin, {"nx": 64, "ny": 64}))
+    inversions = [
+        rf
+        for index in main.block_events
+        if (rf := main.get_block(index).rf) is not None and rf.use == "inversion"
+    ]
 
     assert UIParam.EXSAT_MASK not in plugin.protocol
     assert plugin.listing()[UIParam.FAT_SAT].value is True
-    assert len(_saturations(main)) > 0
-    assert all(rf.freq_ppm != 0.0 for rf in _saturations(main))
+    assert not _saturations(main)
+    assert len(inversions) > 0
+    assert all(rf.freq_ppm != 0.0 for rf in inversions)
 
 
 @pytest.mark.parametrize(
