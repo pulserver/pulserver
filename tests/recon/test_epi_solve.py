@@ -1906,3 +1906,50 @@ def test_a_host_slab_filled_by_grappa_on_the_recon_device_comes_back_on_the_host
     assert filled.device == torch.device("cpu")
     assert next(iter(plugin.grappa_kernels))[-1] == str(torch.device(device))
     assert (filled - full).norm() < 0.1 * (full * ~sampled).norm()
+
+
+def test_a_multiband_unit_is_separated_by_split_slice_grappa_and_filled_in_plane(
+    device, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from bartorch import fft
+
+    from pulserver.recon.handlers import epi
+
+    bands, shape = 3, (64, 48)
+    y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    images = np.stack(
+        [
+            (((y - 2 * b) / 22.0) ** 2 + ((x + b) / (16.0 + b)) ** 2 < 1)
+            for b in range(bands)
+        ]
+    ).astype(np.complex64)
+    maps = _slab_maps((bands, *shape))
+    planes = fft(torch.from_numpy(maps * images[None]), (-1, -2), unitary=True)
+    full = fft(planes, (1,), unitary=True)
+    sampled = torch.zeros((bands, *shape), dtype=torch.bool)
+    for line in range(0, shape[0], 2):
+        sampled[(line // 2) % bands, line] = True
+    positions = [-10.0, 0.0, 10.0]
+    monkeypatch.setattr(epi, "plane_positions", lambda *args: positions)
+    plugin = epi.EpiRecon(0.0)
+    plugin.unfold = "grappa"
+    plugin.slice_calibrations = [
+        (0, p, np.pad(planes[:, b, 20:44].numpy(), ((0, 0), (20, 20), (0, 0))))
+        for b, p in enumerate(positions)
+    ]
+    acquired = torch.zeros(shape, dtype=torch.bool)
+    acquired[0::2] = True
+    plugin.single_band_kspace = [
+        (epi.SBREF_SET, p, (planes[:, b] * acquired).numpy())
+        for b, p in enumerate(positions)
+    ]
+    data = SimpleNamespace(
+        data=SimpleNamespace(reference=None, space=None), counters={"set": 0}
+    )
+
+    filled = plugin._planes_grappa_filled(full * sampled, data, True, device)
+
+    assert filled.device == torch.device("cpu")
+    assert (filled - full).norm() < 0.25 * (full * ~sampled).norm()

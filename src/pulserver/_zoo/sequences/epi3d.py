@@ -79,7 +79,7 @@ NAVIGATOR = option("navigator", True, **OPTIONS["navigator"])
 #: ``"grappa"``, the samples the lattice skips filled first by lattice GRAPPA
 #: calibrated on the forward calibration.
 UNFOLD = option(
-    "unfold", "sense", choices=("sense", "grappa"), user=OWN + 2, label="Unfold"
+    "unfold", "grappa", choices=("sense", "grappa"), user=OWN + 2, label="Unfold"
 )
 #: Navigator lines every shot reads.
 _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
