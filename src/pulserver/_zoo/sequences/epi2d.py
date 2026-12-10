@@ -63,6 +63,12 @@ CALIBRATION = option(
 #: which lengthen the minimum TE.
 NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
 
+#: Consecutive shots of a packet sharing one fat inversion. Whole-brain
+#: coverage at a standard fMRI TR needs the inversion and its null wait spread
+#: over several shots; past six the TR barely shortens while each later shot
+#: sits further from the fat null.
+FAT_INVERSION_SHOTS = 6
+
 
 class Epi2D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
@@ -73,6 +79,7 @@ class Epi2D(SequencePlugin):
         calibration=CALIBRATION,
         phase_reference=not NAVIGATOR,
         navigator_lines=NAVIGATOR_LINES if NAVIGATOR else 0,
+        fat_inversion_shots=FAT_INVERSION_SHOTS,
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
