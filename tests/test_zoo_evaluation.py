@@ -464,7 +464,7 @@ LARGE = {
 # not one excitation followed, in a spin echo, by one refocusing pulse; by name.
 TRAINS: dict[str, list[str]] = {
     # Fat saturation before the excitation of every shot.
-    "epi2d": ["saturation", "excitation"],
+    "epi2d": ["inversion", "excitation"],
     "epi3d": ["excitation"] * 40,
     "fse3d": ["excitation"] + ["refocusing"] * 45,
     "fse_pd3d": ["excitation"] + ["refocusing"] * 51,

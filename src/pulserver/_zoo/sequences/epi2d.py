@@ -9,6 +9,8 @@ from pypulseqpp.sequences.sequence.epi2D_sequence import (
     CALIBRATIONS,
     NAVIGATOR_LINES,
     epi2d,
+    packet_span,
+    prepared_packets,
 )
 
 from pulserver._zoo._evaluation import (
@@ -33,6 +35,7 @@ from pulserver.design import (
     FloatParam,
     GradLayout,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -74,8 +77,10 @@ class Epi2D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
         # On by default: with the fat shifted many pixels along the phase
-        # encode, an EPI without it shows the scalp over the brain.
-        UIParam.FAT_SAT: BoolParam("fat_saturation", default=True),
+        # encode, an EPI without it shows the scalp over the brain. Shared
+        # SPAIR, an adiabatic inversion, keeps fat nulled where B1+ falls
+        # and where the head's field moves fat out of a saturation band.
+        UIParam.FAT_SAT: BoolParam("fat_inversion", default=True),
         UIParam.FLIP: FloatParam(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
@@ -168,7 +173,9 @@ class Epi2D(SequencePlugin):
         references = 1 if f"{stem}_reference" in named else 0
         volumes = references + n_frames
         shot = volume.definitions["TR"][0] / n_shots
-        sizes, cycles = _cycles(a | {"n_slices": groups}, shot, raster)
+        sizes, cycles = _cycles(
+            a | {"n_slices": groups}, shot, raster, _inversion(volume)
+        )
         # The time series, and the reference volume that follows a
         # calibration without FLEET's two polarities, each play their dummy
         # cycles first, packet by packet.
@@ -190,9 +197,18 @@ class Epi2D(SequencePlugin):
         stacks = _stack_prescans(a, named, stem, raster, own.get("field_pair_tr"))
         # The fat saturation is numbered after the excitation, so the
         # excitation keeps the number the listing, made with it on, gives it.
-        layout = rf_layout(
-            volume, scaled=True, copies=max(sizes), period=tr, banded=True
-        )
+        inversion = _inversion(volume)
+        if inversion is None:
+            layout = rf_layout(
+                volume, scaled=True, copies=max(sizes), period=tr, banded=True
+            )
+        else:
+            layout = _shared_inversions(
+                rf_layout(volume, scaled=True, period=tr, banded=True),
+                n_shots,
+                max(sizes),
+                int(inversion[2]),
+            )
         values = achieved(self, volume) | {UIParam.TR: tr}
         # A TR plays a cycle per shot of a slice, each the shots of a packet
         # and the wait that closes it.
@@ -285,10 +301,12 @@ def _stack_prescans(a, named, stem, raster, own_pair_tr=None):
         # The one group is `multiband` slices, each played single-band.
         designed = multiband
         shot = one.definitions["TR"][0] / (shots * designed)
+        inversion = _inversion(one)
         sizes, cycles = _cycles(
             {"n_slices": slices, "n_shots": shots, "tr": tr, "n_frames": 1},
             shot,
             raster,
+            inversion,
         )
         # One frame: a slice is excited once a cycle, and the reference
         # plays in the last dummy cycle. A spin-echo pair settles at 90 degrees.
@@ -314,13 +332,14 @@ def _stack_prescans(a, named, stem, raster, own_pair_tr=None):
                     tr,
                     own_pair_tr if name in FIELD_PAIR else tr,
                     cycles,
+                    inversion,
                 ),
             )
         )
     return stated
 
 
-def _own_period(slices, shots, shot, raster, tr, own, cycles):
+def _own_period(slices, shots, shot, raster, tr, own, cycles, inversion=None):
     """Return the TR (s) a stack prescan plays at ``own`` (``None`` its shortest), ``cycles`` being its cycles at ``tr``."""
     if own is not None:
         return own
@@ -329,6 +348,7 @@ def _own_period(slices, shots, shot, raster, tr, own, cycles):
             {"n_slices": slices, "n_shots": shots, "tr": None, "n_frames": 1},
             shot,
             raster,
+            inversion,
         )[1]
     return shots * max(cycles)
 
@@ -367,13 +387,52 @@ def _prescan_repetitions(a, calibration, stacks):
     return stated
 
 
+def _shared_inversions(layout, n_shots, size, share):
+    """Return the TR of a packet of ``size`` slices from the layout of one slice's ``n_shots`` shots.
+
+    Each cycle plays a shot of every slice of the packet, and the fat
+    inversion only before the first of every ``share`` of them.
+    """
+    instances = layout.instances
+    per_shot = len(instances.definition) // n_shots
+    uses = [
+        instances.definitions[number].use for number in instances.definition[:per_shot]
+    ]
+    everything = list(range(per_shot))
+    sharing = [k for k in everything if uses[k] != "inversion"]
+    order = [
+        k
+        for _ in range(n_shots)
+        for i in range(size)
+        for k in (everything if i % share == 0 else sharing)
+    ]
+    return RfLayout(
+        pp.RfInstances(
+            instances.definitions,
+            instances.definition[:per_shot][order],
+            instances.amplitude[:per_shot][order],
+        ),
+        tuple(layout.control[k] for k in order),
+        layout.period,
+    )
+
+
+def _inversion(design):
+    """Return a design's ``FatInversion`` definition, ``None`` when it plays no fat inversion."""
+    value = design.definitions.get("FatInversion")
+    return None if value is None else [float(v) for v in value]
+
+
 def _cycles(
-    a: dict[str, Any], shot: float, raster: float
+    a: dict[str, Any], shot: float, raster: float, inversion=None
 ) -> tuple[list[int], list[float]]:
     """Return the slices of each packet, and the duration of one cycle of each.
 
-    A cycle plays one shot of every slice of a packet, each ``shot`` long, and
-    a TR ``n_shots`` cycles.
+    A cycle plays one shot of every slice of a packet, and a TR ``n_shots``
+    cycles. Each shot is ``shot`` long; with ``inversion``, the
+    ``FatInversion`` definition of a one-group design, consecutive shots
+    share a fat inversion whose wait follows the fullest packet, as
+    ``prepared_packets`` lays them out.
 
     Raises
     ------
@@ -383,15 +442,37 @@ def _cycles(
     """
     n_slices, n_shots, tr = a["n_slices"], a["n_shots"], a["tr"]
     cycle = None if tr is None else tr / n_shots
-    sizes, cycles = packets(n_slices, cycle, shot, raster)
+    if inversion is None:
+        sizes, cycles = packets(n_slices, cycle, shot, raster)
+        least = shot
+    else:
+        duration, to_excitation, share, body = inversion
+        share = int(share)
+        _, prepared, dealt = prepared_packets(
+            n_slices,
+            cycle,
+            body,
+            duration,
+            raster,
+            share=share,
+            inversion_to_excitation=to_excitation,
+        )
+        sizes = [len(packet) for packet in dealt]
+        spans = [packet_span(size, prepared, body, share) for size in sizes]
+        period = max(spans) if cycle is None else cycle
+        cycles = [
+            pp.round_to_raster(span + pp.round_to_raster(period - span, raster), raster)
+            for span in spans
+        ]
+        least = packet_span(1, prepared, body, share)
     if a["n_frames"] > 1 and len(sizes) > 1:
         raise ValueError(
             f"the requested TR of {tr * 1e3:.3f} ms cannot hold the {n_slices} "
-            f"excitations of a volume, {shot * 1e3:.3f} ms each per shot"
+            f"excitations of a volume, {least * 1e3:.3f} ms each per shot"
         )
-    if cycle is not None and pp.round_to_raster(cycle - shot, raster) < 0:
+    if cycle is not None and pp.round_to_raster(cycle - least, raster) < 0:
         raise ValueError(
             f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
-            f"{n_shots * shot * 1e3:.3f} ms the shots of one slice take"
+            f"{n_shots * least * 1e3:.3f} ms the shots of one slice take"
         )
     return sizes, cycles
