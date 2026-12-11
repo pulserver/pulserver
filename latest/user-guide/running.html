@@ -901,8 +901,8 @@ and the design, naming the segment, the file block it ends on and the silence
 missing, and so does a digital output whose busy time runs past the end of
 its segment, naming the output’s file block. Under a sequencer that ends segments early, a design ends each
 repetition its readout builds on that silence, the gap, the tail and the
-margin after the RF and readout busy times, and its shortest TR includes it
-(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts.quiet_time</span></code>, set from these limits). A train marked with the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels plays as one
+margin after the RF and readout SSP clearances, and its shortest TR includes it
+(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts.segment_dead_time</span></code> and <code class="docutils literal notranslate"><span class="pre">segment_ringdown_time</span></code>, set from these limits). A train marked with the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels plays as one
 segment, so only its end needs the silence or the delay
 (<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).</p>
 <p>A call refuses limits it cannot read. A design is identified by the contents

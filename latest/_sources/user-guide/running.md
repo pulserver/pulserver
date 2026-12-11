@@ -298,8 +298,8 @@ and the design, naming the segment, the file block it ends on and the silence
 missing, and so does a digital output whose busy time runs past the end of
 its segment, naming the output's file block. Under a sequencer that ends segments early, a design ends each
 repetition its readout builds on that silence, the gap, the tail and the
-margin after the RF and readout busy times, and its shortest TR includes it
-(`pypulseqpp.Opts.quiet_time`, set from these limits). A train marked with the `PACK_START` and `PACK_END` labels plays as one
+margin after the RF and readout SSP clearances, and its shortest TR includes it
+(`pypulseqpp.Opts.segment_dead_time` and `segment_ringdown_time`, set from these limits). A train marked with the `PACK_START` and `PACK_END` labels plays as one
 segment, so only its end needs the silence or the delay
 ({doc}`../explanations/scanner-representation`).
 
