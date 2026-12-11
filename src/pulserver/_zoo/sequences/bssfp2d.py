@@ -13,6 +13,7 @@ from pypulseqpp.sequences.sequence.bssfp2D_sequence import (
     prospective_starts,
 )
 
+from pulserver._zoo._bands import band_clear_tr
 from pulserver._zoo._evaluation import (
     achieved,
     arguments,
@@ -64,7 +65,7 @@ RESPIRATORY_WINDOW = 1.5
 
 
 class Bssfp2D(SequencePlugin):
-    app = bssfp2d
+    app = band_clear_tr(bssfp2d)
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
         UIParam.FLIP: FloatParam(

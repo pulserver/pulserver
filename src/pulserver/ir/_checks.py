@@ -577,8 +577,22 @@ def _pns(
     ]
 
 
+def played_over(sequence: pp.Sequence, span: float) -> pp.Sequence:
+    """Return the blocks ``sequence`` plays first, repeated from its start, until they last at least ``span`` seconds."""
+    count = len(sequence.block_events)
+    if not count or sequence.duration()[0] <= 0.0:
+        return sequence
+    played, index, duration = pp.Sequence(sequence.system), 0, 0.0
+    while duration < span:
+        block = sequence.get_block(index % count + 1)
+        played.add_block(block)
+        duration += block.block_duration
+        index += 1
+    return played
+
+
 def _resonance(
-    sequence: pp.Sequence, system: pp.Opts, limits: CheckLimits
+    sequence: pp.Sequence, system: pp.Opts, limits: CheckLimits, rotation: Any = None
 ) -> list[str]:
     _, found = safety.check_mech_resonance(
         sequence,
@@ -586,6 +600,7 @@ def _resonance(
         window_width=RESONANCE_WINDOW,
         min_threshold=RESONANCE_FLOOR,
         tolerance_limits="gradient",
+        rotation=rotation,
         system=system,
     )
     return [
@@ -598,9 +613,21 @@ def _resonance(
             f"exceeds {band.threshold:.1f} mT/m of band "
             f"{band.f_min:.0f}-{band.f_max:.0f} Hz"
         )
+        + _clearing_periods(band.f_min, band.f_max)
         for band in found.bands
         if band.violations
     ]
+
+
+def _clearing_periods(f_min: float, f_max: float) -> str:
+    """Return the periods (TR, echo spacing) that put a repeating gradient's fundamental outside a band, as a clause."""
+    if f_min <= 0.0:
+        return f"; a repeating gradient's period must be below {1e3 / f_max:.2f} ms"
+    return (
+        f"; a repeating gradient's period (TR, echo spacing) below "
+        f"{1e3 / f_max:.2f} ms or above {1e3 / f_min:.2f} ms moves its fundamental "
+        "out of the band"
+    )
 
 
 def _spl(

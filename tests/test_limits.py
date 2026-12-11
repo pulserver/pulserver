@@ -1,14 +1,13 @@
 """The limits a design call carries: scanner limits, conversion options and check limits."""
 
 import cmath
-import inspect
 import json
 from pathlib import Path
 
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from _host import LIMITS, SMALL, SMALLER, generate
+from _host import LIMITS, SMALL, SMALLER, generate, value_block
 from conftest import segments_off_their_instances
 from pypulseqpp import safety
 
@@ -284,7 +283,7 @@ def test_a_sequencer_timing_without_its_gap_is_refused():
 
 
 #: A sequencer that ends a segment early inside its quiet tail, the playout
-#: busy 248 us after an RF pulse and 250 us after a readout.
+#: clear of SSP events 248 us after an RF pulse and 250 us after a readout.
 ENDS_EARLY = {
     **SEGMENTS,
     "segment_rf_tail_us": 248,
@@ -295,18 +294,19 @@ ENDS_EARLY = {
 
 def test_a_sequencer_that_ends_segments_early_asks_the_design_for_their_quiet_tail():
     design = design_system({**SCANNER, **ENDS_EARLY})
-    assert (design.quiet_time, design.rf_busy_time, design.adc_busy_time) == (
+    assert (
+        design.segment_dead_time + design.segment_ringdown_time,
+        design.rf_ssp_clearance,
+        design.adc_ssp_clearance,
+    ) == (
         pytest.approx(108e-6),
         pytest.approx(248e-6),
         pytest.approx(250e-6),
     )
-    assert getattr(design_system({**SCANNER, **SEGMENTS}), "quiet_time", 0.0) == 0.0
+    quiet = design_system({**SCANNER, **SEGMENTS})
+    assert quiet.segment_dead_time + quiet.segment_ringdown_time == 0.0
 
 
-@pytest.mark.skipif(
-    "quiet_time" not in inspect.signature(pp.Opts).parameters,
-    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
-)
 @pytest.mark.parametrize("name", ["gre3d", "bssfp2d", "epi2d", "zte3d"])
 def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequencer_gap(
     name, tmp_path
@@ -334,10 +334,6 @@ def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequ
     assert segments_off_their_instances(store.directory(design) / "sequence.seq") == []
 
 
-@pytest.mark.skipif(
-    "quiet_time" not in inspect.signature(pp.Opts).parameters,
-    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
-)
 @pytest.mark.parametrize("nslices", [3, 8])
 def test_a_shipped_cine_of_several_slices_converts_and_plays_its_files_time(
     nslices, tmp_path
@@ -368,10 +364,6 @@ def test_a_shipped_cine_of_several_slices_converts_and_plays_its_files_time(
     assert len(chain) == 2 * nslices
 
 
-@pytest.mark.skipif(
-    "quiet_time" not in inspect.signature(pp.Opts).parameters,
-    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
-)
 @pytest.mark.parametrize(
     "name, prescription",
     [
@@ -822,3 +814,59 @@ def test_pmc_enable_is_a_site_setting_and_reaches_the_checks():
 def test_site_and_any_rotation_limits_that_cannot_be_read_are_refused(limits, message):
     with pytest.raises(ValueError, match=message):
         split_limits({**SCANNER, **limits})
+
+
+def test_a_design_carries_the_nerve_model_and_the_bands_its_trains_are_shaped_to():
+    design = design_system(
+        {
+            **SCANNER,
+            "pns_chronaxie": 360e-6,
+            "pns_rheobase": 20.0,
+            "pns_limit": 0.8,
+            "forbidden_band_1": "all 590 650",
+            "forbidden_band_2": "x 1100 1200 12",
+        }
+    )
+    assert design.pns_model == safety.ChronaxieModel(360e-6, 20.0)
+    assert design.pns_limit == 0.8
+    assert set(design.forbidden_bands) == {
+        safety.ForbiddenBand(None, 590.0, 650.0, 0.0),
+        safety.ForbiddenBand("x", 1100.0, 1200.0, 12.0),
+    }
+
+
+def test_a_design_without_a_nerve_model_or_bands_shapes_no_train():
+    design = design_system(SCANNER)
+    assert design.pns_model is None and design.forbidden_bands == ()
+
+
+BAND_BSSFP = {**SMALL, **SMALLER["bssfp2d"], "slice_thickness": 4.0}
+BANDED = {**LIMITS, "forbidden_band_1": "z 300 360 10"}
+
+
+def _validated_bssfp(tr):
+    status, reply = call(
+        "validate",
+        plugins=[_plugins.SEQUENCES],
+        plugin="bssfp2d",
+        limits=BANDED,
+        block=value_block({**BAND_BSSFP, "TR": tr}),
+    )
+    assert status == 0, reply
+    return reply
+
+
+def test_a_typed_tr_whose_train_drives_a_forbidden_band_is_refused_naming_the_band():
+    reply = _validated_bssfp(3200)
+    assert reply.startswith("INVALID")
+    assert "band 300-360 Hz" in reply
+    assert "below 2.78 ms or above 3.33 ms" in reply
+
+
+def test_the_shortest_tr_is_stepped_below_the_band_it_would_drive():
+    reply = _validated_bssfp(-1)
+    assert reply.startswith("VALID")
+    tr_us = float(
+        next(line for line in reply.splitlines() if line.startswith("TR: "))[4:]
+    )
+    assert 1e6 / tr_us <= 300.0 - safety.BAND_MARGIN_HZ

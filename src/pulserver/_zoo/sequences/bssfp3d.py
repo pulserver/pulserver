@@ -3,6 +3,7 @@
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.bssfp3D_sequence import bssfp3d
 
+from pulserver._zoo._bands import band_clear_tr
 from pulserver._zoo._evaluation import (
     achieved,
     arguments,
@@ -28,7 +29,7 @@ from pulserver.protocol import Excitation, ImagingMode, TRPreset, UIParam
 
 
 class Bssfp3D(SequencePlugin):
-    app = slab(bssfp3d)
+    app = band_clear_tr(slab(bssfp3d))
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(

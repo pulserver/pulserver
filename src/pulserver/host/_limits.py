@@ -212,13 +212,19 @@ def design_system(
     ``max_slew`` themselves, and the design's identity and manifest record
     the limits as the scanner sent them.
 
+    The nerve model, its limit and the forbidden bands of
+    :func:`check_limits` ride on the result as ``pns_model``, ``pns_limit``
+    and ``forbidden_bands``, which the modules that play a periodic gradient
+    train design its period and ramp slew rate to.
+
     Under a sequencer timing that ends a segment early inside its quiet tail
     (``segment_quiet_margin_us`` at 0 or more), the result carries the
     silence a segment that another follows at once must end on, which the
     readout modules end each repetition on and include in its shortest TR:
-    ``quiet_time`` is ``segment_gap_us`` plus ``segment_tail_us`` plus
-    ``segment_quiet_margin_us``, and ``rf_busy_time`` and ``adc_busy_time``
-    are ``segment_rf_tail_us`` and ``segment_adc_tail_us``, all in s.
+    ``segment_dead_time`` is ``segment_gap_us``, ``segment_ringdown_time``
+    is ``segment_tail_us`` plus ``segment_quiet_margin_us``, and
+    ``rf_ssp_clearance`` and ``adc_ssp_clearance`` are ``segment_rf_tail_us``
+    and ``segment_adc_tail_us``, all in s.
 
     Raises
     ------
@@ -248,9 +254,10 @@ def design_system(
     timing = checked.sequencer_timing
     if timing is not None and timing.ends_early:
         system = copy.copy(system)
-        system.quiet_time = 1e-6 * timing.quiet_tail_us
-        system.rf_busy_time = 1e-6 * timing.rf_tail_us
-        system.adc_busy_time = 1e-6 * timing.adc_tail_us
+        system.segment_dead_time = 1e-6 * timing.gap_us
+        system.segment_ringdown_time = 1e-6 * (timing.tail_us + timing.quiet_margin_us)
+        system.rf_ssp_clearance = 1e-6 * timing.rf_tail_us
+        system.adc_ssp_clearance = 1e-6 * timing.adc_tail_us
     system = pp.apply_system_derates(system)
     if max_slew is not None and max_slew < system.max_slew:
         system = pp.cap_system(system, max_slew=max_slew, slew_unit="Hz/m/s")
@@ -258,6 +265,11 @@ def design_system(
     if periods:
         system = copy.copy(system)
         system.design_periods = periods
+    if checked.pns is not None or checked.bands:
+        system = copy.copy(system)
+        system.pns_model = checked.pns
+        system.pns_limit = checked.pns_limit
+        system.forbidden_bands = tuple(checked.bands)
     return system
 
 
