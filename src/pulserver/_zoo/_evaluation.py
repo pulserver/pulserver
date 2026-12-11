@@ -21,6 +21,7 @@ from ..design import (
     RfLayout,
     SequencePlugin,
     StatedParam,
+    _costs,
     _grad,
     design_period,
 )
@@ -323,6 +324,7 @@ def grad_repetition(
             shape.time.size == 0 or shape.time[-1] <= share
         ):
             shape = GradShape(shape.time, shape.gradient, share)
+        _costs.note_subsequence(sequence, name, share)
         return GradRepetition(name, shape, period, copies, control, groups)
     except ValueError as error:
         _log.info("no gradient period is stated for %s: %s", name, error)

@@ -33,6 +33,7 @@ from ..protocol import (
     prescribed_rotation,
 )
 from ..protocol._keys import WIRE_NAMES
+from . import _costs
 from ._entries import (
     AveragesParam,
     Description,
@@ -596,9 +597,11 @@ class SequencePlugin:
         try:
             prescribed_rotation(values)
             protocol = Protocol.from_wire(self.protocol, values, system)
-            evaluation = _hook(self.evaluate, system, protocol, exam)
+            with _costs.recording() as recorded:
+                evaluation = _hook(self.evaluate, system, protocol, exam)
             if evaluation is None:
                 evaluation = Evaluation(protocol)
+            _costs.log_costs(name, recorded, evaluation)
             layout = _stated_layout(self.protocol, evaluation)
             grad = _stated_grad_layout(self.protocol, evaluation)
             periods = _stated_periods(evaluation)
