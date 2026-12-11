@@ -736,7 +736,10 @@ limits for the prescription’s rotation:</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_b1_by_role</span></code></p></td>
 <td><p>Floor of the scanner’s peak-B1 search as a fraction of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>, which splits a <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> across module roles; <code class="docutils literal notranslate"><span class="pre">0</span></code> or absent keeps it scan-wide</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plan_b1_roles</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code> on a validation that plans its request’s module roles afresh, as an interpreter warms the plan; otherwise a validation takes the last plan of its plugin variant</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code></p></td>
 <td><p>Length in µs a scanner asks for the period <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;</span></code> of the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block, longer than the one the evaluation states; the plugin reads it with <a class="reference internal" href="../generated/pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_period()</span></code></a></p></td>
 </tr>
 </tbody>
