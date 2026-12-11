@@ -745,6 +745,10 @@ class ReconPlugin(ABC):
     recon_in_worker : bool
         Run :meth:`recon` in a worker thread; ``False`` by default, so
         :meth:`receive` returns the output of every unit it closes.
+    compact_buffers : bool
+        Hold the imaging readouts of a non-Cartesian space each on its own
+        (:class:`ReconBuffer` ``compact``) until the plugin reads the grid;
+        ``False`` by default.
 
     Examples
     --------
@@ -770,6 +774,7 @@ class ReconPlugin(ABC):
     """
 
     recon_in_worker = False
+    compact_buffers = False
 
     def __init__(
         self,
@@ -1167,7 +1172,11 @@ class ReconPlugin(ABC):
         key = unit_key(branch, acquisition, self.axes, self.merge)
         if key not in self._units:
             self._units[key] = ReconUnit(
-                key, self._spaces, buffered=self.buffered, merged=self._merged
+                key,
+                self._spaces,
+                buffered=self.buffered,
+                merged=self._merged,
+                compact=self.compact_buffers,
             )
         return self._units[key]
 
