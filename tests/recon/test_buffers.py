@@ -21,6 +21,7 @@ from pulserver.mrd import (
     LOOP_COUNTERS,
     AcquisitionBucket,
     EncodingSpace,
+    has_acquisition_flag,
 )
 from pulserver.recon import (
     ReconBuffer,
@@ -1129,3 +1130,36 @@ def test_a_unit_holds_only_non_cartesian_readouts_compact(trajectory, compact):
     unit.add_acquisition(acquisition, acquisition.data)
 
     assert unit.close().data.compact is compact
+
+
+def test_reading_a_compact_trajectory_leaves_the_samples_held():
+    buffer = ReconBuffer(_wave_space(), compact=True)
+    for acquisition in _wave_readouts([(1, 1), (2, 3)]):
+        buffer.add(acquisition)
+
+    assert buffer.trajectory is not None
+    assert buffer.compact
+    for acquisition in _wave_readouts([(3, 5)]):
+        buffer.add(acquisition)
+    dense = ReconBuffer(_wave_space())
+    for acquisition in _wave_readouts([(1, 1), (2, 3)]) + _wave_readouts([(3, 5)]):
+        dense.add(acquisition)
+    np.testing.assert_array_equal(buffer.trajectory, dense.trajectory)
+    np.testing.assert_array_equal(buffer.kspace, dense.kspace)
+
+
+def test_a_compact_unit_keeps_headers_without_samples():
+    hdr = header(space(x=8, y=4, trajectory="other", kspace_encoding_step_1=4))
+    spaces = {s.index: s for s in EncodingSpace.all_from_header(hdr, LOOP_COUNTERS)}
+    acquisition = acquire(kspace_encode_step_1=1, flags=("ACQ_LAST_IN_SLICE",))
+    unit = ReconUnit(
+        unit_key("imaging", acquisition, LOOP_COUNTERS), spaces, compact=True
+    )
+    unit.add_acquisition(acquisition, acquisition.data)
+    data = unit.close()
+
+    for kept in (data.acquisitions[0], data.data.headers[0]):
+        assert not hasattr(kept, "data")
+        assert kept.idx.kspace_encode_step_1 == 1
+        assert has_acquisition_flag(kept, "ACQ_LAST_IN_SLICE")
+    assert data.data.reference.idx.kspace_encode_step_1 == 1

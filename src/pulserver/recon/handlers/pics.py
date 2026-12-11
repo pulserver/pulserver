@@ -956,10 +956,20 @@ def _volume(
     Written into ``out``, ``(coils, z, y, readout)`` and zero outside the
     buffer's window, when given.
     """
+    window = _window(buffer)
+    if buffer.compact:
+        lines, _, samples = buffer.readouts()
+        if out is None:
+            out = np.zeros(
+                (samples.shape[0], *shape[:2], samples.shape[-1]), samples.dtype
+            )
+        z, y = lines[:, 0] + window[0].start, lines[:, 1] + window[1].start
+        out[:, z, y] = samples
+        return out
     kspace = buffer.kspace
     if out is None:
         out = np.zeros((kspace.shape[0], *shape[:2], kspace.shape[-1]), kspace.dtype)
-    out[(slice(None), *_window(buffer))] = kspace
+    out[(slice(None), *window)] = kspace
     return out
 
 

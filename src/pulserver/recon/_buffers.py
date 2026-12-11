@@ -138,8 +138,9 @@ class ReconBuffer:
         Hold each placed readout on its own instead of on the grid: memory
         follows the readouts placed, not the grid, for k-space that samples a
         small part of its grid. :meth:`readouts` reads them as they are;
-        the first read of :attr:`kspace` or :attr:`trajectory` lays them out on
-        the grid, and the buffer is dense from then on.
+        the first read of :attr:`trajectory` lays out the trajectories, and the
+        first read of :attr:`kspace` the samples, which are dense from then
+        on. :attr:`headers` holds headers without samples.
 
     Attributes
     ----------
@@ -165,7 +166,8 @@ class ReconBuffer:
     sample_time : float or None
         Dwell time in seconds, from the first acquisition that states it.
     headers : list
-        Placed acquisitions, in placement order.
+        Placed acquisitions, in placement order; their headers alone
+        (``ismrmrd.AcquisitionHeader``) in a ``compact`` buffer.
 
     Examples
     --------
@@ -238,22 +240,18 @@ class ReconBuffer:
 
     @kspace.setter
     def kspace(self, value: Any) -> None:
-        if self._rows is not None:
-            rows, self._rows = self._rows, None
-            for where, start, data, traj in rows:
-                if traj is not None:
-                    region = slice(start, start + data.shape[-1])
-                    self._place_points(traj, where, region)
+        self._lay_out_points()
+        self._rows = None
         self._kspace = value
 
     @property
     def trajectory(self) -> Any:
-        self._lay_out()
+        self._lay_out_points()
         return self._trajectory
 
     @trajectory.setter
     def trajectory(self, value: Any) -> None:
-        self._lay_out()
+        self._lay_out_points()
         self._trajectory = value
 
     def release(self) -> None:
@@ -273,13 +271,21 @@ class ReconBuffer:
     def _lay_out(self) -> None:
         if self._rows is None:
             return
+        self._lay_out_points()
         rows, self._rows = self._rows, None
         self._kspace = np.zeros(self._shape, dtype=self._dtype)
-        for where, start, data, traj in rows:
+        for where, start, data, _ in rows:
             region = slice(start, start + data.shape[-1])
             self._kspace[(slice(0, data.shape[0]), *where, region)] = data
+
+    def _lay_out_points(self) -> None:
+        """Move the held readouts' trajectories onto the grid; their samples stay held."""
+        if self._rows is None:
+            return
+        for n, (where, start, data, traj) in enumerate(self._rows):
             if traj is not None:
-                self._place_points(traj, where, region)
+                self._place_points(traj, where, slice(start, start + data.shape[-1]))
+                self._rows[n] = (where, start, data, None)
 
     def readouts(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Return the placed readouts without laying them out on the grid.
@@ -445,7 +451,7 @@ class ReconBuffer:
             dwell = acquisition_label(acquisition, "sample_time_us", None)
             if dwell:
                 self.sample_time = float(dwell) * 1e-6
-        self.headers.append(acquisition)
+        self.headers.append(_header_only(acquisition) if self.compact else acquisition)
 
     def _place_trajectory(
         self, acquisition: Any, where: tuple, region: slice, skip: int, samples: int
@@ -471,7 +477,7 @@ class ReconBuffer:
             traj = traj[skip : skip + count]
         elif traj.shape[0] != count:
             return
-        if self._rows is not None:
+        if self._rows is not None and self._trajectory is None:
             where_, start, data, _ = self._rows[-1]
             self._rows[-1] = (where_, start, data, np.array(traj.T))
             return
@@ -652,7 +658,8 @@ class ReconData:
     acquisitions : list
         Every readout the unit received, as received and in arrival order,
         whichever buffer it was placed in. All a plugin that is not
-        ``buffered`` is given.
+        ``buffered`` is given. A ``compact`` unit of a non-Cartesian space
+        lists their headers alone (``ismrmrd.AcquisitionHeader``).
 
     Examples
     --------
@@ -695,7 +702,8 @@ class ReconUnit:
         at, in addition to those along the axes. 1 where a space is absent.
     compact : bool, default=False
         Hold the imaging readouts of a non-Cartesian space as
-        :class:`ReconBuffer` ``compact`` does.
+        :class:`ReconBuffer` ``compact`` does, and list the headers of its
+        readouts alone in :attr:`ReconData.acquisitions`.
 
     Attributes
     ----------
@@ -763,9 +771,14 @@ class ReconUnit:
         ValueError
             As :meth:`ReconBuffer.add`.
         """
-        self.data.acquisitions.append(acquisition)
         if not (self.buffered and self.spaces):
+            self.data.acquisitions.append(acquisition)
             return
+        space = self.spaces.get(self.space_index)
+        compact = self.compact and space is not None and not space.cartesian
+        self.data.acquisitions.append(
+            _header_only(acquisition) if compact else acquisition
+        )
         readout = _as_readout(readout)
         placed = acquisition if placed is None else placed
         in_data, in_ref = readout_roles(acquisition)
@@ -834,6 +847,12 @@ class ReconUnit:
         for placed, readout, _ in readouts:
             buffer.add(placed, readout)
         return buffer
+
+
+def _header_only(acquisition: Any) -> Any:
+    """Return an acquisition's header without its samples, the acquisition itself where it has no separate header."""
+    get_head = getattr(acquisition, "getHead", None)
+    return get_head() if callable(get_head) else acquisition
 
 
 def nearest_to_centre(space: EncodingSpace, acquisitions: Iterable[Any]) -> Any:

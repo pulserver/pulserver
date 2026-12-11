@@ -358,19 +358,23 @@ class QsmRecon(PicsRecon):
                 for r in result
                 if r.series_index not in (REAL_SERIES, IMAGINARY_SERIES)
             ]
-        image = np.asarray(parts[REAL_SERIES].data) + 1j * np.asarray(
-            parts[IMAGINARY_SERIES].data
-        )
+        real = np.asarray(parts[REAL_SERIES].data)
+        image = np.empty(real.shape, np.complex64)
+        image.real, image.imag = real, np.asarray(parts[IMAGINARY_SERIES].data)
         echo = int(data.data.reference.idx.contrast)
         position = _position(data)
         held = self._echoes.setdefault(position, {})
-        held[echo] = (image.astype(np.complex64), parts.get(MAGNITUDE_SERIES))
+        held[echo] = (image, parts.get(MAGNITUDE_SERIES))
         if len(held) < len(te):
             return []
         del self._echoes[position]
         order = sorted(held)
-        echoes = np.stack([held[e][0] for e in order])
-        corrected = [held[e][1] for e in order]
+        echoes = np.empty((len(order), *held[order[0]][0].shape), np.complex64)
+        corrected = []
+        for n, echo in enumerate(order):
+            image, magnitude = held.pop(echo)
+            echoes[n] = image
+            corrected.append(magnitude)
         return self.maps(
             context, data, echoes, te, None if None in corrected else corrected
         )
@@ -410,9 +414,10 @@ class QsmRecon(PicsRecon):
         )
         voxel = _voxel_size(header)
         # fast-qsm takes (echo, x, y, z); the images are (echo, z, y, x).
-        xyz = np.ascontiguousarray(np.transpose(echoes, (0, 3, 2, 1)))
-        magnitude = np.abs(xyz).astype(np.float32)
-        phase = (np.angle(xyz) * PHASE_SIGN).astype(np.float32)
+        xyz = np.transpose(echoes, (0, 3, 2, 1))
+        magnitude = np.abs(xyz, out=np.empty(xyz.shape, np.float32))
+        phase = np.arctan2(xyz.imag, xyz.real, out=np.empty(xyz.shape, np.float32))
+        phase *= PHASE_SIGN
         device = context.device or ("cuda" if torch.cuda.is_available() else "cpu")
 
         def back(volume: Any) -> np.ndarray:
@@ -436,7 +441,9 @@ class QsmRecon(PicsRecon):
         out = [rss, result("t2star", _t2star_ms(magnitude, phase, te), "T2STAR")]
         target = SWI_TE_3T * 3.0 / b0
         nearest = int(np.argmin([abs(t - target) for t in te]))
-        swi_echo = xyz[nearest] if PHASE_SIGN == 1 else np.conj(xyz[nearest])
+        swi_echo = np.ascontiguousarray(
+            xyz[nearest] if PHASE_SIGN == 1 else np.conj(xyz[nearest])
+        )
         common = {"b0": b0, "b0_dir": b0_dir, "device": device}
         if anatomy == "phantom":
             run = pipeline.run(

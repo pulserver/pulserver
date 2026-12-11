@@ -702,3 +702,21 @@ def test_identical_wave_echoes_solved_jointly_match_one_echo_solved_alone():
     joint = wave_echoes(copies, maps, psf, shape, 0.05, 50, None)
     for echo in joint:
         assert float((echo - alone[0]).abs().max() / alone.abs().max()) < 1e-4
+
+
+def test_a_compact_wave_buffer_is_laid_on_the_volume_grid_as_a_dense_one():
+    from pulserver.recon.handlers.pics import _volume
+
+    waves, _, _, shape, _ = _wave_echoes_problem(echoes=1)
+    kspace = waves[0].numpy()
+    z, y = np.nonzero(np.abs(kspace).sum(axis=(0, -1)) > 0)
+    dense = SimpleNamespace(
+        kspace=kspace, mask=np.abs(kspace).sum(axis=0) > 0, origin={}, compact=False
+    )
+    compact = SimpleNamespace(
+        mask=dense.mask,
+        origin={},
+        compact=True,
+        readouts=lambda: (np.stack([z, y], -1), dense.mask[z, y], kspace[:, z, y]),
+    )
+    np.testing.assert_array_equal(_volume(compact, shape), _volume(dense, shape))
