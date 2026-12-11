@@ -693,7 +693,7 @@ def wave_echoes(
     divided by the scaling in place.
     FISTA runs over ``prior``: ``"wavelet"`` keeps or zeroes a coefficient in
     every echo together (:class:`bartorch.priors.Wavelet` with ``joint_axes``
-    the echo axis); ``"llr"`` penalises the nuclear norm of each
+    the echo axis), of weight :func:`joint_weight` of ``weight``; ``"llr"`` penalises the nuclear norm of each
     ``block``-edge spatial block's echo matrix
     (:class:`bartorch.priors.LocallyLowRank`). The iteration runs on
     ``device``; ``None`` is the host. The images are returned on the host.
@@ -709,7 +709,11 @@ def wave_echoes(
     echoes = int(waves.shape[0])
     spatial = (-1, -2, -3)
     if prior == "wavelet":
-        term = priors.Wavelet(wavelet_axes(shape, spatial), weight, joint_axes=(-4,))
+        term = priors.Wavelet(
+            wavelet_axes(shape, spatial),
+            joint_weight(weight, echoes),
+            joint_axes=(-4,),
+        )
     elif prior == "llr":
         term = priors.LocallyLowRank(spatial, weight, joint_axes=(-4,), block=block)
     else:
@@ -740,6 +744,17 @@ def wave_echoes(
     return image.mul_(scaling).to("cpu")
 
 
+def joint_weight(weight: float, echoes: int) -> float:
+    """Return the weight of a wavelet threshold joint over ``echoes`` that matches ``weight`` per echo.
+
+    A joint threshold shrinks the coefficients' norm over the echoes, which
+    for a coefficient equal in every echo is ``sqrt(echoes)`` times that of
+    one echo; the weight scales with it, so a coefficient common to every
+    echo is shrunk as each echo's solve alone would shrink it.
+    """
+    return float(weight) * math.sqrt(echoes)
+
+
 def pics_echoes(
     kspace: Any,
     maps: Any,
@@ -752,11 +767,11 @@ def pics_echoes(
 
     The echoes are a batch of one SENSE encoding over the maps ``(coils, z,
     y, x)``, scaled by the data scaling of the first echo, and FISTA runs over
-    the wavelet term of weight ``wavelet`` along the axes of
-    :func:`pics_image`, a coefficient kept or zeroed in every echo together
-    (:class:`bartorch.priors.Wavelet` with ``joint_axes`` the echo axis). The
-    iteration runs on ``device``; ``None`` is the host. The images are
-    returned on the host.
+    the wavelet term along the axes of :func:`pics_image`, a coefficient
+    kept or zeroed in every echo together (:class:`bartorch.priors.Wavelet`
+    with ``joint_axes`` the echo axis). Its weight is :func:`joint_weight` of
+    ``wavelet``. The iteration runs on ``device``; ``None`` is the host. The
+    images are returned on the host.
     """
     import bartorch
     import torch
@@ -782,7 +797,7 @@ def pics_echoes(
     solve = optim.FISTA(
         priors.Wavelet(
             wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1))),
-            wavelet,
+            joint_weight(wavelet, echoes),
             joint_axes=(-len(grid) - 1,),
         ),
         step=FISTA_STEP,

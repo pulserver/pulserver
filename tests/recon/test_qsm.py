@@ -691,3 +691,14 @@ def test_a_wave_echo_solved_alone_releases_its_kspace_once_its_image_is_made(
 
     assert seen and seen[0] > 0
     assert unit.data.kspace.size == 0
+
+
+def test_identical_wave_echoes_solved_jointly_match_one_echo_solved_alone():
+    from pulserver.recon.handlers.pics import wave_echoes
+
+    waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=1)
+    alone = wave_echoes(waves.clone(), maps, psf, shape, 0.05, 50, None)
+    copies = waves.expand(4, *waves.shape[1:]).clone()
+    joint = wave_echoes(copies, maps, psf, shape, 0.05, 50, None)
+    for echo in joint:
+        assert float((echo - alone[0]).abs().max() / alone.abs().max()) < 1e-4
