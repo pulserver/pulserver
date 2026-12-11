@@ -206,3 +206,16 @@ def test_a_validation_of_an_edited_request_takes_the_last_plan_of_its_variant(
     assert len(planned) == 1
     service._by_role(variant, limits, edited, None)
     assert len(planned) == 2
+
+
+def test_a_role_that_moves_any_reported_timing_but_the_scan_time_is_critical():
+    class Reported:
+        def __init__(self, te, ti=900000, ta=60e6):
+            self.values = {UIParam.TE: te, UIParam.TR: 2500000, UIParam.PREP_TIME: ti}
+            if ta is not None:
+                self.values[UIParam.TA] = ta
+
+    reference = _b1_roles._reported(Reported(4000))
+    assert not _b1_roles._moved(reference, _b1_roles._reported(Reported(4002, ta=90e6)))
+    assert _b1_roles._moved(reference, _b1_roles._reported(Reported(4000, ti=905000)))
+    assert _b1_roles._moved(reference, _b1_roles._reported(Reported(4400, ta=None)))

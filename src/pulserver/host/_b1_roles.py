@@ -20,8 +20,8 @@ from ._limits import design_system
 KEY = "design_b1_by_role"
 _DESIGN_B1 = "design_max_b1"
 _MODULE_B1 = "design_module_{}_max_b1"
-#: A relative lengthening of TE or TR below this is no lengthening:
-#: a longer pulse can move a typed TE by a raster step.
+#: A relative change of a reported value below this is no change: a longer
+#: pulse can move a typed TE by a raster step.
 _GROWTH = 1e-3
 
 _log = logging.getLogger(__name__)
@@ -35,11 +35,12 @@ class Plan:
     ----------
     slack
         Per role whose pulses, fitted to the floor of their own peak, leave
-        TE and TR as they are: the highest peak B1 a design
+        every value the evaluation reports but the scan time as it is (TE,
+        TE2, TR, TI, echo train): the highest peak B1 a design
         limit can lower, in µT, the peak of its pulses at the full peak B1
         over ``pypulseqpp.MAX_B1_DERATE``.
     critical
-        Roles whose pulses, so fitted, lengthen one of them or make the
+        Roles whose pulses, so fitted, change one of them or make the
         request invalid. A role whose pulses keep their energy under the
         ceiling is in neither.
     share
@@ -166,7 +167,7 @@ def plan(
     roles = [role for role in peaks if role is not None]
     if not roles:
         return None
-    reference = _timings(validation)
+    reference = _reported(validation)
     slack, critical = {}, []
     for role in roles:
         capped = {**base, _MODULE_B1.format(role): floor * min(peaks[role], full)}
@@ -181,12 +182,7 @@ def plan(
             ):
                 # Pulses a peak-B1 ceiling does not lengthen.
                 continue
-        lengthens = not trial.valid or any(
-            after > before * (1 + _GROWTH)
-            for before, after in zip(reference, _timings(trial), strict=True)
-            if before is not None and after is not None
-        )
-        if lengthens:
+        if not trial.valid or _moved(reference, _reported(trial)):
             critical.append(role)
         else:
             slack[role] = peaks[role]
@@ -205,13 +201,28 @@ def _costs_by_role(validation, sequence, modules) -> dict[str | None, pp.ModuleC
     return {}
 
 
-def _timings(validation) -> tuple[float | None, ...]:
-    values = validation.values or {}
-    found = []
-    for key in (UIParam.TE, UIParam.TR):
-        value = values.get(key)
-        found.append(float(value) if isinstance(value, int | float) else None)
-    return tuple(found)
+def _reported(validation) -> dict[Any, float]:
+    """Return the numeric values an evaluation reports, the scan time excepted.
+
+    The plugin holds the timings the operator typed, so a role whose
+    lengthening moves none of them leaves the contrast as prescribed, whatever
+    the plugin calls TE. The scan time is left out: a prescan's own period may
+    grow.
+    """
+    return {
+        key: float(value)
+        for key, value in (validation.values or {}).items()
+        if key != UIParam.TA
+        and isinstance(value, int | float)
+        and not isinstance(value, bool)
+    }
+
+
+def _moved(before: Mapping[Any, float], after: Mapping[Any, float]) -> bool:
+    return any(
+        key not in after or abs(after[key] - value) > _GROWTH * abs(value)
+        for key, value in before.items()
+    )
 
 
 def plan_key(
