@@ -22,7 +22,7 @@ from .pics import (
     MAGNITUDE_SERIES,
     REAL_SERIES,
     PicsRecon,
-    _window,
+    _sampled_readouts,
     averaged,
     compressed,
     partial_fourier_axes,
@@ -531,14 +531,6 @@ class _WaveVolume:
         self.readouts: dict[int, np.ndarray] = {}
         self.samples: dict[int, np.ndarray] = {}
         self.units: dict[int, tuple[Any, ReconData]] = {}
-
-
-def _sampled_readouts(buffer: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return a wave-CAIPI buffer's sampled lines ``(lines, 2)`` as ``(z, y)`` grid indices, their sampled readout points ``(lines, readout)`` and their k-space ``(coils, lines, readout)``."""
-    window = _window(buffer)
-    lines, mask, kspace = buffer.readouts()
-    lines = lines + np.array([window[0].start, window[1].start], dtype=np.int64)
-    return lines, mask, np.ascontiguousarray(kspace, dtype=np.complex64)
 
 
 def _on_grid(

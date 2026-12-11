@@ -720,3 +720,29 @@ def test_a_compact_wave_buffer_is_laid_on_the_volume_grid_as_a_dense_one():
         readouts=lambda: (np.stack([z, y], -1), dense.mask[z, y], kspace[:, z, y]),
     )
     np.testing.assert_array_equal(_volume(compact, shape), _volume(dense, shape))
+
+
+def test_a_compact_wave_echo_solved_alone_is_the_image_of_its_dense_grid():
+    from pulserver.recon.handlers.pics import PicsRecon
+
+    waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=1)
+    kspace = waves[0].numpy()
+    z, y = np.nonzero(np.abs(kspace).sum(axis=(0, -1)) > 0)
+    mask = np.abs(kspace).sum(axis=0) > 0
+    dense = SimpleNamespace(kspace=kspace, mask=mask, origin={}, compact=False)
+    compact = SimpleNamespace(
+        mask=mask,
+        origin={},
+        compact=True,
+        readouts=lambda: (np.stack([z, y], -1), mask[z, y], kspace[:, z, y]),
+    )
+    recon = PicsRecon()
+    recon.wave_operands = lambda data: (shape, kspace.copy(), maps, psf)
+    context = SimpleNamespace(device=None)
+    images = [
+        recon.wave_image(context, SimpleNamespace(data=buffer))
+        for buffer in (dense, compact)
+    ]
+    np.testing.assert_allclose(
+        images[1], images[0], atol=1e-5 * float(np.abs(images[0]).max())
+    )

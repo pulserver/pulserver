@@ -435,19 +435,31 @@ class PicsRecon(ReconPlugin):
             If the unit is not one volume of wave-encoded and wave-free
             readouts, or no line was acquired both with and without the wave.
         """
+        import torch
         from bartorch import linop, optim, priors
 
         shape, wave, maps, psf = self.wave_operands(data)
+        readout = wave.shape[-1]
+        lines, readouts, samples = (
+            _sampled_readouts(data.data) if data.data.compact else (None,) * 3
+        )
+        if samples is not None and readouts.all():
+            del wave
+            sampling = {"positions": torch.from_numpy(lines)}
+            measured = torch.from_numpy(samples)
+        else:
+            sampling = {"pattern": _complex(np.abs(wave).sum(axis=0) > 0)}
+            measured = _complex(wave)
+            del wave
         encoding = linop.WaveSense(
             maps,
             shape,
-            wave.shape[-1],
-            _complex(np.abs(wave).sum(axis=0) > 0),
+            readout,
             centred=True,
             psf=psf,
             device=context.device,
+            **sampling,
         )
-        measured = _complex(wave)
         scaling = optim.data_scaling(measured, A=encoding)
         solve = optim.FISTA(
             priors.Wavelet(wavelet_axes(shape, (-1, -2, -3)), self.wavelet),
@@ -971,6 +983,14 @@ def _volume(
         out = np.zeros((kspace.shape[0], *shape[:2], kspace.shape[-1]), kspace.dtype)
     out[(slice(None), *window)] = kspace
     return out
+
+
+def _sampled_readouts(buffer: ReconBuffer) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return a wave-CAIPI buffer's sampled lines ``(lines, 2)`` as ``(z, y)`` grid indices, their sampled readout points ``(lines, readout)`` and their k-space ``(coils, lines, readout)``."""
+    window = _window(buffer)
+    lines, mask, kspace = buffer.readouts()
+    lines = lines + np.array([window[0].start, window[1].start], dtype=np.int64)
+    return lines, mask, np.ascontiguousarray(kspace, dtype=np.complex64)
 
 
 def _sampled(buffer: ReconBuffer, shape: tuple[int, ...]) -> np.ndarray:
