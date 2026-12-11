@@ -259,7 +259,7 @@ def validate(
     variant = _variant(plugins, plugin, block)
     listing = _listing(variant)
     request = _request(block, listing)
-    designed = _by_role(variant, limits, request, exam)
+    designed = _by_role(variant, limits, request, exam, fresh=False)
     validation = _validated(variant, designed, request, exam, lower=True)
     listed: list[float] = []
     if rf_layout and validation.valid and validation.rf_layout is not None:
@@ -287,17 +287,24 @@ def _by_role(
     limits: Mapping[str, Any],
     request: Mapping[ProtocolKey, Any],
     exam: str | None,
+    fresh: bool = True,
 ) -> dict[str, Any]:
     """Return ``limits`` with a derated peak B1 split across module roles (:func:`_b1_roles.split`).
 
     The plan of a request is kept for the life of the process, by
-    :func:`_b1_roles.plan_key`.
+    :func:`_b1_roles.plan_key`. Without ``fresh``, as for a validation, a
+    request not planned before takes the last plan of its plugin variant, so
+    a protocol edit costs no extra evaluation; the first request of a variant
+    is planned.
     """
     if not limits.get(_b1_roles.KEY):
         return dict(limits)
+    family = json.dumps([repr(variant), _mtimes(variant)])
 
     def planned() -> _b1_roles.Plan | None:
         key = _b1_roles.plan_key(variant, _mtimes(variant), limits, request, exam)
+        if key not in _PLANS and not fresh and family in _LAST_PLANS:
+            return _LAST_PLANS[family]
         if key not in _PLANS:
             if len(_PLANS) >= _PLANS_KEPT:
                 _PLANS.pop(next(iter(_PLANS)))
@@ -305,6 +312,7 @@ def _by_role(
             _PLANS[key] = _b1_roles.plan(
                 scanner, limits, request, exam, _any_rotation(limits, scanner)
             )
+        _LAST_PLANS[family] = _PLANS[key]
         return _PLANS[key]
 
     return _b1_roles.split(limits, planned)
@@ -313,6 +321,8 @@ def _by_role(
 #: The role plans of the requests a derated peak B1 was split for, oldest first.
 _PLANS: dict[str, _b1_roles.Plan | None] = {}
 _PLANS_KEPT = 256
+#: The last plan of each plugin variant, which a validation not planned takes.
+_LAST_PLANS: dict[str, _b1_roles.Plan | None] = {}
 
 
 def _tr_padding(variant: _Variant, limits: Mapping[str, Any]) -> bool:

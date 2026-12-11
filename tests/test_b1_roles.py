@@ -186,3 +186,23 @@ def test_a_design_call_splits_a_derated_peak_b1_once_per_request(monkeypatch):
         assert split["design_module_SpatialSelectiveExcitation_max_b1"] < 8.6
     assert len(planned) == 1
     assert service._by_role(variant, COIL, TYPED, None) == COIL
+
+
+def test_a_validation_of_an_edited_request_takes_the_last_plan_of_its_variant(
+    monkeypatch,
+):
+    variant = service._variant(_plugins.SEQUENCES, "se2d")
+    planned = []
+    real = _b1_roles.plan
+    monkeypatch.setattr(
+        _b1_roles, "plan", lambda *args: planned.append(1) or real(*args)
+    )
+    monkeypatch.setattr(service, "_PLANS", {})
+    monkeypatch.setattr(service, "_LAST_PLANS", {})
+    limits = {**COIL, "design_b1_by_role": 0.5, "design_max_b1": 23.0}
+    edited = {**TYPED, UIParam.TE: 70000}
+    first = service._by_role(variant, limits, TYPED, None, fresh=False)
+    assert service._by_role(variant, limits, edited, None, fresh=False) == first
+    assert len(planned) == 1
+    service._by_role(variant, limits, edited, None)
+    assert len(planned) == 2
