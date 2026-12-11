@@ -142,6 +142,10 @@ class QsmRecon(PicsRecon):
         As :class:`~pulserver.recon.handlers.pics.PicsRecon`.
     """
 
+    # The echoes of a wave-CAIPI volume fill together and each samples a few
+    # percent of its grid; on the grid they would all be held at once.
+    compact_buffers = True
+
     def __init__(
         self,
         joint_echoes: bool = False,
@@ -268,7 +272,7 @@ class QsmRecon(PicsRecon):
         volume.lines[echo], volume.readouts[echo], volume.samples[echo] = (
             _sampled_readouts(buffer)
         )
-        buffer.kspace = np.zeros((0,), dtype=np.complex64)
+        buffer.release()
         volume.units[echo] = (buffer, data)
         if len(volume.units) < len(te):
             return []
@@ -520,13 +524,9 @@ class _WaveVolume:
 def _sampled_readouts(buffer: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return a wave-CAIPI buffer's sampled lines ``(lines, 2)`` as ``(z, y)`` grid indices, their sampled readout points ``(lines, readout)`` and their k-space ``(coils, lines, readout)``."""
     window = _window(buffer)
-    z, y = np.nonzero(buffer.mask.any(axis=-1))
-    lines = np.stack([z + window[0].start, y + window[1].start], axis=-1)
-    return (
-        lines.astype(np.int64),
-        np.ascontiguousarray(buffer.mask[z, y]),
-        np.ascontiguousarray(buffer.kspace[:, z, y], dtype=np.complex64),
-    )
+    lines, mask, kspace = buffer.readouts()
+    lines = lines + np.array([window[0].start, window[1].start], dtype=np.int64)
+    return lines, mask, np.ascontiguousarray(kspace, dtype=np.complex64)
 
 
 def _on_grid(

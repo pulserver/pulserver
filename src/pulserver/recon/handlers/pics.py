@@ -961,7 +961,7 @@ def _window(buffer: ReconBuffer) -> tuple[slice, slice]:
     return tuple(
         slice(buffer.origin.get(name, 0), buffer.origin.get(name, 0) + extent)
         for name, extent in zip(
-            ("partition", "phase_encode"), buffer.kspace.shape[1:3], strict=True
+            ("partition", "phase_encode"), buffer.mask.shape[:2], strict=True
         )
     )
 

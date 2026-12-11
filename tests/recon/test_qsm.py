@@ -523,9 +523,20 @@ def test_wave_echoes_refuse_an_unknown_prior():
         wave_echoes(waves, maps, psf, shape, 1e-4, 1, None, prior="tv")
 
 
+class _WaveBuffer(SimpleNamespace):
+    """The parts of a dense wave-CAIPI :class:`~pulserver.recon.ReconBuffer` the echo handling reads."""
+
+    def readouts(self):
+        z, y = np.nonzero(self.mask.any(axis=-1))
+        return np.stack([z, y], -1), self.mask[z, y], self.kspace[:, z, y]
+
+    def release(self):
+        self.kspace = np.zeros((0,), np.complex64)
+
+
 def _wave_unit(kspace, echo):
     idx = SimpleNamespace(contrast=echo, slice=0, phase=0, set=0, repetition=0)
-    buffer = SimpleNamespace(
+    buffer = _WaveBuffer(
         kspace=np.ascontiguousarray(kspace.numpy()),
         mask=kspace.abs().sum(dim=0).numpy() > 0,
         origin={},

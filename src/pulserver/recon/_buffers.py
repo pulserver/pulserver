@@ -134,6 +134,12 @@ class ReconBuffer:
         where an axis is not named.
     dtype : numpy.dtype, default=np.complex64
         Complex dtype of :attr:`kspace`.
+    compact : bool, default=False
+        Hold each placed readout on its own instead of on the grid: memory
+        follows the readouts placed, not the grid, for k-space that samples a
+        small part of its grid. :meth:`readouts` reads them as they are;
+        the first read of :attr:`kspace` or :attr:`trajectory` lays them out on
+        the grid, and the buffer is dense from then on.
 
     Attributes
     ----------
@@ -186,6 +192,7 @@ class ReconBuffer:
         samples: int | None = None,
         crop: Mapping[str, tuple[int, int]] | None = None,
         dtype: Any = np.complex64,
+        compact: bool = False,
     ) -> None:
         self.space = space
         self.coils = int(coils) if coils else space.coils
@@ -207,14 +214,101 @@ class ReconBuffer:
             self.origin[name] = first
             extents.append(stop - first)
         shape = (self.coils, *extents, int(samples) if samples else space.readout)
-        self.kspace = np.zeros(shape, dtype=dtype)
+        self._shape = shape
+        self._dtype = np.dtype(dtype)
+        self._rows: list[tuple[tuple[int, ...], int, Any, Any]] | None = None
+        self._kspace: Any = None
+        self._trajectory: Any = None
+        if compact:
+            self._rows = []
+        else:
+            self._kspace = np.zeros(shape, dtype=dtype)
         self.mask = np.zeros(shape[1:], dtype=bool)
         self.readout: tuple[int, int] | None = None
-        self.trajectory: Any | None = None
         self.center_sample: int | None = None
         self.sample_time: float | None = None
         self.headers: list[Any] = []
         self._overwrote = False
+
+    @property
+    def kspace(self) -> Any:
+        """K-space on the grid, shaped as :attr:`axes` names."""
+        self._lay_out()
+        return self._kspace
+
+    @kspace.setter
+    def kspace(self, value: Any) -> None:
+        if self._rows is not None:
+            rows, self._rows = self._rows, None
+            for where, start, data, traj in rows:
+                if traj is not None:
+                    region = slice(start, start + data.shape[-1])
+                    self._place_points(traj, where, region)
+        self._kspace = value
+
+    @property
+    def trajectory(self) -> Any:
+        self._lay_out()
+        return self._trajectory
+
+    @trajectory.setter
+    def trajectory(self, value: Any) -> None:
+        self._lay_out()
+        self._trajectory = value
+
+    def release(self) -> None:
+        """Free :attr:`kspace` and :attr:`trajectory`; :attr:`mask`, the headers and the geometry stay.
+
+        :attr:`kspace` then reads as an empty array and :attr:`trajectory` as ``None``.
+        """
+        self._rows = None
+        self._kspace = np.zeros((0,), dtype=self._dtype)
+        self._trajectory = None
+
+    @property
+    def compact(self) -> bool:
+        """Whether the readouts are still held on their own, not yet laid out on the grid."""
+        return self._rows is not None
+
+    def _lay_out(self) -> None:
+        if self._rows is None:
+            return
+        rows, self._rows = self._rows, None
+        self._kspace = np.zeros(self._shape, dtype=self._dtype)
+        for where, start, data, traj in rows:
+            region = slice(start, start + data.shape[-1])
+            self._kspace[(slice(0, data.shape[0]), *where, region)] = data
+            if traj is not None:
+                self._place_points(traj, where, region)
+
+    def readouts(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Return the placed readouts without laying them out on the grid.
+
+        Returns
+        -------
+        lines : ndarray
+            ``(lines, placement axes)`` int64 index of each placed readout along
+            the placement axes of :attr:`kspace`, in C order of the grid.
+        mask : ndarray
+            ``(lines, readout)``, the samples of each line that were placed.
+        kspace : ndarray
+            ``(coils, lines, readout)``, zero where ``mask`` is false. A line
+            placed more than once holds its last placement.
+        """
+        placed = self.mask.any(axis=-1)
+        lines = np.argwhere(placed).astype(np.int64)
+        mask = np.ascontiguousarray(self.mask[placed])
+        if self._rows is None:
+            moved = np.moveaxis(self._kspace, 0, -2)[placed]
+            return lines, mask, np.ascontiguousarray(np.moveaxis(moved, -2, 0))
+        row = np.full(placed.shape, -1, dtype=np.int64)
+        row[placed] = np.arange(len(lines))
+        kspace = np.zeros(
+            (self._shape[0], len(lines), self._shape[-1]), dtype=self._dtype
+        )
+        for where, start, data, _ in self._rows:
+            kspace[: data.shape[0], row[where], start : start + data.shape[-1]] = data
+        return lines, mask, kspace
 
     @property
     def axes(self) -> tuple[str, ...]:
@@ -228,7 +322,8 @@ class ReconBuffer:
         Axes that do not vary are absent, so ``extents.get("slice", 1)`` answers for
         any scan.
         """
-        return dict(zip(self.axes, self.kspace.shape, strict=True))
+        shape = self._shape if self.compact else self._kspace.shape
+        return dict(zip(self.axes, shape, strict=True))
 
     @property
     def image_shape(self) -> tuple[int, ...]:
@@ -251,7 +346,7 @@ class ReconBuffer:
             for index, name in zip(grid, self.axes[1:-1], strict=True)
         )
         for index, name, size in zip(
-            where, self.axes[1:-1], self.kspace.shape[1:-1], strict=True
+            where, self.axes[1:-1], self._shape[1:-1], strict=True
         ):
             if not 0 <= index < size:
                 raise ValueError(
@@ -287,7 +382,7 @@ class ReconBuffer:
         """
         data = _as_readout(acquisition.data if data is None else data)
         coils, samples = data.shape
-        width = self.kspace.shape[-1]
+        width = self._shape[-1]
         if coils > self.coils:
             raise ValueError(
                 f"acquisition has {coils} channels, more than the {self.coils} "
@@ -321,7 +416,14 @@ class ReconBuffer:
                 "partition, slice, average or repetition (pypulseqpp.make_label)",
                 stacklevel=2,
             )
-        self.kspace[(slice(0, coils), *where, region)] = data[:, skip : skip + count]
+        if self._rows is None:
+            self._kspace[(slice(0, coils), *where, region)] = data[
+                :, skip : skip + count
+            ]
+        else:
+            self._rows.append(
+                (where, offset, data[:, skip : skip + count].astype(self._dtype), None)
+            )
         self.mask[(*where, region)] = True
         self._place_trajectory(acquisition, where, region, skip, samples)
         self.readout = (
@@ -369,19 +471,27 @@ class ReconBuffer:
             traj = traj[skip : skip + count]
         elif traj.shape[0] != count:
             return
-        dimensions = int(traj.shape[-1])
-        if self.trajectory is None:
-            self.trajectory = np.zeros(
-                (dimensions, *self.kspace.shape[1:]), dtype=traj.dtype
+        if self._rows is not None:
+            where_, start, data, _ = self._rows[-1]
+            self._rows[-1] = (where_, start, data, np.array(traj.T))
+            return
+        self._place_points(traj.T, where, region)
+
+    def _place_points(self, points: Any, where: tuple, region: slice) -> None:
+        """Write ``(dimensions, samples)`` trajectory points, widening :attr:`trajectory` to their dimensions."""
+        dimensions = int(points.shape[0])
+        if self._trajectory is None:
+            self._trajectory = np.zeros(
+                (dimensions, *self._shape[1:]), dtype=points.dtype
             )
-        elif dimensions > self.trajectory.shape[0]:
+        elif dimensions > self._trajectory.shape[0]:
             widened = np.zeros(
-                (dimensions, *self.trajectory.shape[1:]),
-                dtype=self.trajectory.dtype,
+                (dimensions, *self._trajectory.shape[1:]),
+                dtype=self._trajectory.dtype,
             )
-            widened[: self.trajectory.shape[0]] = self.trajectory
-            self.trajectory = widened
-        self.trajectory[(slice(0, dimensions), *where, region)] = traj.T
+            widened[: self._trajectory.shape[0]] = self._trajectory
+            self._trajectory = widened
+        self._trajectory[(slice(0, dimensions), *where, region)] = points
 
     def select(self, **where: int) -> tuple[Any, Any]:
         """Return the ``(kspace, mask)`` at one position along named axes.
@@ -431,7 +541,7 @@ class ReconBuffer:
         """
         if self.sample_time is None or self.center_sample is None:
             return None
-        samples = self.kspace.shape[-1]
+        samples = self._shape[-1]
         return (np.arange(samples) - self.center_sample) * self.sample_time
 
     def grid_trajectory(self) -> Any:
@@ -504,9 +614,7 @@ class ReconBuffer:
         return tuple(where.get(name, slice(None)) for name in placement)
 
     def __repr__(self) -> str:
-        named = ", ".join(
-            f"{n}={s}" for n, s in zip(self.axes, self.kspace.shape, strict=True)
-        )
+        named = ", ".join(f"{n}={s}" for n, s in self.extents.items())
         return f"ReconBuffer(encoding={self.space.index}, {named})"
 
 
@@ -585,6 +693,9 @@ class ReconUnit:
         Positions of the plugin's ``merge`` counters by encoding space index:
         the combinations of their values that the closing flag has to arrive
         at, in addition to those along the axes. 1 where a space is absent.
+    compact : bool, default=False
+        Hold the imaging readouts of a non-Cartesian space as
+        :class:`ReconBuffer` ``compact`` does.
 
     Attributes
     ----------
@@ -601,8 +712,10 @@ class ReconUnit:
         buffered: bool = True,
         dtype: Any = np.complex64,
         merged: Mapping[int, int] | None = None,
+        compact: bool = False,
     ) -> None:
         branch, self.space_index, counters = key
+        self.compact = bool(compact)
         self.key = key
         self.spaces = spaces
         self.buffered = buffered
@@ -693,6 +806,7 @@ class ReconUnit:
                 coils=coils,
                 samples=_width(space, placed, samples),
                 dtype=self.dtype,
+                compact=self.compact and not space.cartesian,
             )
         buffer.add(placed, readout)
         return buffer

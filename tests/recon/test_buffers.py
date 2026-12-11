@@ -10,6 +10,7 @@ undersampled or partial-Fourier grid -- come out of it read correctly.
 
 from __future__ import annotations
 
+import warnings
 from types import SimpleNamespace
 
 import ismrmrd
@@ -1015,3 +1016,116 @@ def test_readouts_at_distinct_lines_place_without_a_warning():
         warnings.simplefilter("error")
         for line in range(N_X):
             buffer.add(acquire(kspace_encode_step_1=line))
+
+
+# --------------------------------------------------------------------------
+# Compact buffers
+# --------------------------------------------------------------------------
+
+
+def _wave_readouts(lines, samples=6, coils=3, widen=None):
+    """Non-Cartesian readouts at ``(partition, line)``, each its own values and a trajectory of 2 axes (3 for ``widen``)."""
+    out = []
+    for n, (z, y) in enumerate(lines):
+        dims = 3 if widen == n else 2
+        acquisition = ismrmrd.Acquisition()
+        acquisition.resize(samples, coils, dims)
+        acquisition.data[:] = (n + 1) * (1 + 1j) * np.arange(1, samples + 1)
+        acquisition.traj[:] = n + np.arange(samples, dtype=np.float32)[:, None]
+        acquisition.idx.kspace_encode_step_1 = y
+        acquisition.idx.kspace_encode_step_2 = z
+        out.append(acquisition)
+    return out
+
+
+def _wave_space():
+    return EncodingSpace.from_header(
+        header(
+            space(
+                x=8,
+                y=6,
+                z=4,
+                trajectory="other",
+                kspace_encoding_step_1=6,
+                kspace_encoding_step_2=4,
+            ),
+            coils=3,
+        )
+    )
+
+
+@pytest.mark.parametrize("compact", [False, True])
+def test_readouts_are_the_placed_lines_of_the_grid_whether_or_not_compact(compact):
+    grid = _wave_space()
+    dense = ReconBuffer(grid)
+    buffer = ReconBuffer(grid, compact=compact)
+    lines = [(3, 1), (0, 4), (2, 2), (0, 4)]  # the last replaces the second
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for acquisition in _wave_readouts(lines, samples=5, widen=2):
+            dense.add(acquisition)
+            buffer.add(acquisition)
+
+    placed, mask, kspace = buffer.readouts()
+
+    assert buffer.compact is compact
+    assert placed.tolist() == [[0, 4], [2, 2], [3, 1]]
+    z, y = placed.T
+    assert np.array_equal(mask, dense.mask[z, y])
+    assert np.array_equal(kspace, dense.kspace[:, z, y])
+    np.testing.assert_array_equal(buffer.trajectory, dense.trajectory)
+    np.testing.assert_array_equal(buffer.kspace, dense.kspace)
+    assert not buffer.compact
+    assert buffer.extents == dense.extents
+
+
+def test_a_compact_buffer_holds_its_readouts_until_the_grid_is_read():
+    buffer = ReconBuffer(_wave_space(), compact=True)
+    for acquisition in _wave_readouts([(1, 1), (2, 3)]):
+        buffer.add(acquisition)
+
+    assert buffer.extents["readout"] == 8
+    assert buffer.compact
+    buffer.mask.any(axis=-1)
+    buffer.readouts()
+    assert buffer.compact
+    assert buffer.kspace.shape == (3, 4, 6, 8)
+    assert not buffer.compact
+
+
+def test_assigning_kspace_to_a_compact_buffer_keeps_its_trajectory():
+    grid = _wave_space()
+    dense, buffer = ReconBuffer(grid), ReconBuffer(grid, compact=True)
+    for acquisition in _wave_readouts([(1, 1), (2, 3)]):
+        dense.add(acquisition)
+        buffer.add(acquisition)
+
+    buffer.kspace = np.ones(3)
+
+    assert np.array_equal(buffer.kspace, np.ones(3))
+    np.testing.assert_array_equal(buffer.trajectory, dense.trajectory)
+
+
+def test_a_released_buffer_keeps_its_mask_and_frees_its_kspace():
+    buffer = ReconBuffer(_wave_space(), compact=True)
+    for acquisition in _wave_readouts([(1, 1)]):
+        buffer.add(acquisition)
+    mask = buffer.mask.copy()
+
+    buffer.release()
+
+    assert buffer.kspace.size == 0 and buffer.trajectory is None
+    assert np.array_equal(buffer.mask, mask)
+
+
+@pytest.mark.parametrize("trajectory, compact", [("other", True), ("cartesian", False)])
+def test_a_unit_holds_only_non_cartesian_readouts_compact(trajectory, compact):
+    hdr = header(space(x=8, y=4, trajectory=trajectory, kspace_encoding_step_1=4))
+    spaces = {s.index: s for s in EncodingSpace.all_from_header(hdr, LOOP_COUNTERS)}
+    acquisition = acquire(kspace_encode_step_1=1)
+    unit = ReconUnit(
+        unit_key("imaging", acquisition, LOOP_COUNTERS), spaces, compact=True
+    )
+    unit.add_acquisition(acquisition, acquisition.data)
+
+    assert unit.close().data.compact is compact
