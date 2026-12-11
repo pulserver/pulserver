@@ -212,6 +212,11 @@ def design_system(
     ``max_slew`` themselves, and the design's identity and manifest record
     the limits as the scanner sent them.
 
+    The nerve model, its limit and the forbidden bands of
+    :func:`check_limits` ride on the result as ``pns_model``, ``pns_limit``
+    and ``forbidden_bands``, which the modules that play a periodic gradient
+    train design its period and ramp slew rate to.
+
     Under a sequencer timing that ends a segment early inside its quiet tail
     (``segment_quiet_margin_us`` at 0 or more), the result carries the
     silence a segment that another follows at once must end on, which the
@@ -258,6 +263,11 @@ def design_system(
     if periods:
         system = copy.copy(system)
         system.design_periods = periods
+    if checked.pns is not None or checked.bands:
+        system = copy.copy(system)
+        system.pns_model = checked.pns
+        system.pns_limit = checked.pns_limit
+        system.forbidden_bands = tuple(checked.bands)
     return system
 
 

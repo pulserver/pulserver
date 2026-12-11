@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from _host import LIMITS, SMALL, SMALLER, generate
+from _host import LIMITS, SMALL, SMALLER, generate, value_block
 from conftest import segments_off_their_instances
 from pypulseqpp import safety
 
@@ -822,3 +822,59 @@ def test_pmc_enable_is_a_site_setting_and_reaches_the_checks():
 def test_site_and_any_rotation_limits_that_cannot_be_read_are_refused(limits, message):
     with pytest.raises(ValueError, match=message):
         split_limits({**SCANNER, **limits})
+
+
+def test_a_design_carries_the_nerve_model_and_the_bands_its_trains_are_shaped_to():
+    design = design_system(
+        {
+            **SCANNER,
+            "pns_chronaxie": 360e-6,
+            "pns_rheobase": 20.0,
+            "pns_limit": 0.8,
+            "forbidden_band_1": "all 590 650",
+            "forbidden_band_2": "x 1100 1200 12",
+        }
+    )
+    assert design.pns_model == safety.ChronaxieModel(360e-6, 20.0)
+    assert design.pns_limit == 0.8
+    assert set(design.forbidden_bands) == {
+        safety.ForbiddenBand(None, 590.0, 650.0, 0.0),
+        safety.ForbiddenBand("x", 1100.0, 1200.0, 12.0),
+    }
+
+
+def test_a_design_without_a_nerve_model_or_bands_shapes_no_train():
+    design = design_system(SCANNER)
+    assert design.pns_model is None and design.forbidden_bands == ()
+
+
+BAND_BSSFP = {**SMALL, **SMALLER["bssfp2d"], "slice_thickness": 4.0}
+BANDED = {**LIMITS, "forbidden_band_1": "z 300 360 10"}
+
+
+def _validated_bssfp(tr):
+    status, reply = call(
+        "validate",
+        plugins=[_plugins.SEQUENCES],
+        plugin="bssfp2d",
+        limits=BANDED,
+        block=value_block({**BAND_BSSFP, "TR": tr}),
+    )
+    assert status == 0, reply
+    return reply
+
+
+def test_a_typed_tr_whose_train_drives_a_forbidden_band_is_refused_naming_the_band():
+    reply = _validated_bssfp(3200)
+    assert reply.startswith("INVALID")
+    assert "band 300-360 Hz" in reply
+    assert "below 2.78 ms or above 3.33 ms" in reply
+
+
+def test_the_shortest_tr_is_stepped_below_the_band_it_would_drive():
+    reply = _validated_bssfp(-1)
+    assert reply.startswith("VALID")
+    tr_us = float(
+        next(line for line in reply.splitlines() if line.startswith("TR: "))[4:]
+    )
+    assert 1e6 / tr_us <= 300.0 - safety.BAND_MARGIN_HZ

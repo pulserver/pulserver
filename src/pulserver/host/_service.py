@@ -42,7 +42,13 @@ from ..design import (
     load_plugin,
 )
 from ..design._plugin import requested_options
-from ..ir._checks import _RASTERS, enables_pmc
+from ..ir._checks import (
+    _RASTERS,
+    RESONANCE_WINDOW,
+    _resonance,
+    enables_pmc,
+    played_over,
+)
 from ..ir._convert import _payload, _played_time, _read_chain, _write_cache
 from ..mrd._sequence import designed_chain
 from ..protocol import (
@@ -1062,7 +1068,38 @@ def _validated(
         _LOWERED.put(remembered, ceiling)
         _LOWERED.put(family, _next(family, tried, ceiling, limit))
         validation = _with_segment_timing(validation, sequence, limits)
+        validation = _with_resonance(validation, sequence, limits)
     return validation
+
+
+def _with_resonance(
+    validation: Validation, sequence: Any, limits: Mapping[str, Any]
+) -> Validation:
+    """Return ``validation`` refused where the representative sequence, played without end, drives a forbidden band.
+
+    The representative is repeated until it spans two resonance windows, so a
+    repetition shorter than a window is read as the steady train the scan
+    plays, and read in the prescribed frame as the check at download reads
+    the scan, naming the band and the periods that clear it. Nothing changes
+    without bands or a sequence.
+    """
+    if sequence is None:
+        return validation
+    system, _, checked = split_limits(limits)
+    if not checked.bands:
+        return validation
+    opts = copy.copy(system)
+    for name in _RASTERS:
+        setattr(opts, name, getattr(sequence, name))
+    problems = _resonance(
+        played_over(sequence, 2.0 * RESONANCE_WINDOW),
+        opts,
+        checked,
+        prescribed_rotation(validation.values),
+    )
+    if not problems:
+        return validation
+    return Validation(False, None, "; ".join(problems), validation.values)
 
 
 def _with_segment_timing(
