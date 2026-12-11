@@ -2,7 +2,9 @@
 
 torch seeing a card does not make it usable: blochsim runs its kernels on one
 only with its CUDA build (``blochsim[cu12]``), and bartorch only with its own
-(``bartorch[cu12]``). Each library is asked through its own query. Where
+(``bartorch[cu12]``), and bartorch only where the NVIDIA driver runs the CUDA
+runtime it was built with, which one small transform on the card shows. Each
+library is asked through its own query. Where
 blochsim cannot, its execution policy keeps work on host tensors on the host.
 """
 
@@ -51,12 +53,34 @@ def _blochsim() -> str | None:
     return f"blochsim has no CUDA kernels: pip install 'blochsim[{_extra()}]'"
 
 
+def _bartorch_transform_on_device() -> str | None:
+    """Run one small BART transform on the first CUDA device; the error where it fails.
+
+    A library compiled with CUDA and a device torch sees do not make BART able
+    to use it: a driver older than the CUDA runtime BART was built with lets
+    torch count the card and BART refuse it.
+    """
+    import bartorch
+    import torch
+
+    try:
+        bartorch.fft(torch.zeros((4, 4), dtype=torch.complex64, device="cuda"), (0, 1))
+        torch.cuda.synchronize()
+    except Exception as error:
+        return (
+            f"bartorch failed on the CUDA device ({error}); torch is built for "
+            f"CUDA {torch.version.cuda}, which may need a newer NVIDIA driver than "
+            "this computer has"
+        )
+    return None
+
+
 def _bartorch() -> str | None:
     try:
         import bartorch
 
         if bartorch.cuda_available():
-            return None
+            return _bartorch_transform_on_device()
     except (ImportError, OSError) as error:
         return f"bartorch did not load ({error})"
     return f"bartorch cannot run on a CUDA device: pip install 'bartorch[{_extra()}]'"
