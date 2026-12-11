@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import dataclasses
 import logging
 import os
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import pypulseqpp as pp
 from pypulseqpp import sequences
 
@@ -84,6 +86,54 @@ def _heaviest(sequence: pp.Sequence, modules: list) -> dict[str | None, pp.Modul
     return best
 
 
+def _role_of(definition: Any, modules: list) -> str | None:
+    """Return the role of the first module holding an RF event of the definition's waveform shape."""
+    shape = np.abs(np.asarray(definition.waveform[0]))
+    if not shape.size or shape.max() == 0:
+        return None
+    shape = shape / shape.max()
+    for module in modules:
+        for event in module._played.values():
+            if getattr(event, "type", None) != "rf" or len(event.signal) != len(shape):
+                continue
+            signal = np.abs(np.asarray(event.signal))
+            if signal.max() > 0 and np.allclose(
+                signal / signal.max(), shape, atol=1e-3
+            ):
+                return module.role
+    return None
+
+
+def _rf_by_role(layout: Any, modules: list) -> dict[str | None, pp.ModuleCost]:
+    """Return the RF energy per period and peak of each role over the RF layout a scanner costs.
+
+    Each role's energy is :func:`pulserver._zoo._evaluation.rf_power` of the
+    layout with every other role's instances silenced, times the period.
+    """
+    from .._zoo._evaluation import rf_power
+
+    instances = layout.instances
+    roles = [_role_of(d, modules) for d in instances.definitions]
+    played = np.asarray([roles[d] for d in instances.definition], dtype=object)
+    peaks = np.asarray([d.peak_hz for d in instances.definitions])[instances.definition]
+    costs = {}
+    for role in dict.fromkeys(played):
+        mine = played == role
+        amplitude = np.where(mine, instances.amplitude, 0.0)
+        silenced = dataclasses.replace(
+            layout,
+            instances=pp.RfInstances(
+                instances.definitions, instances.definition, amplitude
+            ),
+        )
+        costs[role] = pp.ModuleCost(
+            rf_energy=rf_power(silenced) * layout.period,
+            rf_peak=float(np.max(np.abs(amplitude) * peaks)),
+            rf_time=float(np.count_nonzero(mine)),
+        )
+    return costs
+
+
 def _fields(cost: pp.ModuleCost) -> str:
     gx, gy, gz = cost.grad_energy
     return (
@@ -96,16 +146,21 @@ def _fields(cost: pp.ModuleCost) -> str:
 def log_costs(plugin: str, held: _Recording | None, evaluation: Any) -> None:
     """Log the per-module load of an evaluation recorded by :func:`recording`.
 
-    One line per role: ``rf`` over the representative sequence's first
-    repetition, with the RF layout's period, and one per subsequence over its
-    heaviest repetition, with its share of the period. Energies are in Hz² s
-    and (Hz/m)² s per channel axis, peaks in Hz and Hz/m, times in s.
+    One line per role: ``rf`` over the RF layout a scanner costs, with its
+    period, where the RF time is the role's instance count (over the
+    representative sequence's first repetition, in s, where the evaluation
+    states no layout); and one per subsequence over its heaviest repetition,
+    with its share of the period. Energies are in Hz² s and (Hz/m)² s per
+    channel axis, peaks in Hz and Hz/m, times in s.
     """
     if held is None:
         return
     entries: list[tuple[str, float | None, dict]] = []
     sequence = getattr(evaluation, "sequence", None)
-    if sequence is not None and sequence.num_blocks:
+    layout = evaluation.rf_layout
+    if layout and len(layout.instances.definition):
+        entries.append(("rf", layout.period, _rf_by_role(layout, held.modules)))
+    elif sequence is not None and sequence.num_blocks:
         layout = evaluation.rf_layout
         period = getattr(layout, "period", None)
         first = _repetitions(sequence)[0]
