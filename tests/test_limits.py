@@ -608,6 +608,8 @@ def test_a_file_is_not_held_to_the_design_dead_times(tmp_path):
         ({"design_max_slew": 0.0}, "positive"),
         ({"design_max_grad": -20.0}, "positive"),
         ({"design_adc_dead_time": -1e-6}, "negative"),
+        ({"design_module_LineReadout2D_max_grad": 0.0}, "positive"),
+        ({"design_module_LineReadout2D_max_slew": 100.0}, "not design limits"),
     ],
 )
 def test_design_limits_that_cannot_be_read_are_refused(limits, message):
@@ -622,6 +624,23 @@ def test_the_peak_b1_limit_is_read_in_microtesla_and_reaches_the_design():
     margin = pytest.approx(pp.MAX_B1_DERATE * 11.2e-6 * pp.Opts(**SCANNER).gamma)
     assert design_system(limits).max_b1 == margin
     assert design_system({**limits, "design_max_grad": 23.0}).max_b1 == margin
+
+
+def test_a_module_ceiling_reaches_only_the_modules_of_its_role_with_the_design_margin():
+    limits = {
+        **SCANNER,
+        "max_b1": 11.2,
+        "design_module_LineReadout2D_max_grad": 20.0,
+        "design_module_refocusing_max_b1": 5.0,
+    }
+    design = design_system(limits)
+    gamma = pp.Opts(**SCANNER).gamma
+    readout = pp.module_system(design, "LineReadout2D")
+    assert readout.max_grad == pytest.approx(pp.MAX_GRAD_DERATE * 20e-3 * gamma)
+    refocusing = pp.module_system(design, "refocusing")
+    assert refocusing.max_b1 == pytest.approx(pp.MAX_B1_DERATE * 5e-6 * gamma)
+    assert pp.module_system(design, "SpatialSelectiveExcitation") is design
+    assert design.max_grad == pytest.approx(design_system(SCANNER).max_grad)
 
 
 def test_without_a_peak_b1_limit_the_pulses_are_not_limited():
