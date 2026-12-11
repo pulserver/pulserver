@@ -1269,7 +1269,10 @@ class EpiRecon(PicsRecon):
         its planes are distorted as the scan and its SBRef are,
         and its shot phases are fitted first, by the constant search: they are
         the image an SBRef of several shots, played before the scan,
-        has its shot phases fitted against (:meth:`_shot_phases`).
+        has its shot phases fitted against (:meth:`_shot_phases`). A pair read
+        at a coarser or finer matrix than the unit, over the same field of
+        view, is interpolated onto the unit's plane by zero-padding or
+        cropping its centred k-space (:func:`bartorch.resize`).
         """
         import torch
 
@@ -1287,7 +1290,7 @@ class EpiRecon(PicsRecon):
             ]
             if not found:
                 return None
-            planes.append(found[-1].reshape(1, *volume.shape[2:]))
+            planes.append(_on_plane(found[-1], tuple(volume.shape[2:]))[None])
         return torch.cat(planes).to(torch.complex64)
 
     def _band_positions(self, data, count):
@@ -2963,6 +2966,18 @@ EPI_BAND_MAPS_FROM_REFERENCE = True
 
 #: Distance (mm) within which a stored slice's position is a band's.
 BAND_TOLERANCE_MM = 0.01
+
+
+def _on_plane(image, shape):
+    """Return a 2D complex ``image`` on a plane of ``shape``, Fourier-interpolated over the same field of view where its matrix differs."""
+    import bartorch
+
+    image = image.reshape(image.shape[-2:]) if image.dim() > 2 else image
+    if tuple(image.shape) == tuple(shape):
+        return image
+    axes = (-2, -1)
+    kspace = bartorch.resize(bartorch.fft(image, axes), tuple(shape))
+    return bartorch.ifft(kspace, axes)
 
 
 def _along_slice(acquisition) -> float:
