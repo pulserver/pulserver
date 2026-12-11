@@ -48,6 +48,9 @@ _DESIGN_TIMES = {
 _DESIGN_B1 = "design_max_b1"
 #: A period of the design a scanner lengthened, in µs (pulserver.design.DesignPeriod).
 _DESIGN_PERIOD = re.compile(r"design_period_([A-Za-z0-9_]+)_us")
+#: A ceiling of the sequence modules of one role (``pypulseqpp.with_module_caps``):
+#: gradient amplitude in the units of ``max_grad``, peak B1 in µT.
+_DESIGN_MODULE = re.compile(r"design_module_([A-Za-z0-9_]+)_(max_grad|max_b1)")
 _CHRONAXIE = {
     "pns_chronaxie": "chronaxie",
     "pns_rheobase": "rheobase",
@@ -196,7 +199,14 @@ def design_system(
     to, which lengthens a pulse that peaks above it (``pypulseqpp``'s
     ``b1_fitted`` and ``adiabatic_fitted``); without it the cap is the
     scanner's ``max_b1``, and with neither the pulses are not limited. One
-    above the scanner's leaves the scanner's. ``design_period_<name>_us`` is
+    above the scanner's leaves the scanner's.
+    ``design_module_<role>_max_grad``, in the units of ``max_grad``, and
+    ``design_module_<role>_max_b1``, in µT, cap the sequence modules of that
+    role (``pypulseqpp.with_module_caps``) with the same margin as the
+    scan-wide design limits: a module's role is its class name or the
+    ``role`` it was built with, and modules of other roles keep the scan-wide
+    limits.
+    ``design_period_<name>_us`` is
     a period a scanner asked back for the
     :class:`pulserver.design.DesignPeriod` named ``name``, which
     :func:`pulserver.design.design_period` reads from the result in s. The
@@ -259,6 +269,9 @@ def design_system(
         system.rf_ssp_clearance = 1e-6 * timing.rf_tail_us
         system.adc_ssp_clearance = 1e-6 * timing.adc_tail_us
     system = pp.apply_system_derates(system)
+    modules = _module_caps(limits)
+    if modules:
+        system = pp.with_module_caps(system, modules)
     if max_slew is not None and max_slew < system.max_slew:
         system = pp.cap_system(system, max_slew=max_slew, slew_unit="Hz/m/s")
     periods = _design_periods(limits)
@@ -271,6 +284,28 @@ def design_system(
         system.pns_limit = checked.pns_limit
         system.forbidden_bands = tuple(checked.bands)
     return system
+
+
+def _module_caps(limits: Mapping[str, Any]) -> dict[str, dict[str, float | str]]:
+    """Return the module ceilings a scanner sent, as ``pypulseqpp.with_module_caps`` takes them."""
+    caps: dict[str, dict[str, float | str]] = {}
+    for key, value in limits.items():
+        match = _DESIGN_MODULE.fullmatch(key)
+        if not match:
+            continue
+        role, name = match.groups()
+        if name == "max_grad":
+            hz_per_m = pp.Opts(
+                **{**_scanner_arguments(limits), "max_grad": float(value)}
+            )
+            caps.setdefault(role, {}).update(
+                max_grad=hz_per_m.max_grad * pp.MAX_GRAD_DERATE, grad_unit="Hz/m"
+            )
+        else:
+            caps.setdefault(role, {}).update(
+                max_b1=float(value) * pp.MAX_B1_DERATE, b1_unit="uT"
+            )
+    return caps
 
 
 def _design_periods(limits: Mapping[str, Any]) -> dict[str, float]:
@@ -314,11 +349,14 @@ def _design_ceilings(
         and k not in _DESIGN_TIMES
         and k != _DESIGN_B1
         and not _DESIGN_PERIOD.fullmatch(k)
+        and not _DESIGN_MODULE.fullmatch(k)
     ]
     if unknown:
         raise ValueError(f"not design limits: {unknown}")
     _design_times(limits)
-    periods = [k for k in limits if _DESIGN_PERIOD.fullmatch(k)]
+    periods = [
+        k for k in limits if _DESIGN_PERIOD.fullmatch(k) or _DESIGN_MODULE.fullmatch(k)
+    ]
     for key in (*_ANY_ROTATION, _DESIGN_B1, *periods):
         if key in limits and not float(limits[key]) > 0.0:
             raise ValueError(f"the design limit {key} must be positive: {limits[key]}")
