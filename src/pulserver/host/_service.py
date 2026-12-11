@@ -242,6 +242,10 @@ def validate(
     the request is evaluated again at a lower slew rate while that sequence
     exceeds the nerve-stimulation or slew-rate limit, as :func:`generate`
     designs it, and the slew rate it ends at is where :func:`generate` starts.
+    A derated peak B1 is split across module roles by the last plan of the
+    plugin variant (:func:`_by_role`); with ``plan_b1_roles`` set among the
+    limits, the request is planned afresh and no kept reply answers it, as an
+    interpreter warms the plan.
 
     Under a warm server the reply is kept, and replied again to the same call
     while the plugin file, what it holds and the files the limits name are
@@ -250,17 +254,19 @@ def validate(
     and, for a plugin whose hooks take ``exam``, the files of the exam's
     cache are.
     """
+    limits = dict(limits)
+    planning = bool(limits.pop(_b1_roles.PLAN, 0))
     limits = _read(limits)
     key = _call_key(
         "validate", plugins, plugin, limits, block, rf_layout, grad_layout, tr_padding
     )
-    kept = _kept_validation(key, exam)
+    kept = None if planning else _kept_validation(key, exam)
     if kept is not None:
         return kept
     variant = _variant(plugins, plugin, block)
     listing = _listing(variant)
     request = _request(block, listing)
-    designed = _by_role(variant, limits, request, exam, fresh=False)
+    designed = _by_role(variant, limits, request, exam, fresh=planning)
     validation = _validated(variant, designed, request, exam, lower=True)
     listed: list[float] = []
     if rf_layout and validation.valid and validation.rf_layout is not None:

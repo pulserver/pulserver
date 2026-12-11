@@ -7,7 +7,7 @@ from pulserver import _plugins
 from pulserver.design import load_plugin
 from pulserver.host import _b1_roles
 from pulserver.host import _service as service
-from pulserver.protocol import TEPreset, TRPreset, UIParam
+from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END, TEPreset, TRPreset, UIParam
 
 COIL = {
     "B0": 7.0,
@@ -245,3 +245,25 @@ def test_a_role_plan_reaches_the_later_calls_of_a_warm_server(monkeypatch):
     assert len(planned) == 1
     assert calls[0] == calls[1] == calls[2]
     assert calls[0]["design_module_SpatialSelectiveExcitation_max_b1"] < 8.6
+
+
+def test_a_warming_validation_plans_its_own_request_over_the_last_plan(monkeypatch):
+    variant = service._variant(_plugins.SEQUENCES, "se2d")
+    planned = []
+    real = _b1_roles.plan
+    monkeypatch.setattr(
+        _b1_roles, "plan", lambda *args: planned.append(args[2]) or real(*args)
+    )
+    monkeypatch.setattr(service, "_PLANS", {})
+    monkeypatch.setattr(service, "_LAST_PLANS", {})
+    limits = {**COIL, "design_b1_by_role": 0.5, "design_max_b1": 23.0}
+    service._by_role(variant, limits, SHORTEST, None)
+    service._by_role(variant, limits, TYPED, None, fresh=False)
+    assert planned == [SHORTEST]
+    lines = [f"{key.value}: {value}" for key, value in TYPED.items()]
+    block = "\n".join([PROTOCOL_BEGIN, *lines, PROTOCOL_END]) + "\n"
+    reply = service.validate(
+        _plugins.SEQUENCES, "se2d", {**limits, "plan_b1_roles": 1}, block
+    )
+    assert reply.startswith("VALID"), reply
+    assert len(planned) == 2
