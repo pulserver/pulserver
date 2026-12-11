@@ -18,6 +18,9 @@ from ._limits import design_system
 #: The switch: the floor of the scanner's peak-B1 search, as a fraction of
 #: the full peak B1. Absent or 0, the peak B1 is scan-wide.
 KEY = "design_b1_by_role"
+#: Set by a validation that plans its request afresh rather than take the last
+#: plan of its plugin variant: an interpreter warming the plan.
+PLAN = "plan_b1_roles"
 _DESIGN_B1 = "design_max_b1"
 _MODULE_B1 = "design_module_{}_max_b1"
 #: A relative change of a reported value below this is no change: a longer
@@ -153,7 +156,9 @@ def plan(
     full = full_b1(limits)
     floor = float(limits[KEY])
     base = {
-        key: value for key, value in limits.items() if key != _DESIGN_B1 and key != KEY
+        key: value
+        for key, value in limits.items()
+        if key not in (_DESIGN_B1, KEY, PLAN)
     }
     with sequences.record_modules() as modules:
         validation, _, sequence = scanner._evaluated(
@@ -236,7 +241,7 @@ def plan_key(
     kept = {
         key: value
         for key, value in limits.items()
-        if key != _DESIGN_B1
+        if key not in (_DESIGN_B1, PLAN)
         and not (key.startswith("design_module_") and key.endswith("_max_b1"))
     }
     return json.dumps(

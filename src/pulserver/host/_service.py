@@ -6,8 +6,9 @@ the designs it adds to a :class:`~pulserver.host.DesignStore` and, under a
 warm server, what the server keeps for the calls after it
 (:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the
 RF a plugin lists, the slew rate each request was lowered to, whether a
-plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE and RMS angle of a solved echo train,
-and the SLR pulses pypulseqpp designed.
+plugin's TR may be padded, the module-role plans of a derated peak B1, what
+a plugin keeps of its own, such as the effective TE and RMS angle of a solved
+echo train, and the SLR pulses pypulseqpp designed.
 """
 
 from __future__ import annotations
@@ -241,6 +242,10 @@ def validate(
     the request is evaluated again at a lower slew rate while that sequence
     exceeds the nerve-stimulation or slew-rate limit, as :func:`generate`
     designs it, and the slew rate it ends at is where :func:`generate` starts.
+    A derated peak B1 is split across module roles by the last plan of the
+    plugin variant (:func:`_by_role`); with ``plan_b1_roles`` set among the
+    limits, the request is planned afresh and no kept reply answers it, as an
+    interpreter warms the plan.
 
     Under a warm server the reply is kept, and replied again to the same call
     while the plugin file, what it holds and the files the limits name are
@@ -249,17 +254,19 @@ def validate(
     and, for a plugin whose hooks take ``exam``, the files of the exam's
     cache are.
     """
+    limits = dict(limits)
+    planning = bool(limits.pop(_b1_roles.PLAN, 0))
     limits = _read(limits)
     key = _call_key(
         "validate", plugins, plugin, limits, block, rf_layout, grad_layout, tr_padding
     )
-    kept = _kept_validation(key, exam)
+    kept = None if planning else _kept_validation(key, exam)
     if kept is not None:
         return kept
     variant = _variant(plugins, plugin, block)
     listing = _listing(variant)
     request = _request(block, listing)
-    designed = _by_role(variant, limits, request, exam, fresh=False)
+    designed = _by_role(variant, limits, request, exam, fresh=planning)
     validation = _validated(variant, designed, request, exam, lower=True)
     listed: list[float] = []
     if rf_layout and validation.valid and validation.rf_layout is not None:
@@ -291,8 +298,9 @@ def _by_role(
 ) -> dict[str, Any]:
     """Return ``limits`` with a derated peak B1 split across module roles (:func:`_b1_roles.split`).
 
-    The plan of a request is kept for the life of the process, by
-    :func:`_b1_roles.plan_key`. Without ``fresh``, as for a validation, a
+    The plan of a request is kept by :func:`_b1_roles.plan_key` for the life
+    of the process and, under a warm server, for the calls after it
+    (:mod:`pulserver.host._memo`). Without ``fresh``, as for a validation, a
     request not planned before takes the last plan of its plugin variant, so
     a protocol edit costs no extra evaluation; the first request of a variant
     is planned.
@@ -303,17 +311,19 @@ def _by_role(
 
     def planned() -> _b1_roles.Plan | None:
         key = _b1_roles.plan_key(variant, _mtimes(variant), limits, request, exam)
-        if key not in _PLANS and not fresh and family in _LAST_PLANS:
-            return _LAST_PLANS[family]
-        if key not in _PLANS:
-            if len(_PLANS) >= _PLANS_KEPT:
-                _PLANS.pop(next(iter(_PLANS)))
+        found, plan = _kept_plan(_PLANS, _ROLE_PLAN, key)
+        if not found and not fresh:
+            found, plan = _kept_plan(_LAST_PLANS, _LAST_ROLE_PLAN, family)
+            if found:
+                return plan
+        if not found:
             scanner = _plugin(variant)
-            _PLANS[key] = _b1_roles.plan(
+            plan = _b1_roles.plan(
                 scanner, limits, request, exam, _any_rotation(limits, scanner)
             )
-        _LAST_PLANS[family] = _PLANS[key]
-        return _PLANS[key]
+            _keep_plan(_PLANS, _ROLE_PLAN, key, plan)
+        _keep_plan(_LAST_PLANS, _LAST_ROLE_PLAN, family, plan)
+        return plan
 
     return _b1_roles.split(limits, planned)
 
@@ -323,6 +333,52 @@ _PLANS: dict[str, _b1_roles.Plan | None] = {}
 _PLANS_KEPT = 256
 #: The last plan of each plugin variant, which a validation not planned takes.
 _LAST_PLANS: dict[str, _b1_roles.Plan | None] = {}
+
+
+def _kept_plan(
+    memory: dict[str, _b1_roles.Plan | None], kind: str, key: str
+) -> tuple[bool, _b1_roles.Plan | None]:
+    """Return whether a role plan is kept under ``key``, in this process or by the server's earlier calls, and the plan."""
+    if key in memory:
+        return True, memory[key]
+    found, entry = _memo.read(kind, key)
+    if not found:
+        return False, None
+    plan = (
+        None
+        if entry is None
+        else _b1_roles.Plan(
+            slack=dict(entry["slack"]),
+            critical=tuple(entry["critical"]),
+            share=float(entry["share"]),
+            rest_peak=float(entry["rest_peak"]),
+        )
+    )
+    memory[key] = plan
+    return True, plan
+
+
+def _keep_plan(
+    memory: dict[str, _b1_roles.Plan | None],
+    kind: str,
+    key: str,
+    plan: _b1_roles.Plan | None,
+) -> None:
+    if key not in memory and len(memory) >= _PLANS_KEPT:
+        memory.pop(next(iter(memory)))
+    memory[key] = plan
+    _memo.write(
+        kind,
+        key,
+        None
+        if plan is None
+        else {
+            "slack": dict(plan.slack),
+            "critical": list(plan.critical),
+            "share": plan.share,
+            "rest_peak": plan.rest_peak,
+        },
+    )
 
 
 def _tr_padding(variant: _Variant, limits: Mapping[str, Any]) -> bool:
@@ -1349,6 +1405,8 @@ def _unlisted(listed: _ListedRf, unavailable: str) -> str | None:
 _REPLIES = "reply"
 _LISTED_RF = "listed-rf"
 _PADDING = "tr-padding"
+_ROLE_PLAN = "b1-role-plan"
+_LAST_ROLE_PLAN = "b1-role-last-plan"
 
 
 def _limits_key(limits: Mapping[str, Any]) -> list[Any]:
