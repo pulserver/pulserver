@@ -156,7 +156,9 @@ TE2, TR, TI, echo train; a prescan's own period may grow) is in slack; the
 others, and pulses of no module, are critical. As `design_max_b1` falls from
 `max_b1` to the floor, the slack roles are lowered first, each from its own
 peak to the floor of it, over their share of the evaluation's RF energy, and
-the critical roles over the rest, to the floor of `max_b1`. Each cap falls
+the critical roles over the rest, to the floor of `max_b1`; with no critical
+role, pulses of no module take `design_max_b1` as they would without the
+split. Each cap falls
 with `design_max_b1`, so a search over it stays a search over one value, and
 at the floor every role is at least as low as a scan-wide `design_max_b1`
 there would leave it. A role whose pulses a peak-B1 ceiling does not lengthen
