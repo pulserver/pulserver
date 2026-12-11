@@ -22,8 +22,7 @@ from .pics import (
     MAGNITUDE_SERIES,
     REAL_SERIES,
     PicsRecon,
-    _sampled,
-    _volume,
+    _window,
     averaged,
     compressed,
     partial_fourier_axes,
@@ -248,38 +247,26 @@ class QsmRecon(PicsRecon):
     def _wave_echo(
         self, context: ReconContext, data: ReconData, te: list[float]
     ) -> list[ReconResult] | ReconResult | None:
-        """Place one compressed wave-CAIPI echo into its volume's echo stack; solve the echoes at the last and return :meth:`_held`'s result, nothing before.
+        """Keep one compressed wave-CAIPI echo's sampled readouts; solve the echoes at the last and return :meth:`_held`'s result, nothing before.
 
-        The stack ``(echoes, coils, z, y, readout)`` is allocated once per
-        volume; each echo's k-space is released once placed. The operands are
-        those of the first echo. Echoes that sample the same lines are solved
-        together (:func:`~pulserver.recon.handlers.pics.wave_echoes`), each
-        echo alone over its own lines otherwise.
+        Each echo keeps only its sampled readouts ``(coils, lines, readout)``
+        and their ``(z, y)`` lines, and its k-space is released once they are
+        taken. The operands are those of the first echo. Echoes that sample
+        the same lines are solved together
+        (:func:`~pulserver.recon.handlers.pics.wave_echoes`), each echo alone
+        over its own lines otherwise.
         """
-        import torch
-
         buffer = data.data
         echo = int(buffer.reference.idx.contrast)
         volume = self._waves.get(_position(data))
         if volume is None:
-            shape = tuple(buffer.image_shape)
-            volume = _WaveVolume(
-                shape,
-                torch.zeros(
-                    (
-                        len(te),
-                        buffer.kspace.shape[0],
-                        *shape[:2],
-                        buffer.kspace.shape[-1],
-                    ),
-                    dtype=torch.complex64,
-                ),
-            )
+            volume = _WaveVolume(tuple(buffer.image_shape))
             self._waves[_position(data)] = volume
         if echo == 0:
             _, _, volume.maps, volume.psf = self.wave_operands(data)
-        _volume(buffer, volume.shape, out=volume.waves[echo].numpy())
-        volume.patterns[echo] = _sampled(buffer, volume.shape)
+        volume.lines[echo], volume.readouts[echo], volume.samples[echo] = (
+            _sampled_readouts(buffer)
+        )
         buffer.kspace = np.zeros((0,), dtype=np.complex64)
         volume.units[echo] = (buffer, data)
         if len(volume.units) < len(te):
@@ -298,26 +285,39 @@ class QsmRecon(PicsRecon):
         return out
 
     def _wave_images(self, context: ReconContext, volume: _WaveVolume) -> np.ndarray:
-        """Return the complex images ``(echoes, z, y, x)`` of a filled wave-CAIPI echo stack, not yet filtered."""
-        first = volume.patterns[0]
-        together = all(np.array_equal(p, first) for p in volume.patterns.values())
-        groups = (
-            [(slice(None), first)]
-            if together
-            else [
-                (slice(e, e + 1), volume.patterns[e]) for e in sorted(volume.patterns)
-            ]
+        """Return the complex images ``(echoes, z, y, x)`` of a volume's kept wave-CAIPI readouts, not yet filtered."""
+        import torch
+
+        echoes = sorted(volume.lines)
+        first = volume.lines[echoes[0]]
+        together = all(
+            np.array_equal(volume.lines[e], first)
+            and np.array_equal(volume.readouts[e], volume.readouts[echoes[0]])
+            for e in echoes
         )
+        groups = [echoes] if together else [[e] for e in echoes]
         _log.info(
             "qsm: %d wave-CAIPI echoes solved %s (%s)",
-            len(volume.patterns),
+            len(echoes),
             "together" if together else "one at a time",
             self.joint_prior,
         )
-        return np.concatenate(
-            [
+        images = []
+        for group in groups:
+            lines, readouts = volume.lines[group[0]], volume.readouts[group[0]]
+            samples = torch.from_numpy(np.stack([volume.samples[e] for e in group]))
+            for e in group:
+                del volume.samples[e]
+            if readouts.all():
+                sampling = {"positions": torch.from_numpy(lines)}
+                waves = samples
+            else:
+                waves, pattern = _on_grid(samples, lines, readouts, volume.shape)
+                sampling = {"pattern": pattern}
+            del samples
+            images.append(
                 wave_echoes(
-                    volume.waves[echoes],
+                    waves,
                     volume.maps,
                     volume.psf,
                     volume.shape,
@@ -326,11 +326,10 @@ class QsmRecon(PicsRecon):
                     context.device,
                     prior=self.joint_prior,
                     block=self.joint_block,
-                    pattern=pattern,
+                    **sampling,
                 ).numpy()
-                for echoes, pattern in groups
-            ]
-        )
+            )
+        return np.concatenate(images)
 
     def _held(
         self,
@@ -500,15 +499,44 @@ def synthstrip_weights() -> str | None:
 
 
 class _WaveVolume:
-    """Echo stack of one wave-CAIPI volume while its echoes arrive."""
+    """Sampled readouts of one wave-CAIPI volume's echoes while they arrive."""
 
-    def __init__(self, shape: tuple[int, ...], waves: Any) -> None:
+    def __init__(self, shape: tuple[int, ...]) -> None:
         self.shape = shape
-        self.waves = waves
         self.maps: Any = None
         self.psf: Any = None
-        self.patterns: dict[int, np.ndarray] = {}
+        self.lines: dict[int, np.ndarray] = {}
+        self.readouts: dict[int, np.ndarray] = {}
+        self.samples: dict[int, np.ndarray] = {}
         self.units: dict[int, tuple[Any, ReconData]] = {}
+
+
+def _sampled_readouts(buffer: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return a wave-CAIPI buffer's sampled lines ``(lines, 2)`` as ``(z, y)`` grid indices, their sampled readout points ``(lines, readout)`` and their k-space ``(coils, lines, readout)``."""
+    window = _window(buffer)
+    z, y = np.nonzero(buffer.mask.any(axis=-1))
+    lines = np.stack([z + window[0].start, y + window[1].start], axis=-1)
+    return (
+        lines.astype(np.int64),
+        np.ascontiguousarray(buffer.mask[z, y]),
+        np.ascontiguousarray(buffer.kspace[:, z, y], dtype=np.complex64),
+    )
+
+
+def _on_grid(
+    samples: Any, lines: np.ndarray, readouts: np.ndarray, shape: tuple[int, ...]
+) -> tuple[Any, Any]:
+    """Return readouts ``(echoes, coils, lines, readout)`` placed on the ``(echoes, coils, z, y, readout)`` grid of ``shape``, and their ``(z, y, readout)`` sampling pattern."""
+    import torch
+
+    grid = torch.zeros(
+        (*samples.shape[:2], *shape[:2], samples.shape[-1]), dtype=torch.complex64
+    )
+    z, y = torch.from_numpy(lines[:, 0]), torch.from_numpy(lines[:, 1])
+    grid[:, :, z, y] = samples
+    pattern = torch.zeros((*shape[:2], samples.shape[-1]), dtype=torch.complex64)
+    pattern[z, y] = torch.from_numpy(readouts).to(torch.complex64)
+    return grid, pattern
 
 
 def _position(data: ReconData) -> tuple[int, int, int, int]:

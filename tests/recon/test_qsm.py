@@ -573,3 +573,49 @@ def test_wave_echoes_that_sample_different_lines_are_solved_alone(monkeypatch):
     assert solved == [1, 1]
     for (_, image), echo in zip(held, truth.numpy(), strict=True):
         assert np.linalg.norm(image - echo) / np.linalg.norm(echo) < 0.1
+
+
+def test_a_wave_echo_keeps_only_its_sampled_readouts(monkeypatch):
+    waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=2)
+    plugin, _, _ = _wave_plugin(monkeypatch, shape, maps, psf, iterations=1)
+    unit = _wave_unit(waves[0], 0)
+    unit.data.image_shape = shape
+    plugin._wave_echo(SimpleNamespace(device=None), unit, [0.005, 0.01])
+    (volume,) = plugin._waves.values()
+    lines = int((waves[0].abs().sum(dim=(0, -1)) > 0).sum())
+    assert volume.samples[0].shape == (maps.shape[0], lines, waves.shape[-1])
+
+
+def test_wave_echoes_solved_on_their_readouts_match_the_grid_solve():
+    from pulserver.recon.handlers.pics import wave_echoes
+
+    waves, maps, psf, shape, _ = _wave_echoes_problem()
+    z, y = torch.nonzero(waves[0].abs().sum(dim=(0, -1)) > 0, as_tuple=True)
+    readouts = waves[:, :, z, y].clone()
+    grid = wave_echoes(waves.clone(), maps, psf, shape, 1e-4, 50, None)
+    lines = wave_echoes(
+        readouts, maps, psf, shape, 1e-4, 50, None, positions=torch.stack([z, y], -1)
+    )
+    assert float((grid - lines).abs().max() / grid.abs().max()) < 1e-4
+
+
+def test_wave_echoes_with_partly_sampled_readouts_are_solved_on_the_grid(monkeypatch):
+    waves, maps, psf, shape, truth = _wave_echoes_problem(echoes=2)
+    waves[:, :, 0, 0, :4] = 0
+    plugin, _, held = _wave_plugin(
+        monkeypatch, shape, maps, psf, wavelet=1e-4, iterations=200
+    )
+    from pulserver.recon.handlers import qsm as module
+
+    seen = []
+    original = module.wave_echoes
+
+    def spy(waves_, *args, **kwargs):
+        seen.append(sorted(k for k in ("pattern", "positions") if k in kwargs))
+        return original(waves_, *args, **kwargs)
+
+    monkeypatch.setattr(module, "wave_echoes", spy)
+    _wave_stream(plugin, waves, shape)
+    assert seen == [["pattern"]]
+    for (_, image), echo in zip(held, truth.numpy(), strict=True):
+        assert np.linalg.norm(image - echo) / np.linalg.norm(echo) < 0.1

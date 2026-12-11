@@ -679,14 +679,18 @@ def wave_echoes(
     prior: str = "wavelet",
     block: int = 8,
     pattern: Any = None,
+    positions: Any = None,
 ) -> Any:
-    """Return the complex images ``(echoes, z, y, x)`` of wave-encoded host k-space ``(echoes, coils, z, y, readout)`` solved as one wave-CAIPI ``pics``.
+    """Return the complex images ``(echoes, z, y, x)`` of wave-encoded host k-space solved as one wave-CAIPI ``pics``.
 
     The echoes are a batch of one :class:`bartorch.linop.WaveSense` over the
-    maps ``(coils, z, y, x)`` and one point-spread function, sampled at
-    ``pattern`` ``(z, y, readout)``, where the first echo was when not given,
-    and scaled by the data scaling of the first echo. ``waves`` is zero
-    outside the pattern and is divided by that scaling in place.
+    maps ``(coils, z, y, x)`` and one point-spread function, scaled by the
+    data scaling of the first echo. ``waves`` is either the grid ``(echoes,
+    coils, z, y, readout)``, zero outside ``pattern`` ``(z, y, readout)``,
+    where the first echo was when not given; or, with ``positions`` the
+    ``(lines, 2)`` integer ``(z, y)`` grid indices of whole sampled readouts,
+    those readouts alone, ``(echoes, coils, lines, readout)``. ``waves`` is
+    divided by the scaling in place.
     FISTA runs over ``prior``: ``"wavelet"`` keeps or zeroes a coefficient in
     every echo together (:class:`bartorch.priors.Wavelet` with ``joint_axes``
     the echo axis); ``"llr"`` penalises the nuclear norm of each
@@ -710,22 +714,26 @@ def wave_echoes(
         term = priors.LocallyLowRank(spatial, weight, joint_axes=(-4,), block=block)
     else:
         raise ValueError(f"wave_echoes takes prior 'wavelet' or 'llr', not {prior!r}")
-    if pattern is None:
-        pattern = waves[0].abs().sum(dim=0) > 0
-    pattern = torch.as_tensor(pattern).to(torch.complex64)
+    if positions is not None:
+        sampling = {"positions": torch.as_tensor(positions, dtype=torch.int64)}
+    else:
+        if pattern is None:
+            pattern = waves[0].abs().sum(dim=0) > 0
+        sampling = {"pattern": torch.as_tensor(pattern).to(torch.complex64)}
+    readout = int(waves.shape[-1])
     first = linop.WaveSense(
-        maps, shape, int(waves.shape[-1]), pattern, centred=True, psf=psf, device=device
+        maps, shape, readout, centred=True, psf=psf, device=device, **sampling
     )
     scaling = optim.data_scaling(waves[0], A=first) or 1.0
     del first
     encoding = linop.WaveSense(
         maps,
         (echoes, *shape),
-        int(waves.shape[-1]),
-        pattern,
+        readout,
         centred=True,
         psf=psf,
         device=device,
+        **sampling,
     )
     solve = optim.FISTA(term, maxiter=iterations)
     image = solve(waves.mul_(1.0 / scaling), encoding)
