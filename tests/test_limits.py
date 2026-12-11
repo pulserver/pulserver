@@ -1,7 +1,6 @@
 """The limits a design call carries: scanner limits, conversion options and check limits."""
 
 import cmath
-import inspect
 import json
 from pathlib import Path
 
@@ -284,7 +283,7 @@ def test_a_sequencer_timing_without_its_gap_is_refused():
 
 
 #: A sequencer that ends a segment early inside its quiet tail, the playout
-#: busy 248 us after an RF pulse and 250 us after a readout.
+#: clear of SSP events 248 us after an RF pulse and 250 us after a readout.
 ENDS_EARLY = {
     **SEGMENTS,
     "segment_rf_tail_us": 248,
@@ -295,18 +294,19 @@ ENDS_EARLY = {
 
 def test_a_sequencer_that_ends_segments_early_asks_the_design_for_their_quiet_tail():
     design = design_system({**SCANNER, **ENDS_EARLY})
-    assert (design.quiet_time, design.rf_busy_time, design.adc_busy_time) == (
+    assert (
+        design.segment_dead_time + design.segment_ringdown_time,
+        design.rf_ssp_clearance,
+        design.adc_ssp_clearance,
+    ) == (
         pytest.approx(108e-6),
         pytest.approx(248e-6),
         pytest.approx(250e-6),
     )
-    assert getattr(design_system({**SCANNER, **SEGMENTS}), "quiet_time", 0.0) == 0.0
+    quiet = design_system({**SCANNER, **SEGMENTS})
+    assert quiet.segment_dead_time + quiet.segment_ringdown_time == 0.0
 
 
-@pytest.mark.skipif(
-    "quiet_time" not in inspect.signature(pp.Opts).parameters,
-    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
-)
 @pytest.mark.parametrize("name", ["gre3d", "bssfp2d", "epi2d", "zte3d"])
 def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequencer_gap(
     name, tmp_path
@@ -334,10 +334,6 @@ def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequ
     assert segments_off_their_instances(store.directory(design) / "sequence.seq") == []
 
 
-@pytest.mark.skipif(
-    "quiet_time" not in inspect.signature(pp.Opts).parameters,
-    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
-)
 @pytest.mark.parametrize("nslices", [3, 8])
 def test_a_shipped_cine_of_several_slices_converts_and_plays_its_files_time(
     nslices, tmp_path
@@ -368,10 +364,6 @@ def test_a_shipped_cine_of_several_slices_converts_and_plays_its_files_time(
     assert len(chain) == 2 * nslices
 
 
-@pytest.mark.skipif(
-    "quiet_time" not in inspect.signature(pp.Opts).parameters,
-    reason="this pypulseqpp's readout modules end no repetition on a quiet time",
-)
 @pytest.mark.parametrize(
     "name, prescription",
     [
