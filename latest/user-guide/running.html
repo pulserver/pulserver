@@ -676,6 +676,20 @@ shortest TE and TR a plugin reports follow, and an echo spacing or TE given
 explicitly that a longer pulse no longer fits makes the protocol invalid.
 Spectral, spectral-spatial, two-dimensional, multiband, saturation and
 diffusion-preparation pulses are designed as given.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">design_b1_by_role</span></code>, the floor of the scanner’s peak-B1 search as a
+fraction of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>, a <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> is split across the
+module roles of the request. Each role whose pulses, fitted to the floor of
+their own peak, lengthen neither TE nor TR is in slack (a prescan’s own period
+may grow); the others, and pulses of no module, are critical. As <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> falls from
+<code class="docutils literal notranslate"><span class="pre">max_b1</span></code> to the floor, the slack roles are lowered first, each from its own
+peak to the floor of it, over their share of the evaluation’s RF energy, and
+the critical roles over the rest, to the floor of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>. Each cap falls
+with <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>, so a search over it stays a search over one value, and
+at the floor every role is at least as low as a scan-wide <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>
+there would leave it. A role whose pulses a peak-B1 ceiling does not lengthen
+is in neither group. The roles are found by evaluating the request once per
+role: once per request a design call designs, while a validation of a request
+not planned before takes the last plan of its plugin variant.</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and <code class="docutils literal notranslate"><span class="pre">max_slew</span></code> are the limits of the gradient coils, to which the
 checks hold every physical axis. Logical axes played together add on one
 physical axis, so under an oblique prescription a design held to <code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and
@@ -712,6 +726,12 @@ limits for the prescription’s rotation:</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code></p></td>
 <td><p>Peak B1 the pulses are designed to, in µT, below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_module_&lt;role&gt;_max_grad</span></code>, <code class="docutils literal notranslate"><span class="pre">design_module_&lt;role&gt;_max_b1</span></code></p></td>
+<td><p>Gradient amplitude, in the <code class="docutils literal notranslate"><span class="pre">grad_unit</span></code> of <code class="docutils literal notranslate"><span class="pre">max_grad</span></code>, and peak B1, in µT, of the sequence modules of one role (a module’s class name or the <code class="docutils literal notranslate"><span class="pre">role</span></code> it is built with), below the scan-wide limits</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_b1_by_role</span></code></p></td>
+<td><p>Floor of the scanner’s peak-B1 search as a fraction of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>, which splits a <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> across module roles; <code class="docutils literal notranslate"><span class="pre">0</span></code> or absent keeps it scan-wide</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code></p></td>
 <td><p>Length in µs a scanner asks for the period <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;</span></code> of the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block, longer than the one the evaluation states; the plugin reads it with <a class="reference internal" href="../generated/pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_period()</span></code></a></p></td>

@@ -491,7 +491,7 @@
     <span class="n">prescribed_offset</span><span class="p">,</span>
     <span class="n">prescribed_rotation</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_memo</span><span class="p">,</span> <span class="n">_slew</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_b1_roles</span><span class="p">,</span> <span class="n">_memo</span><span class="p">,</span> <span class="n">_slew</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._blocks</span><span class="w"> </span><span class="kn">import</span> <span class="n">import_averages</span><span class="p">,</span> <span class="n">parse_import</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._limits</span><span class="w"> </span><span class="kn">import</span> <span class="n">design_system</span><span class="p">,</span> <span class="n">follows_poses</span><span class="p">,</span> <span class="n">split_limits</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pads_tr</span>
@@ -685,7 +685,8 @@
     <span class="n">variant</span> <span class="o">=</span> <span class="n">_variant</span><span class="p">(</span><span class="n">plugins</span><span class="p">,</span> <span class="n">plugin</span><span class="p">,</span> <span class="n">block</span><span class="p">)</span>
     <span class="n">listing</span> <span class="o">=</span> <span class="n">_listing</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span>
     <span class="n">request</span> <span class="o">=</span> <span class="n">_request</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">listing</span><span class="p">)</span>
-    <span class="n">validation</span> <span class="o">=</span> <span class="n">_validated</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">designed</span> <span class="o">=</span> <span class="n">_by_role</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">,</span> <span class="n">fresh</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">validation</span> <span class="o">=</span> <span class="n">_validated</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">designed</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">listed</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="n">rf_layout</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">rf_layout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">default</span> <span class="o">=</span> <span class="n">_listed_rf</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">)</span>
@@ -699,12 +700,55 @@
         <span class="n">rf_layout</span><span class="o">=</span><span class="n">rf_layout</span><span class="p">,</span>
         <span class="n">listed_peak_hz</span><span class="o">=</span><span class="n">listed</span><span class="p">,</span>
         <span class="n">grad_layout</span><span class="o">=</span><span class="n">grad_layout</span><span class="p">,</span>
-        <span class="n">tr_padding</span><span class="o">=</span><span class="n">_tr_padding</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">)</span>
+        <span class="n">tr_padding</span><span class="o">=</span><span class="n">_tr_padding</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">designed</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">tr_padding</span> <span class="ow">and</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span>
         <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">_keep_validation</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">reply</span><span class="p">,</span> <span class="n">variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">reply</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_by_role</span><span class="p">(</span>
+    <span class="n">variant</span><span class="p">:</span> <span class="n">_Variant</span><span class="p">,</span>
+    <span class="n">limits</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">exam</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fresh</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return ``limits`` with a derated peak B1 split across module roles (:func:`_b1_roles.split`).</span>
+
+<span class="sd">    The plan of a request is kept for the life of the process, by</span>
+<span class="sd">    :func:`_b1_roles.plan_key`. Without ``fresh``, as for a validation, a</span>
+<span class="sd">    request not planned before takes the last plan of its plugin variant, so</span>
+<span class="sd">    a protocol edit costs no extra evaluation; the first request of a variant</span>
+<span class="sd">    is planned.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">limits</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_b1_roles</span><span class="o">.</span><span class="n">KEY</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">limits</span><span class="p">)</span>
+    <span class="n">family</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">([</span><span class="nb">repr</span><span class="p">(</span><span class="n">variant</span><span class="p">),</span> <span class="n">_mtimes</span><span class="p">(</span><span class="n">variant</span><span class="p">)])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">planned</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">_b1_roles</span><span class="o">.</span><span class="n">Plan</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">_b1_roles</span><span class="o">.</span><span class="n">plan_key</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">_mtimes</span><span class="p">(</span><span class="n">variant</span><span class="p">),</span> <span class="n">limits</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_PLANS</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">fresh</span> <span class="ow">and</span> <span class="n">family</span> <span class="ow">in</span> <span class="n">_LAST_PLANS</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">_LAST_PLANS</span><span class="p">[</span><span class="n">family</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_PLANS</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">_PLANS</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">_PLANS_KEPT</span><span class="p">:</span>
+                <span class="n">_PLANS</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">_PLANS</span><span class="p">)))</span>
+            <span class="n">scanner</span> <span class="o">=</span> <span class="n">_plugin</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span>
+            <span class="n">_PLANS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_b1_roles</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span>
+                <span class="n">scanner</span><span class="p">,</span> <span class="n">limits</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">,</span> <span class="n">_any_rotation</span><span class="p">(</span><span class="n">limits</span><span class="p">,</span> <span class="n">scanner</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="n">_LAST_PLANS</span><span class="p">[</span><span class="n">family</span><span class="p">]</span> <span class="o">=</span> <span class="n">_PLANS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">_PLANS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">_b1_roles</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">limits</span><span class="p">,</span> <span class="n">planned</span><span class="p">)</span>
+
+
+<span class="c1">#: The role plans of the requests a derated peak B1 was split for, oldest first.</span>
+<span class="n">_PLANS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">_b1_roles</span><span class="o">.</span><span class="n">Plan</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="n">_PLANS_KEPT</span> <span class="o">=</span> <span class="mi">256</span>
+<span class="c1">#: The last plan of each plugin variant, which a validation not planned takes.</span>
+<span class="n">_LAST_PLANS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">_b1_roles</span><span class="o">.</span><span class="n">Plan</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_tr_padding</span><span class="p">(</span><span class="n">variant</span><span class="p">:</span> <span class="n">_Variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -797,6 +841,7 @@
     <span class="n">scanner</span> <span class="o">=</span> <span class="n">_plugin</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">scanner</span><span class="o">.</span><span class="n">reads_exam</span><span class="p">:</span>
         <span class="n">exam</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">limits</span> <span class="o">=</span> <span class="n">_by_role</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">)</span>
     <span class="n">strict</span> <span class="o">=</span> <span class="n">_declares_strict</span><span class="p">(</span><span class="n">scanner</span><span class="p">)</span>
     <span class="n">remembered</span> <span class="o">=</span> <span class="n">_slew</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
     <span class="n">ceiling</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">strict</span> <span class="k">else</span> <span class="n">_searched</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">)</span>
