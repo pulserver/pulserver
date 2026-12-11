@@ -219,3 +219,29 @@ def test_a_role_that_moves_any_reported_timing_but_the_scan_time_is_critical():
     assert not _b1_roles._moved(reference, _b1_roles._reported(Reported(4002, ta=90e6)))
     assert _b1_roles._moved(reference, _b1_roles._reported(Reported(4000, ti=905000)))
     assert _b1_roles._moved(reference, _b1_roles._reported(Reported(4400, ta=None)))
+
+
+def test_a_role_plan_reaches_the_later_calls_of_a_warm_server(monkeypatch):
+    from pulserver.host import _memo
+
+    variant = service._variant(_plugins.SEQUENCES, "se2d")
+    planned = []
+    real = _b1_roles.plan
+    monkeypatch.setattr(
+        _b1_roles, "plan", lambda *args: planned.append(1) or real(*args)
+    )
+    limits = {**COIL, "design_b1_by_role": 0.5, "design_max_b1": 23.0}
+    edited = {**TYPED, UIParam.TE: 70000}
+    _memo.start()
+    try:
+        calls = []
+        for request, fresh in ((TYPED, True), (TYPED, True), (edited, False)):
+            # Each call in a child of its own: nothing in memory carries over.
+            monkeypatch.setattr(service, "_PLANS", {})
+            monkeypatch.setattr(service, "_LAST_PLANS", {})
+            calls.append(service._by_role(variant, limits, request, None, fresh=fresh))
+    finally:
+        _memo.stop()
+    assert len(planned) == 1
+    assert calls[0] == calls[1] == calls[2]
+    assert calls[0]["design_module_SpatialSelectiveExcitation_max_b1"] < 8.6
