@@ -1454,3 +1454,62 @@ def test_the_same_play_of_the_same_tissue_reads_the_same_samples(tmp_path, devic
 
     first, second = play(), play()
     assert np.linalg.norm(second - first) <= 1e-6 * np.linalg.norm(first)
+
+
+def _thin_slice_gradient_echo(path, thickness_m, repetitions=12):
+    """A spoiled single-slice gradient echo of ``thickness_m``, written to ``path`` and converted."""
+    system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+    rf, gz, gz_rephase = pp.make_sinc_pulse(
+        flip_angle=np.radians(60.0),
+        duration=3e-3,
+        slice_thickness=thickness_m,
+        time_bw_product=4,
+        apodization=0.5,
+        system=system,
+        return_gz=True,
+    )
+    adc = pp.make_adc(64, duration=3.2e-3, system=system)
+    spoiler = pp.make_trapezoid("z", area=40.0 / thickness_m, system=system)
+    seq = pp.Sequence(system)
+    for _ in range(repetitions):
+        seq.add_block(rf, gz)
+        seq.add_block(gz_rephase)
+        seq.add_block(adc)
+        seq.add_block(spoiler)
+        seq.add_block(pp.make_delay(20e-3))
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+    return path
+
+
+@pytest.mark.parametrize("offset_m", [2.5e-4, 5e-4])
+def test_a_slice_thinner_than_the_tissues_cubes_moved_through_uniform_tissue_keeps_its_signal(
+    tmp_path, offset_m
+):
+    path = _thin_slice_gradient_echo(tmp_path / "thin.seq", 0.8e-3)
+    grid = np.arange(-4, 5) * 1e-3
+    positions = np.stack(np.meshgrid(grid, grid, grid, indexing="ij"), -1).reshape(
+        -1, 3
+    )
+    count = len(positions)
+    tissue = virtual.Tissue(
+        positions=positions,
+        density=np.full(count, 1e-9),
+        t1=np.full(count, 1.0),
+        t2=np.full(count, 0.05),
+        t2_prime=np.full(count, np.inf),
+        frequency=np.zeros(count),
+        spacing=1e-3,
+        axes=np.eye(3),
+        transmit=None,
+        receive=lambda points: None,
+        coils=1,
+    )
+
+    def last_echo(shift_m):
+        motion = virtual.RigidMotion(offset=lambda t: [0.0, 0.0, shift_m])
+        readouts = virtual.simulate(path, tissue, device="cpu", motion=motion)
+        return np.abs(readouts[-1]).max()
+
+    still = last_echo(0.0)
+    assert abs(last_echo(offset_m) / still - 1.0) < 0.05
