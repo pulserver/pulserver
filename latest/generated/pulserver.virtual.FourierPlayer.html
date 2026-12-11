@@ -533,7 +533,9 @@ transformed to the samples by bartorch’s NUFFT.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>seq_path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The first file of the sequence’s chain, beside its cache.</p></li>
-<li><p><strong>tissue</strong> (<a class="reference internal" href="pulserver.virtual.Tissue.html#pulserver.virtual.Tissue" title="pulserver.virtual.Tissue"><em>Tissue</em></a>) – The phantom’s tissue.</p></li>
+<li><p><strong>tissue</strong> (<a class="reference internal" href="pulserver.virtual.Tissue.html#pulserver.virtual.Tissue" title="pulserver.virtual.Tissue"><em>Tissue</em></a>) – The phantom’s tissue. An entry wider than a quarter of the thinnest
+slab an excitation selects is played as <code class="xref py py-data docutils literal notranslate"><span class="pre">_SLAB_SAMPLES</span></code> points
+across it.</p></li>
 <li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='.pseg'</em>) – The extension of the cache beside each file.</p></li>
 <li><p><strong>rotation</strong> (<em>np.ndarray</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">3)</span></code> rotation of the prescription from logical to physical axes;
 the identity by default.</p></li>
