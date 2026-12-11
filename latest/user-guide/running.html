@@ -1018,6 +1018,13 @@ plugin, its exit status, its duration and the processor time it took. A request 
 JSON carries <code class="docutils literal notranslate"><span class="pre">log</span></code>, a file path, has its child append everything else it logs
 and prints to that file, so an interpreter can keep the design calls of one
 scan beside the rest of that scan’s log.</p>
+<p>With the <code class="docutils literal notranslate"><span class="pre">PULSERVER_MODULE_COSTS</span></code> environment variable set to anything but
+<code class="docutils literal notranslate"><span class="pre">0</span></code>, every evaluation also logs the load of each sequence-module role
+(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.module_costs</span></code>): one <code class="docutils literal notranslate"><span class="pre">module</span> <span class="pre">cost</span></code> line per role for the RF of
+the representative sequence’s first repetition, with the RF layout’s period,
+and one per role for each subsequence of the gradient layout, over its
+heaviest repetition, with its share of the period. Energies are in Hz² s
+and (Hz/m)² s per channel axis.</p>
 </section>
 </section>
 <section id="reconstruction-proxy">
