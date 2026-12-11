@@ -86,7 +86,7 @@ def test_the_maps_follow_the_last_echo_once_and_take_each_echo_as_pics_makes_it(
     device,
 ):
     _, acquisitions, header = multi_echo([3.0, 8.0])
-    plugin = Maps()
+    plugin = Maps(joint_echoes=False)
 
     reconstruct(acquisitions, header, device=device, plugin=plugin)
     pics = Images(wavelet=qsm.PHANTOM_WAVELET, iterations=qsm.PHANTOM_ITERATIONS)
@@ -146,7 +146,7 @@ def test_echoes_solved_together_keep_the_ratio_of_echoes_that_differ_by_a_factor
 
 def test_echoes_solved_together_differ_from_echoes_solved_alone():
     _, acquisitions, header = multi_echo([3.0, 8.0])
-    joint, alone = Maps(joint_echoes=True), Maps()
+    joint, alone = Maps(joint_echoes=True), Maps(joint_echoes=False)
 
     reconstruct(acquisitions, header, plugin=joint)
     reconstruct(acquisitions, header, plugin=alone)
@@ -160,7 +160,7 @@ def test_echoes_solved_together_differ_from_echoes_solved_alone():
 def test_echoes_that_sample_different_lines_are_solved_alone():
     lines = [range(MATRIX), [line for line in range(MATRIX) if line % 4 != 1]]
     _, acquisitions, header = multi_echo([3.0, 8.0], lines=lines)
-    joint, alone = Maps(joint_echoes=True), Maps()
+    joint, alone = Maps(joint_echoes=True), Maps(joint_echoes=False)
 
     reconstruct(acquisitions, header, plugin=joint)
     reconstruct(acquisitions, header, plugin=alone)
@@ -687,7 +687,7 @@ def test_a_wave_echo_solved_alone_releases_its_kspace_once_its_image_is_made(
     )
     header = SimpleNamespace(sequenceParameters=SimpleNamespace(TE=[5.0, 10.0]))
 
-    QsmRecon().recon(SimpleNamespace(header=header), "imaging", unit)
+    QsmRecon(joint_echoes=False).recon(SimpleNamespace(header=header), "imaging", unit)
 
     assert seen and seen[0] > 0
     assert unit.data.kspace.size == 0

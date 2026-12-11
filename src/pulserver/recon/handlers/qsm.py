@@ -127,7 +127,7 @@ class QsmRecon(PicsRecon):
 
     Parameters
     ----------
-    joint_echoes : bool, default=False
+    joint_echoes : bool, default=True
         Solve the echoes of a volume together.
     phantom_wavelet : float, default=PHANTOM_WAVELET
         ``wavelet`` of a stream whose anatomy is ``phantom``, in place of that
@@ -148,7 +148,7 @@ class QsmRecon(PicsRecon):
 
     def __init__(
         self,
-        joint_echoes: bool = False,
+        joint_echoes: bool = True,
         phantom_wavelet: float = PHANTOM_WAVELET,
         phantom_iterations: int = PHANTOM_ITERATIONS,
         joint_prior: str = "wavelet",
