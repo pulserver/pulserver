@@ -679,8 +679,9 @@ diffusion-preparation pulses are designed as given.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">design_b1_by_role</span></code>, the floor of the scanner’s peak-B1 search as a
 fraction of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>, a <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> is split across the
 module roles of the request. Each role whose pulses, fitted to the floor of
-their own peak, lengthen neither TE nor TR is in slack (a prescan’s own period
-may grow); the others, and pulses of no module, are critical. As <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> falls from
+their own peak, change no value the plugin reports but the scan time (TE,
+TE2, TR, TI, echo train; a prescan’s own period may grow) is in slack; the
+others, and pulses of no module, are critical. As <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> falls from
 <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> to the floor, the slack roles are lowered first, each from its own
 peak to the floor of it, over their share of the evaluation’s RF energy, and
 the critical roles over the rest, to the floor of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>. Each cap falls
