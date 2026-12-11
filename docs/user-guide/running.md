@@ -425,6 +425,14 @@ JSON carries `log`, a file path, has its child append everything else it logs
 and prints to that file, so an interpreter can keep the design calls of one
 scan beside the rest of that scan's log.
 
+With the `PULSERVER_MODULE_COSTS` environment variable set to anything but
+`0`, every evaluation also logs the load of each sequence-module role
+(`pypulseqpp.module_costs`): one `module cost` line per role for the RF of
+the representative sequence's first repetition, with the RF layout's period,
+and one per role for each subsequence of the gradient layout, over its
+heaviest repetition, with its share of the period. Energies are in Hz² s
+and (Hz/m)² s per channel axis.
+
 ## Reconstruction proxy
 
 ```bash
