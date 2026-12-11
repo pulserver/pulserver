@@ -293,9 +293,9 @@ def _by_role(
 
     The plan of a request is kept for the life of the process, by
     :func:`_b1_roles.plan_key`. Without ``fresh``, as for a validation, a
-    request not planned before takes the last plan of its plugin variant, so
-    a protocol edit costs no extra evaluation; the first request of a variant
-    is planned.
+    request not planned before takes the last plan of its plugin variant, or
+    none (a scan-wide peak B1) before its first design call, so a protocol
+    edit never costs an extra evaluation.
     """
     if not limits.get(_b1_roles.KEY):
         return dict(limits)
@@ -303,8 +303,8 @@ def _by_role(
 
     def planned() -> _b1_roles.Plan | None:
         key = _b1_roles.plan_key(variant, _mtimes(variant), limits, request, exam)
-        if key not in _PLANS and not fresh and family in _LAST_PLANS:
-            return _LAST_PLANS[family]
+        if key not in _PLANS and not fresh:
+            return _LAST_PLANS.get(family)
         if key not in _PLANS:
             if len(_PLANS) >= _PLANS_KEPT:
                 _PLANS.pop(next(iter(_PLANS)))

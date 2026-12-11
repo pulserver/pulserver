@@ -188,7 +188,7 @@ def test_a_design_call_splits_a_derated_peak_b1_once_per_request(monkeypatch):
     assert service._by_role(variant, COIL, TYPED, None) == COIL
 
 
-def test_a_validation_of_an_edited_request_takes_the_last_plan_of_its_variant(
+def test_a_validation_never_plans_and_takes_the_last_plan_of_its_variant(
     monkeypatch,
 ):
     variant = service._variant(_plugins.SEQUENCES, "se2d")
@@ -201,11 +201,12 @@ def test_a_validation_of_an_edited_request_takes_the_last_plan_of_its_variant(
     monkeypatch.setattr(service, "_LAST_PLANS", {})
     limits = {**COIL, "design_b1_by_role": 0.5, "design_max_b1": 23.0}
     edited = {**TYPED, UIParam.TE: 70000}
-    first = service._by_role(variant, limits, TYPED, None, fresh=False)
-    assert service._by_role(variant, limits, edited, None, fresh=False) == first
+    assert service._by_role(variant, limits, TYPED, None, fresh=False) == limits
+    assert not planned
+    designed = service._by_role(variant, limits, TYPED, None)
     assert len(planned) == 1
-    service._by_role(variant, limits, edited, None)
-    assert len(planned) == 2
+    assert service._by_role(variant, limits, edited, None, fresh=False) == designed
+    assert len(planned) == 1
 
 
 def test_a_role_that_moves_any_reported_timing_but_the_scan_time_is_critical():

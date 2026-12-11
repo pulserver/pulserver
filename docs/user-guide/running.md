@@ -163,8 +163,9 @@ with `design_max_b1`, so a search over it stays a search over one value, and
 at the floor every role is at least as low as a scan-wide `design_max_b1`
 there would leave it. A role whose pulses a peak-B1 ceiling does not lengthen
 is in neither group. The roles are found by evaluating the request once per
-role: once per request a design call designs, while a validation of a request
-not planned before takes the last plan of its plugin variant.
+role, once per request a design call designs; a validation never plans, and
+takes the last plan of its plugin variant, or a scan-wide `design_max_b1`
+before the variant's first design call.
 
 `max_grad` and `max_slew` are the limits of the gradient coils, to which the
 checks hold every physical axis. Logical axes played together add on one
