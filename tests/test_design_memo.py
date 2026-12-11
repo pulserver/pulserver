@@ -474,7 +474,7 @@ def test_a_pulse_design_is_kept_for_the_calls_after_the_one_that_made_it(
 
     # pypulseqpp caches the design per process; a child starts without it.
     monkeypatch.setattr(_slr, "_design", counted)
-    _server.keep_pulse_designs()
+    _server.keep_designs()
     arguments = (128, 4.0, "ex", "ls", 0.01, 0.01, True, False)
     first = _slr._design(*arguments)
     again = _slr._design(*arguments)
@@ -489,7 +489,7 @@ def test_a_pulse_design_is_kept_for_the_calls_after_the_one_that_made_it(
     assert not np.array_equal(other, first)
     # Kept once: a second call wraps nothing.
     kept = _slr._design
-    _server.keep_pulse_designs()
+    _server.keep_designs()
     assert _slr._design is kept
 
 
@@ -514,7 +514,7 @@ def test_a_pulse_designed_through_pypulseqpp_is_the_same_kept_or_not(
         return design(*arguments, **named)
 
     monkeypatch.setattr(_slr, "_design", counted)
-    _server.keep_pulse_designs()
+    _server.keep_designs()
     first = designed()
     again = designed()
     assert len(made) == 1
@@ -532,3 +532,83 @@ def test_pypulseqpp_caches_the_design_the_server_keeps():
 
     assert callable(getattr(_slr, "_design", None))
     assert hasattr(_slr._design, "cache_info")
+
+
+def test_an_rf_bandwidth_is_measured_once_for_the_calls_after_the_one_that_measured_it(
+    serving, monkeypatch
+):
+    import importlib
+    from collections import OrderedDict
+
+    import pypulseqpp as pp
+
+    from pulserver.host import _server
+
+    bandwidths = importlib.import_module("pypulseqpp._calc_rf_bandwidth")
+    monkeypatch.setattr(bandwidths, "_WIDTHS", OrderedDict())
+    measured = []
+    upstream = bandwidths._upstream
+
+    def counted(*arguments):
+        measured.append(arguments)
+        return upstream(*arguments)
+
+    monkeypatch.setattr(bandwidths, "_upstream", counted)
+    _server.keep_designs()
+    rf = pp.make_sinc_pulse(flip_angle=1.0, duration=2e-3, time_bw_product=4.0)
+    first = pp.calc_rf_bandwidth(rf)
+    # A child starts without the widths its parent's earlier children measured.
+    bandwidths._WIDTHS.clear()
+    again = pp.calc_rf_bandwidth(rf)
+    assert len(measured) == 1
+    assert again == first
+    # Kept once: a second call wraps nothing.
+    kept = bandwidths._WIDTHS
+    _server.keep_designs()
+    assert bandwidths._WIDTHS is kept
+
+
+def test_a_crusher_is_solved_once_for_the_calls_after_the_one_that_solved_it(
+    serving, monkeypatch
+):
+    import importlib
+
+    import numpy as np
+    import pypulseqpp as pp
+    from pypulseqpp import _gradients
+
+    from pulserver.host import _server
+
+    upstream = importlib.import_module("pypulseq.make_extended_trapezoid_area")
+    monkeypatch.setattr(_gradients, "_CRUSHERS", {})
+    solved = []
+    solve = upstream.make_extended_trapezoid_area
+
+    def counted(*arguments, **named):
+        solved.append(named)
+        return solve(*arguments, **named)
+
+    monkeypatch.setattr(upstream, "make_extended_trapezoid_area", counted)
+    _server.keep_designs()
+    system = pp.Opts(max_grad=30, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+    _, times, amplitudes = pp.make_crusher(4.0, 5e-3, "z", system=system)
+    _gradients._CRUSHERS.clear()
+    crusher, again_times, again_amplitudes = pp.make_crusher(
+        4.0, 5e-3, "x", system=system
+    )
+    assert len(solved) == 1
+    assert crusher.channel == "x"
+    assert np.array_equal(again_times, times)
+    assert np.array_equal(again_amplitudes, amplitudes)
+
+
+def test_pypulseqpp_holds_the_caches_the_server_keeps():
+    """The server keeps pypulseqpp's bandwidth and crusher caches by these names."""
+    import importlib
+
+    from pypulseqpp import _gradients
+
+    bandwidths = importlib.import_module("pypulseqpp._calc_rf_bandwidth")
+    assert isinstance(bandwidths._WIDTHS, dict)
+    assert callable(bandwidths._measured_width)
+    assert isinstance(_gradients._CRUSHERS, dict)
