@@ -10,6 +10,7 @@ from pulserver.recon._buffers import ReconData
 from pulserver.recon.handlers.epi import (
     EpiPhaseCorrection,
     RampSampling,
+    _on_plane,
     _pair_navigator_scale,
     _polarity_of,
 )
@@ -1615,3 +1616,27 @@ def test_a_field_pair_without_a_readable_navigator_time_keeps_its_excitation_pha
     header,
 ):
     assert _pair_navigator_scale(header) is None
+
+
+def test_a_field_pair_plane_at_a_coarser_matrix_lands_on_the_unit_plane_with_its_image(
+    device,
+):
+    import torch
+
+    def smooth(n_y, n_x):
+        # one in-band Fourier component over the same field of view
+        yy, xx = np.meshgrid(
+            (np.arange(n_y) - n_y // 2) / n_y,
+            (np.arange(n_x) - n_x // 2) / n_x,
+            indexing="ij",
+        )
+        return torch.tensor(
+            np.exp(2j * np.pi * (3 * yy - 2 * xx)), dtype=torch.complex64, device=device
+        )
+
+    coarse, fine = smooth(16, 12), smooth(64, 48)
+    landed = _on_plane(coarse[None], (64, 48))
+    assert tuple(landed.shape) == (64, 48)
+    scale = (landed * fine.conj()).sum() / (fine.abs() ** 2).sum()
+    assert torch.allclose(landed, scale * fine, atol=1e-4 * float(landed.abs().max()))
+    assert torch.equal(_on_plane(fine, (64, 48)), fine)
