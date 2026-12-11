@@ -44,7 +44,7 @@ def test_every_role_peak_falls_with_the_scan_wide_peak_to_the_floor_of_its_own(p
     assert np.all(np.diff(rest) <= 1e-12)
     assert slack[0] == pytest.approx(list(plan.slack.values()))
     assert slack[-1] == pytest.approx([0.5 * p for p in plan.slack.values()])
-    assert rest[-1] == pytest.approx(12.5 if plan.share < 1 else 25.0)
+    assert rest[-1] == pytest.approx(12.5)
 
 
 def test_the_slack_roles_reach_their_floor_before_the_critical_roles_move():
@@ -58,10 +58,10 @@ def test_the_slack_roles_reach_their_floor_before_the_critical_roles_move():
     assert 12.5 < rest < SPIN_ECHO.rest_peak
 
 
-def test_with_only_slack_roles_the_rest_keeps_the_full_peak_b1():
+def test_with_only_slack_roles_the_rest_takes_the_scan_wide_peak_b1():
     slack, rest = _b1_roles.caps(FAT_SAT_ONLY, 18.75, 25.0, 0.5)
     assert slack == pytest.approx({"FatSaturation": 6.0})
-    assert rest == 25.0
+    assert rest == 18.75
 
 
 @pytest.mark.parametrize(

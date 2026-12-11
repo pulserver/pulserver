@@ -77,7 +77,9 @@ def caps(
     to ``floor`` of it, and the rest (critical roles and pulses of no module)
     over the remainder, from its peak (at most ``full``) to ``floor`` of
     ``full``, where ``b1`` ends too. Every cap is non-increasing as ``b1``
-    falls. With nothing but slack roles, the rest stays at the full peak B1.
+    falls. With nothing but slack roles, the rest takes ``b1``: no role needs
+    sparing, and pulses the evaluation does not play (prescans of no module)
+    are derated as without the split.
     """
     along = min(max((full - b1) / ((1.0 - floor) * full), 0.0), 1.0)
     share = plan.share
@@ -87,8 +89,10 @@ def caps(
         role: min(peak, full) * (1.0 - first * (1.0 - floor))
         for role, peak in plan.slack.items()
     }
+    if share >= 1:
+        return slack, b1
     bottom = floor * full
-    top = full if share >= 1 else min(max(plan.rest_peak, bottom), full)
+    top = min(max(plan.rest_peak, bottom), full)
     return slack, top - rest * (top - bottom)
 
 
