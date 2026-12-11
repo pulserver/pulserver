@@ -193,7 +193,12 @@ class QsmRecon(PicsRecon):
             or not (buffer.space.cartesian or data.ref is not None)
             or not self._contrasts_are_images(context, buffer)
         ):
-            return self._held(context, data, te, super().recon(context, branch, data))
+            result = super().recon(context, branch, data)
+            if buffer is not None and not buffer.space.cartesian:
+                # The runtime keeps every closed unit until all that closed
+                # together are reconstructed: free each echo's grid once used.
+                buffer.release()
+            return self._held(context, data, te, result)
         data = compressed(context, data, self.virtual_coils)
         buffer = data.data
         if not buffer.space.cartesian:

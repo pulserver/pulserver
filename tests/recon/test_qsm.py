@@ -669,3 +669,25 @@ def test_wave_echoes_with_partly_sampled_readouts_are_solved_on_the_grid(monkeyp
     assert seen == [["pattern"]]
     for (_, image), echo in zip(held, truth.numpy(), strict=True):
         assert np.linalg.norm(image - echo) / np.linalg.norm(echo) < 0.1
+
+
+def test_a_wave_echo_solved_alone_releases_its_kspace_once_its_image_is_made(
+    monkeypatch,
+):
+    from pulserver.recon.handlers.pics import PicsRecon
+
+    waves, _, _, _, _ = _wave_echoes_problem(echoes=2)
+    unit = _wave_unit(waves[0], 0)
+    unit.data.space = SimpleNamespace(cartesian=False)
+    seen = []
+    monkeypatch.setattr(
+        PicsRecon,
+        "recon",
+        lambda self, context, branch, data: seen.append(data.data.kspace.size) or [],
+    )
+    header = SimpleNamespace(sequenceParameters=SimpleNamespace(TE=[5.0, 10.0]))
+
+    QsmRecon().recon(SimpleNamespace(header=header), "imaging", unit)
+
+    assert seen and seen[0] > 0
+    assert unit.data.kspace.size == 0
