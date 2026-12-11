@@ -819,9 +819,12 @@ def simulate(
 def _physiological(
     timeline: Timeline, field: PhysiologicalField
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return each readout's offset (Hz) at its excitation, its first sample's start from that excitation (s) and its dwell (s).
+    """Return each readout's offset (Hz) at its excitation, how long its first sample's start has precessed unrefocused (s) and its dwell (s).
 
-    A readout before the first excitation takes no offset.
+    The precession runs from the excitation, mirrored about each refocusing
+    pulse since (:meth:`Timeline.unrefocused_us`), so a spin echo refocuses
+    the offset at its echo. A readout before the first excitation takes no
+    offset.
     """
     readouts, pulses, played = timeline.readouts, timeline.pulses, timeline.played
     excitations = pulses.time_us[pulses.use == _EXCITATION]
@@ -832,7 +835,8 @@ def _physiological(
     excited = last >= 0
     fired_us = np.where(excited, excitations[np.clip(last, 0, None)], start_us)
     offset_hz = np.where(excited, field(1e-6 * fired_us), 0.0)
-    return offset_hz, 1e-6 * (start_us - fired_us), dwell_s
+    precessed_us = np.nan_to_num(timeline.unrefocused_us(start_us))
+    return offset_hz, 1e-6 * np.where(excited, precessed_us, 0.0), dwell_s
 
 
 def _echo_poses(
