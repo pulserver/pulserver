@@ -87,20 +87,26 @@ def _heaviest(sequence: pp.Sequence, modules: list) -> dict[str | None, pp.Modul
 
 
 def _role_of(definition: Any, modules: list) -> str | None:
-    """Return the role of the first module holding an RF event of the definition's waveform shape."""
+    """Return the role of the first module playing an RF event of the definition's waveform shape that it was not built with."""
     shape = np.abs(np.asarray(definition.waveform[0]))
     if not shape.size or shape.max() == 0:
         return None
     shape = shape / shape.max()
+
+    def matches(event: Any) -> bool:
+        if getattr(event, "type", None) != "rf" or len(event.signal) != len(shape):
+            return False
+        signal = np.abs(np.asarray(event.signal))
+        return bool(signal.max() > 0) and np.allclose(
+            signal / signal.max(), shape, atol=1e-3
+        )
+
     for module in modules:
-        for event in module._played.values():
-            if getattr(event, "type", None) != "rf" or len(event.signal) != len(shape):
-                continue
-            signal = np.abs(np.asarray(event.signal))
-            if signal.max() > 0 and np.allclose(
-                signal / signal.max(), shape, atol=1e-3
-            ):
-                return module.role
+        # A module does not own the pulses it was built with.
+        if any(matches(event) for event in getattr(module, "_borrowed", ())):
+            continue
+        if any(matches(event) for event in module._played.values()):
+            return module.role
     return None
 
 

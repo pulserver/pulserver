@@ -148,6 +148,20 @@ explicitly that a longer pulse no longer fits makes the protocol invalid.
 Spectral, spectral-spatial, two-dimensional, multiband, saturation and
 diffusion-preparation pulses are designed as given.
 
+With `design_b1_by_role`, the floor of the scanner's peak-B1 search as a
+fraction of `max_b1`, a `design_max_b1` below `max_b1` is split across the
+module roles of the request. Each role whose pulses, fitted to the floor of
+their own peak, lengthen neither TE, TR nor the scan time is in slack; the
+others, and pulses of no module, are critical. As `design_max_b1` falls from
+`max_b1` to the floor, the slack roles are lowered first, each from its own
+peak to the floor of it, over their share of the evaluation's RF energy, and
+the critical roles over the rest, to the floor of `max_b1`. Each cap falls
+with `design_max_b1`, so a search over it stays a search over one value, and
+at the floor every role is at least as low as a scan-wide `design_max_b1`
+there would leave it. A role whose pulses a peak-B1 ceiling does not lengthen
+is in neither group. The roles are found once per request, by evaluating it
+once per role.
+
 `max_grad` and `max_slew` are the limits of the gradient coils, to which the
 checks hold every physical axis. Logical axes played together add on one
 physical axis, so under an oblique prescription a design held to `max_grad` and
@@ -165,6 +179,8 @@ limits for the prescription's rotation:
 | `design_rf_ringdown_time` | Least time from the end of an RF pulse to the end of its block, in s |
 | `design_adc_dead_time` | Least delay of a readout in its block, and least time after it, in s |
 | `design_max_b1` | Peak B1 the pulses are designed to, in µT, below `max_b1` |
+| `design_module_<role>_max_grad`, `design_module_<role>_max_b1` | Gradient amplitude, in the `grad_unit` of `max_grad`, and peak B1, in µT, of the sequence modules of one role (a module's class name or the `role` it is built with), below the scan-wide limits |
+| `design_b1_by_role` | Floor of the scanner's peak-B1 search as a fraction of `max_b1`, which splits a `design_max_b1` below `max_b1` across module roles; `0` or absent keeps it scan-wide |
 | `design_period_<name>_us` | Length in µs a scanner asks for the period `<name>` of the `[Padding]` block, longer than the one the evaluation states; the plugin reads it with {func}`~pulserver.design.design_period` |
 
 A sequence that sets `EnablePmc`, as the navigator option of `fse3d` and

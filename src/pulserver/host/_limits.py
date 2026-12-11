@@ -46,6 +46,10 @@ _DESIGN_TIMES = {
 }
 #: The peak B1 a design's pulses are fitted to, in µT.
 _DESIGN_B1 = "design_max_b1"
+#: The floor of a scanner's peak-B1 search, as a fraction of the full peak B1,
+#: which turns on the split of ``design_max_b1`` across module roles
+#: (:mod:`pulserver.host._b1_roles`); 0 leaves it scan-wide.
+_DESIGN_B1_BY_ROLE = "design_b1_by_role"
 #: A period of the design a scanner lengthened, in µs (pulserver.design.DesignPeriod).
 _DESIGN_PERIOD = re.compile(r"design_period_([A-Za-z0-9_]+)_us")
 #: A ceiling of the sequence modules of one role (``pypulseqpp.with_module_caps``):
@@ -205,7 +209,8 @@ def design_system(
     role (``pypulseqpp.with_module_caps``) with the same margin as the
     scan-wide design limits: a module's role is its class name or the
     ``role`` it was built with, and modules of other roles keep the scan-wide
-    limits.
+    limits. ``design_b1_by_role`` is read by the design calls, not here: a
+    derated ``design_max_b1`` arrives already split across roles.
     ``design_period_<name>_us`` is
     a period a scanner asked back for the
     :class:`pulserver.design.DesignPeriod` named ``name``, which
@@ -348,6 +353,7 @@ def _design_ceilings(
         and k not in _ANY_ROTATION
         and k not in _DESIGN_TIMES
         and k != _DESIGN_B1
+        and k != _DESIGN_B1_BY_ROLE
         and not _DESIGN_PERIOD.fullmatch(k)
         and not _DESIGN_MODULE.fullmatch(k)
     ]
@@ -360,6 +366,13 @@ def _design_ceilings(
     for key in (*_ANY_ROTATION, _DESIGN_B1, *periods):
         if key in limits and not float(limits[key]) > 0.0:
             raise ValueError(f"the design limit {key} must be positive: {limits[key]}")
+    if (
+        _DESIGN_B1_BY_ROLE in limits
+        and not 0.0 <= float(limits[_DESIGN_B1_BY_ROLE]) < 1.0
+    ):
+        raise ValueError(
+            f"{_DESIGN_B1_BY_ROLE} is a floor in [0, 1): {limits[_DESIGN_B1_BY_ROLE]}"
+        )
     if "pmc_enable" in limits and float(limits["pmc_enable"]) not in (0.0, 1.0):
         raise ValueError(f"pmc_enable must be 0 or 1, not {limits['pmc_enable']!r}")
     ceilings = {}
