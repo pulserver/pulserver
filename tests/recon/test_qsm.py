@@ -308,7 +308,7 @@ def test_swi_is_made_outside_a_phantom_and_decompose_for_the_brain_alone_in_seri
     def run(magnitude, phase, te, voxel, **kwargs):
         calls.append(kwargs)
         volume = np.ones(magnitude.shape[1:], np.float32)
-        names = ("chi", "chi_masked", "pcs", "dcs")
+        names = ("chi", "chi_masked", "local_field_ppm", "pcs", "dcs")
         return SimpleNamespace(maps=dict.fromkeys(names, volume), info={})
 
     monkeypatch.setattr(pipeline, "run", run)
@@ -330,6 +330,45 @@ def test_swi_is_made_outside_a_phantom_and_decompose_for_the_brain_alone_in_seri
         swi = {r.series_index: r for r in results}[qsm.SERIES["swi"]]
         assert swi.data.shape == echoes.shape[1:]
         assert swi.attributes["SeriesDescriptionAdditional"] == "_SWI_MINIP"
+
+
+@pytest.mark.parametrize("anatomy", ["brain", "body"])
+def test_the_brain_swi_mask_comes_from_the_local_field_and_the_body_one_from_the_echo(
+    anatomy, monkeypatch
+):
+    fastqsm = pytest.importorskip("fastqsm")
+    from fastqsm import pipeline
+
+    local = np.full((16, 16, 16), 0.1, np.float32)
+
+    def run(magnitude, phase, te, voxel, **kwargs):
+        volume = np.ones(magnitude.shape[1:], np.float32)
+        names = ("chi", "chi_masked", "pcs", "dcs")
+        maps = dict.fromkeys(names, volume) | {"local_field_ppm": local}
+        return SimpleNamespace(maps=maps, info={})
+
+    phases = []
+
+    def swi(image, voxel, phase=None):
+        phases.append(phase)
+        return SimpleNamespace(mip=np.abs(image))
+
+    monkeypatch.setattr(pipeline, "run", run)
+    monkeypatch.setattr(fastqsm, "swi", swi)
+    monkeypatch.setattr(qsm, "_t2star_ms", lambda m, p, te: np.zeros(m.shape[1:]))
+    echoes, _, _, te = _vial_echoes(n=16)
+    context, data = _maps_inputs(16, anatomy)
+
+    QsmRecon().maps(context, data, echoes, te)
+
+    (phase,) = phases
+    if anatomy == "body":
+        assert phase is None
+    else:
+        b0 = qsm._b0(context.header)
+        nearest = int(np.argmin([abs(t - qsm.SWI_TE_3T * 3.0 / b0) for t in te]))
+        expected = 0.1 * 2 * np.pi * qsm.GAMMA_HZ_T * 1e-6 * b0 * te[nearest]
+        np.testing.assert_allclose(phase, expected, rtol=1e-5)
 
 
 def test_the_phantom_maps_are_rss_t2star_and_a_medi_qsm_with_positive_paramagnetic_vials():

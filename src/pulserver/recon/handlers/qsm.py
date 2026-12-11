@@ -90,8 +90,9 @@ class QsmRecon(PicsRecon):
     - brain: QSM by V-SHARP and iLSQR inside the SynthStrip brain mask, the
       DECOMPOSE paramagnetic and diamagnetic component susceptibilities, and
       the minimum intensity projection of SWI from the echo nearest
-      :data:`SWI_TE_3T` scaled to B0;
-    - body: QSM by mask-free TFI (``anatomy="body"``) and SWI as for the brain.
+      :data:`SWI_TE_3T` scaled to B0, its phase mask from the local field;
+    - body: QSM by mask-free TFI (``anatomy="body"``) and the SWI minimum
+      intensity projection with a homodyne-filtered phase mask.
 
     A single-echo scan is ``pics``'s magnitude image alone.
 
@@ -426,9 +427,7 @@ class QsmRecon(PicsRecon):
         out = [rss, result("t2star", _t2star_ms(magnitude, phase, te), "T2STAR")]
         target = SWI_TE_3T * 3.0 / b0
         nearest = int(np.argmin([abs(t - target) for t in te]))
-        if anatomy != "phantom":
-            sw = swi(xyz[nearest] if PHASE_SIGN == 1 else np.conj(xyz[nearest]), voxel)
-            out.append(result("swi", sw.mip, "SWI_MINIP"))
+        swi_echo = xyz[nearest] if PHASE_SIGN == 1 else np.conj(xyz[nearest])
         common = {"b0": b0, "b0_dir": b0_dir, "device": device}
         if anatomy == "phantom":
             run = pipeline.run(
@@ -444,6 +443,7 @@ class QsmRecon(PicsRecon):
         elif anatomy == "body":
             run = pipeline.run(magnitude, phase, te, voxel, anatomy="body", **common)
             out.append(result("qsm", run.maps["chi"], "QSM"))
+            out.append(result("swi", swi(swi_echo, voxel).mip, "SWI_MINIP"))
         else:
             run = pipeline.run(
                 magnitude,
@@ -455,6 +455,12 @@ class QsmRecon(PicsRecon):
                 **common,
             )
             out.append(result("qsm", run.maps["chi_masked"], "QSM"))
+            # The local field weights the veins without the phase wraps a homodyne
+            # filter leaves near the sinuses; outside the brain mask it is zero.
+            local = np.asarray(run.maps["local_field_ppm"], np.float32)
+            radians = local * (2 * np.pi * GAMMA_HZ_T * 1e-6 * b0 * te[nearest])
+            sw = swi(swi_echo, voxel, phase=radians)
+            out.append(result("swi", sw.mip, "SWI_MINIP"))
             out.append(result("pcs", run.maps["pcs"], "PCS"))
             out.append(result("dcs", run.maps["dcs"], "DCS"))
         _log.info(
