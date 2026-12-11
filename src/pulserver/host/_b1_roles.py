@@ -20,7 +20,7 @@ from ._limits import design_system
 KEY = "design_b1_by_role"
 _DESIGN_B1 = "design_max_b1"
 _MODULE_B1 = "design_module_{}_max_b1"
-#: A relative lengthening of TE, TR or scan time below this is no lengthening:
+#: A relative lengthening of TE or TR below this is no lengthening:
 #: a longer pulse can move a typed TE by a raster step.
 _GROWTH = 1e-3
 
@@ -35,7 +35,7 @@ class Plan:
     ----------
     slack
         Per role whose pulses, fitted to the floor of their own peak, leave
-        TE, TR and the scan time as they are: the highest peak B1 a design
+        TE and TR as they are: the highest peak B1 a design
         limit can lower, in µT, the peak of its pulses at the full peak B1
         over ``pypulseqpp.MAX_B1_DERATE``.
     critical
@@ -211,7 +211,6 @@ def _timings(validation) -> tuple[float | None, ...]:
     for key in (UIParam.TE, UIParam.TR):
         value = values.get(key)
         found.append(float(value) if isinstance(value, int | float) else None)
-    found.append(validation.duration)
     return tuple(found)
 
 

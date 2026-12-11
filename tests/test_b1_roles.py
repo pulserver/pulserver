@@ -126,10 +126,22 @@ def _rf_peaks(scanner, limits, request):
     return validation, peaks
 
 
-def test_a_pulse_a_peak_b1_ceiling_does_not_lengthen_is_in_no_role_list():
-    _, plan = _plan("epi2d")
-    assert "FatSaturation" not in plan.slack
-    assert "FatSaturation" not in plan.critical
+def test_an_epi_at_a_typed_tr_lengthens_its_fat_saturation_before_its_excitation():
+    request = {UIParam.TE: TEPreset.MINIMUM, UIParam.TR: 3000000}
+    scanner, plan = _plan("epi2d", request)
+    assert set(plan.slack) == {"FatSaturation"}
+    assert plan.critical == ("SpatialSelectiveExcitation",)
+    limits = {**COIL, "design_b1_by_role": 0.5, "design_max_b1": 23.0}
+    wide, wide_peaks = _rf_peaks(scanner, {**COIL, "design_max_b1": 23.0}, request)
+    split, split_peaks = _rf_peaks(
+        scanner, _b1_roles.split(limits, lambda: plan), request
+    )
+    assert split_peaks["FatSaturation"] < wide_peaks["FatSaturation"]
+    assert split_peaks["SpatialSelectiveExcitation"] == pytest.approx(
+        wide_peaks["SpatialSelectiveExcitation"]
+    )
+    for key in (UIParam.TE, UIParam.TR):
+        assert split.values[key] == pytest.approx(wide.values[key])
 
 
 def test_pulses_that_set_the_shortest_te_are_critical_and_keep_the_peak_scan_wide():

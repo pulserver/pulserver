@@ -151,8 +151,8 @@ diffusion-preparation pulses are designed as given.
 With `design_b1_by_role`, the floor of the scanner's peak-B1 search as a
 fraction of `max_b1`, a `design_max_b1` below `max_b1` is split across the
 module roles of the request. Each role whose pulses, fitted to the floor of
-their own peak, lengthen neither TE, TR nor the scan time is in slack; the
-others, and pulses of no module, are critical. As `design_max_b1` falls from
+their own peak, lengthen neither TE nor TR is in slack (a prescan's own period
+may grow); the others, and pulses of no module, are critical. As `design_max_b1` falls from
 `max_b1` to the floor, the slack roles are lowered first, each from its own
 peak to the floor of it, over their share of the evaluation's RF energy, and
 the critical roles over the rest, to the floor of `max_b1`. Each cap falls
