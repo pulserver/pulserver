@@ -3,7 +3,7 @@
 5. Your recon plugin
 ====================
 
-In lesson 4 your plugin received the k-space of a slice and did nothing with
+In lesson 6 your plugin received the k-space of a slice and did nothing with
 it. In this lesson it returns an image: first with a plain Fourier transform,
 then with a compressed-sensing reconstruction from bartorch, the BART
 toolbox in Python. Between the two only ``recon`` changes; the gadgets, the
@@ -18,9 +18,8 @@ reconstruction engines behind one buffer.
 - See the aliasing of an undersampled scan, and remove it with ``pics``.
 - Put the plugin in a file the scanner can load.
 
-Previous: :doc:`04_reconstruction_plugin`. Next:
-:doc:`06_testing_on_the_virtual_scanner`, where your two plugins scan
-together.
+Previous: :doc:`06_reconstruction_plugin`. Next:
+:doc:`08_receive`, where the per-readout work moves out of ``recon``.
 """
 
 # sphinx_gallery_start_ignore
@@ -37,7 +36,7 @@ logging.disable(logging.WARNING)
 # Two series
 # ----------
 #
-# As in lesson 4, the virtual scanner records ``gre2d`` at 64 by 64 on a
+# As in lesson 6, the virtual scanner records ``gre2d`` at 64 by 64 on a
 # four-coil phantom (the code is in the notebook). This time there are two
 # series, ``full`` and ``undersampled``: one fully sampled, and one that
 # acquires every second line (``Ry`` of 2) plus 24 calibration lines at the
@@ -96,20 +95,24 @@ undersampled = record(2)
 # A Fourier transform
 # -------------------
 #
-# The plugin of lesson 4, with two changes.
+# The plugin of lesson 6, with two changes.
 #
 # - A gadget pulserver ships, :class:`~pulserver.recon.RemoveReadoutOversampling`,
 #   halves each readout as it arrives, so k-space reaches ``recon`` at the
 #   image's 64 samples instead of 128. It crops with bartorch's
 #   :func:`bartorch.remove_readout_oversampling`.
-# - ``recon`` transforms each coil to an image, combines the coils as the root
-#   sum of squares, and returns it in a :class:`~pulserver.recon.ReconResult`.
+# - ``recon`` transforms each coil to an image with bartorch's centred inverse
+#   FFT (:func:`bartorch.ifft`), combines the coils as the root sum of squares
+#   (:func:`bartorch.rss`), and returns it in a
+#   :class:`~pulserver.recon.ReconResult`.
 #
 # You return the pixels only. pulserver writes the rest of the image: its
 # position, orientation and field of view from the sequence and the scanner,
 # its series and slice numbers, and the DICOM the console receives.
+import bartorch
 import ismrmrd
 import numpy as np
+import torch
 
 from pulserver import recon
 from pulserver.mrd import AcquisitionFlag
@@ -123,12 +126,10 @@ class FFT(recon.ReconPlugin):
         )
 
     def recon(self, context, branch, data):  # noqa: ARG002
-        kspace = data.data.kspace  # (coils, lines, samples)
-        coils = np.fft.fftshift(
-            np.fft.ifft2(np.fft.ifftshift(kspace, axes=(-2, -1))), axes=(-2, -1)
-        )
-        image = np.sqrt((np.abs(coils) ** 2).sum(axis=0))
-        return recon.ReconResult(image)
+        kspace = torch.from_numpy(data.data.kspace)  # (coils, lines, samples)
+        coils = bartorch.ifft(kspace, axes=(-2, -1))
+        image = bartorch.rss(coils, axes=0)
+        return recon.ReconResult(image.abs().numpy())
 
 
 def reconstruct(plugin, series):
@@ -149,22 +150,20 @@ fft_undersampled = reconstruct(FFT(), undersampled)
 # half the lines are missing, and the image folds onto itself. ``pics``,
 # BART's parallel-imaging compressed-sensing solver, fills them in from the
 # coil sensitivities and a sparsity prior. In bartorch this takes two calls:
-# estimate the coil maps with ESPIRiT (``ecalib``) from the calibration lines,
-# then solve with a wavelet regularizer.
+# estimate the coil maps with nlinv (:func:`bartorch.apps.nlinv_maps`) from the
+# centre of k-space, then solve with a wavelet regularizer.
 #
 # bartorch takes arrays in BART's order, coils then z, y and x, so the
 # k-space of a 2D slice gets a z axis of length one, ``[:, None]``.
 #
 # Only ``recon`` changes. Subclassing ``FFT`` keeps its gadget and trigger:
-import bartorch.tools as bt
-import torch
 from bartorch import apps, priors
 
 
 class Pics(FFT):
     def recon(self, context, branch, data):  # noqa: ARG002
         kspace = torch.from_numpy(data.data.kspace)[:, None]  # (coils, z, y, x)
-        maps = bt.ecalib(kspace, maps=1)
+        maps = apps.nlinv_maps(kspace)
         image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
         return recon.ReconResult(image.abs().squeeze(0).numpy())
 
@@ -208,7 +207,6 @@ plt.show()
 #
 #    # recon/my_pics.py
 #    import torch
-#    import bartorch.tools as bt
 #
 #    from bartorch import apps, priors
 #    from pulserver import recon
@@ -224,7 +222,7 @@ plt.show()
 #
 #        def recon(self, context, branch, data):
 #            kspace = torch.from_numpy(data.data.kspace)[:, None]  # (coils, z, y, x)
-#            maps = bt.ecalib(kspace, maps=1)
+#            maps = apps.nlinv_maps(kspace)
 #            image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
 #            return recon.ReconResult(image.abs().squeeze(0).numpy())
 #
@@ -245,7 +243,7 @@ plt.show()
 #    Write a pulserver ReconPlugin for 2D Cartesian data that removes the
 #    readout oversampling with recon.RemoveReadoutOversampling and is
 #    triggered on LAST_IN_SLICE. Its recon estimates one set of coil maps
-#    with bartorch.tools.ecalib and reconstructs with bartorch.apps.pics and
+#    with bartorch.apps.nlinv_maps and reconstructs with bartorch.apps.pics and
 #    a wavelet regularizer of 0.005 over the two image axes, returning the
 #    magnitude in a ReconResult. Save it as recon/my_pics.py with a
 #    module-level PLUGIN. Compare it with a root-sum-of-squares FFT on a

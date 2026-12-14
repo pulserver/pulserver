@@ -14,7 +14,7 @@ pulserver resolves a request by evaluating the protocol under the scanner
 limits and reading back the values the design achieved
 (:doc:`/explanations/protocol`). The sequence is pypulseqpp's ``gre2d``, bound
 to five protocol entries. To keep the plugin short, its ``evaluate`` designs
-the whole scan. The shipped plugins, and lesson 2, design one repetition, so
+the whole scan. The shipped plugins, and lesson 3, design one repetition, so
 the time an edit takes does not grow with the matrix.
 """
 
