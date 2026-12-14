@@ -7,7 +7,9 @@ import numpy as np
 import pytest
 
 from pulserver import mrd, recon
-from pulserver.recon.handlers.epi import EpiPhaseCorrection, EpiRecon
+from pulserver.recon.handlers import epi2d, epi3d
+from pulserver.recon.handlers.epi2d import Epi2dRecon
+from pulserver.recon.handlers.epi3d import Epi3dRecon
 from pulserver.recon.handlers.nufft import NufftRecon
 from pulserver.recon.handlers.nufft_train import NufftTrainRecon
 from pulserver.recon.handlers.pics import PicsRecon, averaged
@@ -83,7 +85,8 @@ def test_an_image_is_made_once_its_last_average_is_in_and_sums_them_all():
     "handler",
     [
         PicsRecon,
-        EpiRecon,
+        Epi2dRecon,
+        Epi3dRecon,
         NufftRecon,
         NufftTrainRecon,
     ],
@@ -92,7 +95,9 @@ def test_a_shipped_reconstruction_leaves_receive_to_the_framework(handler):
     assert handler.receive is recon.ReconPlugin.receive
 
 
-@pytest.mark.parametrize("handler", [PicsRecon, EpiRecon, NufftRecon, NufftTrainRecon])
+@pytest.mark.parametrize(
+    "handler", [PicsRecon, Epi2dRecon, Epi3dRecon, NufftRecon, NufftTrainRecon]
+)
 def test_a_reconstruction_through_bartorch_whitens_first_and_takes_noise_readouts(
     handler,
 ):
@@ -109,11 +114,14 @@ def test_a_reconstruction_without_an_odd_even_correction_rejects_phase_reference
     assert mrd.AcquisitionFlag.IS_PHASECORR_DATA in handler().reject_flags
 
 
-def test_the_epi_reconstruction_keeps_phase_reference_readouts_for_its_odd_even_correction():
-    plugin = EpiRecon()
+@pytest.mark.parametrize("module", [epi2d, epi3d])
+def test_the_epi_reconstruction_keeps_phase_reference_readouts_for_its_odd_even_correction(
+    module,
+):
+    plugin = module.PLUGIN.spawn()
 
     assert mrd.AcquisitionFlag.IS_PHASECORR_DATA not in plugin.reject_flags
-    assert any(isinstance(g, EpiPhaseCorrection) for g in plugin.gadgets)
+    assert any(isinstance(g, module.EpiPhaseCorrection) for g in plugin.gadgets)
 
 
 SHOTS = 6

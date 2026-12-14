@@ -469,7 +469,8 @@ every `--plugins` directory, so a file of the same name there replaces it:
 | `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d` | `nufft` |
 | `gre_stack_of_stars3d`, `gre_stack_of_spirals3d` | `nufft` |
 | `mprage_stack_of_stars3d`, `mprage_stack_of_spirals3d` | `nufft_train` |
-| `epi2d`, `epi3d` | `epi` |
+| `epi2d` | `epi_2d` |
+| `epi3d` | `epi_3d` |
 
 The paired reconstruction is the one a console uses for a shipped sequence when
 the scan names none ({doc}`virtual-scanner`); a scan can name another, and a

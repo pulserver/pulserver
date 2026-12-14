@@ -5,8 +5,8 @@
 #: the reconstruction proxy do not read it.
 ZOO_PAIRS: dict[str, str] = {
     "bssfp2d": "cine",
-    "epi2d": "epi",
-    "epi3d": "epi",
+    "epi2d": "epi_2d",
+    "epi3d": "epi_3d",
     "fse3d": "pics_train",
     "gre2d": "pics",
     "gre3d": "pics",

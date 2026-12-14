@@ -44,6 +44,9 @@ def carries(acquisition: Any, flag: Any) -> bool:
     any member.
     """
     if isinstance(flag, AcquisitionFlag):
+        flags = getattr(acquisition, "flags", None)
+        if flags is not None:
+            return bool(int(flags) & flag.value)
         return any(
             has_acquisition_flag(acquisition, member.flag)
             for member in AcquisitionFlag

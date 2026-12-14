@@ -1914,7 +1914,7 @@ def test_a_pics_series_buffers_the_virtual_channels_and_any_other_every_channel(
     header = sized_header(contrasts=10)
 
     assert _proxy._buffers_gb(header, "pics") == concurrency.series_gib(header, 6)
-    assert _proxy._buffers_gb(header, "epi") == concurrency.series_gib(header)
+    assert _proxy._buffers_gb(header, "epi2d") == concurrency.series_gib(header)
 
 
 def test_a_series_too_large_for_the_hosts_memory_is_kept_and_refused_without_reconstruction(
