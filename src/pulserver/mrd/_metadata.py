@@ -6,7 +6,6 @@ They accept ``ismrmrd`` objects and any object with the same attribute names.
 from __future__ import annotations
 
 import functools
-
 from dataclasses import dataclass
 from typing import Any
 
