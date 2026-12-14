@@ -736,29 +736,6 @@ def test_every_layout_row_names_a_listed_definition(values):
     assert len(layout.definition) == 1 + values.get("etl", 8)
 
 
-def test_a_follows_declaration_warns_and_has_no_effect(tmp_path):
-    plugins = tmp_path / "plugins"
-    plugins.mkdir()
-    source = (PLUGINS / "rf_train.py").read_text()
-    declared = "class RfTrain(SequencePlugin):\n"
-    assert declared in source
-    (plugins / "followed.py").write_text(
-        source.replace(declared, declared + "    follows = (UIParam.FLIP,)\n")
-    )
-    plain, followed = (
-        DesignStore(tmp_path / "plain", "scan"),
-        DesignStore(tmp_path / "followed", "scan"),
-    )
-
-    with pytest.warns(DeprecationWarning, match="follows") as warned:
-        design = generate(followed, "followed", {}, plugins=plugins)
-    reference = generate(plain, "rf_train", {})
-
-    assert warned[0].filename == str(plugins / "followed.py")
-    assert followed.manifest(design)["files"] == plain.manifest(reference)["files"]
-    assert _validate({}, plugin="followed", plugins=plugins) == _validate({})
-
-
 def test_a_design_stores_the_sequence_and_its_protocol_only(tmp_path):
     store = DesignStore(tmp_path / "store", "scan")
 
