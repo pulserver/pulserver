@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__all__ = ["PLUGIN", "NufftRecon"]
+__all__ = ["PLUGIN", "PicsNoncartRecon"]
 
 from typing import Any
 
@@ -32,7 +32,7 @@ LEADING_READOUTS = 64
 FISTA_STEP = 0.95
 
 
-class NufftRecon(ReconPlugin):
+class PicsNoncartRecon(ReconPlugin):
     """Image of each slice, contrast, cardiac phase, set and repetition of a non-Cartesian scan, a ``pics`` solve made as each closes.
 
     Each readout is whitened with the noise measurement of the stream
@@ -274,7 +274,9 @@ class NufftRecon(ReconPlugin):
         where = location if per_location else ()
         named = f"{what} of slice {location[0]}, set {location[1]}"
         return context.memoized(
-            ("nufft", *parts, *where), compute, what=named if per_location else what
+            ("pics_noncart", *parts, *where),
+            compute,
+            what=named if per_location else what,
         )
 
     def _solved(
@@ -474,4 +476,4 @@ def _by_shots(
     )
 
 
-PLUGIN = NufftRecon()
+PLUGIN = PicsNoncartRecon()

@@ -459,9 +459,9 @@ every `--plugins` directory, so a file of the same name there replaces it:
 | `bssfp2d` | `cine` |
 | `gre_multiecho3d` | `qsm` |
 | `fse3d`, `mprage3d` | `pics_train_wave` |
-| `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d` | `nufft` |
-| `gre_stack_of_stars3d`, `gre_stack_of_spirals3d` | `nufft` |
-| `mprage_stack_of_stars3d`, `mprage_stack_of_spirals3d` | `nufft_train` |
+| `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d` | `pics_noncart` |
+| `gre_stack_of_stars3d`, `gre_stack_of_spirals3d` | `pics_noncart` |
+| `mprage_stack_of_stars3d`, `mprage_stack_of_spirals3d` | `pics_noncart_train` |
 | `epi2d` | `epi_2d` |
 | `epi3d` | `epi_3d` |
 

@@ -1,14 +1,14 @@
-"""``nufft`` of readouts that number their place in a train of excitations, the train taken as one image."""
+"""``pics_noncart`` of readouts that number their place in a train of excitations, the train taken as one image."""
 
 from __future__ import annotations
 
-__all__ = ["PLUGIN", "NufftTrainRecon"]
+__all__ = ["PLUGIN", "PicsNoncartTrainRecon"]
 
-from .nufft import NufftRecon
+from .pics_noncart import PicsNoncartRecon
 
 
-class NufftTrainRecon(NufftRecon):
-    """:class:`NufftRecon` of the readouts of every place in a train of excitations as one image.
+class PicsNoncartTrainRecon(PicsNoncartRecon):
+    """:class:`PicsNoncartRecon` of the readouts of every place in a train of excitations as one image.
 
     A sequence that plays a train of excitations after one preparation, an
     inversion, and numbers each readout by its place in the train
@@ -47,4 +47,4 @@ class NufftTrainRecon(NufftRecon):
         self.merge = ("contrast",)
 
 
-PLUGIN = NufftTrainRecon()
+PLUGIN = PicsNoncartTrainRecon()
