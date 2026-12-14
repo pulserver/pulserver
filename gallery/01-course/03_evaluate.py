@@ -199,8 +199,8 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 # - ``rf_layout``, the RF of one TR, from which the scanner computes SAR and
 #   peak B1;
 # - ``grad_layout``, the gradients of one TR and the period they repeat at,
-#   from which the scanner computes gradient heating. ``control=UIParam.TR``
-#   says that period is the protocol's TR, so the scanner may lengthen it;
+#   from which the scanner computes gradient heating; ``control=UIParam.TR``
+#   marks that period as the operator's TR (see below);
 # - ``sequence``, the TR itself, on which pulserver checks nerve stimulation
 #   and slew rate before the scan is designed.
 #
@@ -318,12 +318,18 @@ for repetition in validation.grad_layout.repetitions:
 # gradient repetition, whose period is the TR. That is all a scanner needs to
 # cost the protocol, and it is why ``evaluate()`` never needs the scan.
 #
-# The gradient repetition has a *control*, the TR: it says the period is the
-# operator's TR, so when the gradient heating does not fit, the scanner raises
-# the minimum TR, as a product does. A repetition whose period the design
-# fixes, such as a prescan played at its own rate, has no control: the
-# scanner cannot lengthen it, and the design has to keep it within the limits
-# itself.
+# ``control=UIParam.TR`` on the gradient repetition tells the scanner what
+# to lengthen when the gradient heating does not fit in the period:
+#
+# - with it, the period is the operator's TR. The scanner computes the TR at
+#   which the heating fits; with TR on *Minimum* it validates again at that
+#   TR, so the console shows the longer TR, as a product sequence does;
+# - without it, the period belongs to the subsequence, as for a prescan
+#   played at its own rate. No console TR lengthens it: at download the
+#   scanner lengthens the period the design states for that subsequence, or
+#   lowers the gradients.
+#
+# Here the only repetition is the imaging TR, so it carries the control.
 #
 # ``evaluate()`` vs ``generate()``
 # --------------------------------
