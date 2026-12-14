@@ -19,6 +19,7 @@ from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIPa
 from pulserver.tools import (
     OPTIONS,
     achieved,
+    edge,
     extremes,
     first_readout,
     grad_repetition,
@@ -157,7 +158,7 @@ class Mprage3D(SequencePlugin):
         one = {
             "n_dummy": 0,
             "ordering": "radial",
-            "rz": args["n_z"],
+            "rz": edge(args["n_z"]),
             "n_acs_y": 0,
             "n_acs_z": 0,
             "caipi_shift": 0,
@@ -170,7 +171,7 @@ class Mprage3D(SequencePlugin):
         edges = mprage3d(system, **(args | one | extremes(args, "y", "z")))
         return Evaluation(
             protocol.replace(achieved(self, shot)),
-            (args["n_dummy"] + references + trains) * shot.duration()[0],
+            (args["n_dummy"] + references + trains) * shot.definitions["TR"][0],
             rf_layout=rf_layout(shot),
             grad_layout=GradLayout.of(
                 [grad_repetition(shot, "main", shot.definitions["TR"][0])]

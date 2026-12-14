@@ -23,6 +23,7 @@ from pulserver.tools import (
     OWN,
     achieved,
     axis_views,
+    edge,
     first_readout,
     grad_repetition,
     pixel_bandwidth,
@@ -118,7 +119,7 @@ class MprageStackOfSpirals3D(SequencePlugin):
         )
         one = {
             "n_dummy": 0,
-            "rz": args["n_z"],
+            "rz": edge(args["n_z"]),
             "n_acs_z": 0,
             "partial_fourier_z": 1.0,
             "tr": None,

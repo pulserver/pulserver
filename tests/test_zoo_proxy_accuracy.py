@@ -141,7 +141,17 @@ QUANTITIES = ("duration", "rf_energy", "rf_peak", "grad_energy", "grad_period")
 
 #: Proxies known to be off, by case and quantity, with the ratio each read
 #: when marked.
-KNOWN = {}
+_WEDGE = (
+    "the heaviest train of a radial ordering is the wedge along one phase-encoding "
+    "axis; the train an evaluation designs spreads its encodes over both"
+)
+KNOWN = {
+    ("fse3d-default", "grad_energy"): f"0.87: {_WEDGE}",
+    ("fse3d-changed", "grad_energy"): f"0.87: {_WEDGE}",
+    ("fse3d-shortest", "grad_energy"): f"0.89: {_WEDGE}",
+    ("mprage3d-changed", "grad_energy"): f"0.87: {_WEDGE}",
+    ("mprage3d-shortest", "grad_energy"): f"0.87: {_WEDGE}",
+}
 
 #: Quantities a plugin states as an upper bound of its design, by plugin: the
 #: fitted Busse train of fse3d plays at most the RF energy of the prescribed
