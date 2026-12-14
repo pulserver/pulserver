@@ -1,9 +1,9 @@
 """
 ==========================================
-6. Test your pair on the virtual scanner
+9. Test your pair on the virtual scanner
 ==========================================
 
-You now have a sequence plugin (lesson 2) and a recon plugin (lesson 5). On a
+You now have a sequence plugin (lesson 3) and a recon plugin (lesson 8). On a
 scanner they are two files in two folders, and the operator uses them like
 any shipped sequence and reconstruction. In this lesson you put them in those files, load them
 into the virtual scanner as a scanner would, and scan with them. Then you
@@ -17,7 +17,7 @@ reconstruction were wrong, the contrast would show it.
 - Compare the contrast of a flip-angle series with the closed-form signal of
   a spoiled gradient echo.
 
-Previous: :doc:`05_recon_plugin`. This is the last lesson of the course; the
+Previous: :doc:`08_receive`. This is the last lesson of the course; the
 Tours start from here.
 """
 
@@ -26,8 +26,6 @@ import logging
 
 import matplotlib.pyplot as plt
 
-# The exam has no noise scan; the reconstruction's note about it is not part
-# of the lesson.
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
@@ -38,7 +36,8 @@ logging.disable(logging.WARNING)
 # A sequence plugin is a ``.py`` file in a folder of sequence plugins, and
 # the operator sees it under the file's name. A recon plugin is a ``.py``
 # file in a folder of recon plugins, with a module-level ``PLUGIN``. Here are
-# the plugin of lesson 2, with its ``evaluate``, and the plugin of lesson 5:
+# the plugin of lesson 3, with its noise prescan and its ``evaluate``, and the
+# plugin of lesson 8:
 import tempfile
 from pathlib import Path
 
@@ -46,44 +45,182 @@ work = Path(tempfile.mkdtemp())
 (work / "sequences").mkdir()
 (work / "recon").mkdir()
 
-(work / "sequences" / "my_gre.py").write_text("""
+(work / "sequences" / "my_gre.py").write_text('''
+import math
+
+import pypulseqpp as pp
 from pypulseqpp.sequences import steady_state_dummies
-from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
-from pulserver.design import Evaluation, FloatParam, IntParam, SequencePlugin, TimeParam
-from pulserver.protocol import TEPreset, UIParam
+from pulserver.design import (
+    Evaluation,
+    FloatParam,
+    GradLayout,
+    IntParam,
+    SequencePlugin,
+    TimeParam,
+)
+from pulserver.protocol import TEPreset, TRPreset, UIParam
+from pulserver.tools import grad_repetition, rf_layout
+
+FOV = 0.22  # m
+DWELL = 10e-6  # s, on the ADC raster
 
 
-class Gre(SequencePlugin):
+def gre2d(
+    system,
+    *,
+    flip_deg=12.0,
+    te=None,
+    tr=None,
+    n_lines=128,
+    n_readout=128,
+    slice_thickness=5e-3,
+    n_dummy=None,
+    lines=None,
+):
+    """2D RF-spoiled gradient echo, one TR per phase-encode line.
+
+    te, tr: in s; None plays the shortest the events allow.
+    n_dummy: TRs without ADC before the first line; None reaches the steady state.
+    lines: the phase-encode lines to play; all of them by default.
+    """
+    # Events every TR shares
+    rf, gz, gz_rephase = pp.make_sinc_pulse(
+        math.radians(flip_deg), duration=1e-3, slice_thickness=slice_thickness,
+        return_gz=True, system=system, use="excitation")  # fmt: skip
+    readout = pp.make_trapezoid(
+        "x", flat_area=n_readout / FOV, flat_time=2 * n_readout * DWELL, system=system
+    )
+    adc = pp.make_adc(  # 2x oversampled
+        2 * n_readout, dwell=DWELL, delay=readout.rise_time, system=system
+    )
+    prephase = pp.make_trapezoid("x", area=-readout.area / 2, duration=1e-3, system=system)
+    spoiler = pp.make_trapezoid("z", area=2 * n_readout / FOV, duration=2e-3, system=system)
+
+    # Shortest TE: from the RF centre to the centre of the readout.
+    raster = system.block_duration_raster
+    te_min = (
+        pp.calc_duration(rf, gz) - rf.delay - pp.calc_rf_center(rf)[0]
+        + pp.calc_duration(gz_rephase, prephase)
+        + adc.delay + adc.num_samples / 2 * adc.dwell
+    )  # fmt: skip
+    te_min = raster * math.ceil(te_min / raster - 1e-6)
+    if te is None:
+        te = te_min
+    if te < te_min - 1e-9:
+        raise ValueError(
+            f"the requested TE of {te * 1e3:.3f} ms is shorter than the "
+            f"{te_min * 1e3:.3f} ms this readout can achieve"
+        )
+    te_fill = pp.make_delay(raster * round((te - te_min) / raster))
+
+    # Shortest TR: the blocks of one TR, back to back.
+    busy = (pp.calc_duration(rf, gz) + pp.calc_duration(gz_rephase, prephase)
+            + pp.calc_duration(te_fill) + pp.calc_duration(readout, adc)
+            + pp.calc_duration(spoiler))  # fmt: skip
+    if tr is None:
+        tr = busy
+    if tr < busy - 1e-9:
+        raise ValueError(
+            f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
+            f"{busy * 1e3:.3f} ms one TR takes at this TE"
+        )
+    fill = pp.make_delay(raster * round((tr - busy) / raster))  # the rest of the TR
+
+    if n_dummy is None:
+        n_dummy = steady_state_dummies(tr, flip_deg)
+    if lines is None:
+        lines = range(n_lines)
+    plays = [None] * n_dummy + list(lines)  # None: a dummy TR
+    rf_phases = pp.make_rf_spoiling_schedule(len(plays), increment=math.radians(117))
+
+    seq = pp.Sequence(system)
+    for line, rf_phase in zip(plays, rf_phases, strict=True):
+        rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
+        area = 0.0 if line is None else (line - n_lines / 2) / FOV
+        phase = pp.make_trapezoid("y", area=area, duration=1e-3, system=system)
+        seq.add_block(rf, gz)  # excite the slice
+        seq.add_block(gz_rephase, prephase, phase)  # encode the line
+        seq.add_block(te_fill)
+        if line is None:
+            seq.add_block(readout)  # dummy: no ADC
+        else:
+            seq.add_block(readout, adc, pp.make_label(type="SET", label="LIN", value=line))
+        seq.add_block(spoiler, pp.scale_grad(phase, -1))  # rewind, spoil
+        seq.add_block(fill)
+
+    seq.set_definition("FOV", [FOV, FOV, slice_thickness])
+    seq.set_definition("Matrix", [n_readout, n_lines, 1])
+    seq.set_definition("Name", "gre2d")
+    seq.set_definition("TE", te)
+    seq.set_definition("TR", tr)
+    return seq
+
+
+def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
+    seq = pp.Sequence(system)
+    adc = pp.make_adc(n_samples, dwell=dwell, system=system)
+    noise = pp.make_label(type="SET", label="NOISE", value=True)
+    for _ in range(n_readouts):
+        seq.add_block(adc, noise)
+    seq.set_definition("Name", "noise")
+    return seq
+
+
+NOISE = {"n_readouts": 32, "n_samples": 256, "dwell": DWELL}
+
+
+class Gre2D(SequencePlugin):
     app = gre2d
     protocol = {
-        UIParam.FLIP: FloatParam("flip_angle_deg", unit="deg", range_min=1, range_max=90),
+        UIParam.FLIP: FloatParam("flip_deg", unit="deg", range_min=1.0, range_max=90.0),
         UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+            "te", range_min=1000, range_max=80_000, presets={TEPreset.MINIMUM: None}
         ),
-        UIParam.TR: TimeParam("tr", range_min=1000, range_max=5_000_000),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.TR: TimeParam(
+            "tr",
+            range_min=1000,
+            range_max=5_000_000,
+            presets={TRPreset.MINIMUM: None},
+        ),
+        UIParam.NY: IntParam("n_lines", range_min=32, range_max=512, range_incr=2),
     }
 
+    def generate(self, system, protocol):
+        args = protocol.arguments  # flip_deg, te, tr, n_lines: the arguments of gre2d
+        return [noise_scan(system, **NOISE), gre2d(system, **args)]
+
     def evaluate(self, system, protocol):
-        arguments = protocol.arguments
-        n_y = arguments["n_y"]
-        one_line = arguments | {"ry": n_y, "n_acs_y": 0, "n_dummy": 0}
-        seq = self.app(system, **one_line)
-        te = seq.definitions["TE"][0]
-        tr = seq.definitions["TR"][0]
-        dummies = steady_state_dummies(tr, arguments["flip_angle_deg"])
-        return Evaluation(
-            protocol.replace({UIParam.TE: te, UIParam.TR: tr}),
-            duration=(dummies + n_y) * tr,
+        args = protocol.arguments
+        n_lines = args["n_lines"]
+
+        # One TR on line 0: the largest phase encode. Its TE and TR are the scan's.
+        one_tr = gre2d(system, **{**args, "n_dummy": 0, "lines": [0]})
+        te, tr = one_tr.definitions["TE"][0], one_tr.definitions["TR"][0]
+
+        # Scan time: the noise scan, then the dummies and one TR per line.
+        noise_adc = pp.make_adc(
+            NOISE["n_samples"], dwell=NOISE["dwell"], system=system
         )
-""")
+        noise = NOISE["n_readouts"] * pp.calc_duration(noise_adc)
+        n_dummy = steady_state_dummies(tr, args["flip_deg"])
+        duration = noise + (n_dummy + n_lines) * tr
+
+        return Evaluation(  # the reply to the console
+            protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
+            duration,  # scan time on the console
+            rf_layout=rf_layout(one_tr, scaled=True),  # SAR, peak B1
+            grad_layout=GradLayout.of(  # gradient heating
+                [grad_repetition(one_tr, "main", tr, control=UIParam.TR)]
+            ),
+            sequence=one_tr,  # PNS and slew, checked before generate()
+        )
+''')
 
 (work / "recon" / "my_pics.py").write_text("""
 import torch
-import bartorch.tools as bt
-
 from bartorch import apps, priors
+
 from pulserver import recon
 from pulserver.mrd import AcquisitionFlag
 
@@ -91,14 +228,18 @@ from pulserver.mrd import AcquisitionFlag
 class Pics(recon.ReconPlugin):
     def __init__(self):
         super().__init__(
-            gadgets=[recon.RemoveReadoutOversampling()],
+            gadgets=[
+                recon.Prewhiten(required=True),
+                recon.CompressChannels(8),
+                recon.RemoveReadoutOversampling(),
+            ],
             triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE},
         )
 
     def recon(self, context, branch, data):
         kspace = torch.from_numpy(data.data.kspace)[:, None]  # (coils, z, y, x)
-        maps = bt.ecalib(kspace, maps=1)
-        image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+        maps = apps.nlinv_maps(kspace)
+        image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.002))
         return recon.ReconResult(image.abs().squeeze(0).numpy())
 
 
@@ -112,8 +253,10 @@ print(sorted(str(path.relative_to(work)) for path in work.rglob("*.py")))
 #
 # The console of lesson 1 took no plugin folders and used the shipped
 # plugins. Point it at your two folders, and ``my_gre`` and ``my_pics`` are
-# what it offers. When the operator opens ``my_gre``, the scanner shows your
-# four buttons, plus the number of averages pulserver adds:
+# what it offers. This console also adds thermal receive noise to every
+# readout, correlated between the channels of the coil, so the noise prescan
+# has something to measure. When the operator opens ``my_gre``, the scanner
+# shows your four buttons, plus the number of averages pulserver adds:
 from pulserver import virtual
 from pulserver.protocol import (
     TEPreset,
@@ -136,6 +279,7 @@ console = virtual.Console(
     recon_plugins=[work / "recon"],
     limits=system,
     store=work / "designs",
+    noise=1e-8,
 )
 listing = console.design("list", "my_gre")["reply"]
 block = listing[listing.index("[Protocol]") :]
@@ -144,10 +288,10 @@ entries = parse_listing(block)
 
 # %%
 # The phantom is the vials of lesson 1: seven vials of water whose T1 and T2
-# grow around the circle, and one of fat in the middle. Your plugin
-# estimates coil maps, which needs more than one receive coil, so the exam
-# puts the phantom in the body coil to transmit and a 48-channel head coil to
-# receive.
+# grow around the circle, and one of fat in the middle. The exam puts the
+# phantom in the body coil to transmit and a 48-channel head coil to receive;
+# your recon plugin whitens the 48 channels with the noise prescan and
+# compresses them to 8 before anything else.
 localizer = console.exam("vials", coil="body/head48")  # DICOM files
 
 # %%
@@ -331,8 +475,8 @@ plt.show()
 #
 # .. code-block:: text
 #
-#    Save the gre2d sequence plugin of lesson 2 as sequences/my_gre.py and the
-#    pics recon plugin of lesson 5 as recon/my_pics.py. Load both folders into
+#    Save the gre2d sequence plugin of lesson 3 as sequences/my_gre.py and the
+#    recon plugin of lesson 8 as recon/my_pics.py. Load both folders into
 #    a pulserver virtual.Console, start a vials exam in the body/head48 coil,
 #    and scan my_gre with recon my_pics at a TR of 50 ms, the minimum TE and
 #    flip angles of 5, 15, 30 and 60 degrees. Compare the mean of each water

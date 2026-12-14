@@ -30,19 +30,6 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     train_lines,
 )
 
-from pulserver._zoo._evaluation import (
-    arguments,
-    bandwidth_note,
-    count_excitations,
-    dummies,
-    grad_repetition,
-    packets,
-    pixel_bandwidth,
-    rf_layout,
-    stretched_pair,
-)
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import OPTIONS, OWN, shortest_at_zero, user_entries
 from pulserver.design import (
     ChoiceParam,
     Description,
@@ -57,6 +44,22 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    OPTIONS,
+    OWN,
+    arguments,
+    bandwidth_note,
+    count_excitations,
+    dummies,
+    grad_repetition,
+    packets,
+    pixel_bandwidth,
+    rf_layout,
+    shortest_at_zero,
+    slab,
+    stretched_pair,
+    user_entries,
+)
 
 #: The calibration every scan opens with: ``"fleet"``, the default,
 #: segmented EPI with the imaging train's echo spacing, a partition's shots in

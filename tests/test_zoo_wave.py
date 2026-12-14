@@ -10,12 +10,12 @@ from conftest import play
 
 from pulserver import _plugins, virtual
 from pulserver._zoo import ZOO_PAIRS
-from pulserver._zoo._user import OPTIONS
 from pulserver.host import DesignStore
 from pulserver.proxy._designs import DesignCache
 from pulserver.proxy._enrich import enrich_header
 from pulserver.proxy._proxy import _enriched
 from pulserver.recon.handlers.pics import PicsRecon
+from pulserver.tools import OPTIONS
 
 pytest.importorskip("bartorch")
 

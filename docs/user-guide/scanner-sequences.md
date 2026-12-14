@@ -273,7 +273,7 @@ and not the design: it states the scan time exactly, an upper bound of the RF
 and one repetition whose gradients stand for the scan's, and leaves to
 `generate` whatever takes a fit, an optimization or the whole scan. Where
 the angles of a train are solved for, the train at their largest angle lasts
-as long; `fse3d` and `fse_pd3d` design that train, and ask the solve, which
+as long; `fse3d` designs that train, and ask the solve, which
 takes milliseconds, for the effective TE, for whether a train exists and for
 the RMS of its angles, once per train under a warm design server.
 
@@ -463,13 +463,11 @@ every `--plugins` directory, so a file of the same name there replaces it:
 | Plugin | Paired reconstruction |
 | --- | --- |
 | `gre2d`, `se2d`, `gre_multiecho2d`, `gre3d`, `se3d` | `pics` |
-| `bssfp3d`, `inflow_mra3d` | `phase_cycles` |
-| `coronary_mra3d` | `coronary` |
 | `bssfp2d` | `cine` |
 | `gre_multiecho3d` | `qsm` |
-| `fse3d`, `fse_pd3d`, `mprage3d` | `pmc` |
-| `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d`, `gre_propeller2d`, `se_propeller2d`, `se_epi_propeller2d`, `zte3d` | `nufft` |
-| `gre_stack_of_stars3d`, `gre_stack_of_spirals3d`, `gre_stack_of_blades3d`, `se_stack_of_stars3d`, `se_stack_of_spirals3d`, `se_stack_of_blades3d` | `nufft` |
+| `fse3d`, `mprage3d` | `pics_train` |
+| `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d` | `nufft` |
+| `gre_stack_of_stars3d`, `gre_stack_of_spirals3d` | `nufft` |
 | `mprage_stack_of_stars3d`, `mprage_stack_of_spirals3d` | `nufft_train` |
 | `epi2d` | `epi_2d` |
 | `epi3d` | `epi_3d` |
@@ -478,6 +476,12 @@ The paired reconstruction is the one a console uses for a shipped sequence when
 the scan names none ({doc}`virtual-scanner`); a scan can name another, and a
 scanner's reconstruction client names one in its config
 ({doc}`reconstruction-client`).
+
+PROPELLER, stacks of blades, spin-echo stacks of stars and spirals, 3D
+balanced SSFP with phase cycles, coronary and inflow MRA, ZTE, and MPRAGE and
+fast spin echo with navigators for prospective motion correction are plugins
+of [pulserver-contrib](https://github.com/pulserver/pulserver-contrib), named
+with `--plugins` and `--recon-plugins` as any other plugin directory.
 
 ### Shared user entries
 
@@ -498,40 +502,6 @@ function takes, at the same user entry in every plugin, each as a
 | `user9` | CAIPIRINHA shift, in partitions per acquired line |
 | `user10`, `user11` | Wave-encoding amplitude, in mT/m, and cycles per readout, shown while the `wave` option is on |
 | `user35` | TTL output per volume: 0, the default, off; 1 plays a digital output on trigger channel `ext1`, 1 ms or the excitation if shorter, at the first excitation of every volume of the time series, dummy volumes included, and none in the reference volume or the calibration (`epi2d`, `epi3d`) |
-
-`bssfp3d` takes its number of phase cycles, each a train with its own RF phase
-increment, as `user12`. Its reconstruction, `phase_cycles`, combines the cycles
-into one image whose off-resonance bands are filled in: two cycles by their
-larger magnitude, which is CISS, and more by their root sum of squares.
-
-`coronary_mra3d` and `inflow_mra3d` play the 3D balanced SSFP in segments, one
-per trigger. Each segment opens from rest with its preparations and a catalyst
-of ten excitations whose flip angle ramps up to the one prescribed, then reads
-its share of the views: they are dealt to the segments by angle in the ky-kz
-plane and each segment reads its wedge from the k-space centre outwards, so the
-centre is read right after the preparations. The scan lasts its number of
-segments times the nominal trigger period, which the console states as the
-heart rate or the breathing rate, and a segment longer than that period is
-refused. The RF the console checks is that of one trigger period.
-
-| Plugin | Trigger | Preparations | Segment (`user12`) |
-| --- | --- | --- | --- |
-| `coronary_mra3d` | ECG; the trigger delay places the segment in mid-diastole | T2 preparation (preparation time), fat saturation | Views per heartbeat |
-| `inflow_mra3d` | Respiratory | Slab-selective adiabatic inversion, then fat saturation; the inversion time nulls venous blood at the scanner's B0, `ln 2` times the T1 of blood (`BLOOD_T1_S`), unless `user15` is off and the preparation time sets it | Views per breath; `user13` and `user14` the inversion slab's thickness and offset along the readout, in mm; `user15` the venous null |
-
-The coronary scan's catalyst reads neighbouring lines of the central partition,
-an image navigator: the projection of the slab along the partition axis, from
-which the `coronary` reconstruction measures each segment's respiratory
-displacement and undoes it. Prescribe a coronal slab with the readout
-superior–inferior, so the navigator resolves the motion along it; motion along
-the partition axis is not measured. The `navigator` option turns the navigator
-off. Where the peak B1 is too low for the T2 preparation's adiabatic pulses at
-their own adiabaticity, they are designed at a lower one, above an
-inversion's. The inflow scan inverts a slab over the imaged volume and the veins
-on one side of it: arterial blood that flows in from the other side during the
-inversion time is bright against the suppressed background and veins. The PSD maps every trigger to the ECG input,
-so `inflow_mra3d` needs a respiratory trigger on the scanner side before it can
-run there.
 
 `bssfp2d` takes its frames from the console's number of frames. Ungated, each
 slice's k-space is acquired that many times back to back, a free-running series
@@ -638,103 +608,44 @@ GE scanner:
 
 | Plugin | Option | User entry | Choices | Entries added |
 | --- | --- | --- | --- | --- |
-| `fse3d` | `refocusing` | `user38` | `"constant"`; `"optimized"`, a train designed with blochsim and shared by every shot; `"dual_region"`, direct-angle trains for the centre and periphery; `"busse"`, prescribed-PSS inverse EPG with forward-EPG control fitting; or `"busse_dual_region"`, independent Busse endpoint fits with a cubic control transition | Flip angle: the refocusing angle at TE for direct-angle designs, first/final maximum for Busse. Both dual-region options add `user12` and `user13`, TR and ETL at the periphery |
-| `fse_pd3d` | PD controls | `user14`–`user17`, `user19`, `user22` | First/final angles, startup count, explicit centre echo, crusher cycles, signal-tail onset fraction | `flip` gives peak angle; TE is reference contrast-equivalent TE |
-| `fse_pd3d` | `dual_region` | `user20` | Off: shared train; on: centre/periphery controls with cubic transition | `user12`/`user13`: peripheral TR/ETL; `user23`: final angle, 0 inherits |
-| `fse_pd3d` | `fit_controls` | `user21` | Off: prescribed inverse-EPG train; on: CPU multi-tissue/B1 control fitting | Requires the design extra |
-| `fse_pd3d` | `pd_target` | `user26` | Off: the signal-shape PD design; on: the target-signal design, inverse EPG of the signal of Buonincontri et al. with every angle at most `flip` | `flip`: largest angle (default 150°); `user27`: first angle; `user28`: plateau signal; `user29`: tail signal over plateau; `user30`: signal-tail onset fraction, in place of `user14`, `user15`, `user22` and `user23`. Under `dual_region`, `user31`–`user33`: the periphery's plateau signal, tail signal and onset, the rest of its target the fitted peripheral train's. `fit_controls` has no effect |
-| `fse3d`, `fse_pd3d` | `ordering` | `user39` | `"radial"`: PCLO for identical trains, Buonincontri assignment for varying trains; `"pclo"`, `"busse_radial"` (radius then polar angle, centre echo 0), and `"shuffling"` require identical trains; `"buonincontri_golden"` requires varying trains and keeps each shot to one golden-ratio angle | None |
+| `fse3d` | `ordering` | `user39` | `"radial"`, angular wedges read centre-out at the TE echo; `"busse_radial"`, radius then polar angle with the k-space centre at the first acquired echo, as a CUBE-like scan reads it; or `"shuffling"`, Poisson-disc views in random order for a time-resolved reconstruction, its train at the prescribed controls | None |
 | `mprage3d` | `ordering` | `user39` | `"radial"`, each partition's lines centre-out, or `"shuffling"`: Poisson-disc lines in random order, for a time-resolved reconstruction | None |
-| `fse3d` | Busse controls | `user14`–`user17` | Minimum angle, centre angle, startup count, acquired centre echo (`-1`: midpoint) | Busse modes only; `flip` gives the maximum angle |
-| `fse3d` | Crusher cycles | `user19` | Read-axis crusher area in cycles across one readout voxel, default 0.5 | Every refocusing mode |
-| `fse3d`, `fse_pd3d`, `mprage3d` | `navigator` | `user36` | Three-plane navigators; the design sets `EnablePmc`, and `pmc` publishes each pose to the scan | None |
-| `gre3d`, `gre_multiecho3d`, `mprage3d`, `fse3d`, `fse_pd3d` | `wave` | `user37` | Wave-CAIPI; the calibration region is acquired first without the wave, and `pics` and `pmc` reconstruct the wave-encoded volume | `user10` and `user11`: wave amplitude and cycles |
+| `fse3d` | Busse controls | `user14`–`user17` | Minimum angle, centre angle, startup count, acquired centre echo (`-1`: midpoint) | `flip` gives the maximum angle |
+| `fse3d` | Crusher cycles | `user19` | Read-axis crusher area in cycles across one readout voxel, default 0.5 | None |
+| `gre3d`, `gre_multiecho3d`, `mprage3d`, `fse3d` | `wave` | `user37` | Wave-CAIPI; the calibration region is acquired first without the wave, and `pics` reconstructs the wave-encoded volume | `user10` and `user11`: wave amplitude and cycles |
 | `gre3d`, `se3d`, `gre_multiecho3d` | `elliptical` | `user40` | Only the phase encodes inside the ky-kz ellipse; on by default | None |
 | `gre_multiecho2d`, `gre_multiecho3d` | `flyback` | `user41` | Monopolar echoes, on by default; off reads even echoes reversed | None |
 | `gre_multiecho3d` | `qsm_anatomy` | `user13` | `"phantom"` (0, the default), `"brain"` (1) or `"body"` (2): the maps the `qsm` reconstruction makes, stated to it as the `QsmAnatomy` recon parameter | None |
 | `gre_multiecho3d` | `sampling` | `user12` | `"lattice"`, the CAIPIRINHA lattice, the default; or `"poisson"`: a variable-density Poisson-disc draw at the undersampling `ry * rz`, for the compressed-sensing `pics` solve | None |
-| `zte3d` | `scheme` | `user43` | Spokes ordered `"spiral"`, at a constant step across many rings; `"meridian"`; or `"quiet"`, the default: the spiral's directions in steps about a ring gap long, every other shell played backwards | None |
-| `zte3d` | `ordering` | `user39` | Shells played `"sequential"`, the default; `"golden"`, in golden-ratio order, so every run of consecutive shells covers the sphere evenly, for a sliding-window reconstruction; or `"raga"`, the same order on the nearest generalized Fibonacci number of shells, golden also from one pass over the shells into the next | None |
 | `epi2d`, `epi3d` | `calibration` | `user12` | `"fleet"` (0, the default): the central `n_acs_y` lines read by `n_shots * ry` interleaved EPI shots with the imaging train's read lobe, blip, echo spacing and echo time, a slice's (`epi3d`: a partition's) shots in rapid succession at 10 degrees, once in each phase-encode polarity, so each polarity of the EPI is unfolded by coil sensitivities distorted as its image is (Polimeni et al., Magn Reson Med 2016); `"gre"` (1): a gradient echo per line, undistorted | None |
 | `bssfp2d` | `retrospective` | `user44` | ECG gating: off, prospective, each slice triggered once, or every heartbeat with a trigger window, and acquired once per cardiac phase; on, retrospective, each segment cycled over `RETROSPECTIVE_WINDOW` heartbeats and binned into cardiac phases by the reconstruction | None |
 | `bssfp2d` | `ordering` | `user39` | Ungated: `"sequential"`, every frame in k-space order, `"golden"`, every line once a frame in golden-ratio order, for real-time or binned frames, or `"interleaved"`, the scanner's real-time cine at reduced phase resolution, every `Ry`-th line a frame | None |
-| `gre_spiral2d`, `se_spiral2d`, `gre_stack_of_spirals3d`, `se_stack_of_spirals3d`, `mprage_stack_of_spirals3d` | `variable_density` | `user42` | Variable-density spirals | `user12`: periphery undersampling |
+| `gre_spiral2d`, `se_spiral2d`, `gre_stack_of_spirals3d`, `mprage_stack_of_spirals3d` | `variable_density` | `user42` | Variable-density spirals | `user12`: periphery undersampling |
 
-Every 3D FSE train is packed: the read prephaser shares the excitation block
-and each echo's rewinders end in the next refocusing pulse's dead time, so the
-train plays as one segment. Where the excitation and prephaser take more than
-half an echo spacing, the first interval alone is longer, and in `constant`
-and optimized modes its refocusing pulse is 180°. A TR or peripheral TR
-shorter than the longest train is refused at evaluation as at generation.
-The console's RF estimate is the train of the largest RF power, each train
-playing its own number of refocusing pulses in its own TR, the first as
-designed and the rest at the train's peak angle. A Busse or PD train plays
-its refocusing pulses at the RMS of the angles its solve gives, unfitted,
-but the second at the maximum angle prescribed, so the estimate states both
-its energy and its peak; under `dual_region` the RMS steps from the centre
-train's to the periphery's as the TR and the train length do. A fit made at
-generation keeps each train's RF energy within the unfitted one's. The
-designed sequence is costed at predownload. `fse3d` and `fse_pd3d` ask to be costed under the SAR
-burst limits.
+The 3D FSE refocusing train is Busse's (Busse et al., Magn Reson Med 2006): a
+pseudo-steady-state signal prescribed by the minimum, centre and maximum
+angles, its angles solved by inverse EPG with blochsim. At generation the
+three angles are fitted, each within 20° of its prescription and the maximum
+at most the prescribed, to lower the train's RF energy plus the width of its
+point-spread function for a set of tissues and B1 scales, while the contrast
+of the reference pair changes by at most 4.5%, the energy stays within the
+prescribed train's, and the effective TE stays within 0.1 ms (or 5% of the
+echo spacing) of the prescribed train's. blochsim's forward EPG gives the
+gradients of the objective by automatic differentiation. A shuffled scan
+resolves every echo, so its train keeps the prescribed angles.
 
-Busse modes play startup pulses without acquisition and use the same RF widths
-and echo spacing in every shot. All shots retain the longest train layout,
-with zero RF amplitude after each shot's own ETL. TR, acquired ETL and angle
-controls may vary;
-intermediate controls follow the cubic transition between two independent
-endpoint fits. In Busse modes, the TE control prescribes **contrast-equivalent
-TE**, using relaxed and relaxation-free CPMG EPG with reference T1/T2 of
-1000/100 ms. The nearest feasible centre echo is selected while retaining
-its prescribed centre angle. The default uses the midpoint; an explicit
-`user17` echo index takes precedence. The optimizer preserves the selected
-reference effective TE within 0.1 ms. The achieved value is recorded in
-`EffectiveEchoTime` and reported to the UI and MRD header; `TE` remains the
-physical excitation-to-centre-echo time. This reference contrast annotation
-does not model all tissues, B1 variation or inter-shot steady state. The selected echo must precede the last acquired echo in every
-train. `busse_radial` requires centre echo 0 and identical trains: the
-evaluation refuses a TE other than Minimum for a constant or optimized train,
-and a centre acquired echo other than 0 for a Busse or PD train, so the
-console refuses such a prescription before it is downloaded. `pclo`
-uses Rydén's pivot-centre, linear-outer ring permutation for an arbitrary
-centre echo in identical trains, except that a centre echo in the second half
-of the train is not mirrored: the echoes after it take the outer rings in
-order, so a train whose signal is flat up to the centre echo and decays
-after it, as a Busse train's is, weights k-space flat and then decreasing
-outwards. `radial` selects PCLO for identical trains
-or Buonincontri joint shot/echo assignment for a centre/periphery parameter
-transition. The menu retains the same choice indices across refocusing modes.
-Sampling acceleration and the CAIPI shift are independent of this ordering
-choice. The PSF objective is an idealized design
-model, not a measurement of the scanner reconstruction.
-
-The `fse_pd3d` preset designs a PD signal evolution with an initial decrease,
-near-constant middle and gently declining quadratic tail, following Mugler's
-prescribed-signal design principle. Relaxation-aware inverse EPG enforces
-independent first, maximum and final angles. Minimum/centre angles and RF
-peak position are calculated outputs. A final angle equal to the maximum
-allows the RF maximum to extend to the final pulse. This is an independent PD design,
-not a numerical reconstruction of Siemens PDvar*.
-
-The optional control fit adjusts signal-tail onset, retaining the prescribed
-first/maximum/final angles, reference effective TE, centre signal and signed
-contrast constraints. The transition uses two endpoint fits and batched
-inverse EPG. ESP and RF widths are shared; every shot keeps the longest-train
-layout with zero RF amplitude after its own acquired ETL. Shared trains use
-PCLO/basic Busse radial; changing endpoint parameters uses Buonincontri joint
-assignment. Default inverse design, listing and evaluation import no Torch.
-First and final angles must not exceed the maximum. The reference signal
-prescription follows [Mugler et al., ISMRM 1999, abstract 1631](https://cds.ismrm.org/ismrm-1999/PDF6/1631.pdf); numerical envelope controls are independently chosen.
-
-The `pd_target` option designs instead from an explicit target signal: an
-initial exponential decay, a sloped plateau and a power-law tail, its eight
-controls fitted to the centre and peripheral trains of Fig. 1 of
-Buonincontri et al., Proc. ISMRM 2025, abstract 566-05-007
-(`PD_CENTRE` and `PD_PERIPHERY` in pypulseqpp). blochsim's inverse EPG solves
-each train for its signal with every angle bounded by `flip`; a pulse at the
-bound holds the bound and the train continues from it. Its derivatives with
-respect to the controls are exact, from the forward-mode tangents of the
-solver, and the transition interpolates the controls between the two
-endpoint trains.
+Every train is packed: the read prephaser shares the excitation block and each
+echo's rewinders end in the next refocusing pulse's dead time, so the train
+plays as one segment. Startup pulses play without acquisition. The TE entry
+prescribes the effective TE, the echo time at which a constant-flip CPMG train
+of reference T1/T2 1000/100 ms gives the centre echo's signal; the nearest
+feasible centre echo is chosen, and the effective TE it gives is stated as TE
+and recorded in `EffectiveEchoTime`. The evaluation designs one train at the
+maximum angle, which lasts as long as the solved one, and asks the solve,
+which takes milliseconds, for the effective TE and the RMS of the angles; the
+console's RF estimate plays the refocusing pulses at that RMS. `busse_radial`
+requires the centre acquired echo 0, refused at evaluation otherwise. `fse3d`
+asks to be costed under the SAR burst limits.
 
 ### Diffusion tables
 
@@ -784,20 +695,19 @@ the prescription.
 ### Protocol conventions
 
 - A 3D sequence takes its number of partitions from the number of slices.
-- `Ry` undersamples the phase encode of the Cartesian sequences, the blades of
-  `gre_propeller2d`, `se_propeller2d` and the stacks of blades, and the shells
-  of `zte3d`; `Rz` undersamples the partition encode of the 3D Cartesian ones.
-- The `ETL` of `se_epi_propeller2d` is its blade width.
+- `Ry` undersamples the phase encode of the Cartesian sequences, the spokes of
+  the radial ones and the interleaves of the spiral ones; `Rz` undersamples
+  the partition encode of the 3D Cartesian ones.
 - The MPRAGE sequences take their inversion time as `prep_time`.
 
 ### Shipped evaluation
 
 Each shipped plugin evaluates a protocol from a few repetitions of the scan:
 the lines or partitions at the centre and edge of k-space, eight spokes,
-interleaves or blade lines, an echo train or an inversion shot of one slice,
+interleaves, an echo train or an inversion shot of one slice,
 without dummy repetitions. Most call the sequence function with the
-arguments that reduce it to those repetitions; `epi3d` and `zte3d` build one
-repetition from the modules their function is built from.
+arguments that reduce it to those repetitions; `epi3d` builds one
+repetition from the modules its function is built from.
 
 - **Scan time.** The duration of the repetition times the number of
   repetitions the prescription plays, with the slices that share a TR counted
@@ -824,7 +734,7 @@ repetition from the modules their function is built from.
   region, partial Fourier or CAIPI shift: the largest phase encode of each
   axis, at one edge of k-space. `mprage3d` designs them as short shots beside
   the shot its scan time and RF are read from. A sequence that turns one
-  readout about the slice axis, a spoke, a blade or an interleaf, designs
+  readout about the slice axis, a spoke or an interleaf, designs
   eight of them, evenly spread in angle. The nerve response read on these is
   the scan's largest under a nerve model that is the same on every axis, and
   so are the slew rate and the amplitude on an axis-aligned prescription.
@@ -835,9 +745,9 @@ repetition from the modules their function is built from.
   service holds their readings to 97 % of the limits, which takes up the
   first 3 %; past that the check of the generated design finds the excess
   and `generate` lowers the slew rate again. That of
-  `fse3d` and `fse_pd3d` is the packed echo train their evaluation designs,
-  as long as the longest train, startup echoes included, at a constant
-  refocusing angle: the largest of a Busse or PD train; `epi3d` states none.
+  `fse3d` is the packed echo train its evaluation designs, startup echoes
+  included, at a constant refocusing angle, the largest of the Busse train;
+  `epi3d` states none.
 - **RF layout.** The first TR of the repetition, its shot repeated once per
   slice of the largest packet, with the TR as its period; for the balanced
   steady state, the TR after the half-angle pulse. The TR of a fast spin echo
@@ -858,7 +768,7 @@ repetition from the modules their function is built from.
 - **Gradient layout.** The heaviest repetition of the representative design,
   repeated as the TR plays it, over the TR: once, or once per shot of the
   largest packet, for the plugins whose evaluation designs a few
-  repetitions, `bssfp3d` among them; for `epi2d` the shots of a packet in
+  repetitions; for `epi2d` the shots of a packet in
   one group per shot of a slice, each cycle closed by its wait, and for
   `epi3d` one group per shot of a volume, a shot built from its modules with
   every encode at the edge of k-space, which bounds every shot's gradients.
@@ -871,10 +781,9 @@ repetition from the modules their function is built from.
   its own TR, named `field_pair` without a control, where `epi3d`'s pair
   reads the scan's lines, without partial Fourier. Each is stated at its
   shortest, at the slew rate the evaluation is made at. The
-  balanced SSFP cine and the
-  segmented and gated plugins, the fast spin echoes, the MPRAGEs, whose shot
-  is a train the evaluation designs one excitation of, `se_epi_propeller2d`
-  and `zte3d` state none, and neither does the SBRef.
+  balanced SSFP cine, the fast spin echo and the MPRAGEs, whose shot is a
+  train the evaluation designs one excitation of, state none, and neither does
+  the SBRef.
 
 ## Logging
 

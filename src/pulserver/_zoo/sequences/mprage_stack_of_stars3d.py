@@ -2,22 +2,34 @@
 
 import functools
 
+import numpy as np
+import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage_stack_of_stars3D_sequence import (
     mprage_stack_of_stars3d,
 )
 
-from pulserver._zoo._inversion import inversion_train, shots_of_stars
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import LINE_SPACING, shortest_at_zero, user_entries
 from pulserver.design import (
     ChoiceParam,
+    Evaluation,
     FloatParam,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    LINE_SPACING,
+    achieved,
+    arguments,
+    axis_views,
+    nyquist_spokes,
+    rf_layout,
+    shortest_at_zero,
+    slab,
+    user_entries,
+)
 
 
 class MprageStackOfStars3D(SequencePlugin):
@@ -68,4 +80,52 @@ class MprageStackOfStars3D(SequencePlugin):
     protocol |= user_entries(app, protocol, LINE_SPACING)
 
     def evaluate(self, system, protocol):
-        return inversion_train(self, system, protocol, shots_of_stars)
+        # A TR is one inversion shot: the inversion, the wait that puts the
+        # first excitation at the inversion time, the spokes of one partition
+        # and the recovery to the TR. A shot of one spoke is designed at the
+        # shortest TR, and the shot's duration follows from the spacing of its
+        # excitations, its ``EchoSpacing``. The layout plays the inversion and
+        # then the excitation once per spoke of a shot.
+        a = arguments(self, protocol)
+        nyquist = nyquist_spokes(a["n"])
+        excitations = len(range(0, nyquist, a["ry"]))
+        partitions = axis_views(a["n_z"], a["rz"], a["n_acs_z"], a["partial_fourier_z"])
+        one = {
+            "n_dummy": 0,
+            "ry": nyquist,
+            "rz": a["n_z"],
+            "n_acs_z": 0,
+            "partial_fourier_z": 1.0,
+            "tr": None,
+        }
+        main = self.app(system, **(protocol.arguments | one))
+        raster = system.block_duration_raster
+        # The shot lasts until its last excitation has been played out, and
+        # then the recovery of at least one raster.
+        body = main.definitions["TR"][0] - raster
+        body += (excitations - 1) * main.definitions["EchoSpacing"][0]
+        tr = body + raster if a["tr"] is None else a["tr"]
+        if tr - body < raster - 1e-9:
+            raise ValueError(
+                f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
+                f"{(body + raster) * 1e3:.3f} ms one shot takes"
+            )
+        repetition = body + pp.round_to_raster(tr - body, raster)
+        layout = rf_layout(main, scaled=True, period=repetition)
+        instances = layout.instances
+        # The inversion, then the excitation once per spoke.
+        played = np.r_[0, np.tile(np.arange(1, len(instances.definition)), excitations)]
+        return Evaluation(
+            protocol.replace(achieved(self, main) | {UIParam.TR: repetition}),
+            (a["n_dummy"] + partitions) * repetition,
+            rf_layout=RfLayout(
+                pp.RfInstances(
+                    instances.definitions,
+                    instances.definition[played],
+                    instances.amplitude[played],
+                ),
+                tuple(layout.control[i] for i in played),
+                repetition,
+            ),
+            sequence=main,
+        )

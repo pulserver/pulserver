@@ -19,6 +19,7 @@ import pypulseqpp as pp
 
 from ._girf import Girf
 from ._motion import RigidMotion
+from ._noise import ReceiveNoise
 from ._tissue import Tissue
 
 #: MATLAB Pulseq's audio sample rate, the default of ``pypulseqpp.gradient_sound``, in Hz.
@@ -89,6 +90,9 @@ class Scan:
     girf : Girf, default=None
         The gradients' impulse response, as
         :class:`~pulserver.virtual.FourierPlayer` takes it.
+    noise : ReceiveNoise, default=None
+        Receive noise added to every readout, noise-only readouts included;
+        none by default.
     """
 
     def __init__(
@@ -102,6 +106,7 @@ class Scan:
         device: str | None = None,
         motion: RigidMotion | None = None,
         girf: Girf | None = None,
+        noise: ReceiveNoise | None = None,
     ) -> None:
         from ._fourier import FourierPlayer
 
@@ -114,6 +119,7 @@ class Scan:
             device=device,
             motion=motion,
             girf=girf,
+            noise=noise,
         )
         self._played = self._player.played
         self._turn = None if rotation is None else np.asarray(rotation, dtype=float)

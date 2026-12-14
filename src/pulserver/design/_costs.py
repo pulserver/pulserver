@@ -113,10 +113,10 @@ def _role_of(definition: Any, modules: list) -> str | None:
 def _rf_by_role(layout: Any, modules: list) -> dict[str | None, pp.ModuleCost]:
     """Return the RF energy per period and peak of each role over the RF layout a scanner costs.
 
-    Each role's energy is :func:`pulserver._zoo._evaluation.rf_power` of the
+    Each role's energy is :func:`pulserver.tools.rf_power` of the
     layout with every other role's instances silenced, times the period.
     """
-    from .._zoo._evaluation import rf_power
+    from ..tools._evaluation import rf_power
 
     instances = layout.instances
     roles = [_role_of(d, modules) for d in instances.definitions]

@@ -28,11 +28,26 @@ SITE = {
 #: function states, before designing, that it sets EnablePmc.
 PLUGIN = '''"""Three gradient axes at once{doc}."""
 
+import functools
+
 import pypulseqpp as pp
 
-from pulserver._zoo._pmc import navigated
 from pulserver.design import IntParam, SequencePlugin
 from pulserver.protocol import UIParam
+
+
+def navigated(app):
+    """Return ``app`` playing its navigators, its main sequence setting ``EnablePmc``, and stating it by ``enable_pmc``."""
+
+    @functools.wraps(app)
+    def design(*args, **kwargs):
+        designed = app(*args, **kwargs, navigator=True)
+        main = designed if isinstance(designed, pp.Sequence) else designed[-1]
+        main.set_definition(key="EnablePmc", value=1)
+        return designed
+
+    design.enable_pmc = True
+    return design
 
 
 def lobes(system, nx=8, navigator=False):

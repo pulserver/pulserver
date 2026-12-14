@@ -5,22 +5,6 @@ import functools
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage3D_sequence import ORDERINGS, mprage3d
 
-from pulserver._zoo._evaluation import (
-    achieved,
-    arguments,
-    extremes,
-    rf_layout,
-    waved,
-)
-from pulserver._zoo._pmc import navigated
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import (
-    LINE_SPACING,
-    OPTIONS,
-    shortest_at_zero,
-    user_entries,
-    wave_entries,
-)
 from pulserver.design import (
     ChoiceParam,
     Evaluation,
@@ -32,10 +16,19 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-
-#: Three-plane navigators after each train, whose pose the ``pmc``
-#: reconstruction states to the scan.
-NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
+from pulserver.tools import (
+    LINE_SPACING,
+    OPTIONS,
+    achieved,
+    arguments,
+    extremes,
+    rf_layout,
+    shortest_at_zero,
+    slab,
+    user_entries,
+    wave_entries,
+    waved,
+)
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
@@ -49,11 +42,7 @@ ORDERING = option("ordering", "radial", choices=ORDERINGS, **OPTIONS["ordering"]
 
 
 class Mprage3D(SequencePlugin):
-    app = (
-        navigated(shortest_at_zero(slab(mprage3d), "esp"))
-        if NAVIGATOR
-        else shortest_at_zero(slab(mprage3d), "esp")
-    )
+    app = shortest_at_zero(slab(mprage3d), "esp")
     app = functools.partial(app, ordering=ORDERING)
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),

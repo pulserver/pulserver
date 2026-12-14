@@ -256,8 +256,8 @@ def keep_designs() -> None:
 
     pypulseqpp caches, in the process that worked them out, the SLR pulse
     designs (a least-squares or equiripple filter, a tenth of a second or
-    more each), the RF bandwidths it measured (a transform of ``1 / (dw dt)``
-    samples, a few milliseconds per pulse) and the crushers it solved for, and
+    more each), the RF spectra it measured bandwidths from (a transform of
+    ``1 / (dw dt)`` samples, a few milliseconds per pulse) and the crushers it solved for, and
     a call's process ends with them: every evaluation designed, measured and
     solved them again. From here on the first child that works one out keeps
     it (:mod:`pulserver.host._memo`) and the children after it read it. Each
@@ -269,7 +269,7 @@ def keep_designs() -> None:
     from pypulseqpp import _gradients
 
     bandwidths = importlib.import_module("pypulseqpp._calc_rf_bandwidth")
-    _keep_cache(bandwidths, "_WIDTHS", _WIDTHS, float, float)
+    _keep_cache(bandwidths, "_SPECTRA", _SPECTRA, _encoded_corners, _decoded_spectrum)
     _keep_cache(_gradients, "_CRUSHERS", _CRUSHERS, _encoded_corners, _decoded_corners)
 
 
@@ -363,6 +363,14 @@ def _decoded_array(entry: Mapping[str, Any]) -> Any:
     return samples.reshape(entry["shape"]).copy()
 
 
+def _decoded_spectrum(entry: list[Mapping[str, Any]]) -> tuple[Any, Any]:
+    """Return a kept ``(spectrum, frequency)`` pair read-only, as pypulseqpp holds it."""
+    spectrum, frequency = (_decoded_array(array) for array in entry)
+    spectrum.setflags(write=False)
+    frequency.setflags(write=False)
+    return spectrum, frequency
+
+
 def _encoded_corners(corners: tuple[Any, Any]) -> list[dict[str, Any]]:
     return [_encoded_array(array) for array in corners]
 
@@ -374,7 +382,7 @@ def _decoded_corners(entry: list[Mapping[str, Any]]) -> tuple[Any, Any]:
 
 # The entries of :mod:`pulserver.host._memo` the kept pypulseqpp caches are.
 _DESIGNS = "pulse-design"
-_WIDTHS = "rf-bandwidth"
+_SPECTRA = "rf-spectrum"
 _CRUSHERS = "crusher-corners"
 
 

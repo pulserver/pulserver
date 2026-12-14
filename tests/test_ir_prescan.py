@@ -5,7 +5,14 @@ import importlib.util
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from test_zoo_evaluation import CHANGED, OPTIMIZED, SCANS, SHIPPED, SYSTEM, TOGGLED
+from test_zoo_evaluation import (
+    BLOCHSIM_DESIGNED,
+    CHANGED,
+    SCANS,
+    SHIPPED,
+    SYSTEM,
+    TOGGLED,
+)
 
 from pulserver import _plugins
 from pulserver.design import Protocol, load_plugin
@@ -71,7 +78,7 @@ def _variants():
     for key, changes, label in scans:
         name, options = TOGGLED.get(key, (key, {}))
         marks = []
-        if key in OPTIMIZED and importlib.util.find_spec("blochsim") is None:
+        if key in BLOCHSIM_DESIGNED and importlib.util.find_spec("blochsim") is None:
             marks = [pytest.mark.skip(reason="blochsim is not installed")]
         yield pytest.param(name, options, changes, id=f"{key}-{label}", marks=marks)
 

@@ -1,18 +1,31 @@
 """pypulseqpp's 2D spin echo bound to the scanner UI."""
 
+import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se2D_sequence import se2d
 
-from pulserver._zoo._evaluation import cartesian_2d, evaluation
-from pulserver._zoo._saturation import band_entries, explicit_bands
-from pulserver._zoo._user import user_entries
 from pulserver.design import (
+    Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
     TimeParam,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    achieved,
+    arguments,
+    axis_views,
+    band_entries,
+    dummies,
+    explicit_bands,
+    extremes,
+    grad_repetition,
+    packets,
+    rf_layout,
+    user_entries,
+)
 
 #: Explicit saturation bands the console may place, each played while it is
 #: placed; 0 offers none.
@@ -68,4 +81,32 @@ class Se2D(SequencePlugin):
     protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, cartesian_2d)
+        # A shot plays one slice, and the shots of a packet fill one TR. One slice is
+        # designed at the shortest TR, playing the centre line and the edge line of
+        # k-space: the shot, the values it achieves and the largest encode the scan
+        # plays. The scan time follows from the lines and from the packets the slices
+        # are dealt into.
+        a = arguments(self, protocol)
+        lines = axis_views(a["n_y"], a["ry"], a["n_acs_y"], a["partial_fourier_y"])
+        one = {"n_dummy": 0, "n_slices": 1, "tr": None} | extremes(a, "y")
+        shot = self.app(system, **(protocol.arguments | one))
+        duration = shot.definitions["TR"][0]
+        raster = system.block_duration_raster
+        if a["tr"] is not None and pp.round_to_raster(a["tr"] - duration, raster) < 0:
+            raise ValueError(
+                f"the requested TR of {a['tr'] * 1e3:.3f} ms is shorter than the "
+                f"{duration * 1e3:.3f} ms one slice takes"
+            )
+        sizes, cycles = packets(a["n_slices"], a["tr"], duration, raster)
+        tr, per_tr = max(cycles), max(sizes)
+        return Evaluation(
+            protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
+            (dummies(a, tr) + lines) * sum(cycles),
+            rf_layout=rf_layout(
+                shot, scaled=False, copies=per_tr, period=tr, banded=bool(BANDS)
+            ),
+            grad_layout=GradLayout.of(
+                [grad_repetition(shot, "main", tr, copies=per_tr, control=UIParam.TR)]
+            ),
+            sequence=shot,
+        )

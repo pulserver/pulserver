@@ -105,6 +105,6 @@ ADC offsets, as the scanner does. The full model is in
 
 ## Examples
 
-- {doc}`../generated/gallery/01-course/06_testing_on_the_virtual_scanner`: a sequence played and reconstructed on the virtual scanner.
+- {doc}`../generated/gallery/01-course/09_testing_on_the_virtual_scanner`: a sequence played and reconstructed on the virtual scanner.
 - {doc}`../api/virtual`: the phantom, the Fourier engine, the scan clock, the client and the export.
 - {doc}`../developer-guide/internals/virtual-scanner`: the signal model, its streams, bases and grids, and what a run establishes.

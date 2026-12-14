@@ -865,3 +865,18 @@ def test_a_console_reports_its_image_and_the_published_one_by_digest():
     assert asked == ["ghcr.io/pulserver/pulserver"]
     assert image_version(named, silent) == {"image": "sha256:old", "latest": None}
     assert image_version({}, latest) == {"image": None, "latest": None}
+
+
+def test_a_console_with_receive_noise_correlates_it_over_the_exams_coil(tmp_path):
+    console = _console(tmp_path, noise=2e-3)
+    console.exam("vials", coil="body/head48")
+    noise = console._receive_noise(console._exam_tissue())
+    assert noise.std == 2e-3
+    assert noise.covariance.shape == (48, 48)
+    assert np.abs(noise.covariance - np.diag(np.diag(noise.covariance))).max() > 0
+
+
+def test_a_console_without_receive_noise_adds_none_to_its_readouts(tmp_path):
+    console = _console(tmp_path)
+    console.exam("vials", coil="body/head48")
+    assert console._receive_noise(console._exam_tissue()) is None

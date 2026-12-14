@@ -1,6 +1,6 @@
 """
 ============================
-4. What your recon receives
+6. What your recon receives
 ============================
 
 The scanner sends its raw data back the way Gadgetron expects it: as an
@@ -22,7 +22,7 @@ turns it into a reconstruction.
   k-space when a slice is complete.
 - If you know Gadgetron, map each of its pieces to pulserver's.
 
-Previous: :doc:`03_scanner_representation`. Next: :doc:`05_recon_plugin`,
+Previous: :doc:`05_fse_evaluate`. Next: :doc:`07_recon_plugin`,
 where your plugin reconstructs the image.
 """
 

@@ -17,6 +17,7 @@ SUBPACKAGES = (
     "protocol",
     "proxy",
     "recon",
+    "tools",
     "validate",
     "virtual",
 )

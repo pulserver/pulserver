@@ -4,18 +4,31 @@ from pypulseqpp.sequences.sequence.gre_stack_of_stars3D_sequence import (
     gre_stack_of_stars3d,
 )
 
-from pulserver._zoo._evaluation import evaluation, stack_of_stars
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import user_entries
 from pulserver.design import (
     ChoiceParam,
+    Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
     TimeParam,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    achieved,
+    arguments,
+    axis_views,
+    dummies,
+    extremes,
+    grad_repetition,
+    nyquist_spokes,
+    repetitions_of,
+    rf_layout,
+    slab,
+    turned,
+    user_entries,
+)
 
 
 class GreStackOfStars3D(SequencePlugin):
@@ -57,4 +70,24 @@ class GreStackOfStars3D(SequencePlugin):
     protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, stack_of_stars)
+        # A TR plays one spoke. Spokes in a few directions at the centre and edge
+        # partitions are designed: the TR, the values it achieves and the largest
+        # encodes the scan plays. The scan time counts the spokes of every acquired
+        # partition.
+        a = arguments(self, protocol)
+        nyquist = nyquist_spokes(a["n"])
+        spokes = len(range(0, nyquist, a["ry"]))
+        partitions = axis_views(a["n_z"], a["rz"], a["n_acs_z"], a["partial_fourier_z"])
+        one = {"n_dummy": 0} | extremes(a, "z") | {"ry": turned(nyquist)}
+        main = self.app(system, **(protocol.arguments | one))
+        _, tr = repetitions_of(main)
+        values = achieved(self, main)
+        return Evaluation(
+            protocol.replace(values),
+            (dummies(a, tr) + spokes * partitions) * tr,
+            rf_layout=rf_layout(main, scaled=True),
+            grad_layout=GradLayout.of(
+                [grad_repetition(main, "main", values[UIParam.TR], control=UIParam.TR)]
+            ),
+            sequence=main,
+        )

@@ -94,8 +94,8 @@ jobs:
       - name: Run the bartorch reconstructions, navigator poses included
         run: pytest -q -ra --cov --cov-append tests/recon tests/test_exam_calibration.py
 
-      - name: Evaluate the fse3d plugin's optimized refocusing trains
-        run: pytest -q -ra --cov --cov-append tests/test_zoo_evaluation.py -k "OPTIMIZED or DUAL_REGION"
+      - name: Evaluate the fse3d plugin's Busse refocusing trains, fitted with blochsim
+        run: pytest -q -ra --cov --cov-append tests/test_zoo_evaluation.py -k "fse3d or busse"
 
       - name: Scan the console image's sequences, NUFFT reconstructions included
         run: pytest -q -ra --cov --cov-append --cov-report=xml tests/test_console_sequences.py

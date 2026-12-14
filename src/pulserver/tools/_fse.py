@@ -1,7 +1,6 @@
 """Fast spin echo on the scanner: SAR burst limits, and the RF layout of trains that differ in length and TR."""
 
 import functools
-import inspect
 import json
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, NamedTuple
@@ -39,12 +38,10 @@ def check_centre_first(a: Mapping[str, Any]) -> None:
 
     The order acquires the centre of k-space at the first acquired echo of
     every train, and pypulseqpp's ``fse3d`` refuses any other centre echo when
-    the sequence is designed. A Busse train must prescribe that echo as its
-    centre; a PD train must prescribe it, or neither a centre echo nor a TE;
-    any other train must leave its TE at the shortest. Checked in the
-    evaluation, a request the design would refuse is refused when it is
-    prescribed rather than when it is downloaded. ``a`` holds the arguments
-    of the full design.
+    the sequence is designed; a Busse train must prescribe that echo as its
+    centre. Checked in the evaluation, a request the design would refuse is
+    refused when it is prescribed rather than when it is downloaded. ``a``
+    holds the arguments of the full design.
 
     Raises
     ------
@@ -52,32 +49,18 @@ def check_centre_first(a: Mapping[str, Any]) -> None:
         If ``a`` orders its views ``busse_radial`` and asks for another
         centre echo.
     """
-    if a.get("ordering") != "busse_radial":
-        return
-    modulation = a.get("flip_modulation")
-    centre = a.get("busse_centre_echo")
-    if modulation == "busse":
-        first = centre == 0
-    elif modulation == "pd":
-        first = centre == 0 or (centre is None and a.get("pd_effective_te") is None)
-    else:
-        first = a.get("te") is None
-    if not first:
-        if modulation in ("busse", "pd"):
-            what = "centre acquired echo must be 0"
-        else:
-            what = "TE must be Minimum"
+    if a.get("ordering") == "busse_radial" and a.get("busse_centre_echo") != 0:
         raise ValueError(
             "the busse radial view order acquires the centre of k-space at "
-            f"the first echo: the {what}"
+            "the first echo: the centre acquired echo must be 0"
         )
 
 
 def bounding_train(a: Mapping[str, Any], peak_deg: float) -> dict[str, Any]:
-    """Return the arguments that design the constant train standing for a train whose angles a prescribed signal fixes.
+    """Return the arguments that design the constant train standing for a Busse train.
 
-    A Busse or PD train plays its startup echoes and then its acquired ones
-    at angles an inverse extended-phase-graph solve finds, none above
+    A Busse train plays its startup echoes and then its acquired ones at
+    angles an inverse extended-phase-graph solve finds, none above
     ``peak_deg``. The train of as many pulses at ``peak_deg`` lasts as long,
     its pulses and gradients being the same but for the angles: an
     evaluation designs it for its scan time, its gradients and the pulses
@@ -86,18 +69,13 @@ def bounding_train(a: Mapping[str, Any], peak_deg: float) -> dict[str, Any]:
     them at (:func:`echo_train_layout`). ``a`` holds the arguments of the
     full design.
     """
-    startup = a["busse_startup_echoes"]
-    periphery = a["etl_periphery"]
     return {
         "flip_modulation": "constant",
         "refocusing_angle_deg": peak_deg,
-        "etl": a["etl"] + startup,
-        "etl_periphery": None if periphery is None else periphery + startup,
+        "etl": a["etl"] + a["busse_startup_echoes"],
         "busse_centre_echo": None,
         "busse_effective_te": None,
         "busse_optimize": False,
-        "pd_effective_te": None,
-        "pd_optimize": False,
     }
 
 
@@ -110,10 +88,9 @@ def one_train(
     """Return one echo train of an FSE scan, and the representative sequence of its evaluation.
 
     ``designed`` are the arguments of the centre and edge views
-    (:func:`~pulserver._zoo._evaluation.extremes`), which one train holds
-    where it has the echoes for them: that train is both. Where they take
-    more than one train -- few echoes, or trains that differ from the centre
-    of k-space to its periphery -- the trains are the representative
+    (:func:`~pulserver.tools.extremes`), which one train holds where it has
+    the echoes for them: that train is both. Where they take more than one
+    train, with few echoes, the trains are the representative
     sequence, and the centre view alone, designed again, is the one train.
     ``a`` holds the arguments of the full design.
     """
@@ -125,34 +102,28 @@ def one_train(
 
 
 class SolvedTrain(NamedTuple):
-    """What the solve of a Busse or PD train tells its evaluation."""
+    """What the solve of a Busse train tells its evaluation."""
 
     #: The effective TE the train reaches, in s.
     te: float
     #: The root mean square of the refocusing angles the train plays, its
     #: startup echoes among them, in degrees.
     rms_deg: float
-    #: The same of the train at the periphery of a dual-region prescription,
-    #: and ``rms_deg`` where every train is the centre's.
-    rms_periphery_deg: float
 
 
 def solved_train(
     app: Callable[..., Any], system: pp.Opts, designed: Mapping[str, Any]
 ) -> SolvedTrain:
-    """Return the effective TE and the RMS refocusing angles of the trains of a Busse or PD prescription, as its design finds them.
+    """Return the effective TE and the RMS refocusing angle of a Busse train, as its design finds them.
 
     ``designed`` are the arguments of one train of the prescription, its
     angles as the inverse solve of pypulseqpp gives them without fitting:
     the centre echo nearest the TE asked for, or the midpoint, and the
     contrast-equivalent TE there, the ``EffectiveEchoTime`` of the design;
-    the angles are its ``RefocusingFlipAngles``. A dual-region prescription
-    whose periphery differs in its train length or its angle controls has
-    the periphery's train solved as well, from the endpoint controls the
-    design states, with pypulseqpp's schedule of its modulation
-    (:func:`_periphery_angles`). The fits a design may make afterwards keep
-    each endpoint's RF energy within that of the train solved here. A
-    prescription no train realizes is refused as the design refuses it.
+    the angles are its ``RefocusingFlipAngles``. The fit a design may make
+    afterwards keeps the train's RF energy within that of the train solved
+    here. A prescription no train realizes is refused as the design refuses
+    it.
 
     Under a warm design server the answer is kept for the calls after this
     one (:mod:`pulserver.host._memo`), under the arguments and the limits, so
@@ -178,96 +149,14 @@ def solved_train(
         else:
             definitions = train.definitions
             angles = np.asarray(definitions["RefocusingFlipAngles"], dtype=float)
-            periphery = _periphery_angles(app, definitions, designed)
             kept = {
                 "te": float(definitions["EffectiveEchoTime"][0]),
-                "rms_deg": _rms(angles),
-                "rms_periphery_deg": _rms(angles if periphery is None else periphery),
+                "rms_deg": float(np.sqrt(np.mean(np.square(angles)))),
             }
         _memo.write(_TRAINS, key, kept)
     if "refused" in kept:
         raise ValueError(kept["refused"])
-    return SolvedTrain(kept["te"], kept["rms_deg"], kept["rms_periphery_deg"])
-
-
-def _rms(angles: np.ndarray) -> float:
-    return float(np.sqrt(np.mean(np.square(angles))))
-
-
-def _periphery_angles(
-    app: Callable[..., Any],
-    definitions: Mapping[str, Any],
-    designed: Mapping[str, Any],
-) -> np.ndarray | None:
-    """Return the refocusing angles, in degrees, of the train at the periphery of a dual-region prescription; ``None`` where it is the centre's.
-
-    ``definitions`` are those of the design of one centre train
-    (:func:`solved_train`), which state the endpoint controls
-    (``BusseEndpointControlAngles``, ``PDEndpointControls``), the periphery's
-    train length, the startup echoes and the centre echo. The periphery
-    plays the schedule of those controls, as the design solves it for its
-    periphery shot: pypulseqpp's :func:`~pypulseqpp.make_busse_schedule`,
-    :func:`~pypulseqpp.make_pd_schedule` or
-    :func:`~pypulseqpp.make_pd_target_schedule`, a fraction of a millisecond
-    where designing the train takes tens.
-    """
-    if "EchoTrainLengthPeriphery" not in definitions:
-        return None
-    startup = int(definitions["StartupEchoes"][0])
-    acquired = int(definitions["EchoTrainLengthPeriphery"][0])
-    modulation = definitions["FlipModulation"]
-    if modulation == "busse":
-        controls = np.reshape(definitions["BusseEndpointControlAngles"], (2, -1))
-        centre = int(definitions["BusseCentreEcho"][0])
-    else:
-        controls = np.reshape(definitions["PDEndpointControls"], (2, -1))
-        centre = int(definitions["PDCentreEcho"][0])
-    if acquired == int(definitions["EchoTrainLength"][0]) and np.array_equal(
-        controls[0], controls[1]
-    ):
-        return None
-    length = acquired + startup
-    periphery = controls[1]
-    if modulation == "busse":
-        angles = pp.make_busse_schedule(
-            length,
-            minimum_flip_angle=np.deg2rad(periphery[0]),
-            centre_flip_angle=np.deg2rad(periphery[1]),
-            maximum_flip_angle=np.deg2rad(periphery[2]),
-            centre_echo=startup + centre,
-            startup_echoes=startup,
-            initial_decay=float(definitions["BusseInitialDecay"][0]),
-        )
-        return np.rad2deg(angles)
-    esp = float(definitions["EchoSpacing"][0])
-    # The echoes are an echo spacing apart, and the TE is the centre echo's.
-    first_echo = float(definitions["TE"][0]) - (startup + centre) * esp
-    if modulation == "pd_target":
-        names = str(definitions["PDControlColumns"]).split()
-        targets = dict(zip(names, map(float, periphery), strict=True))
-        targets["first_flip_angle"] = np.deg2rad(targets.pop("first_angle_deg"))
-        maximum = designed.get("pd_target_maximum_angle_deg")
-        if maximum is not None:
-            targets["maximum_flip_angle"] = np.deg2rad(maximum)
-        angles = pp.make_pd_target_schedule(
-            length, esp, first_echo_time=first_echo, **targets
-        )
-        return np.rad2deg(angles)
-    decay = designed.get("busse_initial_decay")
-    if decay is None:
-        decay = inspect.signature(app).parameters["busse_initial_decay"].default
-    angles = pp.make_pd_schedule(
-        length,
-        esp,
-        first_echo_time=first_echo,
-        first_flip_angle=np.deg2rad(periphery[0]),
-        maximum_flip_angle=np.deg2rad(periphery[1]),
-        final_flip_angle=np.deg2rad(periphery[2]),
-        plateau_fraction=float(periphery[3]),
-        startup_echoes=startup,
-        initial_decay=float(decay),
-    )
-    return np.rad2deg(angles)
+    return SolvedTrain(kept["te"], kept["rms_deg"])
 
 
 # The entries of :mod:`pulserver.host._memo` the solved trains are.
@@ -296,7 +185,7 @@ def echo_train_layout(
     the mean power over any run of whole trains, and its period is that TR.
 
     ``rms_deg``, the root mean square of the angles a solve gives a Busse
-    or PD train (:func:`solved_train`), one per shot, states each shot's
+    train (:func:`solved_train`), one per shot, states each shot's
     energy rather than as many pulses at its peak: every refocusing pulse of
     shot ``i``'s length plays at ``rms_deg[i]`` but the second, which plays
     at the peak above, so the layout states both the energy and the largest
