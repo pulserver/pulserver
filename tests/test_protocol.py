@@ -11,7 +11,6 @@ from pulserver.design import (
     ChoiceParam,
     Protocol,
     SequencePlugin,
-    StringListParam,
     TimeParam,
     load_plugin,
 )
@@ -33,6 +32,7 @@ from pulserver.protocol import (
     parse_prescription,
     parse_values,
 )
+from pulserver.protocol._keys import StrEnum
 
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")
 
@@ -126,6 +126,16 @@ GRE2D_LISTING = block(
         "slice_spacing: float|typein|0.0|0.0|100.0|0.1|mm",
         "slice_thickness: float|typein|5.0|1.0|20.0|1.0|mm",
         "Ry: int|typein|1|1|4|1|",
+        "user0_name: description|Dummy scans, -1 until steady state",
+        "user0_value: int|typein|-1|-1|4096|1|",
+        "user1_name: description|Partial echo",
+        "user1_value: float|typein|1.0|0.75|1.0|0.01|",
+        "user2_name: description|Partial Fourier y",
+        "user2_value: float|typein|1.0|0.75|1.0|0.01|",
+        "user4_name: description|ACS lines y",
+        "user4_value: int|typein|24|0|128|1|",
+        "user6_name: description|Readout oversampling",
+        "user6_value: float|typein|2.0|1.0|4.0|0.1|",
         "enable_saturation_ui: config|1",
         "exsat_mask: int|typein|0|0|63|1|",
         "exsat1_normal_x: float|typein|1.0|-1.0|1.0|0.001|",
@@ -158,16 +168,6 @@ GRE2D_LISTING = block(
         "exsat6_normal_z: float|typein|1.0|-1.0|1.0|0.001|",
         "exsat6_loc: float|typein|150.0|-500.0|500.0|1.0|mm",
         "exsat6_thickness: float|typein|40.0|5.0|200.0|1.0|mm",
-        "user0_name: description|Dummy scans, -1 until steady state",
-        "user0_value: int|typein|-1|-1|4096|1|",
-        "user1_name: description|Partial echo",
-        "user1_value: float|typein|1.0|0.75|1.0|0.01|",
-        "user2_name: description|Partial Fourier y",
-        "user2_value: float|typein|1.0|0.75|1.0|0.01|",
-        "user4_name: description|ACS lines y",
-        "user4_value: int|typein|24|0|128|1|",
-        "user6_name: description|Readout oversampling",
-        "user6_value: float|typein|2.0|1.0|4.0|0.1|",
         "nex: float|typein|1.0|1.0|16.0|1.0|",
         "swap_phase_freq: bool|true",
         *PRESCRIPTION_LISTING,
@@ -329,12 +329,9 @@ def test_a_requested_choice_that_names_no_member_is_refused(typed, text):
     assert "is not one of 2d, 3d" in reply.info
 
 
-def test_a_string_list_param_is_a_choice_param_over_an_enum_of_its_options(typed):
-    with pytest.warns(DeprecationWarning, match="ChoiceParam"):
-        entry = StringListParam("mode", options=("2d", "3d"), default="3d")
-    assert isinstance(entry, ChoiceParam)
-    assert [member.value for member in entry.choices] == ["2d", "3d"]
-    assert type(entry.default) is entry.choices
+def test_a_choice_param_lists_its_enum_members_and_passes_the_chosen_one(typed):
+    Mode = StrEnum("Mode", {"TWO_D": "2d", "THREE_D": "3d"})
+    entry = ChoiceParam("mode", Mode, default=Mode.THREE_D)
 
     listed = _bound(typed, {UIParam.IMAGING_MODE: entry})
     mode = listed.listing()[UIParam.IMAGING_MODE]

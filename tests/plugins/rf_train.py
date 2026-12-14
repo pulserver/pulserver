@@ -14,14 +14,14 @@ def echo_train(system, flip=90.0, refocusing=150.0, echoes=8):
             np.deg2rad(flip), duration=1e-3, system=system, use="excitation"
         )
     )
+    refocus = pp.make_block_pulse(
+        np.deg2rad(refocusing), duration=1e-3, system=system, use="refocusing"
+    )
+    gap = pp.make_delay(4e-3)
     seq.add_block(pp.make_delay(2e-3))
     for _ in range(echoes):
-        seq.add_block(
-            pp.make_block_pulse(
-                np.deg2rad(refocusing), duration=1e-3, system=system, use="refocusing"
-            )
-        )
-        seq.add_block(pp.make_delay(4e-3))
+        seq.add_block(refocus)
+        seq.add_block(gap)
     return seq
 
 
