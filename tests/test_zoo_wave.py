@@ -15,6 +15,7 @@ from pulserver.proxy._designs import DesignCache
 from pulserver.proxy._enrich import enrich_header
 from pulserver.proxy._proxy import _enriched
 from pulserver.recon.handlers.pics import PicsRecon
+from pulserver.recon.handlers.pics_wave import PicsWaveRecon
 from pulserver.tools import OPTIONS
 
 pytest.importorskip("bartorch")
@@ -38,7 +39,7 @@ PROTOCOL = {
 TOLERANCE = 8e-2
 
 
-class Images(PicsRecon):
+class Images(PicsWaveRecon):
     def __init__(self):
         super().__init__()
         self.results = []
@@ -60,8 +61,8 @@ def _slab(centre):
     return virtual.Phantom(ellipses, coils=4)
 
 
-def _reconstructed(directory, wave, device):
-    """The image the pics reconstruction makes of a gre3d scan of the slab, the wave on or off."""
+def _scan(directory, wave):
+    """The header and the enriched readouts of a gre3d scan of the slab, the wave on or off."""
     plugins = directory / "plugins"
     plugins.mkdir()
     (plugins / "gre3d.py").write_text((_plugins.SEQUENCES / "gre3d.py").read_text())
@@ -83,8 +84,13 @@ def _reconstructed(directory, wave, device):
     dataset.close()
     cache = DesignCache(directory / "designs").resolve(header)
     enrich_header(header, cache.table)
+    return header, list(_enriched(iter(received), cache))
+
+
+def _reconstructed(directory, wave, device):
+    """The image the pics_wave reconstruction makes of a gre3d scan of the slab, the wave on or off."""
     plugin = Images()
-    play(plugin, header, list(_enriched(iter(received), cache)), device=device)
+    play(plugin, *_scan(directory, wave), device=device)
     (image,) = [result.data for result in plugin.results if result is not None]
     return np.asarray(image)
 
@@ -92,7 +98,7 @@ def _reconstructed(directory, wave, device):
 def test_a_wave_caipi_gre3d_reconstructs_to_the_image_of_the_wave_free_scan(
     tmp_path, device
 ):
-    assert ZOO_PAIRS["gre3d"] == "pics"
+    assert ZOO_PAIRS["gre3d"] == "pics_wave"
     (tmp_path / "wave").mkdir()
     (tmp_path / "plain").mkdir()
 
@@ -102,3 +108,10 @@ def test_a_wave_caipi_gre3d_reconstructs_to_the_image_of_the_wave_free_scan(
     assert waved.shape == plain.shape == (16, 32, 32)
     scale = (waved * plain).sum() / (waved * waved).sum()
     assert np.linalg.norm(scale * waved - plain) / np.linalg.norm(plain) < TOLERANCE
+
+
+def test_the_cartesian_pics_refuses_a_wave_caipi_scan_and_names_pics_wave(tmp_path):
+    header, readouts = _scan(tmp_path, True)
+
+    with pytest.raises(ValueError, match="pics_wave"):
+        play(PicsRecon(), header, readouts, device="cpu")

@@ -454,10 +454,11 @@ every `--plugins` directory, so a file of the same name there replaces it:
 
 | Plugin | Paired reconstruction |
 | --- | --- |
-| `gre2d`, `se2d`, `gre_multiecho2d`, `gre3d`, `se3d` | `pics` |
+| `gre2d`, `se2d`, `gre_multiecho2d`, `se3d` | `pics` |
+| `gre3d` | `pics_wave` |
 | `bssfp2d` | `cine` |
 | `gre_multiecho3d` | `qsm` |
-| `fse3d`, `mprage3d` | `pics_train` |
+| `fse3d`, `mprage3d` | `pics_train_wave` |
 | `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d` | `nufft` |
 | `gre_stack_of_stars3d`, `gre_stack_of_spirals3d` | `nufft` |
 | `mprage_stack_of_stars3d`, `mprage_stack_of_spirals3d` | `nufft_train` |

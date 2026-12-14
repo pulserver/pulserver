@@ -17,6 +17,7 @@ from ...mrd._metadata import user_parameter
 from .._buffers import ReconData
 from ..plugin import ReconContext, ReconResult
 from .pics import IMAGINARY_SERIES, MAGNITUDE_SERIES, REAL_SERIES, PicsRecon
+from .pics_wave import WaveCaipi
 
 _log = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ SYNTHSTRIP_WEIGHTS = "share/fastqsm/synthstrip.1.pt"
 SWI_TE_3T = 20e-3
 
 
-class QsmRecon(PicsRecon):
+class QsmRecon(WaveCaipi, PicsRecon):
     """Once the last echo of a volume is in, the maps of the anatomy the sequence states; the echoes themselves are not sent.
 
     The anatomy is the ``QsmAnatomy`` recon parameter of the header (0
