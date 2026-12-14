@@ -1,12 +1,11 @@
 """
-==========================================
-Segmentation of a sequence for the scanner
-==========================================
+=========================================
+Virtual segments of the shipped sequences
+=========================================
 
-In this Tour you convert shipped pypulseqpp sequences into the scanner
-representation and read what the conversion reduces them to: the repetition
-of each subsequence, the virtual segments it is cut into, and how those counts
-scale with the length of the scan.
+This tour converts shipped pypulseqpp sequences into the scanner
+representation and reports the repetition of each subsequence, the virtual
+segments it is cut into, and how those counts scale with the scan length.
 
 **Prerequisites:** lessons 1 and 3 of the :doc:`course </examples/course>`.
 
@@ -22,8 +21,8 @@ import matplotlib
 matplotlib.use("Agg")
 # sphinx_gallery_end_ignore
 # %%
-# Repetition of a spin echo
-# -------------------------
+# Spin-echo repetition
+# --------------------
 #
 # The sequence is pypulseqpp's shipped 2D spin echo at its shortest TR. You
 # write it to a file and convert it under the scanner limits.

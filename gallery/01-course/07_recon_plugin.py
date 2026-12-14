@@ -1,7 +1,7 @@
 """
-====================
-7. Your recon plugin
-====================
+===============
+7. Recon plugin
+===============
 
 In lesson 6 your plugin received the k-space of a slice and did nothing with
 it. In this lesson it returns an image: first with a plain Fourier transform,
@@ -92,8 +92,8 @@ undersampled = record(2)
 # sphinx_gallery_end_ignore
 
 # %%
-# A Fourier transform
-# -------------------
+# FFT recon
+# ---------
 #
 # The plugin of lesson 6, with two changes.
 #
@@ -143,8 +143,8 @@ fft_full = reconstruct(FFT(), full)
 fft_undersampled = reconstruct(FFT(), undersampled)
 
 # %%
-# Compressed sensing with bartorch
-# --------------------------------
+# PICS recon
+# ----------
 #
 # The undersampled series cannot be reconstructed by a Fourier transform:
 # half the lines are missing, and the image folds onto itself. ``pics``,
@@ -195,8 +195,8 @@ plt.show()
 # The same buffer serves any engine: SigPy, a network, or your own code. The
 # plugin decides only what happens inside ``recon``.
 #
-# In a file
-# ---------
+# Plugin file
+# -----------
 #
 # On a scanner, a recon plugin is a ``.py`` file in a folder pulserver's proxy
 # is pointed at. Next to the class, the file creates the plugin as
@@ -233,8 +233,8 @@ plt.show()
 # partial Fourier and asymmetric echoes, coil maps shared across the slices of
 # an exam. It is the one you used in lesson 1.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # What this lesson built, stated the way you would ask an agent for it:
 #

@@ -1,7 +1,7 @@
 """
-===============================
-8. Work as the readouts arrive
-===============================
+==============================
+8. Online recon with receive()
+==============================
 
 In lesson 7 your recon plugin waited for the last line of the slice, then
 did everything in ``recon``. On a scanner the readouts arrive one by one
@@ -22,8 +22,8 @@ builds that chain on a 32-channel head coil.
 - Write a gadget of your own, and see what each stage hands on.
 - Keep ``recon`` to the solve.
 
-Previous: :doc:`07_recon_plugin`. Next: :doc:`09_testing_on_the_virtual_scanner`,
-where your sequence and recon plugins scan together.
+Previous: :doc:`07_recon_plugin`. This is the last lesson of the course; the
+:doc:`tours </examples/tours>` follow.
 """
 
 # sphinx_gallery_start_ignore
@@ -84,6 +84,10 @@ def gre2d(
     )
     prephase = pp.make_trapezoid("x", area=-readout.area / 2, duration=1e-3, system=system)
     spoiler = pp.make_trapezoid("z", area=2 * n_readout / FOV, duration=2e-3, system=system)
+    # The largest phase encode, line 0; every line plays it scaled.
+    phase = pp.make_trapezoid(
+        "y", area=-n_lines / 2 / FOV, duration=1e-3, system=system
+    )
 
     # Shortest TE: from the RF centre to the centre of the readout.
     raster = system.block_duration_raster
@@ -125,16 +129,16 @@ def gre2d(
     seq = pp.Sequence(system)
     for line, rf_phase in zip(plays, rf_phases, strict=True):
         rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
-        area = 0.0 if line is None else (line - n_lines / 2) / FOV
-        phase = pp.make_trapezoid("y", area=area, duration=1e-3, system=system)
+        scale = 0.0 if line is None else 1 - 2 * line / n_lines
+        encode = pp.scale_grad(phase, scale)
         seq.add_block(rf, gz)  # excite the slice
-        seq.add_block(gz_rephase, prephase, phase)  # encode the line
+        seq.add_block(gz_rephase, prephase, encode)  # encode the line
         seq.add_block(te_fill)
         if line is None:
             seq.add_block(readout)  # dummy: no ADC
         else:
             seq.add_block(readout, adc, pp.make_label(type="SET", label="LIN", value=line))
-        seq.add_block(spoiler, pp.scale_grad(phase, -1))  # rewind, spoil
+        seq.add_block(spoiler, pp.scale_grad(encode, -1))  # rewind, spoil
         seq.add_block(fill)
 
     seq.set_definition("FOV", [FOV, FOV, slice_thickness])
@@ -218,8 +222,8 @@ print(f"each: {first.data.shape[0]} channels x {first.data.shape[1]} samples")
 dataset.close()
 
 # %%
-# The chain
-# ---------
+# Gadget chain
+# ------------
 #
 # Three gadgets pulserver ships, in this order, each calling bartorch:
 #
@@ -242,7 +246,7 @@ dataset.close()
 # channels by signal over *white* noise; the crop comes after both, which
 # act on all the samples.
 #
-# Your own gadget
+# A custom gadget
 # ---------------
 #
 # A gadget is a class with a ``__call__(acquisition, data)`` that returns
@@ -411,8 +415,8 @@ plt.show()
 # - A gadget is a ``__call__`` that hands on samples or drops a readout;
 #   use it to look inside the chain too.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # .. code-block:: text
 #

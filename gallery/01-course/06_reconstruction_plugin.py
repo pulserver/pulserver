@@ -1,7 +1,7 @@
 """
-============================
-6. What your recon receives
-============================
+=================================
+6. MRD data received by the recon
+=================================
 
 The scanner sends its raw data back the way Gadgetron expects it: as an
 ISMRMRD (MRD) stream, a header followed by one *acquisition* per readout. A
@@ -37,8 +37,8 @@ logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
 # %%
-# A series from the virtual scanner
-# ---------------------------------
+# The series
+# ----------
 #
 # The console generates ``gre2d`` at 64 by 64, as in
 # lesson 1. :func:`~pulserver.virtual.simulate` plays it on a phantom of two
@@ -86,8 +86,8 @@ readouts = virtual.simulate(sequence, phantom.tissue(2e-3))
 print(virtual.record(series, scan, design, readouts), "readouts")
 
 # %%
-# As the scanner sends it
-# -----------------------
+# Raw data
+# --------
 #
 # Open the file with the ``ismrmrd`` package, as a Gadgetron gadget would see
 # the stream:
@@ -127,8 +127,8 @@ print("readout 64:", describe(received[-1]))
 # impossible: the scanner played your sequence without knowing what each
 # readout encodes.
 #
-# What pulserver fills in
-# -----------------------
+# Header enrichment
+# -----------------
 #
 # The sequence carries this information. Its *labels*, the ``pp.make_label`` events of
 # Pulseq (``LIN``, ``SLC``, ...), say which line and slice each readout
@@ -187,8 +187,8 @@ plt.show()
 # the same way: the counters say where each readout goes, whatever the order
 # it arrives in.
 #
-# A plugin that reconstructs nothing
-# ----------------------------------
+# An empty recon plugin
+# ---------------------
 #
 # A recon plugin works like a Gadgetron chain, in two stages.
 #
@@ -259,8 +259,8 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# If you know Gadgetron
-# ---------------------
+# Comparison with Gadgetron
+# -------------------------
 #
 # The pieces map one to one:
 #
@@ -289,8 +289,8 @@ plt.show()
 # labels, and the sorting needs no sequence-specific code in the
 # reconstruction.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # What this lesson did, stated the way you would ask an agent for it:
 #
