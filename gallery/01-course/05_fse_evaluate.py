@@ -270,11 +270,9 @@ print(
 
 # %%
 # Scan time and TR are exact: the constant train lasts as long as the Busse
-# train. The effective TE is where the approximation shows: the fit reshapes
-# the signal along the train, and moves the contrast-equivalent TE by a few
-# milliseconds. The operator sees the solve's. That is the price of a fast
-# preview here; to show the fitted TE, ``evaluate()`` would have to fit, or
-# fetch the fitted train from a cache a warm design server keeps.
+# train. The effective TE agrees to a fraction of a millisecond: the fit
+# reshapes the signal along the train but keeps its contrast-equivalent TE
+# where the solve put it.
 #
 # The RF is a bound. The scanner computes SAR from the RF layout's energy,
 # its pulses at the solve's RMS angle; the fitted angles the scan plays
@@ -299,8 +297,7 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The fit moves the angles a little and keeps their energy within the
-# solve's, so the SAR the scanner previews is never below what plays. The
+# The fit lowers the angles and keeps their energy within the solve's, so the SAR the scanner previews is never below what plays. The
 # largest angle is the maximum the operator typed in both.
 #
 # %%
@@ -337,5 +334,5 @@ plt.show()
 #    and the representative sequence; take the effective TE and the RMS
 #    refocusing angle from the unfitted solve on the centre view; count the
 #    scan time from count_cartesian_plane_sampling. Check TR and scan time
-#    against generate() exactly, and that the scan's RMS angle does not
-#    exceed the preview's.
+#    against generate() exactly, the effective TE to a fraction of a
+#    millisecond, and that the scan's RMS angle does not exceed the preview's.
