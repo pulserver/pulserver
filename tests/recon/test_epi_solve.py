@@ -514,6 +514,43 @@ def test_a_calibration_is_fitted_at_the_epi_sobolev_weight_and_a_slab_without_ph
     assert given == {"sobolev": 1.0, **pole, **epi.map_crop()}
 
 
+@pytest.mark.parametrize(
+    ("voxel_mm", "margin"), [((1.0, 2.0, 2.0), 6), ((0.8, 0.5, 0.5), 12), (None, 3)]
+)
+def test_epi_maps_are_cropped_with_the_margin_in_voxels_of_the_finest_axis(
+    monkeypatch, voxel_mm, margin
+):
+    from pulserver.recon.handlers import epi
+
+    given = {}
+    monkeypatch.setattr(
+        epi, "nlinv_estimate", lambda kspace, **options: given.update(options)
+    )
+    monkeypatch.setattr(epi, "EPI_MAP_CROP", 0.8)
+    monkeypatch.setattr(epi, "EPI_MAP_MARGIN_MM", 6.0)
+
+    epi.epi_nlinv_estimate(np.ones((2, 1, 4, 4), np.complex64), voxel_mm)
+
+    assert given["crop"] == 0.8
+    assert given["margin"] == margin
+
+
+def test_epi_calibration_maps_are_zero_outside_the_object_and_its_margin():
+    from pulserver.recon.handlers import epi
+
+    shape = (1, 48, 48)
+    image = _phantom(shape)
+    maps = _maps(shape, coils=8)
+    kspace = _kspace(image, maps)
+
+    fitted = epi.epi_nlinv_estimate(kspace, (2.0, 2.0, 2.0)).numpy()
+
+    _, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
+    far = (y / 6.0) ** 2 + (x / 5.0) ** 2 > 16
+    assert np.abs(fitted.reshape(maps.shape))[:, far].max() == 0
+    assert np.abs(fitted.reshape(maps.shape))[:, np.abs(image) > 0].min() > 0
+
+
 def test_full_resolution_maps_of_a_threefold_undersampled_slice_follow_steep_coil_sensitivities_on_any_device(
     device,
 ):
