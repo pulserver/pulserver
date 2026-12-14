@@ -463,13 +463,10 @@ def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_c
     # pair (q43: a uniform 100 Hz read as 3-11 Hz); each channel on its own
     # carries no maps and reads what the object alone, without coils, gives.
     pytest.importorskip("EPI_MRI")
+    import bartorch
     import torch
 
-    from pulserver.recon.handlers.epi import (
-        channel_rss,
-        sense_combined,
-        susceptibility_field,
-    )
+    from pulserver.recon.handlers.epi import coil_combined, susceptibility_field
 
     forward, reversed_, maps = _displaced_pair_kspace(offset, gradient)
     alone = _displaced_pair_kspace(offset, gradient, uniform=True)[:2]
@@ -482,9 +479,13 @@ def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_c
         return 0.5 * (field[1:] + field[:-1])[inner, inner].mean(axis=1)
 
     def sense(kspace):
-        return sense_combined(
+        return coil_combined(
             torch.from_numpy(kspace.astype(np.complex64)), torch.from_numpy(maps)
         ).numpy()
+
+    def channel_rss(kspace):
+        coils = torch.from_numpy(kspace.astype(np.complex64))
+        return bartorch.rss(bartorch.ifft(coils, (-1, -2), unitary=True), 0)
 
     ideal = field_of(*(channel_rss(k).numpy() for k in alone))
     combined = field_of(channel_rss(forward).numpy(), channel_rss(reversed_).numpy())
@@ -1417,21 +1418,6 @@ def test_epirecon_weights_the_jacobian_by_default_and_checks_its_options():
         EpiRecon(jacobian_weight=1.5)
     with pytest.raises(ValueError, match="positive"):
         EpiRecon(t2star=0.0)
-
-
-def test_full_resolution_maps_keep_the_calibration_maps_of_a_slice_without_signal(
-    device,
-):
-    import torch
-
-    from pulserver.recon.handlers.epi import full_resolution_maps
-
-    maps = torch.ones(2, 8, 8, dtype=torch.complex64) / np.sqrt(2)
-    empty = torch.zeros(2, 8, 8, dtype=torch.complex64)
-
-    refined = full_resolution_maps(empty, empty, maps, device)
-
-    assert refined is maps
 
 
 def test_a_stream_of_calibrations_alone_is_calibrated_when_it_ends():

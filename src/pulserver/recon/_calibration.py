@@ -366,7 +366,7 @@ def volume_coil_maps(
     stack = np.stack(planes, axis=1)
     from bartorch import fft
 
-    kspace = fft(torch.from_numpy(stack), (1,), unitary=True).reshape(stack.shape)
+    kspace = fft(torch.from_numpy(stack), (1,), unitary=True)
     maps = estimate(kspace.contiguous().to(_device(context)))
     maps = np.asarray(maps.detach().cpu().numpy(), dtype=np.complex64)
     if maps.shape != stack.shape:
@@ -1002,30 +1002,21 @@ def geometric_basis_on(basis: Basis, fov: float, columns: int, to_fov: float) ->
 
     Both grids are centred as an FFT centres them (position ``n // 2`` at the
     centre). The projection at each new position is interpolated linearly
-    between its neighbours (:func:`bartorch.interpolate`), the outermost held
-    beyond the basis's grid, and made orthonormal again by its polar factor,
+    between its neighbours, the outermost held beyond the basis's grid, and
+    made orthonormal again by its polar factor (:func:`bartorch.tools.ccregrid`),
     so the virtual channels of a readout on the new grid are those of the
     basis where the two grids meet: a field pair sampled on another matrix
     than its scan is compressed onto the scan's channels.
     """
-    import bartorch
     import torch
+    from bartorch import tools
 
-    length = basis.matrix.shape[0]
-    centres = (np.arange(columns) - columns // 2) * (float(to_fov) / columns)
-    index = np.clip(centres * length / float(fov) + length // 2, 0, length - 1)
-    along_last = np.ascontiguousarray(basis.matrix.transpose(1, 2, 0), np.complex64)
-    sampled = (
-        bartorch.interpolate(
-            torch.from_numpy(along_last),
-            torch.from_numpy(index.astype(np.float32)[:, None]),
-            axes=(2,),
-        )
-        .numpy()
-        .transpose(2, 0, 1)
-    )
-    left, _, right = np.linalg.svd(sampled, full_matrices=False)
-    matrix = np.ascontiguousarray(left @ right).astype(np.complex64)
+    matrix = tools.ccregrid(
+        torch.from_numpy(np.ascontiguousarray(basis.matrix, np.complex64)),
+        fov,
+        columns,
+        to_fov,
+    ).numpy()
     return Basis(
         matrix, basis.n_virtual, digest(matrix, basis.n_virtual, "geometric", basis.id)
     )
