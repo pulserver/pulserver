@@ -45,10 +45,9 @@ work = Path(tempfile.mkdtemp())
 (work / "sequences").mkdir()
 (work / "recon").mkdir()
 
-(work / "sequences" / "my_gre.py").write_text("""
-from types import SimpleNamespace
+(work / "sequences" / "my_gre.py").write_text('''
+import math
 
-import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences import steady_state_dummies
 
@@ -61,137 +60,104 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import TEPreset, TRPreset, UIParam
-from pulserver.tools import arguments, grad_repetition, rf_layout
+from pulserver.tools import grad_repetition, rf_layout
 
-
-def gre2d_events(
-    system, fov, n_x, n_y, slice_thickness, flip_angle_deg, te, tr, dwell
-):
-    rf, gz, gz_reph = pp.make_sinc_pulse(
-        flip_angle=np.deg2rad(flip_angle_deg),
-        duration=2e-3,
-        slice_thickness=slice_thickness,
-        apodization=0.42,
-        time_bw_product=4,
-        system=system,
-        return_gz=True,
-        use="excitation",
-    )
-    gx = pp.make_trapezoid(
-        "x", flat_area=n_x / fov, flat_time=2 * n_x * dwell, system=system
-    )
-    adc = pp.make_adc(2 * n_x, dwell=dwell, delay=gx.rise_time, system=system)
-    gx_pre = pp.make_trapezoid("x", area=-gx.area / 2, system=system)
-    gy_pre = pp.make_trapezoid("y", area=n_y / 2 / fov, system=system)
-    gx_spoil = pp.make_trapezoid("x", area=2 * n_x / fov, system=system)
-
-    # Shortest TE: from the RF centre to the centre of the readout.
-    raster = system.block_duration_raster
-    prephaser = pp.calc_duration(gx_pre, gy_pre, gz_reph)
-    te_min = (
-        pp.calc_duration(gz)
-        - rf.delay
-        - pp.calc_rf_center(rf)[0]
-        + prephaser
-        + adc.delay
-        + adc.num_samples / 2 * adc.dwell
-    )
-    te_min = raster * np.ceil(te_min / raster - 1e-6)
-    te = te_min if te is None else te
-    if te < te_min - 1e-9:
-        raise ValueError(
-            f"the requested TE of {te * 1e3:.3f} ms is shorter than the "
-            f"{te_min * 1e3:.3f} ms this readout can achieve"
-        )
-    te_delay = pp.round_to_raster(te - te_min, raster)
-
-    # Shortest TR: every block of one TR, back to back.
-    tr_min = (
-        pp.calc_duration(gz)
-        + prephaser
-        + te_delay
-        + pp.calc_duration(gx)
-        + pp.calc_duration(gx_spoil, gy_pre)
-    )
-    tr = tr_min if tr is None else tr
-    if tr < tr_min - 1e-9:
-        raise ValueError(
-            f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
-            f"{tr_min * 1e3:.3f} ms one TR takes at this TE"
-        )
-    tr_delay = pp.round_to_raster(tr - tr_min, raster)
-
-    return SimpleNamespace(
-        rf=rf,
-        gz=gz,
-        gz_reph=gz_reph,
-        gx_pre=gx_pre,
-        gy_pre=gy_pre,
-        gx=gx,
-        adc=adc,
-        gx_spoil=gx_spoil,
-        te=te,
-        tr=tr,
-        te_delay=te_delay,
-        tr_delay=tr_delay,
-    )
-
-
-
-
-def add_tr(seq, events, ky, phase, line=None):
-    events.rf.phase_offset = phase
-    events.adc.phase_offset = phase
-    seq.add_block(events.rf, events.gz)
-    seq.add_block(events.gx_pre, pp.scale_grad(events.gy_pre, ky), events.gz_reph)
-    if events.te_delay > 0:
-        seq.add_block(pp.make_delay(events.te_delay))
-    if line is None:
-        seq.add_block(events.gx)
-    else:
-        label = pp.make_label(type="SET", label="LIN", value=line)
-        seq.add_block(events.gx, events.adc, label)
-    seq.add_block(events.gx_spoil, pp.scale_grad(events.gy_pre, -ky))
-    if events.tr_delay > 0:
-        seq.add_block(pp.make_delay(events.tr_delay))
+FOV = 0.22  # m
+DWELL = 10e-6  # s, on the ADC raster
 
 
 def gre2d(
     system,
     *,
-    fov=220e-3,
-    n_x=128,
-    n_y=128,
-    slice_thickness=5e-3,
-    flip_angle_deg=12.0,
+    flip_deg=12.0,
     te=None,
     tr=None,
-    dwell=10e-6,
+    n_lines=128,
+    n_readout=128,
+    slice_thickness=5e-3,
     n_dummy=None,
+    lines=None,
 ):
-    events = gre2d_events(
-        system, fov, n_x, n_y, slice_thickness, flip_angle_deg, te, tr, dwell
+    """2D RF-spoiled gradient echo, one TR per phase-encode line.
+
+    te, tr: in s; None plays the shortest the events allow.
+    n_dummy: TRs without ADC before the first line; None reaches the steady state.
+    lines: the phase-encode lines to play; all of them by default.
+    """
+    # Events every TR shares
+    rf, gz, gz_rephase = pp.make_sinc_pulse(
+        math.radians(flip_deg), duration=1e-3, slice_thickness=slice_thickness,
+        return_gz=True, system=system, use="excitation")  # fmt: skip
+    readout = pp.make_trapezoid(
+        "x", flat_area=n_readout / FOV, flat_time=2 * n_readout * DWELL, system=system
     )
+    adc = pp.make_adc(  # 2x oversampled
+        2 * n_readout, dwell=DWELL, delay=readout.rise_time, system=system
+    )
+    prephase = pp.make_trapezoid("x", area=-readout.area / 2, duration=1e-3, system=system)
+    spoiler = pp.make_trapezoid("z", area=2 * n_readout / FOV, duration=2e-3, system=system)
+
+    # Shortest TE: from the RF centre to the centre of the readout.
+    raster = system.block_duration_raster
+    te_min = (
+        pp.calc_duration(rf, gz) - rf.delay - pp.calc_rf_center(rf)[0]
+        + pp.calc_duration(gz_rephase, prephase)
+        + adc.delay + adc.num_samples / 2 * adc.dwell
+    )  # fmt: skip
+    te_min = raster * math.ceil(te_min / raster - 1e-6)
+    if te is None:
+        te = te_min
+    if te < te_min - 1e-9:
+        raise ValueError(
+            f"the requested TE of {te * 1e3:.3f} ms is shorter than the "
+            f"{te_min * 1e3:.3f} ms this readout can achieve"
+        )
+    te_fill = pp.make_delay(raster * round((te - te_min) / raster))
+
+    # Shortest TR: the blocks of one TR, back to back.
+    busy = (pp.calc_duration(rf, gz) + pp.calc_duration(gz_rephase, prephase)
+            + pp.calc_duration(te_fill) + pp.calc_duration(readout, adc)
+            + pp.calc_duration(spoiler))  # fmt: skip
+    if tr is None:
+        tr = busy
+    if tr < busy - 1e-9:
+        raise ValueError(
+            f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
+            f"{busy * 1e3:.3f} ms one TR takes at this TE"
+        )
+    fill = pp.make_delay(raster * round((tr - busy) / raster))  # the rest of the TR
+
     if n_dummy is None:
-        n_dummy = steady_state_dummies(events.tr, flip_angle_deg)
+        n_dummy = steady_state_dummies(tr, flip_deg)
+    if lines is None:
+        lines = range(n_lines)
+    plays = [None] * n_dummy + list(lines)  # None: a dummy TR
+    rf_phases = pp.make_rf_spoiling_schedule(len(plays), increment=math.radians(117))
 
     seq = pp.Sequence(system)
-    lines = [None] * n_dummy + list(range(n_y))
-    phases = pp.make_rf_spoiling_schedule(len(lines), increment=np.deg2rad(117))
-    for line, phase in zip(lines, phases, strict=True):
-        ky = 0.0 if line is None else (line - n_y // 2) / (n_y / 2)
-        add_tr(seq, events, ky, phase, line)
+    for line, rf_phase in zip(plays, rf_phases, strict=True):
+        rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
+        area = 0.0 if line is None else (line - n_lines / 2) / FOV
+        phase = pp.make_trapezoid("y", area=area, duration=1e-3, system=system)
+        seq.add_block(rf, gz)  # excite the slice
+        seq.add_block(gz_rephase, prephase, phase)  # encode the line
+        seq.add_block(te_fill)
+        if line is None:
+            seq.add_block(readout)  # dummy: no ADC
+        else:
+            seq.add_block(readout, adc, pp.make_label(type="SET", label="LIN", value=line))
+        seq.add_block(spoiler, pp.scale_grad(phase, -1))  # rewind, spoil
+        seq.add_block(fill)
 
-    seq.set_definition("FOV", [fov, fov, slice_thickness])
-    seq.set_definition("Matrix", [n_x, n_y, 1])
+    seq.set_definition("FOV", [FOV, FOV, slice_thickness])
+    seq.set_definition("Matrix", [n_readout, n_lines, 1])
     seq.set_definition("Name", "gre2d")
-    seq.set_definition("TE", events.te)
-    seq.set_definition("TR", events.tr)
+    seq.set_definition("TE", te)
+    seq.set_definition("TR", tr)
     return seq
 
 
-
-def noise_scan(system, n_readouts=32, n_samples=256, dwell=10e-6):
+def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
     seq = pp.Sequence(system)
     adc = pp.make_adc(n_samples, dwell=dwell, system=system)
     noise = pp.make_label(type="SET", label="NOISE", value=True)
@@ -201,15 +167,13 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=10e-6):
     return seq
 
 
-NOISE = {"n_readouts": 32, "n_samples": 256, "dwell": 10e-6}
+NOISE = {"n_readouts": 32, "n_samples": 256, "dwell": DWELL}
 
 
-class Gre(SequencePlugin):
+class Gre2D(SequencePlugin):
     app = gre2d
     protocol = {
-        UIParam.FLIP: FloatParam(
-            "flip_angle_deg", unit="deg", range_min=1, range_max=90
-        ),
+        UIParam.FLIP: FloatParam("flip_deg", unit="deg", range_min=1.0, range_max=90.0),
         UIParam.TE: TimeParam(
             "te", range_min=1000, range_max=80_000, presets={TEPreset.MINIMUM: None}
         ),
@@ -219,49 +183,39 @@ class Gre(SequencePlugin):
             range_max=5_000_000,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: IntParam("n_lines", range_min=32, range_max=512, range_incr=2),
     }
 
     def generate(self, system, protocol):
-        return [noise_scan(system, **NOISE), self.app(system, **protocol.arguments)]
+        args = protocol.arguments  # flip_deg, te, tr, n_lines: the arguments of gre2d
+        return [noise_scan(system, **NOISE), gre2d(system, **args)]
 
     def evaluate(self, system, protocol):
-        a = arguments(self, protocol)
-        events = gre2d_events(
-            system,
-            a["fov"],
-            a["n_x"],
-            a["n_y"],
-            a["slice_thickness"],
-            a["flip_angle_deg"],
-            a["te"],
-            a["tr"],
-            a["dwell"],
+        args = protocol.arguments
+        n_lines = args["n_lines"]
+
+        # One TR on line 0: the largest phase encode. Its TE and TR are the scan's.
+        one_tr = gre2d(system, **{**args, "n_dummy": 0, "lines": [0]})
+        te, tr = one_tr.definitions["TE"][0], one_tr.definitions["TR"][0]
+
+        # Scan time: the noise scan, then the dummies and one TR per line.
+        noise_adc = pp.make_adc(
+            NOISE["n_samples"], dwell=NOISE["dwell"], system=system
         )
-
-        # One TR, at the edge of k-space.
-        edge = pp.Sequence(system)
-        add_tr(edge, events, ky=-1.0, phase=0.0, line=0)
-        edge.set_definition("TR", events.tr)
-
-        # The scan time, counted.
-        n_dummy = a["n_dummy"]
-        if n_dummy is None:
-            n_dummy = steady_state_dummies(events.tr, a["flip_angle_deg"])
-        noise_adc = pp.make_adc(NOISE["n_samples"], dwell=NOISE["dwell"], system=system)
         noise = NOISE["n_readouts"] * pp.calc_duration(noise_adc)
-        duration = noise + (n_dummy + a["n_y"]) * events.tr
+        n_dummy = steady_state_dummies(tr, args["flip_deg"])
+        duration = noise + (n_dummy + n_lines) * tr
 
-        return Evaluation(
-            protocol.replace({UIParam.TE: events.te, UIParam.TR: events.tr}),
-            duration,
-            rf_layout=rf_layout(edge, scaled=True),
-            grad_layout=GradLayout.of(
-                [grad_repetition(edge, "main", events.tr, control=UIParam.TR)]
+        return Evaluation(  # the reply to the console
+            protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
+            duration,  # scan time on the console
+            rf_layout=rf_layout(one_tr, scaled=True),  # SAR, peak B1
+            grad_layout=GradLayout.of(  # gradient heating
+                [grad_repetition(one_tr, "main", tr, control=UIParam.TR)]
             ),
-            sequence=edge,
+            sequence=one_tr,  # PNS and slew, checked before generate()
         )
-""")
+''')
 
 (work / "recon" / "my_pics.py").write_text("""
 import torch
