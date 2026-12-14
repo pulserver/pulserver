@@ -1,0 +1,971 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>5. When one TR is too slow: 3D FSE &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../../_static/documentation_options.js?v=b1def801"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/gallery/01-course/05_fse_evaluate';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../../../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/latest/generated/gallery/01-course/05_fse_evaluate.html" />
+    <link rel="icon" href="../../../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="6. What your recon receives" href="06_reconstruction_plugin.html" />
+    <link rel="prev" title="4. What the scanner plays" href="04_scanner_representation.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="latest" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../../../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../../index.html">
+                    Homepage
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. Your first scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="02_three_hooks.html">2. The three hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. An evaluate() like a product</a></li>
+<li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. What the scanner plays</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">5. When one TR is too slow: 3D FSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="06_reconstruction_plugin.html">6. What your recon receives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="07_recon_plugin.html">7. Your recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="08_receive.html">8. Work as the readouts arrive</a></li>
+<li class="toctree-l3"><a class="reference internal" href="09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/generated/gallery/01-course/05_fse_evaluate.rst" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fgenerated/gallery/01-course/05_fse_evaluate.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../../_sources/generated/gallery/01-course/05_fse_evaluate.rst" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.rst</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>5. When one TR is too slow: 3D FSE</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-sequence">The sequence</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-operator-and-the-scanner-need">What the operator and the scanner need</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-evaluate">Your evaluate</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-fast">How fast</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#are-the-approximations-right">Are the approximations right?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#take-home">Take-home</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <div class="sphx-glr-download-link-note admonition note">
+<p class="admonition-title">Note</p>
+<p><a class="reference internal" href="#sphx-glr-download-generated-gallery-01-course-05-fse-evaluate-py"><span class="std std-ref">Go to the end</span></a>
+to download the full example code.</p>
+</div>
+<section class="sphx-glr-example-title" id="when-one-tr-is-too-slow-3d-fse">
+<span id="sphx-glr-generated-gallery-01-course-05-fse-evaluate-py"></span><h1>5. When one TR is too slow: 3D FSE<a class="headerlink" href="#when-one-tr-is-too-slow-3d-fse" title="Link to this heading">#</a></h1>
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/latest/_colab/01-course/05_fse_evaluate.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+</a>
+<p>In lesson 3 <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> designed one TR of a gradient echo and counted
+the rest. A 3D fast spin echo with a variable refocusing train, the kind of
+scan a product calls CUBE, SPACE or VISTA, breaks that recipe: its TR is a
+whole echo train, and the train’s flip angles come out of an optimization
+that takes seconds. The operator cannot wait seconds on every keystroke.</p>
+<p>So <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> approximates. The trick is to ask what the operator and the
+scanner actually need from the train, and to get each piece the cheapest
+way that is still exact, or a safe bound.</p>
+<p><strong>Learning objectives</strong></p>
+<ul class="simple">
+<li><p>See why one fitted echo train is too slow for <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code>.</p></li>
+<li><p>Split what an evaluation reports into what each piece needs: timing,
+gradients, RF energy, effective TE.</p></li>
+<li><p>Replace the train by cheaper designs that give each piece exactly, or
+bound it from above.</p></li>
+<li><p>Check the approximations against the generated scan.</p></li>
+</ul>
+<p>Previous: <a class="reference internal" href="04_scanner_representation.html"><span class="doc">4. What the scanner plays</span></a>. Next:
+<a class="reference internal" href="06_reconstruction_plugin.html"><span class="doc">6. What your recon receives</span></a>, where you follow the raw data on their way
+back.</p>
+<section id="the-sequence">
+<h2>The sequence<a class="headerlink" href="#the-sequence" title="Link to this heading">#</a></h2>
+<p>The sequence function is pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">fse3d</span></code>: a 3D fast spin echo, one
+echo train per TR, each echo one <span class="math notranslate nohighlight">\((k_y, k_z)\)</span> view. Here it plays a
+Busse train (Busse et al., MRM 2006): after a few startup echoes, the
+refocusing angles drop from the maximum to a minimum and rise towards a
+centre angle, so the signal along the train stays flat and the
+point-spread function stays narrow over long trains, at a fraction of the
+SAR of 180° pulses. pypulseqpp finds the angles with an inverse
+extended-phase-graph solve, then refines them with a fit through blochsim’s
+differentiable EPG simulation.</p>
+<p>The plugin fixes what the operator does not edit, by name: full sampling,
+its calibration region, and the startup echoes of the Busse train.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">functools</span><span class="w">
+</span><span class="kn">import</span><span class="w"> </span><span class="nn">time</span><span class="w">
+</span><span class="w">
+</span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
+</span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="nn">.</span><span class="nn">sequences</span><span class="nn">.</span><span class="nn">sequence</span><span class="nn">.</span><span class="nn">fse3D_sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">fse3d</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">pp</span><span class="o">.</span><span class="n">Opts</span></a><span class="p">(</span><span class="n">max_grad</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">grad_unit</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">mT/m</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">max_slew</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">slew_unit</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">T/m/s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">SAMPLING</span></a> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">ry</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">rz</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">n_acs_y</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">24</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">n_acs_z</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">16</span><span class="p">}</span><span class="w">
+</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">STARTUP_ECHOES</span></a> <span class="o">=</span> <span class="mi">6</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">functools</span><span class="o">.</span><span class="n">partial</span></a><span class="p">(</span><span class="w">
+</span>    <span class="n">fse3d</span><span class="p">,</span><span class="w">
+</span>    <span class="n">te</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span><span class="w">
+</span>    <span class="n">flip_modulation</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">busse</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
+</span>    <span class="n">busse_optimize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="w">
+</span>    <span class="n">busse_startup_echoes</span><span class="o">=</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">STARTUP_ECHOES</span></a><span class="p">,</span><span class="w">
+</span>    <span class="o">*</span><span class="o">*</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">SAMPLING</span></a><span class="p">,</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<p>One echo train, as <code class="docutils literal notranslate"><span class="pre">generate()</span></code> designs it: the default protocol, a
+1 mm isotropic brain volume with 45 acquired echoes per train, reduced to
+the views of a single train.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">start</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">train</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">n_dummy</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ry</span><span class="o">=</span><span class="mi">240</span><span class="p">,</span> <span class="n">rz</span><span class="o">=</span><span class="mi">240</span><span class="p">,</span> <span class="n">n_acs_y</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">n_acs_z</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">seconds</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span> <span class="o">-</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">start</span></a><span class="w">
+</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">angles</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.asarray.html#numpy.asarray" title="numpy.asarray"><span class="n">np</span><span class="o">.</span><span class="n">asarray</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">train</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">RefocusingFlipAngles</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">one fitted train: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">seconds</span></a><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s, </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">angles</span><span class="o">.</span><span class="n">size</span></a><span class="si">}</span><span class="s2"> refocusing pulses</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<img src="../../../_images/sphx_glr_05_fse_evaluate_001.png" srcset="../../../_images/sphx_glr_05_fse_evaluate_001.png" alt="05 fse evaluate" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>one fitted train: 9.7 s, 51 refocusing pulses
+</pre></div>
+</div>
+<p>That is one TR, and it takes seconds: far over the few tens of
+milliseconds an edit may take. Lesson 3’s recipe, design one TR, does not
+fit here.</p>
+</section>
+<section id="what-the-operator-and-the-scanner-need">
+<h2>What the operator and the scanner need<a class="headerlink" href="#what-the-operator-and-the-scanner-need" title="Link to this heading">#</a></h2>
+<p>Take apart what <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> reports, and what each piece depends on:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Reported</p></th>
+<th class="head"><p>Depends on</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>TR, scan time, echo spacing</p></td>
+<td><p>the durations of the pulses and gradients, not the angles</p></td>
+</tr>
+<tr class="row-odd"><td><p>gradient heating, nerve stimulation</p></td>
+<td><p>the gradients, largest at the edges of k-space, not the angles</p></td>
+</tr>
+<tr class="row-even"><td><p>SAR, peak B1</p></td>
+<td><p>the RF energy of a train, and its largest angle</p></td>
+</tr>
+<tr class="row-odd"><td><p>effective TE</p></td>
+<td><p>the angles</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Only the last two need the angles, and neither needs the fit:</p>
+<ol class="arabic simple">
+<li><p><strong>Timing and gradients: a constant train at the maximum angle.</strong> It has
+as many pulses as the Busse train, of the same shape and duration, and
+the same gradients, so it lasts as long and plays the same gradients.
+Designed at the centre and edge views only, its gradients are the
+largest of the scan.</p></li>
+<li><p><strong>Effective TE and RF energy: the solve, without the fit.</strong> The
+inverse EPG solve alone is fast. It gives the contrast-equivalent TE and
+the angles, whose root mean square gives the energy of a train. The fit
+only refines the shape of the signal, and keeps the train’s RF energy
+within the solve’s, so the solve’s energy bounds what the scan plays.</p></li>
+</ol>
+<p>The scan time is counted from the views, as in lesson 3: whole trains,
+plus dummies.</p>
+</section>
+<section id="your-evaluate">
+<h2>Your evaluate<a class="headerlink" href="#your-evaluate" title="Link to this heading">#</a></h2>
+<p>The plugin exposes the parameters an operator expects of a 3D FSE: TE (the
+effective TE), TR, echo train length, the matrix and the partitions, and the
+Busse maximum angle as the flip angle. The two approximations are two
+calls of the same function with different arguments.</p>
+<p>Two tools of <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.tools</span></code> keep it short: <code class="docutils literal notranslate"><span class="pre">extremes</span></code>, the
+arguments that design only the centre and edge views of the phase- and
+partition-encoding axes, and <code class="docutils literal notranslate"><span class="pre">echo_train_layout</span></code>, the RF layout of an echo
+train with its refocusing pulses at a given RMS angle.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><span class="n">Evaluation</span></a><span class="p">,</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.FloatParam.html#pulserver.design.FloatParam" title="pulserver.design.FloatParam"><span class="n">FloatParam</span></a><span class="p">,</span><span class="w">
+</span>    <span class="n">GradLayout</span><span class="p">,</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.IntParam.html#pulserver.design.IntParam" title="pulserver.design.IntParam"><span class="n">IntParam</span></a><span class="p">,</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="n">SequencePlugin</span></a><span class="p">,</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.TimeParam.html#pulserver.design.TimeParam" title="pulserver.design.TimeParam"><span class="n">TimeParam</span></a><span class="p">,</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">TEPreset</span><span class="p">,</span> <span class="n">UIParam</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.echo_train_layout.html#pulserver.tools.echo_train_layout" title="pulserver.tools.echo_train_layout"><span class="n">echo_train_layout</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.extremes.html#pulserver.tools.extremes" title="pulserver.tools.extremes"><span class="n">extremes</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.grad_repetition.html#pulserver.tools.grad_repetition" title="pulserver.tools.grad_repetition"><span class="n">grad_repetition</span></a><span class="w">
+</span><span class="w">
+</span><span class="w">
+</span><span class="k">class</span><span class="w"> </span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="nc">Fse3D</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="n">SequencePlugin</span></a><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <span class="n">app</span> <span class="o">=</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a><span class="w">
+</span>    <span class="n">protocol</span> <span class="o">=</span> <span class="p">{</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.TimeParam.html#pulserver.design.TimeParam" title="pulserver.design.TimeParam"><span class="n">TimeParam</span></a><span class="p">(</span><span class="w">
+</span>            <span class="s2">&quot;</span><span class="s2">busse_effective_te</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
+</span>            <span class="n">range_min</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span><span class="w">
+</span>            <span class="n">range_max</span><span class="o">=</span><span class="mi">500_000</span><span class="p">,</span><span class="w">
+</span>            <span class="n">presets</span><span class="o">=</span><span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><span class="n">TEPreset</span><span class="o">.</span><span class="n">MINIMUM</span></a><span class="p">:</span> <span class="kc">None</span><span class="p">}</span><span class="p">,</span><span class="w">
+</span>        <span class="p">)</span><span class="p">,</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.TimeParam.html#pulserver.design.TimeParam" title="pulserver.design.TimeParam"><span class="n">TimeParam</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">tr</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">range_min</span><span class="o">=</span><span class="mi">10_000</span><span class="p">,</span> <span class="n">range_max</span><span class="o">=</span><span class="mi">10_000_000</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">FLIP</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.FloatParam.html#pulserver.design.FloatParam" title="pulserver.design.FloatParam"><span class="n">FloatParam</span></a><span class="p">(</span><span class="w">
+</span>            <span class="s2">&quot;</span><span class="s2">busse_maximum_angle_deg</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">deg</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">range_min</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">range_max</span><span class="o">=</span><span class="mi">179</span><span class="w">
+</span>        <span class="p">)</span><span class="p">,</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.IntKey.html#pulserver.protocol.IntKey" title="pulserver.protocol.IntKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">ETL</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.IntParam.html#pulserver.design.IntParam" title="pulserver.design.IntParam"><span class="n">IntParam</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">etl</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">range_min</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">range_max</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.IntKey.html#pulserver.protocol.IntKey" title="pulserver.protocol.IntKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">NY</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.IntParam.html#pulserver.design.IntParam" title="pulserver.design.IntParam"><span class="n">IntParam</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">n_y</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">range_min</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">range_max</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">range_incr</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.IntKey.html#pulserver.protocol.IntKey" title="pulserver.protocol.IntKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">NSLICES</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.IntParam.html#pulserver.design.IntParam" title="pulserver.design.IntParam"><span class="n">IntParam</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">n_z</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">range_min</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">range_max</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>    <span class="p">}</span><span class="w">
+</span><span class="w">
+</span>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span>        <span class="n">args</span> <span class="o">=</span> <span class="n">protocol</span><span class="o">.</span><span class="n">arguments</span>  <span class="c1"># TE, TR, angle, etl, n_y, n_z: arguments of fse3d</span><span class="w">
+</span>        <span class="n">etl</span><span class="p">,</span> <span class="n">n_y</span><span class="p">,</span> <span class="n">n_z</span> <span class="o">=</span> <span class="n">args</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">etl</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">args</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">n_y</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">args</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">n_z</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
+</span>        <span class="n">one_train</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">n_dummy</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">busse_optimize</span><span class="s2">&quot;</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span><span class="w">
+</span><span class="w">
+</span>        <span class="c1"># 1. Timing and gradients: a constant train at the maximum angle, as</span><span class="w">
+</span>        <span class="c1">#    many pulses as the Busse train, at the centre and edge views.</span><span class="w">
+</span>        <span class="n">bound</span> <span class="o">=</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a><span class="p">(</span><span class="w">
+</span>            <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span><span class="w">
+</span>            <span class="o">*</span><span class="o">*</span><span class="n">args</span><span class="w">
+</span>            <span class="o">|</span> <span class="n">one_train</span><span class="w">
+</span>            <span class="o">|</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.extremes.html#pulserver.tools.extremes" title="pulserver.tools.extremes"><span class="n">extremes</span></a><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">y</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">z</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span>            <span class="o">|</span> <span class="p">{</span><span class="w">
+</span>                <span class="s2">&quot;</span><span class="s2">flip_modulation</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">constant</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
+</span>                <span class="s2">&quot;</span><span class="s2">refocusing_angle_deg</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">args</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">busse_maximum_angle_deg</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
+</span>                <span class="s2">&quot;</span><span class="s2">etl</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">etl</span> <span class="o">+</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">STARTUP_ECHOES</span></a><span class="p">,</span><span class="w">
+</span>                <span class="s2">&quot;</span><span class="s2">busse_effective_te</span><span class="s2">&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span><span class="w">
+</span>            <span class="p">}</span><span class="p">,</span><span class="w">
+</span>        <span class="p">)</span><span class="w">
+</span>        <span class="n">tr</span> <span class="o">=</span> <span class="n">bound</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">TR</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w">
+</span><span class="w">
+</span>        <span class="c1"># 2. Effective TE and RF energy: the Busse solve, without the fit, on</span><span class="w">
+</span>        <span class="c1">#    the centre view alone.</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">centre</span></a> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">ry</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">n_y</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">rz</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">n_z</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">n_acs_y</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">n_acs_z</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span><span class="w">
+</span>        <span class="n">solved</span> <span class="o">=</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="o">*</span><span class="o">*</span><span class="n">args</span> <span class="o">|</span> <span class="n">one_train</span> <span class="o">|</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">centre</span></a><span class="p">)</span><span class="w">
+</span>        <span class="n">te</span> <span class="o">=</span> <span class="n">solved</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">EffectiveEchoTime</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-attribute reference external" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.float64" title="numpy.float64"><span class="n">rms</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ufunc.html#numpy.ufunc" title="numpy.ufunc"><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.mean.html#numpy.mean" title="numpy.mean"><span class="n">np</span><span class="o">.</span><span class="n">mean</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ufunc.html#numpy.ufunc" title="numpy.ufunc"><span class="n">np</span><span class="o">.</span><span class="n">square</span></a><span class="p">(</span><span class="n">solved</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">RefocusingFlipAngles</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span>        <span class="c1"># Scan time: whole trains of views, plus dummies.</span><span class="w">
+</span>        <span class="n">calibrating</span><span class="p">,</span> <span class="n">imaging</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.count_cartesian_plane_sampling.html#pypulseqpp.count_cartesian_plane_sampling" title="pypulseqpp.count_cartesian_plane_sampling"><span class="n">pp</span><span class="o">.</span><span class="n">count_cartesian_plane_sampling</span></a><span class="p">(</span><span class="w">
+</span>            <span class="p">(</span><span class="n">n_y</span><span class="p">,</span> <span class="n">n_z</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>            <span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">SAMPLING</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">ry</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">SAMPLING</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">rz</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>            <span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">SAMPLING</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">n_acs_y</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">SAMPLING</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">n_acs_z</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>            <span class="n">elliptical</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="w">
+</span>            <span class="n">train_length</span><span class="o">=</span><span class="n">etl</span><span class="p">,</span><span class="w">
+</span>        <span class="p">)</span><span class="w">
+</span>        <span class="n">trains</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">calibrating</span> <span class="o">+</span> <span class="n">imaging</span><span class="p">)</span> <span class="o">/</span><span class="o">/</span> <span class="n">etl</span><span class="p">)</span><span class="w">
+</span>        <span class="n">dummies</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp-sequences sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.sequences.steady_state_dummies.html#pypulseqpp.sequences.steady_state_dummies" title="pypulseqpp.sequences.steady_state_dummies"><span class="n">pp</span><span class="o">.</span><span class="n">sequences</span><span class="o">.</span><span class="n">steady_state_dummies</span></a><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span>        <span class="k">return</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><span class="n">Evaluation</span></a><span class="p">(</span>  <span class="c1"># the reply to the console</span><span class="w">
+</span>            <span class="n">protocol</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">:</span> <span class="n">te</span><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">:</span> <span class="n">tr</span><span class="p">}</span><span class="p">)</span><span class="p">,</span>  <span class="c1"># Minimum -&gt; ms</span><span class="w">
+</span>            <span class="p">(</span><span class="n">dummies</span> <span class="o">+</span> <span class="n">trains</span><span class="p">)</span> <span class="o">*</span> <span class="n">tr</span><span class="p">,</span>  <span class="c1"># scan time on the console</span><span class="w">
+</span>            <span class="n">rf_layout</span><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.echo_train_layout.html#pulserver.tools.echo_train_layout" title="pulserver.tools.echo_train_layout"><span class="n">echo_train_layout</span></a><span class="p">(</span><span class="n">bound</span><span class="p">,</span> <span class="p">[</span><span class="n">etl</span><span class="p">]</span><span class="p">,</span> <span class="p">[</span><span class="n">tr</span><span class="p">]</span><span class="p">,</span> <span class="n">rms_deg</span><span class="o">=</span><span class="p">[</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-attribute reference external" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.float64" title="numpy.float64"><span class="n">rms</span></a><span class="p">]</span><span class="p">)</span><span class="p">,</span>  <span class="c1"># SAR</span><span class="w">
+</span>            <span class="n">grad_layout</span><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-method reference internal" href="../../pulserver.design.GradLayout.of.html#pulserver.design.GradLayout.of" title="pulserver.design.GradLayout.of"><span class="n">GradLayout</span><span class="o">.</span><span class="n">of</span></a><span class="p">(</span>  <span class="c1"># gradient heating</span><span class="w">
+</span>                <span class="p">[</span><a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.grad_repetition.html#pulserver.tools.grad_repetition" title="pulserver.tools.grad_repetition"><span class="n">grad_repetition</span></a><span class="p">(</span><span class="n">bound</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">train</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">tr</span><span class="p">,</span> <span class="n">control</span><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">)</span><span class="p">]</span><span class="w">
+</span>            <span class="p">)</span><span class="p">,</span><span class="w">
+</span>            <span class="n">sequence</span><span class="o">=</span><span class="n">bound</span><span class="p">,</span>  <span class="c1"># PNS and slew, checked before generate()</span><span class="w">
+</span>            <span class="n">echo_spacing</span><span class="o">=</span><span class="n">bound</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">EchoSpacing</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="p">,</span><span class="w">
+</span>        <span class="p">)</span><span class="w">
+</span><span class="w">
+</span>    <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span>        <span class="n">args</span> <span class="o">=</span> <span class="n">protocol</span><span class="o">.</span><span class="n">arguments</span><span class="w">
+</span>        <span class="k">return</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="o">*</span><span class="o">*</span><span class="n">args</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="w">
+</span><span class="n">plugin</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="n">Fse3D</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+</section>
+<section id="how-fast">
+<h2>How fast<a class="headerlink" href="#how-fast" title="Link to this heading">#</a></h2>
+<p>An edit of the TE, as the operator makes it:</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">start</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.Validation.html#pulserver.protocol.Validation" title="pulserver.protocol.Validation"><span class="n">validation</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-method reference internal" href="../../pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><span class="n">plugin</span><span class="o">.</span><span class="n">validate</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">TEPreset</span><span class="o">.</span><span class="n">MINIMUM</span><span class="o">.</span><span class="n">value</span></a><span class="p">}</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">milliseconds</span></a> <span class="o">=</span> <span class="mf">1e3</span> <span class="o">*</span> <span class="p">(</span><a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span> <span class="o">-</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">start</span></a><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">validate: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">milliseconds</span></a><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms, valid: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="bool"><span class="n">validation</span><span class="o">.</span><span class="n">valid</span></a><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">TE </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">validation</span><span class="o">.</span><span class="n">values</span></a><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> ms, </span><span class="s2">&quot;</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">TR </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">validation</span><span class="o">.</span><span class="n">values</span></a><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms, </span><span class="s2">&quot;</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">echo spacing </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">validation</span><span class="o">.</span><span class="n">display</span><span class="o">.</span><span class="n">echo_spacing</span></a><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ms, </span><span class="s2">&quot;</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">scan time </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">validation</span><span class="o">.</span><span class="n">duration</span></a><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> min</span><span class="s2">&quot;</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>validate: 22 ms, valid: True
+TE 70.5 ms, TR 1800 ms, echo spacing 5.88 ms, scan time 30.3 min
+</pre></div>
+</div>
+<p>Tens of milliseconds instead of seconds, for a protocol whose scan lasts
+more than half an hour: two short designs and some arithmetic, where the
+fitted train took seconds and the scan would take far longer.</p>
+</section>
+<section id="are-the-approximations-right">
+<h2>Are the approximations right?<a class="headerlink" href="#are-the-approximations-right" title="Link to this heading">#</a></h2>
+<p>Approximating is only allowed if the preview tells the truth, or errs on
+the safe side. Check each piece against the scan <code class="docutils literal notranslate"><span class="pre">generate()</span></code> writes. A
+smaller protocol keeps the full design short enough for this page: 96 by
+64 views, 32 echoes per train.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="pathlib.Path"><span class="n">Path</span></a><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">request</span></a> <span class="o">=</span> <span class="p">{</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.IntKey.html#pulserver.protocol.IntKey" title="pulserver.protocol.IntKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">NY</span></a><span class="p">:</span> <span class="mi">96</span><span class="p">,</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.IntKey.html#pulserver.protocol.IntKey" title="pulserver.protocol.IntKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">NSLICES</span></a><span class="p">:</span> <span class="mi">64</span><span class="p">,</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.IntKey.html#pulserver.protocol.IntKey" title="pulserver.protocol.IntKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">ETL</span></a><span class="p">:</span> <span class="mi">32</span><span class="p">,</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">TEPreset</span><span class="o">.</span><span class="n">MINIMUM</span><span class="o">.</span><span class="n">value</span></a><span class="p">,</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">folder</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="pathlib.Path"><span class="n">Path</span></a><span class="p">(</span><a class="sphx-glr-backref-module-tempfile sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/tempfile.html#tempfile.mkdtemp" title="tempfile.mkdtemp"><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.Validation.html#pulserver.protocol.Validation" title="pulserver.protocol.Validation"><span class="n">validation</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">files</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-method reference internal" href="../../pulserver.design.SequencePlugin.design.html#pulserver.design.SequencePlugin.design" title="pulserver.design.SequencePlugin.design"><span class="n">plugin</span><span class="o">.</span><span class="n">design</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">request</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">folder</span></a><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">scan</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-method reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.read.html#pypulseqpp.Sequence.read" title="pypulseqpp.Sequence.read"><span class="n">scan</span><span class="o">.</span><span class="n">read</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">folder</span></a> <span class="o">/</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">files</span></a><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">played</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.asarray.html#numpy.asarray" title="numpy.asarray"><span class="n">np</span><span class="o">.</span><span class="n">asarray</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">scan</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">RefocusingFlipAngles</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">scan time: evaluate </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">validation</span><span class="o">.</span><span class="n">duration</span></a><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> s, scan </span><span class="si">{</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-method reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.duration.html#pypulseqpp.Sequence.duration" title="pypulseqpp.Sequence.duration"><span class="n">scan</span><span class="o">.</span><span class="n">duration</span></a><span class="p">(</span><span class="p">)</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> s</span><span class="s2">&quot;</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">TR:        evaluate </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">validation</span><span class="o">.</span><span class="n">values</span></a><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> ms, </span><span class="s2">&quot;</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">scan </span><span class="si">{</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">scan</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s1">'</span><span class="s1">TR</span><span class="s1">'</span><span class="p">]</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> ms</span><span class="s2">&quot;</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">TE:        evaluate </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">validation</span><span class="o">.</span><span class="n">values</span></a><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ms, </span><span class="s2">&quot;</span><span class="w">
+</span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">scan </span><span class="si">{</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">scan</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s1">'</span><span class="s1">EffectiveEchoTime</span><span class="s1">'</span><span class="p">]</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ms</span><span class="s2">&quot;</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>scan time: evaluate 282.60 s, scan 282.60 s
+TR:        evaluate 1800.0 ms, scan 1800.0 ms
+TE:        evaluate 54.75 ms, scan 54.85 ms
+</pre></div>
+</div>
+<p>Scan time and TR are exact: the constant train lasts as long as the Busse
+train. The effective TE agrees to a fraction of a millisecond: the fit
+reshapes the signal along the train but keeps its contrast-equivalent TE
+where the solve put it.</p>
+<p>The RF is a bound. The scanner computes SAR from the RF layout’s energy,
+its pulses at the solve’s RMS angle; the fitted angles the scan plays
+carry no more:</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">centre</span></a> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">ry</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">96</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">rz</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">64</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">n_acs_y</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">n_acs_z</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span><span class="w">
+</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">solve</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">n_y</span><span class="o">=</span><span class="mi">96</span><span class="p">,</span> <span class="n">n_z</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">etl</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">n_dummy</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">busse_optimize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="o">*</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">centre</span></a><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">unfitted</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.asarray.html#numpy.asarray" title="numpy.asarray"><span class="n">np</span><span class="o">.</span><span class="n">asarray</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">solve</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">RefocusingFlipAngles</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
+</span><span class="k">for</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">name</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">train_angles</span></a> <span class="ow">in</span> <span class="p">(</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">preview (solve)</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">unfitted</span></a><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;</span><span class="s2">scan (fitted)</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">played</span></a><span class="p">)</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-attribute reference external" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.float64" title="numpy.float64"><span class="n">rms</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ufunc.html#numpy.ufunc" title="numpy.ufunc"><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.mean.html#numpy.mean" title="numpy.mean"><span class="n">np</span><span class="o">.</span><span class="n">mean</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ufunc.html#numpy.ufunc" title="numpy.ufunc"><span class="n">np</span><span class="o">.</span><span class="n">square</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">train_angles</span></a><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">RMS refocusing angle, </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">name</span></a><span class="si">}</span><span class="s2">: </span><span class="si">{</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-attribute reference external" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.float64" title="numpy.float64"><span class="n">rms</span></a><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">°</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<img src="../../../_images/sphx_glr_05_fse_evaluate_002.png" srcset="../../../_images/sphx_glr_05_fse_evaluate_002.png" alt="05 fse evaluate" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>RMS refocusing angle, preview (solve): 72.2°
+RMS refocusing angle, scan (fitted): 64.2°
+</pre></div>
+</div>
+<p>The fit lowers the angles and keeps their energy within the solve’s, so the SAR the scanner previews is never below what plays. The
+largest angle is the maximum the operator typed in both.</p>
+<p>%%
+Your turn
+———</p>
+<p>The constant train is designed at the centre and edge views only. Design
+it again at the views of a full train (drop <code class="docutils literal notranslate"><span class="pre">extremes</span></code>) and compare the
+largest gradient of the two with <code class="docutils literal notranslate"><span class="pre">seq.waveforms()</span></code>. Which one bounds the
+scan’s nerve stimulation, and why is the cheaper one enough?</p>
+</section>
+<section id="take-home">
+<h2>Take-home<a class="headerlink" href="#take-home" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>When one TR is too slow to design, do not design it: split what
+<code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> reports by what each piece depends on.</p></li>
+<li><p>Durations and gradients rarely depend on the expensive part (here the
+angles): design a cheaper stand-in with the same timing and gradients.</p></li>
+<li><p>What does depend on it (TE, RF energy): take the fast part of the
+computation, and make sure it is exact or bounds the scan from above.</p></li>
+<li><p>Check every approximation against <code class="docutils literal notranslate"><span class="pre">generate()</span></code>, in a test.</p></li>
+</ul>
+</section>
+<section id="as-a-spec">
+<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Write a pulserver plugin for pypulseqpp's fse3d with a fitted Busse train
+(flip_modulation="busse", busse_optimize=True). Expose TE (effective,
+Minimum preset), TR, the Busse maximum angle as FLIP, ETL, ny and the
+partitions. In evaluate(), never fit: design a constant train at the
+Busse maximum angle with etl + startup echoes, at the centre and edge
+views (pulserver.tools.extremes), for TR, echo spacing, gradient layout
+and the representative sequence; take the effective TE and the RMS
+refocusing angle from the unfitted solve on the centre view; count the
+scan time from count_cartesian_plane_sampling. Check TR and scan time
+against generate() exactly, the effective TE to a fraction of a
+millisecond, and that the scan's RMS angle does not exceed the preview's.
+</pre></div>
+</div>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 15.700 seconds)</p>
+<div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-05-fse-evaluate-py">
+<div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
+<p><a class="reference download internal" download="" href="../../../_downloads/c80978afb93aa340fc7abadee32e5a34/05_fse_evaluate.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">05_fse_evaluate.ipynb</span></code></a></p>
+</div>
+<div class="sphx-glr-download sphx-glr-download-python docutils container">
+<p><a class="reference download internal" download="" href="../../../_downloads/cab3302e7fced30108f57142baea5f03/05_fse_evaluate.py"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Python</span> <span class="pre">source</span> <span class="pre">code:</span> <span class="pre">05_fse_evaluate.py</span></code></a></p>
+</div>
+<div class="sphx-glr-download sphx-glr-download-zip docutils container">
+<p><a class="reference download internal" download="" href="../../../_downloads/81163d6509eebe93d02f8be9ac2257e5/05_fse_evaluate.zip"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">zipped:</span> <span class="pre">05_fse_evaluate.zip</span></code></a></p>
+</div>
+</div>
+<p class="sphx-glr-signature"><a class="reference external" href="https://sphinx-gallery.github.io">Gallery generated by Sphinx-Gallery</a></p>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="04_scanner_representation.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">4. What the scanner plays</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="06_reconstruction_plugin.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">6. What your recon receives</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-sequence">The sequence</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-operator-and-the-scanner-need">What the operator and the scanner need</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-evaluate">Your evaluate</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-fast">How fast</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#are-the-approximations-right">Are the approximations right?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#take-home">Take-home</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -33,7 +33,7 @@ pulserver resolves a request by evaluating the protocol under the scanner
 limits and reading back the values the design achieved
 (:doc:`/explanations/protocol`). The sequence is pypulseqpp's ``gre2d``, bound
 to five protocol entries. To keep the plugin short, its ``evaluate`` designs
-the whole scan. The shipped plugins, and lesson 2, design one repetition, so
+the whole scan. The shipped plugins, and lesson 3, design one repetition, so
 the time an edit takes does not grow with the matrix.
 
 .. GENERATED FROM PYTHON SOURCE LINES 20-28
@@ -361,7 +361,7 @@ can be identified by its resolved protocol
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.879 seconds)
+   **Total running time of the script:** (0 minutes 1.595 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_01_protocol_resolution.py:

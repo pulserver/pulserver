@@ -238,11 +238,14 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. The three hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Work as the readouts arrive</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -256,6 +259,7 @@
 <li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design.html">Scanner sequences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools.html">Plugin tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="host.html">Design calls</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ir.html">IR conversion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="proxy.html">Reconstruction proxy</a></li>
@@ -509,31 +513,35 @@
 <td><p><code class="docutils literal notranslate"><span class="pre">pulserver.design</span></code></p></td>
 <td><p><a class="reference internal" href="../generated/pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencePlugin</span></code></a> and its UI entries</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="host.html"><span class="doc">Design calls</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="tools.html"><span class="doc">Plugin tools</span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pulserver.tools</span></code></p></td>
+<td><p>Shared user entries, app wrappers and evaluation measures of the shipped plugins</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="host.html"><span class="doc">Design calls</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pulserver.host</span></code></p></td>
 <td><p>Design calls and the design store</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ir.html"><span class="doc">IR conversion</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ir.html"><span class="doc">IR conversion</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pulserver.ir</span></code></p></td>
 <td><p>Segmentation into the IR cache, and its playout</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proxy.html"><span class="doc">Reconstruction proxy</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proxy.html"><span class="doc">Reconstruction proxy</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pulserver.proxy</span></code></p></td>
 <td><p>Reconstruction proxy, design lookup and MRD enrichment</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="recon.html"><span class="doc">Reconstruction plugins</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="recon.html"><span class="doc">Reconstruction plugins</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pulserver.recon</span></code></p></td>
 <td><p><a class="reference internal" href="../generated/pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconPlugin</span></code></a>, its context, buffers and results</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="mrd.html"><span class="doc">MRD data</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="mrd.html"><span class="doc">MRD data</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pulserver.mrd</span></code></p></td>
 <td><p>MRD acquisitions, header entries, images and sequence definitions</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="validate.html"><span class="doc">Validation</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="validate.html"><span class="doc">Validation</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pulserver.validate</span></code></p></td>
 <td><p>Playout validation against a recording or the IR cache</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="virtual.html"><span class="doc">Virtual scanner</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="virtual.html"><span class="doc">Virtual scanner</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pulserver.virtual</span></code></p></td>
 <td><p>Phantoms, the Fourier engine, the scan clock and the reconstruction client</p></td>
 </tr>

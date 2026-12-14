@@ -240,11 +240,14 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. The three hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Work as the readouts arrive</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -258,6 +261,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
@@ -801,7 +805,7 @@ and not the design: it states the scan time exactly, an upper bound of the RF
 and one repetition whose gradients stand for the scan’s, and leaves to
 <code class="docutils literal notranslate"><span class="pre">generate</span></code> whatever takes a fit, an optimization or the whole scan. Where
 the angles of a train are solved for, the train at their largest angle lasts
-as long; <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> and <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code> design that train, and ask the solve, which
+as long; <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> designs that train, and ask the solve, which
 takes milliseconds, for the effective TE, for whether a train exists and for
 the RMS of its angles, once per train under a warm design server.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> and <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code>, which pypulseqpp and PyPulseq raise for an
@@ -976,25 +980,19 @@ every <code class="docutils literal notranslate"><span class="pre">--plugins</sp
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pics</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp3d</span></code>, <code class="docutils literal notranslate"><span class="pre">inflow_mra3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">phase_cycles</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coronary_mra3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">coronary</span></code></p></td>
-</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cine</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">qsm</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code>, <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">pmc</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pics_train</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_radial2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_radial2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_propeller2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_propeller2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_epi_propeller2d</span></code>, <code class="docutils literal notranslate"><span class="pre">zte3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_radial2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_radial2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">nufft</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_stack_of_stars3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_blades3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_stack_of_stars3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_stack_of_blades3d</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_stack_of_stars3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">nufft</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mprage_stack_of_stars3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code></p></td>
@@ -1013,6 +1011,11 @@ every <code class="docutils literal notranslate"><span class="pre">--plugins</sp
 the scan names none (<a class="reference internal" href="virtual-scanner.html"><span class="doc">Virtual scanner</span></a>); a scan can name another, and a
 scanner’s reconstruction client names one in its config
 (<a class="reference internal" href="reconstruction-client.html"><span class="doc">Reconstruction client</span></a>).</p>
+<p>PROPELLER, stacks of blades, spin-echo stacks of stars and spirals, 3D
+balanced SSFP with phase cycles, coronary and inflow MRA, ZTE, and MPRAGE and
+fast spin echo with navigators for prospective motion correction are plugins
+of <a class="reference external" href="https://github.com/pulserver/pulserver-contrib">pulserver-contrib</a>, named
+with <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> and <code class="docutils literal notranslate"><span class="pre">--recon-plugins</span></code> as any other plugin directory.</p>
 <section id="shared-user-entries">
 <h3>Shared user entries<a class="headerlink" href="#shared-user-entries" title="Link to this heading">#</a></h3>
 <p>Each shipped plugin offers every one of these controls that its sequence
@@ -1059,54 +1062,6 @@ function takes, at the same user entry in every plugin, each as a
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">bssfp3d</span></code> takes its number of phase cycles, each a train with its own RF phase
-increment, as <code class="docutils literal notranslate"><span class="pre">user12</span></code>. Its reconstruction, <code class="docutils literal notranslate"><span class="pre">phase_cycles</span></code>, combines the cycles
-into one image whose off-resonance bands are filled in: two cycles by their
-larger magnitude, which is CISS, and more by their root sum of squares.</p>
-<p><code class="docutils literal notranslate"><span class="pre">coronary_mra3d</span></code> and <code class="docutils literal notranslate"><span class="pre">inflow_mra3d</span></code> play the 3D balanced SSFP in segments, one
-per trigger. Each segment opens from rest with its preparations and a catalyst
-of ten excitations whose flip angle ramps up to the one prescribed, then reads
-its share of the views: they are dealt to the segments by angle in the ky-kz
-plane and each segment reads its wedge from the k-space centre outwards, so the
-centre is read right after the preparations. The scan lasts its number of
-segments times the nominal trigger period, which the console states as the
-heart rate or the breathing rate, and a segment longer than that period is
-refused. The RF the console checks is that of one trigger period.</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Plugin</p></th>
-<th class="head"><p>Trigger</p></th>
-<th class="head"><p>Preparations</p></th>
-<th class="head"><p>Segment (<code class="docutils literal notranslate"><span class="pre">user12</span></code>)</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coronary_mra3d</span></code></p></td>
-<td><p>ECG; the trigger delay places the segment in mid-diastole</p></td>
-<td><p>T2 preparation (preparation time), fat saturation</p></td>
-<td><p>Views per heartbeat</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">inflow_mra3d</span></code></p></td>
-<td><p>Respiratory</p></td>
-<td><p>Slab-selective adiabatic inversion, then fat saturation; the inversion time nulls venous blood at the scanner’s B0, <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">2</span></code> times the T1 of blood (<code class="docutils literal notranslate"><span class="pre">BLOOD_T1_S</span></code>), unless <code class="docutils literal notranslate"><span class="pre">user15</span></code> is off and the preparation time sets it</p></td>
-<td><p>Views per breath; <code class="docutils literal notranslate"><span class="pre">user13</span></code> and <code class="docutils literal notranslate"><span class="pre">user14</span></code> the inversion slab’s thickness and offset along the readout, in mm; <code class="docutils literal notranslate"><span class="pre">user15</span></code> the venous null</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>The coronary scan’s catalyst reads neighbouring lines of the central partition,
-an image navigator: the projection of the slab along the partition axis, from
-which the <code class="docutils literal notranslate"><span class="pre">coronary</span></code> reconstruction measures each segment’s respiratory
-displacement and undoes it. Prescribe a coronal slab with the readout
-superior–inferior, so the navigator resolves the motion along it; motion along
-the partition axis is not measured. The <code class="docutils literal notranslate"><span class="pre">navigator</span></code> option turns the navigator
-off. Where the peak B1 is too low for the T2 preparation’s adiabatic pulses at
-their own adiabaticity, they are designed at a lower one, above an
-inversion’s. The inflow scan inverts a slab over the imaged volume and the veins
-on one side of it: arterial blood that flows in from the other side during the
-inversion time is bright against the suppressed background and veins. The PSD maps every trigger to the ECG input,
-so <code class="docutils literal notranslate"><span class="pre">inflow_mra3d</span></code> needs a respiratory trigger on the scanner side before it can
-run there.</p>
 <p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code> takes its frames from the console’s number of frames. Ungated, each
 slice’s k-space is acquired that many times back to back, a free-running series
 that keeps its steady state from one frame to the next; under prospective
@@ -1266,69 +1221,33 @@ GE scanner:</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">refocusing</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user38</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;constant&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">&quot;optimized&quot;</span></code>, a train designed with blochsim and shared by every shot; <code class="docutils literal notranslate"><span class="pre">&quot;dual_region&quot;</span></code>, direct-angle trains for the centre and periphery; <code class="docutils literal notranslate"><span class="pre">&quot;busse&quot;</span></code>, prescribed-PSS inverse EPG with forward-EPG control fitting; or <code class="docutils literal notranslate"><span class="pre">&quot;busse_dual_region&quot;</span></code>, independent Busse endpoint fits with a cubic control transition</p></td>
-<td><p>Flip angle: the refocusing angle at TE for direct-angle designs, first/final maximum for Busse. Both dual-region options add <code class="docutils literal notranslate"><span class="pre">user12</span></code> and <code class="docutils literal notranslate"><span class="pre">user13</span></code>, TR and ETL at the periphery</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code></p></td>
-<td><p>PD controls</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user14</span></code>–<code class="docutils literal notranslate"><span class="pre">user17</span></code>, <code class="docutils literal notranslate"><span class="pre">user19</span></code>, <code class="docutils literal notranslate"><span class="pre">user22</span></code></p></td>
-<td><p>First/final angles, startup count, explicit centre echo, crusher cycles, signal-tail onset fraction</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">flip</span></code> gives peak angle; TE is reference contrast-equivalent TE</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">dual_region</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user20</span></code></p></td>
-<td><p>Off: shared train; on: centre/periphery controls with cubic transition</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user12</span></code>/<code class="docutils literal notranslate"><span class="pre">user13</span></code>: peripheral TR/ETL; <code class="docutils literal notranslate"><span class="pre">user23</span></code>: final angle, 0 inherits</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">fit_controls</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user21</span></code></p></td>
-<td><p>Off: prescribed inverse-EPG train; on: CPU multi-tissue/B1 control fitting</p></td>
-<td><p>Requires the design extra</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">pd_target</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user26</span></code></p></td>
-<td><p>Off: the signal-shape PD design; on: the target-signal design, inverse EPG of the signal of Buonincontri et al. with every angle at most <code class="docutils literal notranslate"><span class="pre">flip</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">flip</span></code>: largest angle (default 150°); <code class="docutils literal notranslate"><span class="pre">user27</span></code>: first angle; <code class="docutils literal notranslate"><span class="pre">user28</span></code>: plateau signal; <code class="docutils literal notranslate"><span class="pre">user29</span></code>: tail signal over plateau; <code class="docutils literal notranslate"><span class="pre">user30</span></code>: signal-tail onset fraction, in place of <code class="docutils literal notranslate"><span class="pre">user14</span></code>, <code class="docutils literal notranslate"><span class="pre">user15</span></code>, <code class="docutils literal notranslate"><span class="pre">user22</span></code> and <code class="docutils literal notranslate"><span class="pre">user23</span></code>. Under <code class="docutils literal notranslate"><span class="pre">dual_region</span></code>, <code class="docutils literal notranslate"><span class="pre">user31</span></code>–<code class="docutils literal notranslate"><span class="pre">user33</span></code>: the periphery’s plateau signal, tail signal and onset, the rest of its target the fitted peripheral train’s. <code class="docutils literal notranslate"><span class="pre">fit_controls</span></code> has no effect</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code>, <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user39</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;radial&quot;</span></code>: PCLO for identical trains, Buonincontri assignment for varying trains; <code class="docutils literal notranslate"><span class="pre">&quot;pclo&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;busse_radial&quot;</span></code> (radius then polar angle, centre echo 0), and <code class="docutils literal notranslate"><span class="pre">&quot;shuffling&quot;</span></code> require identical trains; <code class="docutils literal notranslate"><span class="pre">&quot;buonincontri_golden&quot;</span></code> requires varying trains and keeps each shot to one golden-ratio angle</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;radial&quot;</span></code>, angular wedges read centre-out at the TE echo; <code class="docutils literal notranslate"><span class="pre">&quot;busse_radial&quot;</span></code>, radius then polar angle with the k-space centre at the first acquired echo, as a CUBE-like scan reads it; or <code class="docutils literal notranslate"><span class="pre">&quot;shuffling&quot;</span></code>, Poisson-disc views in random order for a time-resolved reconstruction, its train at the prescribed controls</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mprage3d</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mprage3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user39</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;radial&quot;</span></code>, each partition’s lines centre-out, or <code class="docutils literal notranslate"><span class="pre">&quot;shuffling&quot;</span></code>: Poisson-disc lines in random order, for a time-resolved reconstruction</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
 <td><p>Busse controls</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user14</span></code>–<code class="docutils literal notranslate"><span class="pre">user17</span></code></p></td>
 <td><p>Minimum angle, centre angle, startup count, acquired centre echo (<code class="docutils literal notranslate"><span class="pre">-1</span></code>: midpoint)</p></td>
-<td><p>Busse modes only; <code class="docutils literal notranslate"><span class="pre">flip</span></code> gives the maximum angle</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flip</span></code> gives the maximum angle</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
 <td><p>Crusher cycles</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user19</span></code></p></td>
 <td><p>Read-axis crusher area in cycles across one readout voxel, default 0.5</p></td>
-<td><p>Every refocusing mode</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code>, <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">navigator</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user36</span></code></p></td>
-<td><p>Three-plane navigators; the design sets <code class="docutils literal notranslate"><span class="pre">EnablePmc</span></code>, and <code class="docutils literal notranslate"><span class="pre">pmc</span></code> publishes each pose to the scan</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code>, <code class="docutils literal notranslate"><span class="pre">fse3d</span></code>, <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code>, <code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">wave</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user37</span></code></p></td>
-<td><p>Wave-CAIPI; the calibration region is acquired first without the wave, and <code class="docutils literal notranslate"><span class="pre">pics</span></code> and <code class="docutils literal notranslate"><span class="pre">pmc</span></code> reconstruct the wave-encoded volume</p></td>
+<td><p>Wave-CAIPI; the calibration region is acquired first without the wave, and <code class="docutils literal notranslate"><span class="pre">pics</span></code> reconstructs the wave-encoded volume</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user10</span></code> and <code class="docutils literal notranslate"><span class="pre">user11</span></code>: wave amplitude and cycles</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></p></td>
@@ -1355,18 +1274,6 @@ GE scanner:</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;lattice&quot;</span></code>, the CAIPIRINHA lattice, the default; or <code class="docutils literal notranslate"><span class="pre">&quot;poisson&quot;</span></code>: a variable-density Poisson-disc draw at the undersampling <code class="docutils literal notranslate"><span class="pre">ry</span> <span class="pre">*</span> <span class="pre">rz</span></code>, for the compressed-sensing <code class="docutils literal notranslate"><span class="pre">pics</span></code> solve</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zte3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">scheme</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user43</span></code></p></td>
-<td><p>Spokes ordered <code class="docutils literal notranslate"><span class="pre">&quot;spiral&quot;</span></code>, at a constant step across many rings; <code class="docutils literal notranslate"><span class="pre">&quot;meridian&quot;</span></code>; or <code class="docutils literal notranslate"><span class="pre">&quot;quiet&quot;</span></code>, the default: the spiral’s directions in steps about a ring gap long, every other shell played backwards</p></td>
-<td><p>None</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zte3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">user39</span></code></p></td>
-<td><p>Shells played <code class="docutils literal notranslate"><span class="pre">&quot;sequential&quot;</span></code>, the default; <code class="docutils literal notranslate"><span class="pre">&quot;golden&quot;</span></code>, in golden-ratio order, so every run of consecutive shells covers the sphere evenly, for a sliding-window reconstruction; or <code class="docutils literal notranslate"><span class="pre">&quot;raga&quot;</span></code>, the same order on the nearest generalized Fibonacci number of shells, golden also from one pass over the shells into the next</p></td>
-<td><p>None</p></td>
-</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code>, <code class="docutils literal notranslate"><span class="pre">epi3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">calibration</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user12</span></code></p></td>
@@ -1385,7 +1292,7 @@ GE scanner:</p>
 <td><p>Ungated: <code class="docutils literal notranslate"><span class="pre">&quot;sequential&quot;</span></code>, every frame in k-space order, <code class="docutils literal notranslate"><span class="pre">&quot;golden&quot;</span></code>, every line once a frame in golden-ratio order, for real-time or binned frames, or <code class="docutils literal notranslate"><span class="pre">&quot;interleaved&quot;</span></code>, the scanner’s real-time cine at reduced phase resolution, every <code class="docutils literal notranslate"><span class="pre">Ry</span></code>-th line a frame</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">variable_density</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user42</span></code></p></td>
 <td><p>Variable-density spirals</p></td>
@@ -1394,77 +1301,29 @@ GE scanner:</p>
 </tbody>
 </table>
 </div>
-<p>Every 3D FSE train is packed: the read prephaser shares the excitation block
-and each echo’s rewinders end in the next refocusing pulse’s dead time, so the
-train plays as one segment. Where the excitation and prephaser take more than
-half an echo spacing, the first interval alone is longer, and in <code class="docutils literal notranslate"><span class="pre">constant</span></code>
-and optimized modes its refocusing pulse is 180°. A TR or peripheral TR
-shorter than the longest train is refused at evaluation as at generation.
-The console’s RF estimate is the train of the largest RF power, each train
-playing its own number of refocusing pulses in its own TR, the first as
-designed and the rest at the train’s peak angle. A Busse or PD train plays
-its refocusing pulses at the RMS of the angles its solve gives, unfitted,
-but the second at the maximum angle prescribed, so the estimate states both
-its energy and its peak; under <code class="docutils literal notranslate"><span class="pre">dual_region</span></code> the RMS steps from the centre
-train’s to the periphery’s as the TR and the train length do. A fit made at
-generation keeps each train’s RF energy within the unfitted one’s. The
-designed sequence is costed at predownload. <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> and <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code> ask to be costed under the SAR
-burst limits.</p>
-<p>Busse modes play startup pulses without acquisition and use the same RF widths
-and echo spacing in every shot. All shots retain the longest train layout,
-with zero RF amplitude after each shot’s own ETL. TR, acquired ETL and angle
-controls may vary;
-intermediate controls follow the cubic transition between two independent
-endpoint fits. In Busse modes, the TE control prescribes <strong>contrast-equivalent
-TE</strong>, using relaxed and relaxation-free CPMG EPG with reference T1/T2 of
-1000/100 ms. The nearest feasible centre echo is selected while retaining
-its prescribed centre angle. The default uses the midpoint; an explicit
-<code class="docutils literal notranslate"><span class="pre">user17</span></code> echo index takes precedence. The optimizer preserves the selected
-reference effective TE within 0.1 ms. The achieved value is recorded in
-<code class="docutils literal notranslate"><span class="pre">EffectiveEchoTime</span></code> and reported to the UI and MRD header; <code class="docutils literal notranslate"><span class="pre">TE</span></code> remains the
-physical excitation-to-centre-echo time. This reference contrast annotation
-does not model all tissues, B1 variation or inter-shot steady state. The selected echo must precede the last acquired echo in every
-train. <code class="docutils literal notranslate"><span class="pre">busse_radial</span></code> requires centre echo 0 and identical trains: the
-evaluation refuses a TE other than Minimum for a constant or optimized train,
-and a centre acquired echo other than 0 for a Busse or PD train, so the
-console refuses such a prescription before it is downloaded. <code class="docutils literal notranslate"><span class="pre">pclo</span></code>
-uses Rydén’s pivot-centre, linear-outer ring permutation for an arbitrary
-centre echo in identical trains, except that a centre echo in the second half
-of the train is not mirrored: the echoes after it take the outer rings in
-order, so a train whose signal is flat up to the centre echo and decays
-after it, as a Busse train’s is, weights k-space flat and then decreasing
-outwards. <code class="docutils literal notranslate"><span class="pre">radial</span></code> selects PCLO for identical trains
-or Buonincontri joint shot/echo assignment for a centre/periphery parameter
-transition. The menu retains the same choice indices across refocusing modes.
-Sampling acceleration and the CAIPI shift are independent of this ordering
-choice. The PSF objective is an idealized design
-model, not a measurement of the scanner reconstruction.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code> preset designs a PD signal evolution with an initial decrease,
-near-constant middle and gently declining quadratic tail, following Mugler’s
-prescribed-signal design principle. Relaxation-aware inverse EPG enforces
-independent first, maximum and final angles. Minimum/centre angles and RF
-peak position are calculated outputs. A final angle equal to the maximum
-allows the RF maximum to extend to the final pulse. This is an independent PD design,
-not a numerical reconstruction of Siemens PDvar*.</p>
-<p>The optional control fit adjusts signal-tail onset, retaining the prescribed
-first/maximum/final angles, reference effective TE, centre signal and signed
-contrast constraints. The transition uses two endpoint fits and batched
-inverse EPG. ESP and RF widths are shared; every shot keeps the longest-train
-layout with zero RF amplitude after its own acquired ETL. Shared trains use
-PCLO/basic Busse radial; changing endpoint parameters uses Buonincontri joint
-assignment. Default inverse design, listing and evaluation import no Torch.
-First and final angles must not exceed the maximum. The reference signal
-prescription follows <a class="reference external" href="https://cds.ismrm.org/ismrm-1999/PDF6/1631.pdf">Mugler et al., ISMRM 1999, abstract 1631</a>; numerical envelope controls are independently chosen.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">pd_target</span></code> option designs instead from an explicit target signal: an
-initial exponential decay, a sloped plateau and a power-law tail, its eight
-controls fitted to the centre and peripheral trains of Fig. 1 of
-Buonincontri et al., Proc. ISMRM 2025, abstract 566-05-007
-(<code class="docutils literal notranslate"><span class="pre">PD_CENTRE</span></code> and <code class="docutils literal notranslate"><span class="pre">PD_PERIPHERY</span></code> in pypulseqpp). blochsim’s inverse EPG solves
-each train for its signal with every angle bounded by <code class="docutils literal notranslate"><span class="pre">flip</span></code>; a pulse at the
-bound holds the bound and the train continues from it. Its derivatives with
-respect to the controls are exact, from the forward-mode tangents of the
-solver, and the transition interpolates the controls between the two
-endpoint trains.</p>
+<p>The 3D FSE refocusing train is Busse’s (Busse et al., Magn Reson Med 2006): a
+pseudo-steady-state signal prescribed by the minimum, centre and maximum
+angles, its angles solved by inverse EPG with blochsim. At generation the
+three angles are fitted, each within 20° of its prescription and the maximum
+at most the prescribed, to lower the train’s RF energy plus the width of its
+point-spread function for a set of tissues and B1 scales, while the contrast
+of the reference pair changes by at most 4.5%, the energy stays within the
+prescribed train’s, and the effective TE stays within 0.1 ms (or 5% of the
+echo spacing) of the prescribed train’s. blochsim’s forward EPG gives the
+gradients of the objective by automatic differentiation. A shuffled scan
+resolves every echo, so its train keeps the prescribed angles.</p>
+<p>Every train is packed: the read prephaser shares the excitation block and each
+echo’s rewinders end in the next refocusing pulse’s dead time, so the train
+plays as one segment. Startup pulses play without acquisition. The TE entry
+prescribes the effective TE, the echo time at which a constant-flip CPMG train
+of reference T1/T2 1000/100 ms gives the centre echo’s signal; the nearest
+feasible centre echo is chosen, and the effective TE it gives is stated as TE
+and recorded in <code class="docutils literal notranslate"><span class="pre">EffectiveEchoTime</span></code>. The evaluation designs one train at the
+maximum angle, which lasts as long as the solved one, and asks the solve,
+which takes milliseconds, for the effective TE and the RMS of the angles; the
+console’s RF estimate plays the refocusing pulses at that RMS. <code class="docutils literal notranslate"><span class="pre">busse_radial</span></code>
+requires the centre acquired echo 0, refused at evaluation otherwise. <code class="docutils literal notranslate"><span class="pre">fse3d</span></code>
+asks to be costed under the SAR burst limits.</p>
 </section>
 <section id="diffusion-tables">
 <h3>Diffusion tables<a class="headerlink" href="#diffusion-tables" title="Link to this heading">#</a></h3>
@@ -1513,10 +1372,9 @@ the prescription.</p>
 <h3>Protocol conventions<a class="headerlink" href="#protocol-conventions" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>A 3D sequence takes its number of partitions from the number of slices.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Ry</span></code> undersamples the phase encode of the Cartesian sequences, the blades of
-<code class="docutils literal notranslate"><span class="pre">gre_propeller2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_propeller2d</span></code> and the stacks of blades, and the shells
-of <code class="docutils literal notranslate"><span class="pre">zte3d</span></code>; <code class="docutils literal notranslate"><span class="pre">Rz</span></code> undersamples the partition encode of the 3D Cartesian ones.</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">ETL</span></code> of <code class="docutils literal notranslate"><span class="pre">se_epi_propeller2d</span></code> is its blade width.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Ry</span></code> undersamples the phase encode of the Cartesian sequences, the spokes of
+the radial ones and the interleaves of the spiral ones; <code class="docutils literal notranslate"><span class="pre">Rz</span></code> undersamples
+the partition encode of the 3D Cartesian ones.</p></li>
 <li><p>The MPRAGE sequences take their inversion time as <code class="docutils literal notranslate"><span class="pre">prep_time</span></code>.</p></li>
 </ul>
 </section>
@@ -1524,10 +1382,10 @@ of <code class="docutils literal notranslate"><span class="pre">zte3d</span></co
 <h3>Shipped evaluation<a class="headerlink" href="#shipped-evaluation" title="Link to this heading">#</a></h3>
 <p>Each shipped plugin evaluates a protocol from a few repetitions of the scan:
 the lines or partitions at the centre and edge of k-space, eight spokes,
-interleaves or blade lines, an echo train or an inversion shot of one slice,
+interleaves, an echo train or an inversion shot of one slice,
 without dummy repetitions. Most call the sequence function with the
-arguments that reduce it to those repetitions; <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> and <code class="docutils literal notranslate"><span class="pre">zte3d</span></code> build one
-repetition from the modules their function is built from.</p>
+arguments that reduce it to those repetitions; <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> builds one
+repetition from the modules its function is built from.</p>
 <ul class="simple">
 <li><p><strong>Scan time.</strong> The duration of the repetition times the number of
 repetitions the prescription plays, with the slices that share a TR counted
@@ -1554,7 +1412,7 @@ phase-encoding axis, a lattice at half the matrix with no calibration
 region, partial Fourier or CAIPI shift: the largest phase encode of each
 axis, at one edge of k-space. <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code> designs them as short shots beside
 the shot its scan time and RF are read from. A sequence that turns one
-readout about the slice axis, a spoke, a blade or an interleaf, designs
+readout about the slice axis, a spoke or an interleaf, designs
 eight of them, evenly spread in angle. The nerve response read on these is
 the scan’s largest under a nerve model that is the same on every axis, and
 so are the slew rate and the amplitude on an axis-aligned prescription.
@@ -1565,9 +1423,9 @@ rotations it read up to 11 % more than these views (<code class="docutils litera
 service holds their readings to 97 % of the limits, which takes up the
 first 3 %; past that the check of the generated design finds the excess
 and <code class="docutils literal notranslate"><span class="pre">generate</span></code> lowers the slew rate again. That of
-<code class="docutils literal notranslate"><span class="pre">fse3d</span></code> and <code class="docutils literal notranslate"><span class="pre">fse_pd3d</span></code> is the packed echo train their evaluation designs,
-as long as the longest train, startup echoes included, at a constant
-refocusing angle: the largest of a Busse or PD train; <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> states none.</p></li>
+<code class="docutils literal notranslate"><span class="pre">fse3d</span></code> is the packed echo train its evaluation designs, startup echoes
+included, at a constant refocusing angle, the largest of the Busse train;
+<code class="docutils literal notranslate"><span class="pre">epi3d</span></code> states none.</p></li>
 <li><p><strong>RF layout.</strong> The first TR of the repetition, its shot repeated once per
 slice of the largest packet, with the TR as its period; for the balanced
 steady state, the TR after the half-angle pulse. The TR of a fast spin echo
@@ -1588,7 +1446,7 @@ listing gives it with the fat saturation on or off.</p></li>
 <li><p><strong>Gradient layout.</strong> The heaviest repetition of the representative design,
 repeated as the TR plays it, over the TR: once, or once per shot of the
 largest packet, for the plugins whose evaluation designs a few
-repetitions, <code class="docutils literal notranslate"><span class="pre">bssfp3d</span></code> among them; for <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> the shots of a packet in
+repetitions; for <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> the shots of a packet in
 one group per shot of a slice, each cycle closed by its wait, and for
 <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> one group per shot of a volume, a shot built from its modules with
 every encode at the edge of k-space, which bounds every shot’s gradients.
@@ -1601,10 +1459,9 @@ shot leaves line 0 unsampled. And they state the field pair’s shots over
 its own TR, named <code class="docutils literal notranslate"><span class="pre">field_pair</span></code> without a control, where <code class="docutils literal notranslate"><span class="pre">epi3d</span></code>’s pair
 reads the scan’s lines, without partial Fourier. Each is stated at its
 shortest, at the slew rate the evaluation is made at. The
-balanced SSFP cine and the
-segmented and gated plugins, the fast spin echoes, the MPRAGEs, whose shot
-is a train the evaluation designs one excitation of, <code class="docutils literal notranslate"><span class="pre">se_epi_propeller2d</span></code>
-and <code class="docutils literal notranslate"><span class="pre">zte3d</span></code> state none, and neither does the SBRef.</p></li>
+balanced SSFP cine, the fast spin echo and the MPRAGEs, whose shot is a
+train the evaluation designs one excitation of, state none, and neither does
+the SBRef.</p></li>
 </ul>
 </section>
 </section>

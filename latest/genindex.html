@@ -237,11 +237,14 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/02_three_hooks.html">2. The three hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/08_receive.html">8. Work as the readouts arrive</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated/gallery/01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -255,6 +258,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="api/protocol.html">Protocol</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/design.html">Scanner sequences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/tools.html">Plugin tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/host.html">Design calls</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/ir.html">IR conversion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/proxy.html">Reconstruction proxy</a></li>
@@ -457,6 +461,8 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.mrd.ACCELERATION_PER_SOLVE.html#pulserver.mrd.ACCELERATION_PER_SOLVE">ACCELERATION_PER_SOLVE (in module pulserver.mrd)</a>
 </li>
+      <li><a href="generated/pulserver.tools.achieved.html#pulserver.tools.achieved">achieved() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.ir.CheckLimits.acoustic.html#pulserver.ir.CheckLimits.acoustic">acoustic (pulserver.ir.CheckLimits attribute)</a>
 </li>
       <li><a href="generated/pulserver.ir.CheckLimits.acoustic_interval.html#pulserver.ir.CheckLimits.acoustic_interval">acoustic_interval (pulserver.ir.CheckLimits attribute)</a>
@@ -501,14 +507,14 @@
 </li>
       <li><a href="generated/pulserver.virtual.Console.answer.html#pulserver.virtual.Console.answer">answer() (pulserver.virtual.Console method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.design.ScannerSequence.app.html#pulserver.design.ScannerSequence.app">app (pulserver.design.ScannerSequence attribute)</a>
 
       <ul>
         <li><a href="generated/pulserver.design.SequencePlugin.app.html#pulserver.design.SequencePlugin.app">(pulserver.design.SequencePlugin attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.recon.Corrections.applied.html#pulserver.recon.Corrections.applied">applied() (pulserver.recon.Corrections method)</a>
 </li>
       <li><a href="generated/pulserver.design.BoolParam.argument.html#pulserver.design.BoolParam.argument">argument (pulserver.design.BoolParam attribute)</a>
@@ -524,6 +530,8 @@
 </li>
       </ul></li>
       <li><a href="generated/pulserver.design.Protocol.arguments.html#pulserver.design.Protocol.arguments">arguments (pulserver.design.Protocol property)</a>
+</li>
+      <li><a href="generated/pulserver.tools.arguments.html#pulserver.tools.arguments">arguments() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.mrd.as_numpy.html#pulserver.mrd.as_numpy">as_numpy() (in module pulserver.mrd)</a>
 </li>
@@ -555,6 +563,8 @@
         <li><a href="generated/pulserver.virtual.Tissue.axes.html#pulserver.virtual.Tissue.axes">(pulserver.virtual.Tissue attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.axis_views.html#pulserver.tools.axis_views">axis_views() (in module pulserver.tools)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -564,6 +574,10 @@
       <li><a href="generated/pulserver.recon.B0_MAP.html#pulserver.recon.B0_MAP">B0_MAP (in module pulserver.recon)</a>
 </li>
       <li><a href="generated/pulserver.recon.B1_MAP.html#pulserver.recon.B1_MAP">B1_MAP (in module pulserver.recon)</a>
+</li>
+      <li><a href="generated/pulserver.tools.band_clear_tr.html#pulserver.tools.band_clear_tr">band_clear_tr() (in module pulserver.tools)</a>
+</li>
+      <li><a href="generated/pulserver.tools.band_entries.html#pulserver.tools.band_entries">band_entries() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.ir.CheckLimits.bands.html#pulserver.ir.CheckLimits.bands">bands (pulserver.ir.CheckLimits attribute)</a>
 
@@ -578,6 +592,8 @@
 </li>
       </ul></li>
       <li><a href="generated/pulserver.protocol.RfDefinitionRecord.bandwidth_hz.html#pulserver.protocol.RfDefinitionRecord.bandwidth_hz">bandwidth_hz (pulserver.protocol.RfDefinitionRecord attribute)</a>
+</li>
+      <li><a href="generated/pulserver.tools.bandwidth_note.html#pulserver.tools.bandwidth_note">bandwidth_note() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.recon.CoilSensitivities.basis.html#pulserver.recon.CoilSensitivities.basis">basis (pulserver.recon.CoilSensitivities attribute)</a>
 </li>
@@ -606,6 +622,8 @@
       <li><a href="generated/pulserver.virtual.FourierPlayer.boundary.html#pulserver.virtual.FourierPlayer.boundary">boundary() (pulserver.virtual.FourierPlayer method)</a>
 </li>
       <li><a href="generated/pulserver.ir.Grouping.boundary_gradient_hz_per_m.html#pulserver.ir.Grouping.boundary_gradient_hz_per_m">boundary_gradient_hz_per_m (pulserver.ir.Grouping attribute)</a>
+</li>
+      <li><a href="generated/pulserver.tools.bounding_train.html#pulserver.tools.bounding_train">bounding_train() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.virtual.BrainWeb.html#pulserver.virtual.BrainWeb">BrainWeb (class in pulserver.virtual)</a>
 </li>
@@ -666,6 +684,8 @@
 </li>
       </ul></li>
       <li><a href="generated/pulserver.ir.check.html#pulserver.ir.check">check() (in module pulserver.ir)</a>
+</li>
+      <li><a href="generated/pulserver.tools.check_centre_first.html#pulserver.tools.check_centre_first">check_centre_first() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.ir.CheckLimits.html#pulserver.ir.CheckLimits">CheckLimits (class in pulserver.ir)</a>
 </li>
@@ -785,6 +805,10 @@
 </li>
       <li><a href="generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections">Corrections (class in pulserver.recon)</a>
 </li>
+      <li><a href="generated/pulserver.tools.SolvedTrain.count.html#pulserver.tools.SolvedTrain.count">count() (pulserver.tools.SolvedTrain method)</a>
+</li>
+      <li><a href="generated/pulserver.tools.count_excitations.html#pulserver.tools.count_excitations">count_excitations() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.proxy.SequenceTable.counters.html#pulserver.proxy.SequenceTable.counters">counters (pulserver.proxy.SequenceTable attribute)</a>
 
       <ul>
@@ -869,10 +893,10 @@
 </li>
       <li><a href="generated/pulserver.proxy.DesignCache.html#pulserver.proxy.DesignCache">DesignCache (class in pulserver.proxy)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake">DesignIntake (class in pulserver.proxy)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.protocol.DesignPeriod.html#pulserver.protocol.DesignPeriod">DesignPeriod (class in pulserver.protocol)</a>
 </li>
       <li><a href="generated/pulserver.host.DesignStore.html#pulserver.host.DesignStore">DesignStore (class in pulserver.host)</a>
@@ -915,6 +939,8 @@
       </ul></li>
       <li><a href="generated/pulserver.mrd.diffusion_table.html#pulserver.mrd.diffusion_table">diffusion_table() (in module pulserver.mrd)</a>
 </li>
+      <li><a href="generated/pulserver.tools.DIRECTIONS.html#pulserver.tools.DIRECTIONS">DIRECTIONS (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.proxy.Design.directory.html#pulserver.proxy.Design.directory">directory (pulserver.proxy.Design attribute)</a>
 </li>
       <li><a href="generated/pulserver.host.DesignStore.directory.html#pulserver.host.DesignStore.directory">directory() (pulserver.host.DesignStore method)</a>
@@ -928,6 +954,8 @@
       <li><a href="generated/pulserver.ir.CheckLimits.drive_per_hz.html#pulserver.ir.CheckLimits.drive_per_hz">drive_per_hz (pulserver.ir.CheckLimits attribute)</a>
 </li>
       <li><a href="generated/pulserver.protocol.InputMode.html#pulserver.protocol.InputMode.DROPDOWN">DROPDOWN (pulserver.protocol.InputMode attribute)</a>
+</li>
+      <li><a href="generated/pulserver.tools.dummies.html#pulserver.tools.dummies">dummies() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.design.Evaluation.duration.html#pulserver.design.Evaluation.duration">duration (pulserver.design.Evaluation attribute)</a>
 
@@ -959,6 +987,10 @@
         <li><a href="generated/pulserver.protocol.Display.echo_spacing.html#pulserver.protocol.Display.echo_spacing">(pulserver.protocol.Display attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.echo_train_layout.html#pulserver.tools.echo_train_layout">echo_train_layout() (in module pulserver.tools)</a>
+</li>
+      <li><a href="generated/pulserver.tools.edge.html#pulserver.tools.edge">edge() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.protocol.Parameter.editable.html#pulserver.protocol.Parameter.editable">editable (pulserver.protocol.Parameter property)</a>
 </li>
       <li><a href="generated/pulserver.virtual.Ellipse.html#pulserver.virtual.Ellipse">Ellipse (class in pulserver.virtual)</a>
@@ -1023,16 +1055,18 @@
         <li><a href="generated/pulserver.protocol.UIParam.EXCITATION.html#pulserver.protocol.UIParam.EXCITATION">(pulserver.protocol.UIParam attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.explicit_bands.html#pulserver.tools.explicit_bands">explicit_bands() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.virtual.export.html#pulserver.virtual.export">export() (in module pulserver.virtual)</a>
 </li>
       <li><a href="generated/pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey.EXSAT1_LOC">EXSAT1_LOC (pulserver.protocol.FloatKey attribute)</a>
 </li>
       <li><a href="generated/pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey.EXSAT1_NORMAL_X">EXSAT1_NORMAL_X (pulserver.protocol.FloatKey attribute)</a>
 </li>
-      <li><a href="generated/pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey.EXSAT1_NORMAL_Y">EXSAT1_NORMAL_Y (pulserver.protocol.FloatKey attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey.EXSAT1_NORMAL_Y">EXSAT1_NORMAL_Y (pulserver.protocol.FloatKey attribute)</a>
+</li>
       <li><a href="generated/pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey.EXSAT1_NORMAL_Z">EXSAT1_NORMAL_Z (pulserver.protocol.FloatKey attribute)</a>
 </li>
       <li><a href="generated/pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey.EXSAT1_THICKNESS">EXSAT1_THICKNESS (pulserver.protocol.FloatKey attribute)</a>
@@ -1107,6 +1141,8 @@
       </ul></li>
       <li><a href="generated/pulserver.ir.PlayedTime.extra.html#pulserver.ir.PlayedTime.extra">extra (pulserver.ir.PlayedTime property)</a>
 </li>
+      <li><a href="generated/pulserver.tools.extremes.html#pulserver.tools.extremes">extremes() (in module pulserver.tools)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -1124,6 +1160,8 @@
       <li><a href="generated/pulserver.recon.fermi_filtered.html#pulserver.recon.fermi_filtered">fermi_filtered() (in module pulserver.recon)</a>
 </li>
       <li><a href="generated/pulserver.mrd.MrdMetadata.field_of_view_mm.html#pulserver.mrd.MrdMetadata.field_of_view_mm">field_of_view_mm() (pulserver.mrd.MrdMetadata method)</a>
+</li>
+      <li><a href="generated/pulserver.tools.FIELD_PAIR.html#pulserver.tools.FIELD_PAIR">FIELD_PAIR (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.virtual.BrainWeb.field_ppm.html#pulserver.virtual.BrainWeb.field_ppm">field_ppm (pulserver.virtual.BrainWeb property)</a>
 </li>
@@ -1156,6 +1194,8 @@
       <li><a href="generated/pulserver.mrd.AcquisitionFlag.html#pulserver.mrd.AcquisitionFlag.FIRST_IN_SET">FIRST_IN_SET (pulserver.mrd.AcquisitionFlag attribute)</a>
 </li>
       <li><a href="generated/pulserver.mrd.AcquisitionFlag.html#pulserver.mrd.AcquisitionFlag.FIRST_IN_SLICE">FIRST_IN_SLICE (pulserver.mrd.AcquisitionFlag attribute)</a>
+</li>
+      <li><a href="generated/pulserver.tools.first_readout.html#pulserver.tools.first_readout">first_readout() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.mrd.AcquisitionFlag.html#pulserver.mrd.AcquisitionFlag.flag">flag (pulserver.mrd.AcquisitionFlag property)</a>
 </li>
@@ -1201,10 +1241,10 @@
 </li>
       <li><a href="generated/pulserver.protocol.format_validation.html#pulserver.protocol.format_validation">format_validation() (in module pulserver.protocol)</a>
 </li>
-      <li><a href="generated/pulserver.protocol.format_values.html#pulserver.protocol.format_values">format_values() (in module pulserver.protocol)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/pulserver.protocol.format_values.html#pulserver.protocol.format_values">format_values() (in module pulserver.protocol)</a>
+</li>
       <li><a href="generated/pulserver.virtual.FourierPlayer.html#pulserver.virtual.FourierPlayer">FourierPlayer (class in pulserver.virtual)</a>
 </li>
       <li><a href="generated/pulserver.mrd.SequenceDefinitions.fov.html#pulserver.mrd.SequenceDefinitions.fov">fov (pulserver.mrd.SequenceDefinitions attribute)</a>
@@ -1367,12 +1407,14 @@
         <li><a href="generated/pulserver.protocol.Validation.grad_layout.html#pulserver.protocol.Validation.grad_layout">(pulserver.protocol.Validation attribute)</a>
 </li>
       </ul></li>
-      <li><a href="generated/pulserver.ir.VendorProfile.grad_sample.html#pulserver.ir.VendorProfile.grad_sample">grad_sample (pulserver.ir.VendorProfile attribute)</a>
+      <li><a href="generated/pulserver.tools.grad_repetition.html#pulserver.tools.grad_repetition">grad_repetition() (in module pulserver.tools)</a>
 </li>
-      <li><a href="generated/pulserver.design.GradControl.html#pulserver.design.GradControl">GradControl (in module pulserver.design)</a>
+      <li><a href="generated/pulserver.ir.VendorProfile.grad_sample.html#pulserver.ir.VendorProfile.grad_sample">grad_sample (pulserver.ir.VendorProfile attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/pulserver.design.GradControl.html#pulserver.design.GradControl">GradControl (in module pulserver.design)</a>
+</li>
       <li><a href="generated/pulserver.design.GradShape.gradient.html#pulserver.design.GradShape.gradient">gradient (pulserver.design.GradShape attribute)</a>
 
       <ul>
@@ -1479,6 +1521,8 @@
         <li><a href="generated/pulserver.protocol.RfDefinitionRecord.index.html#pulserver.protocol.RfDefinitionRecord.index">(pulserver.protocol.RfDefinitionRecord attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.SolvedTrain.index.html#pulserver.tools.SolvedTrain.index">index() (pulserver.tools.SolvedTrain method)</a>
+</li>
       <li><a href="generated/pulserver.design.Evaluation.info.html#pulserver.design.Evaluation.info">info (pulserver.design.Evaluation attribute)</a>
 
       <ul>
@@ -1607,9 +1651,11 @@
 </li>
       <li><a href="generated/pulserver.mrd.AcquisitionFlag.html#pulserver.mrd.AcquisitionFlag.LAST_IN_SLICE">LAST_IN_SLICE (pulserver.mrd.AcquisitionFlag attribute)</a>
 </li>
+      <li><a href="generated/pulserver.virtual.Coil.limits.html#pulserver.virtual.Coil.limits">limits() (pulserver.virtual.Coil method)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/pulserver.virtual.Coil.limits.html#pulserver.virtual.Coil.limits">limits() (pulserver.virtual.Coil method)</a>
+      <li><a href="generated/pulserver.tools.LINE_SPACING.html#pulserver.tools.LINE_SPACING">LINE_SPACING (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.design.ScannerSequence.listing.html#pulserver.design.ScannerSequence.listing">listing() (pulserver.design.ScannerSequence method)</a>
 
@@ -1741,14 +1787,14 @@
 </li>
       <li><a href="generated/pulserver.protocol.Excitation.html#pulserver.protocol.Excitation.NONSELECTIVE">NONSELECTIVE (pulserver.protocol.Excitation attribute)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.protocol.IntKey.html#pulserver.protocol.IntKey.NSLICES">NSLICES (pulserver.protocol.IntKey attribute)</a>
 
       <ul>
         <li><a href="generated/pulserver.protocol.UIParam.NSLICES.html#pulserver.protocol.UIParam.NSLICES">(pulserver.protocol.UIParam attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.protocol.IntKey.html#pulserver.protocol.IntKey.NUM_ECHOES">NUM_ECHOES (pulserver.protocol.IntKey attribute)</a>
 
       <ul>
@@ -1791,6 +1837,8 @@
         <li><a href="generated/pulserver.protocol.UIParam.NY.html#pulserver.protocol.UIParam.NY">(pulserver.protocol.UIParam attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.nyquist_spokes.html#pulserver.tools.nyquist_spokes">nyquist_spokes() (in module pulserver.tools)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -1817,13 +1865,17 @@
 </li>
       <li><a href="generated/pulserver.recon.ExamImage.on.html#pulserver.recon.ExamImage.on">on() (pulserver.recon.ExamImage method)</a>
 </li>
+      <li><a href="generated/pulserver.tools.one_train.html#pulserver.tools.one_train">one_train() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.design.option.html#pulserver.design.option">option() (in module pulserver.design)</a>
+</li>
+      <li><a href="generated/pulserver.design.OptionError.html#pulserver.design.OptionError">OptionError</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/pulserver.design.OptionError.html#pulserver.design.OptionError">OptionError</a>
-</li>
       <li><a href="generated/pulserver.design.OptionParam.html#pulserver.design.OptionParam">OptionParam (class in pulserver.design)</a>
+</li>
+      <li><a href="generated/pulserver.tools.OPTIONS.html#pulserver.tools.OPTIONS">OPTIONS (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.design.FloatParam.options.html#pulserver.design.FloatParam.options">options (pulserver.design.FloatParam attribute)</a>
 
@@ -1847,6 +1899,8 @@
         <li><a href="generated/pulserver.protocol.UIParam.OVERLAP_LOCATIONS.html#pulserver.protocol.UIParam.OVERLAP_LOCATIONS">(pulserver.protocol.UIParam attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.OWN.html#pulserver.tools.OWN">OWN (in module pulserver.tools)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -1854,6 +1908,8 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.host.DesignStore.pack.html#pulserver.host.DesignStore.pack">pack() (pulserver.host.DesignStore method)</a>
+</li>
+      <li><a href="generated/pulserver.tools.packets.html#pulserver.tools.packets">packets() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.protocol.Parameter.html#pulserver.protocol.Parameter">Parameter (class in pulserver.protocol)</a>
 </li>
@@ -1937,6 +1993,10 @@
         <li><a href="generated/pulserver.protocol.Display.pixel_bandwidth.html#pulserver.protocol.Display.pixel_bandwidth">(pulserver.protocol.Display attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.pixel_bandwidth.html#pulserver.tools.pixel_bandwidth">pixel_bandwidth() (in module pulserver.tools)</a>
+</li>
+      <li><a href="generated/pulserver.tools.PLACED.html#pulserver.tools.PLACED">PLACED (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.ir.plan_waves.html#pulserver.ir.plan_waves">plan_waves() (in module pulserver.ir)</a>
 </li>
       <li><a href="generated/pulserver.ir.play.html#pulserver.ir.play">play() (in module pulserver.ir)</a>
@@ -1945,10 +2005,10 @@
 </li>
       <li><a href="generated/pulserver.ir.played_rf.html#pulserver.ir.played_rf">played_rf() (in module pulserver.ir)</a>
 </li>
-      <li><a href="generated/pulserver.ir.played_time.html#pulserver.ir.played_time">played_time() (in module pulserver.ir)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/pulserver.ir.played_time.html#pulserver.ir.played_time">played_time() (in module pulserver.ir)</a>
+</li>
       <li><a href="generated/pulserver.ir.PlayedTime.html#pulserver.ir.PlayedTime">PlayedTime (class in pulserver.ir)</a>
 </li>
       <li><a href="generated/pulserver.validate.PlayedWaveforms.html#pulserver.validate.PlayedWaveforms">PlayedWaveforms (class in pulserver.validate)</a>
@@ -2195,12 +2255,12 @@
 </li>
       <li><a href="generated/pulserver.design.RECON_PARAMETERS.html#pulserver.design.RECON_PARAMETERS">RECON_PARAMETERS (in module pulserver.design)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.proxy.SequenceTable.recon_parameters.html#pulserver.proxy.SequenceTable.recon_parameters">recon_parameters (pulserver.proxy.SequenceTable attribute)</a>
 </li>
       <li><a href="generated/pulserver.design.recon_parameters.html#pulserver.design.recon_parameters">recon_parameters() (in module pulserver.design)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer">ReconBuffer (class in pulserver.recon)</a>
 </li>
       <li><a href="generated/pulserver.recon.ReconContext.html#pulserver.recon.ReconContext">ReconContext (class in pulserver.recon)</a>
@@ -2269,6 +2329,8 @@
         <li><a href="generated/pulserver.protocol.GradLayoutRecord.repetitions.html#pulserver.protocol.GradLayoutRecord.repetitions">(pulserver.protocol.GradLayoutRecord attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.repetitions_of.html#pulserver.tools.repetitions_of">repetitions_of() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.design.Protocol.replace.html#pulserver.design.Protocol.replace">replace() (pulserver.design.Protocol method)</a>
 </li>
       <li><a href="generated/pulserver.recon.ExamImage.resample.html#pulserver.recon.ExamImage.resample">resample() (pulserver.recon.ExamImage method)</a>
@@ -2287,7 +2349,11 @@
         <li><a href="generated/pulserver.protocol.Validation.rf_layout.html#pulserver.protocol.Validation.rf_layout">(pulserver.protocol.Validation attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.rf_layout.html#pulserver.tools.rf_layout">rf_layout() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.ir.VendorProfile.rf_phase.html#pulserver.ir.VendorProfile.rf_phase">rf_phase (pulserver.ir.VendorProfile attribute)</a>
+</li>
+      <li><a href="generated/pulserver.tools.rf_power.html#pulserver.tools.rf_power">rf_power() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.ir.VendorProfile.rf_sample.html#pulserver.ir.VendorProfile.rf_sample">rf_sample (pulserver.ir.VendorProfile attribute)</a>
 </li>
@@ -2310,6 +2376,8 @@
       <li><a href="generated/pulserver.protocol.RfLayoutRecord.html#pulserver.protocol.RfLayoutRecord">RfLayoutRecord (class in pulserver.protocol)</a>
 </li>
       <li><a href="generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion">RigidMotion (class in pulserver.virtual)</a>
+</li>
+      <li><a href="generated/pulserver.tools.SolvedTrain.rms_deg.html#pulserver.tools.SolvedTrain.rms_deg">rms_deg (pulserver.tools.SolvedTrain attribute)</a>
 </li>
       <li><a href="generated/pulserver.proxy.LocalReconstruction.run.html#pulserver.proxy.LocalReconstruction.run">run() (pulserver.proxy.LocalReconstruction method)</a>
 
@@ -2340,6 +2408,8 @@
       <li><a href="generated/pulserver.proxy.SequenceTable.sample_time_us.html#pulserver.proxy.SequenceTable.sample_time_us">sample_time_us (pulserver.proxy.SequenceTable attribute)</a>
 </li>
       <li><a href="generated/pulserver.ir.sample_wave.html#pulserver.ir.sample_wave">sample_wave() (in module pulserver.ir)</a>
+</li>
+      <li><a href="generated/pulserver.tools.sar_burst.html#pulserver.tools.sar_burst">sar_burst() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.ir.sar_ratios.html#pulserver.ir.sar_ratios">sar_ratios() (in module pulserver.ir)</a>
 </li>
@@ -2411,11 +2481,15 @@
       </ul></li>
       <li><a href="generated/pulserver.protocol.GradLayoutRecord.shapes.html#pulserver.protocol.GradLayoutRecord.shapes">shapes (pulserver.protocol.GradLayoutRecord attribute)</a>
 </li>
+      <li><a href="generated/pulserver.tools.SHARED.html#pulserver.tools.SHARED">SHARED (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.virtual.Ellipse.shift_ppm.html#pulserver.virtual.Ellipse.shift_ppm">shift_ppm (pulserver.virtual.Ellipse attribute)</a>
 </li>
       <li><a href="generated/pulserver.validate.Comparison.shift_us.html#pulserver.validate.Comparison.shift_us">shift_us (pulserver.validate.Comparison attribute)</a>
 </li>
       <li><a href="generated/pulserver.virtual.Phantom.shifts_ppm.html#pulserver.virtual.Phantom.shifts_ppm">shifts_ppm (pulserver.virtual.Phantom property)</a>
+</li>
+      <li><a href="generated/pulserver.tools.shortest_at_zero.html#pulserver.tools.shortest_at_zero">shortest_at_zero() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us">shortest_wait_segment_us (pulserver.ir.SequencerTiming property)</a>
 </li>
@@ -2424,6 +2498,8 @@
       <li><a href="generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate">simulate() (in module pulserver.virtual)</a>
 </li>
       <li><a href="generated/pulserver.protocol.Excitation.html#pulserver.protocol.Excitation.SLAB">SLAB (pulserver.protocol.Excitation attribute)</a>
+</li>
+      <li><a href="generated/pulserver.tools.slab.html#pulserver.tools.slab">slab() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.mrd.AcquisitionBucketStats.slice.html#pulserver.mrd.AcquisitionBucketStats.slice">slice (pulserver.mrd.AcquisitionBucketStats attribute)</a>
 </li>
@@ -2448,6 +2524,10 @@
 </li>
       </ul></li>
       <li><a href="generated/pulserver.ir.WaveBudget.slots.html#pulserver.ir.WaveBudget.slots">slots (pulserver.ir.WaveBudget attribute)</a>
+</li>
+      <li><a href="generated/pulserver.tools.solved_train.html#pulserver.tools.solved_train">solved_train() (in module pulserver.tools)</a>
+</li>
+      <li><a href="generated/pulserver.tools.SolvedTrain.html#pulserver.tools.SolvedTrain">SolvedTrain (class in pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.virtual.Chunk.sound.html#pulserver.virtual.Chunk.sound">sound (pulserver.virtual.Chunk attribute)</a>
 </li>
@@ -2487,6 +2567,10 @@
       </ul></li>
       <li><a href="generated/pulserver.protocol.Excitation.html#pulserver.protocol.Excitation.SPSP">SPSP (pulserver.protocol.Excitation attribute)</a>
 </li>
+      <li><a href="generated/pulserver.tools.STACK_PRESCANS.html#pulserver.tools.STACK_PRESCANS">STACK_PRESCANS (in module pulserver.tools)</a>
+</li>
+      <li><a href="generated/pulserver.tools.stack_prescans.html#pulserver.tools.stack_prescans">stack_prescans() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.host.DesignStore.stage.html#pulserver.host.DesignStore.stage">stage() (pulserver.host.DesignStore method)</a>
 </li>
       <li><a href="generated/pulserver.virtual.Chunk.start.html#pulserver.virtual.Chunk.start">start (pulserver.virtual.Chunk attribute)</a>
@@ -2520,6 +2604,8 @@
 </li>
       </ul></li>
       <li><a href="generated/pulserver.proxy.DicomReceiver.store.html#pulserver.proxy.DicomReceiver.store">store() (pulserver.proxy.DicomReceiver method)</a>
+</li>
+      <li><a href="generated/pulserver.tools.stretched_pair.html#pulserver.tools.stretched_pair">stretched_pair() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.design.ScannerSequence.strict_limits.html#pulserver.design.ScannerSequence.strict_limits">strict_limits (pulserver.design.ScannerSequence attribute)</a>
 
@@ -2593,6 +2679,8 @@
         <li><a href="generated/pulserver.protocol.UIParam.TE.html#pulserver.protocol.UIParam.TE">(pulserver.protocol.UIParam attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.SolvedTrain.te.html#pulserver.tools.SolvedTrain.te">te (pulserver.tools.SolvedTrain attribute)</a>
+</li>
       <li><a href="generated/pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey.TE2">TE2 (pulserver.protocol.FloatKey attribute)</a>
 
       <ul>
@@ -2604,6 +2692,8 @@
       <li><a href="generated/pulserver.design.Description.text.html#pulserver.design.Description.text">text (pulserver.design.Description attribute)</a>
 </li>
       <li><a href="generated/pulserver.protocol.ImagingMode.html#pulserver.protocol.ImagingMode.THREE_D">THREE_D (pulserver.protocol.ImagingMode attribute)</a>
+</li>
+      <li><a href="generated/pulserver.tools.three_d.html#pulserver.tools.three_d">three_d() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.mrd.SequenceDefinitions.ti.html#pulserver.mrd.SequenceDefinitions.ti">ti (pulserver.mrd.SequenceDefinitions attribute)</a>
 </li>
@@ -2694,6 +2784,8 @@
       <li><a href="generated/pulserver.protocol.TriggerType.html#pulserver.protocol.TriggerType">TriggerType (class in pulserver.protocol)</a>
 </li>
       <li><a href="generated/pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset">TRPreset (class in pulserver.protocol)</a>
+</li>
+      <li><a href="generated/pulserver.tools.turned.html#pulserver.tools.turned">turned() (in module pulserver.tools)</a>
 </li>
       <li><a href="generated/pulserver.protocol.ImagingMode.html#pulserver.protocol.ImagingMode.TWO_D">TWO_D (pulserver.protocol.ImagingMode attribute)</a>
 </li>
@@ -3015,6 +3107,8 @@
         <li><a href="generated/pulserver.protocol.UserNameKey.html#pulserver.protocol.UserNameKey.USER9">(pulserver.protocol.UserNameKey attribute)</a>
 </li>
       </ul></li>
+      <li><a href="generated/pulserver.tools.user_entries.html#pulserver.tools.user_entries">user_entries() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.protocol.UIParam.user_name.html#pulserver.protocol.UIParam.user_name">user_name() (pulserver.protocol.UIParam static method)</a>
 </li>
       <li><a href="generated/pulserver.mrd.user_parameter.html#pulserver.mrd.user_parameter">user_parameter() (in module pulserver.mrd)</a>
@@ -3089,12 +3183,18 @@
 <h2 id="W">W</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/pulserver.tools.WAVE.html#pulserver.tools.WAVE">WAVE (in module pulserver.tools)</a>
+</li>
+      <li><a href="generated/pulserver.tools.wave_entries.html#pulserver.tools.wave_entries">wave_entries() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.ir.CheckLimits.wave_memory.html#pulserver.ir.CheckLimits.wave_memory">wave_memory (pulserver.ir.CheckLimits attribute)</a>
 </li>
       <li><a href="generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget">WaveBudget (class in pulserver.ir)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/pulserver.tools.waved.html#pulserver.tools.waved">waved() (in module pulserver.tools)</a>
+</li>
       <li><a href="generated/pulserver.protocol.RfDefinitionRecord.waveform.html#pulserver.protocol.RfDefinitionRecord.waveform">waveform (pulserver.protocol.RfDefinitionRecord attribute)</a>
 </li>
       <li><a href="generated/pulserver.mrd.AcquisitionBucket.waveforms.html#pulserver.mrd.AcquisitionBucket.waveforms">waveforms (pulserver.mrd.AcquisitionBucket attribute)</a>

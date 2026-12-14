@@ -7,6 +7,7 @@ Conceptual background is in {doc}`../explanations/index` and procedures in the
 | --- | --- | --- |
 | {doc}`protocol` | `pulserver.protocol` | Protocol entries, presets and the protocol text blocks |
 | {doc}`design` | `pulserver.design` | {class}`~pulserver.design.SequencePlugin` and its UI entries |
+| {doc}`tools` | `pulserver.tools` | Shared user entries, app wrappers and evaluation measures of the shipped plugins |
 | {doc}`host` | `pulserver.host` | Design calls and the design store |
 | {doc}`ir` | `pulserver.ir` | Segmentation into the IR cache, and its playout |
 | {doc}`proxy` | `pulserver.proxy` | Reconstruction proxy, design lookup and MRD enrichment |
@@ -24,6 +25,7 @@ starting from `pulseg.h`.
 
 protocol
 design
+tools
 host
 ir
 proxy

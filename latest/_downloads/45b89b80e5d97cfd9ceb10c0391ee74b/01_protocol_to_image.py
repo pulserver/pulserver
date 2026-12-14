@@ -21,7 +21,7 @@ your own.
   after an edit.
 - Know which lesson of the course covers each step.
 
-Next: :doc:`02_sequence_plugin`, where you write the sequence plugin yourself.
+Next: :doc:`02_three_hooks`, where you write the sequence plugin yourself.
 """
 
 # sphinx_gallery_start_ignore
@@ -185,11 +185,11 @@ from matplotlib.patches import FancyBboxPatch
 
 steps = [
     ("1. protocol", "list", "lesson 2"),
-    ("2. edit", "validate", "lesson 2"),
-    ("3. checks +\nconversion", "generate", "lesson 3"),
-    ("4. scanner\nplays", "scan", "lesson 6"),
-    ("5. raw data\nlabelled", "scan", "lesson 4"),
-    ("6. recon", "scan", "lesson 5"),
+    ("2. edit", "validate", "lesson 3"),
+    ("3. checks +\nconversion", "generate", "lesson 4"),
+    ("4. scanner\nplays", "scan", "lesson 9"),
+    ("5. raw data\nlabelled", "scan", "lesson 6"),
+    ("6. recon", "scan", "lesson 7"),
 ]
 fig, ax = plt.subplots(figsize=(PAGE_WIDTH, 1.9))
 ax.set_xlim(0, 6 * 17)

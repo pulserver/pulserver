@@ -253,6 +253,57 @@ from.
    ReconResult
    figure_rgb
 
+.. currentmodule:: pulserver.tools
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   OWN
+   SHARED
+   PLACED
+   WAVE
+   OPTIONS
+   LINE_SPACING
+   user_entries
+   wave_entries
+   band_entries
+   slab
+   shortest_at_zero
+   explicit_bands
+   band_clear_tr
+   sar_burst
+   arguments
+   achieved
+   extremes
+   edge
+   axis_views
+   nyquist_spokes
+   turned
+   DIRECTIONS
+   waved
+   three_d
+   dummies
+   packets
+   repetitions_of
+   count_excitations
+   first_readout
+   pixel_bandwidth
+   bandwidth_note
+   rf_layout
+   rf_power
+   grad_repetition
+   SolvedTrain
+   bounding_train
+   solved_train
+   check_centre_first
+   one_train
+   echo_train_layout
+   STACK_PRESCANS
+   FIELD_PAIR
+   stack_prescans
+   stretched_pair
+
 .. currentmodule:: pulserver.validate
 
 .. autosummary::

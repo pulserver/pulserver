@@ -1,0 +1,997 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pulserver.tools._evaluation &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../../_static/documentation_options.js?v=b1def801"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pulserver/tools/_evaluation';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../../../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/latest/_modules/pulserver/tools/_evaluation.html" />
+    <link rel="icon" href="../../../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="latest" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../../../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../../index.html">
+                    Homepage
+                </a>
+            </li>
+        </ul>
+        <ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. The three hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Work as the readouts arrive</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2F_modules/pulserver/tools/_evaluation.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1></h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for pulserver.tools._evaluation</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Measurements of a designed repetition that an evaluation reports: values achieved, RF and gradient layouts, scan counts."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="kn">import</span> <span class="n">sequences</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">..design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">GradRepetition</span><span class="p">,</span>
+    <span class="n">GradShape</span><span class="p">,</span>
+    <span class="n">Protocol</span><span class="p">,</span>
+    <span class="n">RfLayout</span><span class="p">,</span>
+    <span class="n">SequencePlugin</span><span class="p">,</span>
+    <span class="n">StatedParam</span><span class="p">,</span>
+    <span class="n">_costs</span><span class="p">,</span>
+    <span class="n">_grad</span><span class="p">,</span>
+    <span class="n">design_period</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..design._grad</span><span class="w"> </span><span class="kn">import</span> <span class="n">GradControl</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImagingMode</span><span class="p">,</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">UIParam</span>
+
+<span class="n">_log</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"pulserver.design"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="edge">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.edge.html#pulserver.tools.edge">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">edge</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the undersampling at which a lattice of ``n`` lines plays its centre line and its first.</span>
+
+<span class="sd">    The first line is the edge of k-space, where the phase encode is</span>
+<span class="sd">    largest. A lattice is laid from the centre line, so at an undersampling</span>
+<span class="sd">    of ``n // 2`` it holds lines ``0`` and ``n // 2``, and the last where</span>
+<span class="sd">    ``n`` is odd.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n</span> <span class="o">//</span> <span class="mi">2</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="extremes">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.extremes.html#pulserver.tools.extremes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">extremes</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="n">axes</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the arguments that play, on each phase-encoding axis of ``axes``, the centre line and the edge of k-space.</span>
+
+<span class="sd">    The views a sequence function then designs are few, and hold the</span>
+<span class="sd">    largest phase encode of each axis, at one edge of k-space: the first</span>
+<span class="sd">    line. The nerve response read on them is the scan's largest where the</span>
+<span class="sd">    nerve model is the same on every axis, since no sign of an encode</span>
+<span class="sd">    changes it. The other edge plays the same encodes reversed: on an oblique</span>
+<span class="sd">    prescription, where a physical axis sums the logical ones, the scan can</span>
+<span class="sd">    read more slew rate there, up to 11 % over random rotations, and at a</span>
+<span class="sd">    given rotation up to about 19 % more amplitude on one axis (never more</span>
+<span class="sd">    than the largest amplitude the representative reads at any rotation);</span>
+<span class="sd">    the check of the generated design finds either; under</span>
+<span class="sd">    elliptical sampling the views between the two axes are likewise not</span>
+<span class="sd">    designed. The</span>
+<span class="sd">    lattice is whole: no calibration region, partial Fourier or CAIPI shift</span>
+<span class="sd">    drops or moves a line of it.</span>
+<span class="sd">    """</span>
+    <span class="n">one</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">:</span>
+        <span class="n">one</span> <span class="o">|=</span> <span class="p">{</span>
+            <span class="sa">f</span><span class="s2">"r</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">edge</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="sa">f</span><span class="s2">"n_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">]),</span>
+            <span class="sa">f</span><span class="s2">"n_acs_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"partial_fourier_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="k">if</span> <span class="s2">"caipi_shift"</span> <span class="ow">in</span> <span class="n">a</span><span class="p">:</span>
+        <span class="n">one</span><span class="p">[</span><span class="s2">"caipi_shift"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="s2">"sampling"</span> <span class="ow">in</span> <span class="n">a</span><span class="p">:</span>
+        <span class="n">one</span><span class="p">[</span><span class="s2">"sampling"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"lattice"</span>
+    <span class="k">return</span> <span class="n">one</span></div>
+
+
+
+<span class="c1">#: The directions a readout turned about the slice axis is designed in: the</span>
+<span class="c1">#: physical axis an oblique prescription puts most of a readout on reads, of</span>
+<span class="c1">#: the nearest of them, the cosine of half their spacing, within 2 %.</span>
+<span class="n">DIRECTIONS</span> <span class="o">=</span> <span class="mi">8</span>
+
+
+<div class="viewcode-block" id="turned">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.turned.html#pulserver.tools.turned">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">turned</span><span class="p">(</span><span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the undersampling at which ``count`` readouts spread evenly in angle leave :data:`DIRECTIONS` of them, or all where they are fewer."""</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">count</span> <span class="o">//</span> <span class="n">DIRECTIONS</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="repetitions_of">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.repetitions_of.html#pulserver.tools.repetitions_of">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">repetitions_of</span><span class="p">(</span><span class="n">main</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return how many repetitions ``main`` plays and how long each lasts, in seconds.</span>
+
+<span class="sd">    ``main`` plays whole repetitions of its ``TR`` definition and nothing</span>
+<span class="sd">    else; the delay closing each is rounded to the block raster, so one lasts</span>
+<span class="sd">    the definition or a raster more.</span>
+<span class="sd">    """</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="n">main</span><span class="o">.</span><span class="n">duration</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">total</span> <span class="o">/</span> <span class="n">main</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TR"</span><span class="p">][</span><span class="mi">0</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">count</span><span class="p">,</span> <span class="n">total</span> <span class="o">/</span> <span class="n">count</span></div>
+
+
+
+<div class="viewcode-block" id="first_readout">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.first_readout.html#pulserver.tools.first_readout">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">first_readout</span><span class="p">(</span><span class="n">main</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the samples and the dwell time in seconds of the first ADC event of ``main`` outside a navigator."""</span>
+    <span class="n">tables</span> <span class="o">=</span> <span class="n">main</span><span class="o">.</span><span class="n">libraries</span><span class="p">()</span>
+    <span class="n">played</span> <span class="o">=</span> <span class="n">tables</span><span class="o">.</span><span class="n">blocks</span><span class="p">[:,</span> <span class="mi">4</span><span class="p">]</span>
+    <span class="n">adcs</span> <span class="o">=</span> <span class="n">played</span><span class="p">[</span><span class="n">played</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">navigator</span> <span class="o">=</span> <span class="n">main</span><span class="o">.</span><span class="n">evaluate_labels</span><span class="p">(</span><span class="n">evolution</span><span class="o">=</span><span class="s2">"adc"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NAV"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">navigator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">adcs</span> <span class="o">=</span> <span class="n">adcs</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">navigator</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="n">tables</span><span class="o">.</span><span class="n">adc</span><span class="p">[</span><span class="n">adcs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_readout_bandwidth</span><span class="p">(</span><span class="n">main</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the receiver bandwidth in Hz of the first ADC event outside a navigator: the inverse of its dwell time."""</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">first_readout</span><span class="p">(</span><span class="n">main</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+
+
+<div class="viewcode-block" id="bandwidth_note">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.bandwidth_note.html#pulserver.tools.bandwidth_note">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">bandwidth_note</span><span class="p">(</span>
+    <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="n">requested_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">dwell</span><span class="p">:</span> <span class="nb">float</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return why an EPI line samples at ``1 / dwell`` rather than the ``requested_hz`` asked; empty where it samples at it.</span>
+
+<span class="sd">    The dwell is a multiple of ``system.adc_raster_time``: the one nearest</span>
+<span class="sd">    the request, unless the read gradient cannot sweep a ramp-sampled line in</span>
+<span class="sd">    the time ``samples`` take at that dwell under the design's gradient</span>
+<span class="sd">    limits, which then set it.</span>
+<span class="sd">    """</span>
+    <span class="n">achieved</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">dwell</span>
+    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">achieved</span> <span class="o">-</span> <span class="n">requested_hz</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="n">requested_hz</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">""</span>
+    <span class="n">raster</span> <span class="o">=</span> <span class="n">system</span><span class="o">.</span><span class="n">adc_raster_time</span>
+    <span class="n">nearest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">requested_hz</span> <span class="o">*</span> <span class="n">raster</span><span class="p">)))</span> <span class="o">*</span> <span class="n">raster</span>
+    <span class="k">if</span> <span class="n">dwell</span> <span class="o">&gt;</span> <span class="n">nearest</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">):</span>
+        <span class="n">why</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"under the design's gradient limits a ramp-sampled line needs longer "</span>
+            <span class="sa">f</span><span class="s2">"than the </span><span class="si">{</span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">samples</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">nearest</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> ms its </span><span class="si">{</span><span class="n">samples</span><span class="si">}</span><span class="s2"> "</span>
+            <span class="sa">f</span><span class="s2">"samples take at </span><span class="si">{</span><span class="mf">1e-3</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">nearest</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> kHz, and the sampling interval "</span>
+            <span class="sa">f</span><span class="s2">"steps by the </span><span class="si">{</span><span class="mf">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">raster</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> us ADC raster"</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">why</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"the sampling interval is a multiple of the </span><span class="si">{</span><span class="mf">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">raster</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> us ADC raster"</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"bandwidth </span><span class="si">{</span><span class="mf">1e-3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">achieved</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> kHz, not </span><span class="si">{</span><span class="mf">1e-3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">requested_hz</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> kHz: </span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1">#: The entries that hold the value the design achieved, and where the main</span>
+<span class="c1">#: sequence records it. A multi-echo sequence lists every echo time; the entry</span>
+<span class="c1">#: holds the first.</span>
+<span class="n">_ACHIEVED</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">],</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">main</span><span class="p">:</span> <span class="n">main</span><span class="o">.</span><span class="n">definitions</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">"EffectiveEchoTime"</span><span class="p">,</span> <span class="n">main</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TE"</span><span class="p">]</span>
+    <span class="p">)[</span><span class="mi">0</span><span class="p">],</span>
+    <span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">main</span><span class="p">:</span> <span class="n">main</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TR"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
+    <span class="n">UIParam</span><span class="o">.</span><span class="n">BANDWIDTH</span><span class="p">:</span> <span class="n">_readout_bandwidth</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="pixel_bandwidth">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.pixel_bandwidth.html#pulserver.tools.pixel_bandwidth">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pixel_bandwidth</span><span class="p">(</span><span class="n">samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">dwell</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the nominal pixel bandwidth (Hz), the inverse ADC window duration."""</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">samples</span> <span class="o">*</span> <span class="n">dwell</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="arguments">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.arguments.html#pulserver.tools.arguments">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">arguments</span><span class="p">(</span><span class="n">plugin</span><span class="p">:</span> <span class="n">SequencePlugin</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="n">Protocol</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the arguments the app designs ``protocol`` with, its defaults included.</span>
+
+<span class="sd">    An entry binding a name the app does not take is left out.</span>
+<span class="sd">    """</span>
+    <span class="n">signature</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">plugin</span><span class="o">.</span><span class="n">app</span><span class="p">)</span>
+    <span class="n">taken</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">value</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">protocol</span><span class="o">.</span><span class="n">arguments</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">signature</span><span class="o">.</span><span class="n">parameters</span>
+    <span class="p">}</span>
+    <span class="n">bound</span> <span class="o">=</span> <span class="n">signature</span><span class="o">.</span><span class="n">bind_partial</span><span class="p">(</span><span class="o">**</span><span class="n">taken</span><span class="p">)</span>
+    <span class="n">bound</span><span class="o">.</span><span class="n">apply_defaults</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">bound</span><span class="o">.</span><span class="n">arguments</span></div>
+
+
+
+<div class="viewcode-block" id="achieved">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.achieved.html#pulserver.tools.achieved">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">achieved</span><span class="p">(</span><span class="n">plugin</span><span class="p">:</span> <span class="n">SequencePlugin</span><span class="p">,</span> <span class="n">main</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the values the design achieved of the entries the plugin declares.</span>
+
+<span class="sd">    The echo time and the repetition time are the ``TE`` and ``TR``</span>
+<span class="sd">    definitions of ``main`` (``EffectiveEchoTime`` takes precedence for</span>
+<span class="sd">    contrast-equivalent FSE annotation), the receiver bandwidth the inverse of the dwell</span>
+<span class="sd">    time of its first ADC event outside a navigator. A 2D sequence's slice</span>
+<span class="sd">    thickness is its ``SliceThickness`` definition, and the requested one where</span>
+<span class="sd">    it states none; a 3D sequence's is its slab, the ``z`` of its ``FOV``</span>
+<span class="sd">    definition, over its locations, the ``z`` of its ``Matrix``.</span>
+<span class="sd">    """</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">key</span><span class="p">:</span> <span class="n">read</span><span class="p">(</span><span class="n">main</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">read</span> <span class="ow">in</span> <span class="n">_ACHIEVED</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">plugin</span><span class="o">.</span><span class="n">protocol</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">UIParam</span><span class="o">.</span><span class="n">SLICE_THICKNESS</span> <span class="ow">in</span> <span class="n">plugin</span><span class="o">.</span><span class="n">protocol</span><span class="p">:</span>
+        <span class="n">definitions</span> <span class="o">=</span> <span class="n">main</span><span class="o">.</span><span class="n">definitions</span>
+        <span class="k">if</span> <span class="n">three_d</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+            <span class="n">values</span><span class="p">[</span><span class="n">UIParam</span><span class="o">.</span><span class="n">SLICE_THICKNESS</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">definitions</span><span class="p">[</span><span class="s2">"FOV"</span><span class="p">][</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="n">definitions</span><span class="p">[</span><span class="s2">"Matrix"</span><span class="p">][</span><span class="mi">2</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="s2">"SliceThickness"</span> <span class="ow">in</span> <span class="n">definitions</span><span class="p">:</span>
+            <span class="n">values</span><span class="p">[</span><span class="n">UIParam</span><span class="o">.</span><span class="n">SLICE_THICKNESS</span><span class="p">]</span> <span class="o">=</span> <span class="n">definitions</span><span class="p">[</span><span class="s2">"SliceThickness"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">values</span></div>
+
+
+
+<div class="viewcode-block" id="three_d">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.three_d.html#pulserver.tools.three_d">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">three_d</span><span class="p">(</span><span class="n">plugin</span><span class="p">:</span> <span class="n">SequencePlugin</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether a plugin states a 3D acquisition."""</span>
+    <span class="n">mode</span> <span class="o">=</span> <span class="n">plugin</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">UIParam</span><span class="o">.</span><span class="n">IMAGING_MODE</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">mode</span><span class="p">,</span> <span class="n">StatedParam</span><span class="p">)</span> <span class="ow">and</span> <span class="n">mode</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">ImagingMode</span><span class="o">.</span><span class="n">THREE_D</span></div>
+
+
+
+<div class="viewcode-block" id="rf_layout">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.rf_layout.html#pulserver.tools.rf_layout">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">rf_layout</span><span class="p">(</span>
+    <span class="n">main</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span>
+    <span class="n">scaled</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">start</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">copies</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">period</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">banded</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RfLayout</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the RF of the TR of ``main`` that begins ``start`` seconds into it.</span>
+
+<span class="sd">    The TR holds the pulses whose centre lies within the ``TR`` definition of</span>
+<span class="sd">    ``main`` from ``start``, ``copies`` times over, in play order, and its</span>
+<span class="sd">    period is that definition unless ``period`` is given. The definitions are</span>
+<span class="sd">    those the TR plays, numbered by first play in it; when ``banded``, those</span>
+<span class="sd">    of the saturation pulses after the others, so a saturation band or a fat</span>
+<span class="sd">    saturation placed or removed leaves the numbers of the others as the</span>
+<span class="sd">    listing, made with every one placed, states them. The flip angle scales</span>
+<span class="sd">    each excitation when ``scaled``, and no instance has a control otherwise.</span>
+<span class="sd">    """</span>
+    <span class="n">tr</span> <span class="o">=</span> <span class="n">main</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TR"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">tables</span> <span class="o">=</span> <span class="n">main</span><span class="o">.</span><span class="n">libraries</span><span class="p">()</span>
+    <span class="n">rf</span> <span class="o">=</span> <span class="n">tables</span><span class="o">.</span><span class="n">blocks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">pulses</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">rf</span><span class="p">)</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">block_durations</span><span class="p">)</span> <span class="o">-</span> <span class="n">tables</span><span class="o">.</span><span class="n">block_durations</span>
+    <span class="n">centres</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">starts</span><span class="p">[</span><span class="n">pulses</span><span class="p">]</span> <span class="o">+</span> <span class="n">tables</span><span class="o">.</span><span class="n">rf</span><span class="p">[</span><span class="n">rf</span><span class="p">[</span><span class="n">pulses</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">+</span> <span class="n">tables</span><span class="o">.</span><span class="n">rf</span><span class="p">[</span><span class="n">rf</span><span class="p">[</span><span class="n">pulses</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">in_tr</span> <span class="o">=</span> <span class="n">pulses</span><span class="p">[(</span><span class="n">centres</span> <span class="o">&gt;=</span> <span class="n">start</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">centres</span> <span class="o">&lt;</span> <span class="n">start</span> <span class="o">+</span> <span class="n">tr</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">in_tr</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="n">pulses</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="n">instances</span> <span class="o">=</span> <span class="n">main</span><span class="o">.</span><span class="n">rf_instances</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">one_tr</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">(</span><span class="n">main</span><span class="o">.</span><span class="n">system</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">in_tr</span><span class="p">:</span>
+            <span class="n">one_tr</span><span class="o">.</span><span class="n">add_block</span><span class="p">(</span><span class="n">main</span><span class="o">.</span><span class="n">get_block</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="n">instances</span> <span class="o">=</span> <span class="n">one_tr</span><span class="o">.</span><span class="n">rf_instances</span><span class="p">()</span>
+    <span class="n">definitions</span> <span class="o">=</span> <span class="n">instances</span><span class="o">.</span><span class="n">definitions</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">definitions</span><span class="p">)),</span>
+        <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="p">(</span><span class="n">banded</span> <span class="ow">and</span> <span class="n">definitions</span><span class="p">[</span><span class="n">d</span><span class="p">]</span><span class="o">.</span><span class="n">use</span> <span class="o">==</span> <span class="s2">"saturation"</span><span class="p">,</span> <span class="n">d</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">number</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
+    <span class="n">instances</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">RfInstances</span><span class="p">(</span>
+        <span class="nb">tuple</span><span class="p">(</span><span class="n">definitions</span><span class="p">[</span><span class="n">d</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">order</span><span class="p">),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">number</span><span class="p">[</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span><span class="p">],</span> <span class="n">copies</span><span class="p">),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">instances</span><span class="o">.</span><span class="n">amplitude</span><span class="p">,</span> <span class="n">copies</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">control</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+        <span class="n">UIParam</span><span class="o">.</span><span class="n">FLIP</span>
+        <span class="k">if</span> <span class="n">scaled</span> <span class="ow">and</span> <span class="n">instances</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="n">number</span><span class="p">]</span><span class="o">.</span><span class="n">use</span> <span class="o">==</span> <span class="s2">"excitation"</span>
+        <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">for</span> <span class="n">number</span> <span class="ow">in</span> <span class="n">instances</span><span class="o">.</span><span class="n">definition</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">RfLayout</span><span class="p">(</span><span class="n">instances</span><span class="p">,</span> <span class="n">control</span><span class="p">,</span> <span class="n">tr</span> <span class="k">if</span> <span class="n">period</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">period</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="rf_power">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.rf_power.html#pulserver.tools.rf_power">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">rf_power</span><span class="p">(</span><span class="n">layout</span><span class="p">:</span> <span class="n">RfLayout</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the mean RF power of a layout over its period, in Hz².</span>
+
+<span class="sd">    Each instance plays its peak, ``amplitude * peak_hz``, squared, times the</span>
+<span class="sd">    integral of the squared magnitude of its definition's unit-peak waveform</span>
+<span class="sd">    over its channels, by the trapezoidal rule over the sample times.</span>
+<span class="sd">    """</span>
+    <span class="n">instances</span> <span class="o">=</span> <span class="n">layout</span><span class="o">.</span><span class="n">instances</span>
+    <span class="n">energy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="n">definition</span><span class="o">.</span><span class="n">peak_hz</span><span class="o">**</span><span class="mi">2</span>
+            <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">definition</span><span class="o">.</span><span class="n">time</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">channel</span> <span class="ow">in</span> <span class="n">definition</span><span class="o">.</span><span class="n">waveform</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">definition</span> <span class="ow">in</span> <span class="n">instances</span><span class="o">.</span><span class="n">definitions</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">played</span> <span class="o">=</span> <span class="n">instances</span><span class="o">.</span><span class="n">amplitude</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">energy</span><span class="p">[</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span><span class="p">]</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">played</span><span class="p">)</span> <span class="o">/</span> <span class="n">layout</span><span class="o">.</span><span class="n">period</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="grad_repetition">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.grad_repetition.html#pulserver.tools.grad_repetition">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">grad_repetition</span><span class="p">(</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">period</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">copies</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">control</span><span class="p">:</span> <span class="n">GradControl</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradRepetition</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``groups`` groups of ``copies`` a ``period``.</span>
+
+<span class="sd">    ``period`` is the copies' duration where omitted. ``duration`` states</span>
+<span class="sd">    the repetition at that duration, its shortest, where ``sequence`` plays</span>
+<span class="sd">    it longer and no gradient plays past it. A repetition that lasts up to</span>
+<span class="sd">    one block raster more than its share of the period, the rounding of the</span>
+<span class="sd">    delay closing it, is costed over its share where no gradient plays in</span>
+<span class="sd">    that excess. ``None`` where ``sequence`` cannot be segmented or the</span>
+<span class="sd">    period cannot hold the copies: the layout then leaves it out, and the</span>
+<span class="sd">    check of the stored design costs its heating.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">_grad</span><span class="o">.</span><span class="n">_heaviest</span><span class="p">(</span><span class="n">sequence</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">duration</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">shape</span> <span class="o">=</span> <span class="n">_shortened</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">duration</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">period</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">period</span> <span class="o">=</span> <span class="n">groups</span> <span class="o">*</span> <span class="n">copies</span> <span class="o">*</span> <span class="n">shape</span><span class="o">.</span><span class="n">duration</span>
+        <span class="n">share</span> <span class="o">=</span> <span class="n">period</span> <span class="o">/</span> <span class="p">(</span><span class="n">groups</span> <span class="o">*</span> <span class="n">copies</span><span class="p">)</span>
+        <span class="n">excess</span> <span class="o">=</span> <span class="n">shape</span><span class="o">.</span><span class="n">duration</span> <span class="o">-</span> <span class="n">share</span>
+        <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">excess</span> <span class="o">&lt;=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">system</span><span class="o">.</span><span class="n">block_duration_raster</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span>
+            <span class="n">shape</span><span class="o">.</span><span class="n">time</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">shape</span><span class="o">.</span><span class="n">time</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">share</span>
+        <span class="p">):</span>
+            <span class="n">shape</span> <span class="o">=</span> <span class="n">GradShape</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">shape</span><span class="o">.</span><span class="n">gradient</span><span class="p">,</span> <span class="n">share</span><span class="p">)</span>
+        <span class="n">_costs</span><span class="o">.</span><span class="n">note_subsequence</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">share</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">GradRepetition</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">shape</span><span class="p">,</span> <span class="n">period</span><span class="p">,</span> <span class="n">copies</span><span class="p">,</span> <span class="n">control</span><span class="p">,</span> <span class="n">groups</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="n">_log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"no gradient period is stated for </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_shortened</span><span class="p">(</span><span class="n">shape</span><span class="p">:</span> <span class="n">GradShape</span><span class="p">,</span> <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradShape</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return ``shape`` ending at ``duration``, the corners past it dropped.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If a gradient plays past ``duration``.</span>
+<span class="sd">    """</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="n">shape</span><span class="o">.</span><span class="n">time</span> <span class="o">&lt;=</span> <span class="n">duration</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">gradient</span><span class="p">[</span><span class="o">~</span><span class="n">kept</span><span class="p">])</span> <span class="ow">or</span> <span class="p">(</span>
+        <span class="n">kept</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">gradient</span><span class="p">[</span><span class="n">kept</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"a gradient plays past the repetition's shortest duration, </span><span class="si">{</span><span class="n">duration</span><span class="si">!r}</span><span class="s2"> s"</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">GradShape</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">time</span><span class="p">[</span><span class="n">kept</span><span class="p">],</span> <span class="n">shape</span><span class="o">.</span><span class="n">gradient</span><span class="p">[</span><span class="n">kept</span><span class="p">],</span> <span class="n">duration</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="count_excitations">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.count_excitations.html#pulserver.tools.count_excitations">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">count_excitations</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the excitation pulses ``sequence`` plays."""</span>
+    <span class="n">instances</span> <span class="o">=</span> <span class="n">sequence</span><span class="o">.</span><span class="n">rf_instances</span><span class="p">()</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span>
+        <span class="n">instances</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="n">number</span><span class="p">]</span><span class="o">.</span><span class="n">use</span> <span class="o">==</span> <span class="s2">"excitation"</span>
+        <span class="k">for</span> <span class="n">number</span> <span class="ow">in</span> <span class="n">instances</span><span class="o">.</span><span class="n">definition</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1">#: Prescans of an EPI scan that image the whole stack or slab as volumes of</span>
+<span class="c1">#: their own: the field pair and the single-band reference (SBRef).</span>
+<span class="n">STACK_PRESCANS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"field_forward"</span><span class="p">,</span> <span class="s2">"field_reversed"</span><span class="p">,</span> <span class="s2">"sbref"</span><span class="p">)</span>
+<span class="c1">#: The field pair among them: it repeats at a period of its own, ``field_pair``,</span>
+<span class="c1">#: which a scanner lengthens where the pair is over a limit</span>
+<span class="c1">#: (:class:`pulserver.design.DesignPeriod`), so no layout of the TR states it.</span>
+<span class="n">FIELD_PAIR</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"field_forward"</span><span class="p">,</span> <span class="s2">"field_reversed"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="stretched_pair">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.stretched_pair.html#pulserver.tools.stretched_pair">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">stretched_pair</span><span class="p">(</span><span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="n">given</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return an EPI app's arguments with the field pair at no shorter a TR than a scanner asked back for ``field_pair``."""</span>
+    <span class="n">asked</span> <span class="o">=</span> <span class="n">design_period</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="s2">"field_pair"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">asked</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">given</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">given</span><span class="p">)</span> <span class="o">|</span> <span class="p">{</span>
+        <span class="s2">"field_pair_tr"</span><span class="p">:</span> <span class="nb">max</span><span class="p">(</span><span class="n">asked</span><span class="p">,</span> <span class="n">given</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"field_pair_tr"</span><span class="p">)</span> <span class="ow">or</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="stack_prescans">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.stack_prescans.html#pulserver.tools.stack_prescans">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">stack_prescans</span><span class="p">(</span><span class="n">chain</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the sequences of an EPI chain, main sequence last, named ``&lt;scan&gt;_&lt;name&gt;`` for a name of ``STACK_PRESCANS``."""</span>
+    <span class="n">stem</span> <span class="o">=</span> <span class="n">chain</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"Name"</span><span class="p">]</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">STACK_PRESCANS</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">seq</span> <span class="k">for</span> <span class="n">seq</span> <span class="ow">in</span> <span class="n">chain</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">seq</span><span class="o">.</span><span class="n">definitions</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Name"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="packets">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.packets.html#pulserver.tools.packets">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">packets</span><span class="p">(</span>
+    <span class="n">n_slices</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">cycle</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">raster</span><span class="p">:</span> <span class="nb">float</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Return the slices of each packet, and the duration of one cycle of each.</span>
+
+<span class="sd">    As the shipped 2D sequences play them, the slices one ``cycle`` holds,</span>
+<span class="sd">    one shot of ``shot`` seconds each, form a packet, the slices are dealt</span>
+<span class="sd">    round-robin into packets, and the last shot of a packet is padded to the</span>
+<span class="sd">    cycle on the block raster. Without a cycle one packet holds every slice.</span>
+<span class="sd">    Each cycle is a whole number of block rasters.</span>
+<span class="sd">    """</span>
+    <span class="n">per_packet</span> <span class="o">=</span> <span class="n">n_slices</span> <span class="k">if</span> <span class="n">cycle</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">cycle</span> <span class="o">/</span> <span class="n">shot</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">))</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="o">-</span><span class="n">n_slices</span> <span class="o">//</span> <span class="n">per_packet</span><span class="p">)</span>
+    <span class="n">sizes</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">n_slices</span><span class="p">,</span> <span class="n">count</span><span class="p">))</span> <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">cycle</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">cycle</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">sizes</span><span class="p">)</span> <span class="o">*</span> <span class="n">shot</span>
+    <span class="k">return</span> <span class="n">sizes</span><span class="p">,</span> <span class="p">[</span>
+        <span class="n">pp</span><span class="o">.</span><span class="n">round_to_raster</span><span class="p">(</span>
+            <span class="n">size</span> <span class="o">*</span> <span class="n">shot</span> <span class="o">+</span> <span class="n">pp</span><span class="o">.</span><span class="n">round_to_raster</span><span class="p">(</span><span class="n">cycle</span> <span class="o">-</span> <span class="n">size</span> <span class="o">*</span> <span class="n">shot</span><span class="p">,</span> <span class="n">raster</span><span class="p">),</span> <span class="n">raster</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="n">sizes</span>
+    <span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="dummies">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.dummies.html#pulserver.tools.dummies">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">dummies</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">repetition_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the dummy repetitions the sequence function plays before acquiring.</span>
+
+<span class="sd">    Its ``n_dummy``, or where that is ``None`` as many as bring its steady</span>
+<span class="sd">    state within 1 % at a repetition every ``repetition_s``</span>
+<span class="sd">    (:func:`pypulseqpp.sequences.steady_state_dummies`), at its flip angle or,</span>
+<span class="sd">    without one, a spin echo's 90 degrees.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"n_dummy"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="s2">"n_dummy"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">sequences</span><span class="o">.</span><span class="n">steady_state_dummies</span><span class="p">(</span>
+        <span class="n">repetition_s</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"flip_angle_deg"</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">))</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="waved">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.waved.html#pulserver.tools.waved">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">waved</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether the arguments play wave-encoding gradients, under which the calibration region is acquired again without them first."""</span>
+    <span class="k">return</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wave_amplitude"</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wave_cycles"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span></div>
+
+
+
+<div class="viewcode-block" id="axis_views">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.axis_views.html#pulserver.tools.axis_views">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">axis_views</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">acceleration</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_acs</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">partial_fourier</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the lines a Cartesian axis of ``n`` plays: its calibration and imaging lines (:func:`pypulseqpp.make_cartesian_axis_sampling`)."""</span>
+    <span class="n">calibrating</span><span class="p">,</span> <span class="n">imaging</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">make_cartesian_axis_sampling</span><span class="p">(</span>
+        <span class="n">n</span><span class="p">,</span> <span class="n">acceleration</span><span class="p">,</span> <span class="n">n_acs</span><span class="p">,</span> <span class="n">partial_fourier</span><span class="o">=</span><span class="n">partial_fourier</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">calibrating</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">imaging</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="nyquist_spokes">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.nyquist_spokes.html#pulserver.tools.nyquist_spokes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">nyquist_spokes</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the full spokes that sample a matrix of ``n`` at Nyquist."""</span>
+    <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">n</span><span class="p">)</span></div>
+
+</pre></div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -40,18 +40,35 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 the operator edited the protocol of gre2d, and pulserver answered every edit with the TE, the TR and the scan time. Both the protocol and the answers came from a plugin: a short Python class wrapped around a sequence function. In this lesson you write that plugin yourself, one piece at a time, and after each piece you look at what changed for the operator.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 the operator edited the protocol of gre2d and scanned it. In this lesson you write that plugin yourself, around a 2D gradient echo you write yourself too.">
 
 .. only:: html
 
-  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_02_sequence_plugin_thumb.png
+  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_02_three_hooks_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/01-course/02_sequence_plugin`
+  :doc:`/generated/gallery/01-course/02_three_hooks`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">2. Your sequence in the scanner UI</div>
+      <div class="sphx-glr-thumbnail-title">2. The three hooks</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 your plugin scanned, but the operator saw nothing while editing: no TE, no TR, no scan time, and a TE the readout cannot reach was accepted until Scan. A product sequence answers every edit, and it does it before the operator lets go of the key. That is evaluate().">
+
+.. only:: html
+
+  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_03_evaluate_thumb.png
+    :alt:
+
+  :doc:`/generated/gallery/01-course/03_evaluate`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">3. An evaluate() like a product</div>
     </div>
 
 
@@ -61,14 +78,31 @@ Course
 
 .. only:: html
 
-  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_03_scanner_representation_thumb.png
+  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_04_scanner_representation_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/01-course/03_scanner_representation`
+  :doc:`/generated/gallery/01-course/04_scanner_representation`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">3. What the scanner plays</div>
+      <div class="sphx-glr-thumbnail-title">4. What the scanner plays</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. A 3D fast spin echo with a variable refocusing train, the kind of scan a product calls CUBE, SPACE or VISTA, breaks that recipe: its TR is a whole echo train, and the train&#x27;s flip angles come out of an optimization that takes seconds. The operator cannot wait seconds on every keystroke.">
+
+.. only:: html
+
+  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_05_fse_evaluate_thumb.png
+    :alt:
+
+  :doc:`/generated/gallery/01-course/05_fse_evaluate`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">5. When one TR is too slow: 3D FSE</div>
     </div>
 
 
@@ -78,48 +112,65 @@ Course
 
 .. only:: html
 
-  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_04_reconstruction_plugin_thumb.png
+  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_06_reconstruction_plugin_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/01-course/04_reconstruction_plugin`
+  :doc:`/generated/gallery/01-course/06_reconstruction_plugin`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">4. What your recon receives</div>
+      <div class="sphx-glr-thumbnail-title">6. What your recon receives</div>
     </div>
 
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 4 your plugin received the k-space of a slice and did nothing with it. In this lesson it returns an image: first with a plain Fourier transform, then with a compressed-sensing reconstruction from bartorch, the BART toolbox in Python. Between the two only recon changes; the gadgets, the trigger and the sorting stay the same, as the Gadgetron Online Class swaps reconstruction engines behind one buffer.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 6 your plugin received the k-space of a slice and did nothing with it. In this lesson it returns an image: first with a plain Fourier transform, then with a compressed-sensing reconstruction from bartorch, the BART toolbox in Python. Between the two only recon changes; the gadgets, the trigger and the sorting stay the same, as the Gadgetron Online Class swaps reconstruction engines behind one buffer.">
 
 .. only:: html
 
-  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_05_recon_plugin_thumb.png
+  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_07_recon_plugin_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/01-course/05_recon_plugin`
+  :doc:`/generated/gallery/01-course/07_recon_plugin`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">5. Your recon plugin</div>
+      <div class="sphx-glr-thumbnail-title">7. Your recon plugin</div>
     </div>
 
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="You now have a sequence plugin (lesson 2) and a recon plugin (lesson 5). On a scanner they are two files in two folders, and the operator uses them like any shipped sequence and reconstruction. In this lesson you put them in those files, load them into the virtual scanner as a scanner would, and scan with them. Then you check the images against the physics: if the flip angle, the timing or the reconstruction were wrong, the contrast would show it.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 7 your recon plugin waited for the last line of the slice, then did everything in recon. On a scanner the readouts arrive one by one over the whole scan, and the reconstruction host has time between them. A product reconstruction uses it: it decorrelates the receive channels, compresses them to a few virtual channels and crops the readout oversampling on every readout as it arrives, so that when the last line lands, recon only has to solve, on a buffer a fraction of the size.">
 
 .. only:: html
 
-  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_06_testing_on_the_virtual_scanner_thumb.png
+  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_08_receive_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/01-course/06_testing_on_the_virtual_scanner`
+  :doc:`/generated/gallery/01-course/08_receive`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">6. Test your pair on the virtual scanner</div>
+      <div class="sphx-glr-thumbnail-title">8. Work as the readouts arrive</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="You now have a sequence plugin (lesson 3) and a recon plugin (lesson 8). On a scanner they are two files in two folders, and the operator uses them like any shipped sequence and reconstruction. In this lesson you put them in those files, load them into the virtual scanner as a scanner would, and scan with them. Then you check the images against the physics: if the flip angle, the timing or the reconstruction were wrong, the contrast would show it.">
+
+.. only:: html
+
+  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_09_testing_on_the_virtual_scanner_thumb.png
+    :alt:
+
+  :doc:`/generated/gallery/01-course/09_testing_on_the_virtual_scanner`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">9. Test your pair on the virtual scanner</div>
     </div>
 
 
@@ -134,9 +185,12 @@ Course
    :hidden:
 
    /generated/gallery/01-course/01_protocol_to_image
-   /generated/gallery/01-course/02_sequence_plugin
-   /generated/gallery/01-course/03_scanner_representation
-   /generated/gallery/01-course/04_reconstruction_plugin
-   /generated/gallery/01-course/05_recon_plugin
-   /generated/gallery/01-course/06_testing_on_the_virtual_scanner
+   /generated/gallery/01-course/02_three_hooks
+   /generated/gallery/01-course/03_evaluate
+   /generated/gallery/01-course/04_scanner_representation
+   /generated/gallery/01-course/05_fse_evaluate
+   /generated/gallery/01-course/06_reconstruction_plugin
+   /generated/gallery/01-course/07_recon_plugin
+   /generated/gallery/01-course/08_receive
+   /generated/gallery/01-course/09_testing_on_the_virtual_scanner
 

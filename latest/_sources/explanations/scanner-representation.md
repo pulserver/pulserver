@@ -249,7 +249,7 @@ Two offsets give two caches, and two designs.
 
 ## Examples
 
-- {doc}`../generated/gallery/01-course/03_scanner_representation`: `gre2d`
+- {doc}`../generated/gallery/01-course/04_scanner_representation`: `gre2d`
   converted, its segments, and what changes from one TR to the next.
 - {doc}`/generated/gallery/02-tours/02_segmentation`: the segmentation of the
   shipped sequences.

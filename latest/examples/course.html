@@ -238,11 +238,14 @@
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 current active has-children"><a class="current reference internal" href="#">Course</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. The three hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Work as the readouts arrive</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -256,6 +259,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
@@ -491,9 +495,12 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="course">
 <h1>Course<a class="headerlink" href="#course" title="Link to this heading">#</a></h1>
-<p>Six lessons that take you from a scan run with the shipped plugins to a scan
-run with your own sequence and your own reconstruction. They follow the steps
-of a scan in order, so read them in order.</p>
+<p>Nine lessons that take you from a scan run with the shipped plugins to a scan
+run with your own sequence and your own reconstruction. The sequence side
+builds a 2D gradient echo up from the three hooks of a plugin to an
+<code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> that answers like a product, then a 3D fast spin echo whose
+<code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> has to approximate. The recon side goes from what arrives, to a
+plain reconstruction, to per-readout preprocessing. Read them in order.</p>
 <p>You need nothing installed: every lesson has an <em>Open in Colab</em> button that
 runs it in your browser. The scanner is the virtual scanner throughout, so
 everything you see is computed by the code on the page.</p>
@@ -507,19 +514,28 @@ everything you see is computed by the code on the page.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html"><span class="doc">1. Your first scan</span></a></p></td>
 <td><p>Acquisition on the virtual scanner, from protocol to image</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/02_sequence_plugin.html"><span class="doc">2. Your sequence in the scanner UI</span></a></p></td>
-<td><p>Sequence plugin, protocol entries and <code class="docutils literal notranslate"><span class="pre">evaluate</span></code></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html"><span class="doc">2. The three hooks</span></a></p></td>
+<td><p>A 2D gradient echo written in Pulseq; <code class="docutils literal notranslate"><span class="pre">protocol</span></code>, <code class="docutils literal notranslate"><span class="pre">generate()</span></code> with a noise prescan, the default <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/03_scanner_representation.html"><span class="doc">3. What the scanner plays</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html"><span class="doc">3. An evaluate() like a product</span></a></p></td>
+<td><p>One TR designed, scan time counted, RF and gradient layouts, parity with <code class="docutils literal notranslate"><span class="pre">generate()</span></code>, latency</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html"><span class="doc">4. What the scanner plays</span></a></p></td>
 <td><p>Safety checks, repetition, virtual segments and segment instances</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/04_reconstruction_plugin.html"><span class="doc">4. What your recon receives</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html"><span class="doc">5. When one TR is too slow: 3D FSE</span></a></p></td>
+<td><p>Busse train; <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> by bounding designs, checked against <code class="docutils literal notranslate"><span class="pre">generate()</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. What your recon receives</span></a></p></td>
 <td><p>MRD enrichment: counters, flags, encoding spaces and trajectory</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/05_recon_plugin.html"><span class="doc">5. Your recon plugin</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html"><span class="doc">7. Your recon plugin</span></a></p></td>
 <td><p>Reconstruction units, inverse FFT and <code class="docutils literal notranslate"><span class="pre">pics</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html"><span class="doc">6. Test your pair on the virtual scanner</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/08_receive.html"><span class="doc">8. Work as the readouts arrive</span></a></p></td>
+<td><p>Gadgets: prewhitening on the noise prescan, compression to 8 virtual channels, oversampling</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/09_testing_on_the_virtual_scanner.html"><span class="doc">9. Test your pair on the virtual scanner</span></a></p></td>
 <td><p>Flip-angle series against the closed-form signal</p></td>
 </tr>
 </tbody>
@@ -528,7 +544,7 @@ everything you see is computed by the code on the page.</p>
 <p>By the end you have two files, a sequence plugin and a recon plugin, that run
 unchanged on a real scanner through its interpreter
 (<a class="reference internal" href="../user-guide/running.html"><span class="doc">Services</span></a>).</p>
-<p>If you know Gadgetron, lessons 4 and 5 map each of its pieces to pulserver’s.</p>
+<p>If you know Gadgetron, lessons 6 to 8 map each of its pieces to pulserver’s.</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>
