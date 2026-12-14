@@ -430,6 +430,7 @@
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"FourierPlayer"</span><span class="p">,</span> <span class="s2">"simulate"</span><span class="p">]</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterator</span>
@@ -648,7 +649,8 @@
 <span class="sd">        the physical frame: each readout is received with the sensitivities</span>
 <span class="sd">        at the places its pose, held to :data:`_COIL_TURN` and</span>
 <span class="sd">        :data:`_COIL_SHIFT`, moves the subject's points to. Relaxation and the</span>
-<span class="sd">        transmit field follow the subject.</span>
+<span class="sd">        transmit field follow the subject. A ``start`` of ``'imaging'`` is</span>
+<span class="sd">        taken from this sequence's timeline.</span>
 <span class="sd">    girf : Girf, default=None</span>
 <span class="sd">        The impulse response the gradients play through.</span>
 <span class="sd">    noise : ReceiveNoise, default=None</span>
@@ -702,6 +704,13 @@
         <span class="n">shifted</span> <span class="o">=</span> <span class="n">_shifted</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">voxel</span><span class="p">,</span> <span class="n">spanned</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_receive</span> <span class="o">=</span> <span class="n">tissue</span><span class="o">.</span><span class="n">receive</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_poses</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_receiving</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">motion</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">motion</span><span class="o">.</span><span class="n">start</span> <span class="o">==</span> <span class="s2">"imaging"</span><span class="p">:</span>
+            <span class="n">motion</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">motion</span><span class="p">)</span>
+            <span class="n">motion</span><span class="o">.</span><span class="n">start</span> <span class="o">=</span> <span class="n">_imaging_start</span><span class="p">(</span><span class="n">timeline</span><span class="p">)</span>
+            <span class="n">_log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="s2">"the subject starts moving at the first imaging excitation, </span><span class="si">%.6f</span><span class="s2"> s"</span><span class="p">,</span>
+                <span class="n">motion</span><span class="o">.</span><span class="n">start</span><span class="p">,</span>
+            <span class="p">)</span>
         <span class="k">if</span> <span class="n">motion</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">echoes</span> <span class="o">=</span> <span class="n">_echo_poses</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">motion</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_poses</span> <span class="o">=</span> <span class="n">_poses</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">echoes</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
@@ -1284,6 +1293,24 @@
     <span class="n">offset_hz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">excited</span><span class="p">,</span> <span class="n">field</span><span class="p">(</span><span class="mf">1e-6</span> <span class="o">*</span> <span class="n">fired_us</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
     <span class="n">precessed_us</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">timeline</span><span class="o">.</span><span class="n">unrefocused_us</span><span class="p">(</span><span class="n">start_us</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">offset_hz</span><span class="p">,</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">excited</span><span class="p">,</span> <span class="n">precessed_us</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">dwell_s</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_imaging_start</span><span class="p">(</span><span class="n">timeline</span><span class="p">:</span> <span class="n">Timeline</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the first imaging excitation, in s from the start of the scan, as :class:`RigidMotion` defines it; 0 where nothing reads out."""</span>
+    <span class="n">readouts</span><span class="p">,</span> <span class="n">pulses</span><span class="p">,</span> <span class="n">played</span> <span class="o">=</span> <span class="n">timeline</span><span class="o">.</span><span class="n">readouts</span><span class="p">,</span> <span class="n">timeline</span><span class="o">.</span><span class="n">pulses</span><span class="p">,</span> <span class="n">timeline</span><span class="o">.</span><span class="n">played</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">readouts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="mf">0.0</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="n">played</span><span class="p">[</span><span class="s2">"subsequence"</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">reading</span> <span class="o">=</span> <span class="n">files</span><span class="p">[</span><span class="n">readouts</span><span class="o">.</span><span class="n">block</span><span class="p">]</span>
+    <span class="n">block</span> <span class="o">=</span> <span class="n">readouts</span><span class="o">.</span><span class="n">block</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">reading</span> <span class="o">==</span> <span class="n">reading</span><span class="o">.</span><span class="n">max</span><span class="p">())]</span>
+    <span class="n">start_us</span> <span class="o">=</span> <span class="n">timeline</span><span class="o">.</span><span class="n">starts_us</span><span class="p">[</span><span class="n">block</span><span class="p">]</span> <span class="o">+</span> <span class="nb">float</span><span class="p">(</span><span class="n">played</span><span class="p">[</span><span class="s2">"adc_delay_us"</span><span class="p">][</span><span class="n">block</span><span class="p">])</span>
+    <span class="n">excited</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">pulses</span><span class="o">.</span><span class="n">use</span> <span class="o">==</span> <span class="n">_EXCITATION</span><span class="p">)</span>
+        <span class="o">&amp;</span> <span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="n">pulses</span><span class="o">.</span><span class="n">block</span><span class="p">]</span> <span class="o">==</span> <span class="n">files</span><span class="p">[</span><span class="n">block</span><span class="p">])</span>
+        <span class="o">&amp;</span> <span class="p">(</span><span class="n">pulses</span><span class="o">.</span><span class="n">time_us</span> <span class="o">&lt;=</span> <span class="n">start_us</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">times_us</span> <span class="o">=</span> <span class="n">pulses</span><span class="o">.</span><span class="n">time_us</span><span class="p">[</span><span class="n">excited</span><span class="p">]</span>
+    <span class="k">return</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">times_us</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">times_us</span><span class="o">.</span><span class="n">size</span> <span class="k">else</span> <span class="n">start_us</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_echo_poses</span><span class="p">(</span>

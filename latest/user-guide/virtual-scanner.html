@@ -583,7 +583,9 @@ sees, its execution policy keeps the work of a simulation on the CPU on the
 host. It returns
 one <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">samples)</span></code> array per readout, in play order, demodulated as the
 playout demodulates. <code class="docutils literal notranslate"><span class="pre">motion</span></code> takes a <a class="reference internal" href="../generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a>,
-a subject moving inside receive coils that stay in place,
+a subject moving inside receive coils that stay in place, at rest until its
+<code class="docutils literal notranslate"><span class="pre">start</span></code>: a time in s, or <code class="docutils literal notranslate"><span class="pre">&quot;imaging&quot;</span></code>, the first imaging excitation, which
+leaves the earlier files of a chain unmoved;
 and <code class="docutils literal notranslate"><span class="pre">girf</span></code> a <a class="reference internal" href="../generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-class docutils literal notranslate"><span class="pre">Girf</span></code></a>; a tissue whose <code class="docutils literal notranslate"><span class="pre">diffusion</span></code> is set
 loses <span class="math notranslate nohighlight">\(e^{-bD}\)</span> at each readout. The signal model is described in
 <a class="reference internal" href="../explanations/virtual-scanner.html"><span class="doc">Virtual scanner</span></a>.</p>

@@ -432,6 +432,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
@@ -442,8 +443,12 @@
 <span class="w">    </span><span class="sd">"""A subject moving as a rigid body.</span>
 
 <span class="sd">    At time ``t``, in s from the start of the scan, the point ``p`` of the</span>
-<span class="sd">    subject at rest lies at ``R(t) (p - centre) + centre + offset(t)``, every</span>
-<span class="sd">    vector along the physical axes, in m. The receive coils stay fixed in the</span>
+<span class="sd">    subject at rest lies at ``R(u) (p - centre) + centre + offset(u)``, with</span>
+<span class="sd">    ``u = t - start``, from ``start`` on, and at ``p`` before it; every vector</span>
+<span class="sd">    along the physical axes, in m. The pose is continuous at ``start`` where</span>
+<span class="sd">    the model is at rest at ``u = 0``, as :meth:`jumps` and the virtual</span>
+<span class="sd">    scanner's ``--nod``, ``--drift`` and ``--jumps`` options are. The receive</span>
+<span class="sd">    coils stay fixed in the</span>
 <span class="sd">    physical frame while the subject moves: the virtual scanner receives each</span>
 <span class="sd">    point at the place its pose moves it to.</span>
 
@@ -455,6 +460,19 @@
 <span class="sd">        ``offset(t)``, a translation of ``(3,)`` metres; none without one.</span>
 <span class="sd">    centre : Sequence[float], default=(0.0, 0.0, 0.0)</span>
 <span class="sd">        The point ``rotation`` turns about, in m; the origin by default.</span>
+<span class="sd">    start : float | Literal['imaging'], default=0.0</span>
+<span class="sd">        When the subject starts moving, in s from the start of the scan.</span>
+<span class="sd">        ``'imaging'`` is the first imaging excitation of the sequence the</span>
+<span class="sd">        virtual scanner plays: the last excitation at or before the first</span>
+<span class="sd">        readout of the chain's last file that reads out, within that file, or</span>
+<span class="sd">        that readout's start where none precedes it.</span>
+<span class="sd">        :class:`~pulserver.virtual.FourierPlayer` takes it from the sequence's</span>
+<span class="sd">        timeline; :meth:`transform` refuses it.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``start`` is a string other than ``'imaging'``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -470,6 +488,14 @@
 <span class="sd">    &gt;&gt;&gt; motion = RigidMotion(nod, lambda t: [0.0, 0.0, 1e-3 * t / 60.0])</span>
 <span class="sd">    &gt;&gt;&gt; motion(1.0, np.array([[0.0, 0.1, 0.0]])).round(5)</span>
 <span class="sd">    array([[0.     , 0.09994, 0.00351]])</span>
+
+<span class="sd">    The same subject at rest for the first 10 s:</span>
+
+<span class="sd">    &gt;&gt;&gt; later = RigidMotion(nod, lambda t: [0.0, 0.0, 1e-3 * t / 60.0], start=10.0)</span>
+<span class="sd">    &gt;&gt;&gt; later(5.0, np.array([[0.0, 0.1, 0.0]])).round(5)</span>
+<span class="sd">    array([[0. , 0.1, 0. ]])</span>
+<span class="sd">    &gt;&gt;&gt; later(11.0, np.array([[0.0, 0.1, 0.0]])).round(5)</span>
+<span class="sd">    array([[0.     , 0.09994, 0.00351]])</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -477,10 +503,17 @@
         <span class="n">rotation</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">offset</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">centre</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">start</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"imaging"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">start</span> <span class="o">!=</span> <span class="s2">"imaging"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"a motion starts at a time in s or at 'imaging', not </span><span class="si">{</span><span class="n">start</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rotation</span> <span class="o">=</span> <span class="n">rotation</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">offset</span> <span class="o">=</span> <span class="n">offset</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">centre</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">centre</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">start</span> <span class="o">=</span> <span class="n">start</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
 
 <div class="viewcode-block" id="RigidMotion.jumps">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.RigidMotion.jumps.html#pulserver.virtual.RigidMotion.jumps">[docs]</a>
@@ -520,17 +553,32 @@
 <div class="viewcode-block" id="RigidMotion.transform">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.RigidMotion.transform.html#pulserver.virtual.RigidMotion.transform">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return ``(R, shift)``, with which the point ``p`` at rest lies at ``R @ p + shift`` at ``t``."""</span>
+<span class="w">        </span><span class="sd">"""Return ``(R, shift)``, with which the point ``p`` at rest lies at ``R @ p + shift`` at ``t``.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If ``start`` is ``'imaging'``, or ``R`` is not a ``(3, 3)``</span>
+<span class="sd">            rotation.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"a motion that starts at 'imaging' takes its start from the "</span>
+                <span class="s2">"sequence the virtual scanner plays"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">start</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+        <span class="n">elapsed</span> <span class="o">=</span> <span class="n">t</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">start</span>
         <span class="n">turn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rotation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">turn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rotation</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+            <span class="n">turn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rotation</span><span class="p">(</span><span class="n">elapsed</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">turn</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span>
                 <span class="n">turn</span> <span class="o">@</span> <span class="n">turn</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-9</span>
             <span class="p">):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the rotation at </span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2"> s is not a (3, 3) rotation"</span><span class="p">)</span>
         <span class="n">shift</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">centre</span> <span class="o">-</span> <span class="n">turn</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">centre</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">offset</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">shift</span> <span class="o">=</span> <span class="n">shift</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">offset</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+            <span class="n">shift</span> <span class="o">=</span> <span class="n">shift</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">offset</span><span class="p">(</span><span class="n">elapsed</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">turn</span><span class="p">,</span> <span class="n">shift</span></div>
 
 
@@ -583,13 +631,23 @@
     <span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">subject_motion</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">argparse</span><span class="o">.</span><span class="n">Namespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RigidMotion</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">subject_motion</span><span class="p">(</span>
+    <span class="n">args</span><span class="p">:</span> <span class="n">argparse</span><span class="o">.</span><span class="n">Namespace</span><span class="p">,</span> <span class="n">start</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"imaging"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RigidMotion</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the motion ``--nod``, ``--drift`` and ``--jumps`` describe, composed in that order; None without any.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    args : argparse.Namespace</span>
+<span class="sd">        The options :func:`motion_arguments` adds, each None where not given.</span>
+<span class="sd">    start : float | Literal['imaging'], default=0.0</span>
+<span class="sd">        When the motion starts, as :class:`RigidMotion` takes it.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a nod's period or the jumps' rate is not above zero.</span>
+<span class="sd">        If a nod's period or the jumps' rate is not above zero, or ``start``</span>
+<span class="sd">        is a string other than ``'imaging'``.</span>
 <span class="sd">    """</span>
     <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">nod</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -616,7 +674,8 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="p">(</span><span class="n">part</span><span class="p">,)</span> <span class="o">=</span> <span class="n">parts</span>
+        <span class="k">return</span> <span class="n">RigidMotion</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">rotation</span><span class="p">,</span> <span class="n">part</span><span class="o">.</span><span class="n">offset</span><span class="p">,</span> <span class="n">part</span><span class="o">.</span><span class="n">centre</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">composed</span><span class="p">(</span><span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
         <span class="n">turn</span><span class="p">,</span> <span class="n">shift</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
@@ -625,7 +684,7 @@
             <span class="n">turn</span><span class="p">,</span> <span class="n">shift</span> <span class="o">=</span> <span class="n">r</span> <span class="o">@</span> <span class="n">turn</span><span class="p">,</span> <span class="n">r</span> <span class="o">@</span> <span class="n">shift</span> <span class="o">+</span> <span class="n">s</span>
         <span class="k">return</span> <span class="n">turn</span><span class="p">,</span> <span class="n">shift</span>
 
-    <span class="k">return</span> <span class="n">RigidMotion</span><span class="p">(</span><span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="n">composed</span><span class="p">(</span><span class="n">t</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="n">composed</span><span class="p">(</span><span class="n">t</span><span class="p">)[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">RigidMotion</span><span class="p">(</span><span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="n">composed</span><span class="p">(</span><span class="n">t</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="n">composed</span><span class="p">(</span><span class="n">t</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">)</span>
 </pre></div>
 
                 </article>
