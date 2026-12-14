@@ -332,6 +332,56 @@ for repetition in validation.grad_layout.repetitions:
 #
 # Here the only repetition is the imaging TR, so it is ``"main"``.
 #
+# System limits: who does what
+# ----------------------------
+#
+# A product sequence fits its timing to the scanner's limits itself. Here
+# the work is split three ways. ``evaluate()`` computes no SAR, heating or
+# nerve response. It decides what the other two compute them on, and it
+# designs within the limits it is given.
+#
+# .. list-table::
+#    :header-rows: 1
+#    :widths: 18 30 26 26
+#
+#    * - Limit
+#      - ``evaluate()``
+#      - pulserver
+#      - scanner
+#    * - Gradient amplitude, slew rate, peak B1
+#      - designs within ``system``, which carries the derated limits
+#      - lowers the slew rate in ``system`` when the nerve check fails
+#      - derates the gradient amplitude and peak B1 in ``system``
+#    * - Nerve stimulation
+#      - ``sequence``: the repetition with the largest gradients
+#      - checks it, and calls ``evaluate()`` again at a lower slew rate
+#        until it passes
+#      - checks the stored design before it plays
+#    * - Gradient heating
+#      - ``grad_layout``: the heaviest repetition of each subsequence, at
+#        its period
+#      - checks that the ``"main"`` period is the TR
+#      - computes the TR the heating needs: on *Minimum* it validates again
+#        at that TR, otherwise it refuses; for another subsequence it
+#        lengthens its period or lowers the gradients at download
+#    * - SAR, RF amplifier
+#      - ``rf_layout``: the RF of one TR, at its period
+#      - passes it on
+#      - computes the TR the RF needs, and lengthens or refuses as for
+#        heating
+#    * - TE, TR, scan time
+#      - the values the design reaches; raises where it cannot
+#      - passes them on
+#      - shows them
+#
+# So the TR the operator sees can be longer than the one ``evaluate()``
+# designed: the scanner asks again at the longer TR, and ``evaluate()``
+# designs that one. What ``evaluate()`` must get right is the choice of
+# repetition. A repetition lighter than the heaviest the scan plays lets
+# the preview pass a protocol the final check refuses at download. Here
+# line 0 bounds every TR; lesson 5 shows the case where the heaviest echo
+# train has to be built.
+#
 # ``evaluate()`` vs ``generate()``
 # --------------------------------
 #
@@ -473,6 +523,9 @@ plt.show()
 # - Return what the protocol achieves, the scan time, and the RF and gradient
 #   layouts: the scanner previews SAR, peak B1, heating and nerve stimulation
 #   from them, like a product.
+# - ``evaluate()`` chooses the repetition the limits are computed on and
+#   designs within ``system``; pulserver and the scanner compute the limits
+#   and lengthen the TR or lower the slew rate.
 # - Build the TR from the same functions the scan uses, and test that
 #   ``evaluate()`` and ``generate()`` agree.
 #
