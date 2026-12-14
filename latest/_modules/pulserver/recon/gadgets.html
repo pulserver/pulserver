@@ -642,10 +642,12 @@
 <span class="sd">    Reson Med 2013, doi:10.1002/mrm.24267), and each readout is projected</span>
 <span class="sd">    position by position. A</span>
 <span class="sd">    readout is taken onto its grid by ``grid(acquisition, samples)``, which</span>
-<span class="sd">    returns ``(matrix, reverse)`` with ``data @ matrix`` the readout on the</span>
-<span class="sd">    grid, run backwards where ``reverse``, or ``None`` for a readout sampled</span>
-<span class="sd">    on its grid; the projected readout is returned on its own samples, so the</span>
-<span class="sd">    resampling that follows takes it onto the grid unchanged. Without</span>
+<span class="sd">    returns ``(matrix, reverse[, on_grid])`` with ``data @ matrix`` the</span>
+<span class="sd">    readout on the grid, run backwards where ``reverse``, or ``None`` for a</span>
+<span class="sd">    readout sampled on its grid; the projected readout is returned on its own</span>
+<span class="sd">    samples, so the resampling that follows takes it onto the grid unchanged,</span>
+<span class="sd">    or with ``on_grid`` on the grid itself, marked so that the resampling</span>
+<span class="sd">    passes it on. Without</span>
 <span class="sd">    ``grid`` every readout is taken as sampled on its grid. A readout whose</span>
 <span class="sd">    grid is of another length than the basis's, as that of a field pair</span>
 <span class="sd">    sampled on its own matrix, is projected by the basis resampled onto its</span>

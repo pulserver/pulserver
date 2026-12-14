@@ -504,7 +504,7 @@
 <span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">fermi_filtered</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_correct.html#fermi_filtered"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.fermi_filtered" title="Link to this definition">#</a></dt>
 <dd><p>Return a complex image with its k-space multiplied by the Fermi window.</p>
 <p>The k-space is the centred unitary Fourier transform of <code class="docutils literal notranslate"><span class="pre">image</span></code> over
-<code class="docutils literal notranslate"><span class="pre">axes</span></code> (<code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.fft()</span></code>), the zero frequency at index <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>,
+<code class="docutils literal notranslate"><span class="pre">axes</span></code> (<code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.lowpass()</span></code>), the zero frequency at index <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>,
 and the window <code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.fermi_window()</span></code> at its defaults over those
 axes: radial, half height at the Nyquist edge of each axis, its transition
 ten samples of the longest (Bernstein et al., JMRI 2001;14:270). For an
