@@ -1266,9 +1266,12 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_physiological</span><span class="p">(</span>
     <span class="n">timeline</span><span class="p">:</span> <span class="n">Timeline</span><span class="p">,</span> <span class="n">field</span><span class="p">:</span> <span class="n">PhysiologicalField</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return each readout's offset (Hz) at its excitation, its first sample's start from that excitation (s) and its dwell (s).</span>
+<span class="w">    </span><span class="sd">"""Return each readout's offset (Hz) at its excitation, how long its first sample's start has precessed unrefocused (s) and its dwell (s).</span>
 
-<span class="sd">    A readout before the first excitation takes no offset.</span>
+<span class="sd">    The precession runs from the excitation, mirrored about each refocusing</span>
+<span class="sd">    pulse since (:meth:`Timeline.unrefocused_us`), so a spin echo refocuses</span>
+<span class="sd">    the offset at its echo. A readout before the first excitation takes no</span>
+<span class="sd">    offset.</span>
 <span class="sd">    """</span>
     <span class="n">readouts</span><span class="p">,</span> <span class="n">pulses</span><span class="p">,</span> <span class="n">played</span> <span class="o">=</span> <span class="n">timeline</span><span class="o">.</span><span class="n">readouts</span><span class="p">,</span> <span class="n">timeline</span><span class="o">.</span><span class="n">pulses</span><span class="p">,</span> <span class="n">timeline</span><span class="o">.</span><span class="n">played</span>
     <span class="n">excitations</span> <span class="o">=</span> <span class="n">pulses</span><span class="o">.</span><span class="n">time_us</span><span class="p">[</span><span class="n">pulses</span><span class="o">.</span><span class="n">use</span> <span class="o">==</span> <span class="n">_EXCITATION</span><span class="p">]</span>
@@ -1279,7 +1282,8 @@
     <span class="n">excited</span> <span class="o">=</span> <span class="n">last</span> <span class="o">&gt;=</span> <span class="mi">0</span>
     <span class="n">fired_us</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">excited</span><span class="p">,</span> <span class="n">excitations</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)],</span> <span class="n">start_us</span><span class="p">)</span>
     <span class="n">offset_hz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">excited</span><span class="p">,</span> <span class="n">field</span><span class="p">(</span><span class="mf">1e-6</span> <span class="o">*</span> <span class="n">fired_us</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">offset_hz</span><span class="p">,</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="p">(</span><span class="n">start_us</span> <span class="o">-</span> <span class="n">fired_us</span><span class="p">),</span> <span class="n">dwell_s</span>
+    <span class="n">precessed_us</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">timeline</span><span class="o">.</span><span class="n">unrefocused_us</span><span class="p">(</span><span class="n">start_us</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">offset_hz</span><span class="p">,</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">excited</span><span class="p">,</span> <span class="n">precessed_us</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">dwell_s</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_echo_poses</span><span class="p">(</span>
