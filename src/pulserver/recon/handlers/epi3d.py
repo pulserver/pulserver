@@ -1,10 +1,10 @@
-"""EPI reconstruction with bartorch: ramp sampling and odd/even phase corrected per readout, then ``bart pics``."""
+"""3D EPI reconstruction with bartorch: ramp sampling and odd/even and excitation phase corrected per readout, then GRAPPA or SENSE per slab."""
 
 from __future__ import annotations
 
 from typing import NamedTuple
 
-__all__ = ["PLUGIN", "EpiPhaseCorrection", "EpiRecon", "RampSampling"]
+__all__ = ["PLUGIN", "Epi3dRecon", "EpiPhaseCorrection", "RampSampling"]
 
 import dataclasses
 import functools
@@ -26,20 +26,12 @@ from ...mrd._metadata import (
 from .._buffers import ReconData, discards, echo_centre
 from .._calibration import (
     MissingCalibration,
+    OnGrid,
     _id,
     _zero_filled,
     coil_maps,
 )
-from .._correct import (
-    BODY_COIL_IMAGES,
-    CALIBRATION_FIELD_LEVELS,
-    RECEIVE_FIELDS,
-    ReceiveFields,
-    body_coil_receive_field,
-    receive_field,
-)
 from .._diffusion import DiffusionMaps
-from .._exam_image import ExamImage
 from ..gadgets import (
     AsymmetricEcho,
     CompressChannels,
@@ -61,6 +53,11 @@ from .pics import (
 )
 
 _log = logging.getLogger("pulserver.recon")
+
+#: Odd/even correction operators an :class:`EpiPhaseCorrection` keeps, one per
+#: phase it has corrected lines by; a navigated scan fits a new phase per
+#: excitation.
+LINE_OPERATORS = 64
 
 
 class RampSampling(Gadget):
@@ -125,6 +122,7 @@ class RampSampling(Gadget):
                 )
             self.geometry.append(geometry)
         self.operators = {}
+        self.ramps = {}
 
     def __call__(self, acquisition, data):
         traj = getattr(acquisition, "traj", None)
@@ -136,6 +134,9 @@ class RampSampling(Gadget):
             acquisition, "ACQ_IS_PHASECORR_DATA"
         ) or has_acquisition_flag(acquisition, "ACQ_IS_NAVIGATION_DATA"):
             return data
+        if isinstance(data, OnGrid):
+            self._on_grid(acquisition, data.shape[-1])
+            return np.asarray(data)
         return self.resample(acquisition, data)
 
     def space_geometry(self, space):
@@ -180,6 +181,36 @@ class RampSampling(Gadget):
             return None
         return np.asarray(matrix), False
 
+    def compression_grid(self, acquisition, samples):
+        """Return :meth:`operator` for :class:`~pulserver.recon.CompressChannels`, with ``on_grid`` set for a readout this gadget resamples.
+
+        The compression then returns the readout on its grid, and
+        :meth:`__call__` passes it on, setting the acquisition as
+        :meth:`resample` does: the readout is taken onto the grid once. A
+        navigator or phase-reference readout stays on its samples for
+        :class:`EpiPhaseCorrection` to resample after its delay fit.
+        """
+        grid = self.operator(acquisition, samples)
+        traj = getattr(acquisition, "traj", None)
+        if (
+            grid is None
+            or traj is None
+            or np.size(traj) == 0
+            or has_acquisition_flag(acquisition, "ACQ_IS_PHASECORR_DATA")
+            or has_acquisition_flag(acquisition, "ACQ_IS_NAVIGATION_DATA")
+        ):
+            return grid
+        return (*grid, True)
+
+    def _on_grid(self, acquisition, columns):
+        """Set the ``center_sample`` and discards of a readout already on its grid of ``columns`` points, as :meth:`resample` sets them."""
+        ramp = self._ramp(acquisition)
+        reverse = bool(ramp[1]) if ramp is not None else False
+        acquisition.center_sample = (
+            columns - 1 - columns // 2 if reverse else columns // 2
+        )
+        acquisition.discard_pre = acquisition.discard_post = 0
+
     def resample(self, acquisition, data, delay_s=None):
         """Return one readout resampled onto its space's readout grid, the trajectory delayed by ``delay_s``.
 
@@ -210,6 +241,19 @@ class RampSampling(Gadget):
         delay = self.delay_s if delay_s is None else float(delay_s)
         k = np.asarray(traj, dtype=np.float64)[:, 0]
         dwell = acquisition_label(acquisition, "sample_time_us", None)
+        # The readouts of one polarity share their trajectory: the delay and
+        # the operator lookup run once per trajectory, not once per readout.
+        known = (k.tobytes(), delay, dwell, columns, fov)
+        ramps = self.__dict__.setdefault("ramps", {})
+        ramp = ramps.get(known)
+        if ramp is None:
+            if len(ramps) >= LINE_OPERATORS:
+                ramps.clear()
+            ramp = self._ramp_of(k, columns, fov, delay, dwell)
+            ramps[known] = ramp
+        return ramp
+
+    def _ramp_of(self, k, columns, fov, delay, dwell):
         if delay and dwell:
             k = delayed(k, delay / (1e-6 * float(dwell)))
         positions = k * fov / columns
@@ -339,6 +383,7 @@ class EpiPhaseCorrection(Gadget):
         }
         self.navigator = []
         self.navigator_profiles = {}
+        self.line_operators = {}
         stated = _navigator_echo_scale(getattr(context, "header", None))
         self.echo_scale = 1.0 if stated is None else stated
         self.echo_scale_stated = stated is not None
@@ -528,8 +573,19 @@ class EpiPhaseCorrection(Gadget):
             return data.astype(np.complex64, copy=False)
         if phase is None:
             return np.ascontiguousarray(data[..., ::-1], dtype=np.complex64)
-        line = torch.from_numpy(np.ascontiguousarray(data))
-        return tools.correct_lines([(line, True)], phase)[0].numpy()
+        # correct_lines is linear in the line: applied to the identity it
+        # gives the matrix every line corrected by this phase is multiplied by.
+        samples = data.shape[-1]
+        known = (np.asarray(phase, dtype=np.float64).tobytes(), samples)
+        operators = self.__dict__.setdefault("line_operators", {})
+        operator = operators.get(known)
+        if operator is None:
+            if len(operators) >= LINE_OPERATORS:
+                operators.clear()
+            identity = torch.eye(samples, dtype=torch.complex64)
+            operator = tools.correct_lines([(identity, True)], phase)[0].numpy()
+            operators[known] = operator
+        return data.astype(np.complex64, copy=False) @ operator
 
     def _excitation_phase(self, acquisition):
         """Return the coefficients removing the phase of the excitation whose navigator was just read, against the first of its navigator's encoding space and slice; ``None`` for the first, or where no encoding space is 3D."""
@@ -661,161 +717,85 @@ MAX_DELAY_S = 20e-6
 PAIR_T2STAR = 0.028
 
 
-class EpiRecon(PicsRecon):
-    """Images of EPI readouts: coil sensitivities of the whole stack from its calibration, GRAPPA or a linear SENSE solve, one distortion field for every image.
+class Epi3dRecon(PicsRecon):
+    """Images of 3D EPI slabs: coil sensitivities from the slab calibration, GRAPPA on the CAIPI lattice or a linear SENSE solve with the shots' poses, one distortion field for every volume.
 
     Each readout is whitened (:class:`~pulserver.recon.Prewhiten`), projected
     onto ``virtual_coils`` channels (:class:`~pulserver.recon.CompressChannels`,
-    one geometric basis for the stream from the calibration of every slice: a
-    basis per position along the readout, which keeps at each position the
-    channels that see it, so few virtual channels still unfold a whole-head
-    slab; the bands of a multiband unit share their virtual channels with the
-    slices whose maps unfold them, and no later step holds every receive
-    channel),
-    ramp-resampled along its k-space trajectory (:class:`RampSampling`) and
-    has its odd/even phase removed (:class:`EpiPhaseCorrection`, from the
-    blip-free reference train ``ACQ_IS_PHASECORR_DATA`` the sequence plays in
-    a dummy shot, else from the navigator) on arrival, so the k-space is
-    Cartesian, forward-ordered and at the reconstruction matrix when its unit
-    closes, at the last readout of its slice, or of its repetition or set for
-    a 3D slab (``EPI_UNIT_ENDS``). The readouts are projected up to
+    one geometric basis per position along the readout from the calibration,
+    which keeps at each position the channels that see it, so few virtual
+    channels still unfold a whole-head slab), ramp-resampled along its k-space
+    trajectory (:class:`RampSampling`) and has its odd/even phase and the
+    phase of its excitation removed (:class:`EpiPhaseCorrection`, from the
+    blip-free reference train ``ACQ_IS_PHASECORR_DATA`` or the navigator) on
+    arrival, so the k-space is Cartesian, forward-ordered and at the
+    reconstruction matrix when the slab closes, at the last readout of its
+    repetition or set (``EPI_UNIT_ENDS``). The readouts are projected up to
     ``EPI_COMPRESSION_BATCH`` at a time on the reconstruction's device, and
-    each closed unit is solved in a worker thread while the readouts that
+    each closed slab is solved in a worker thread while the readouts that
     follow are taken in
     (:attr:`~pulserver.recon.ReconPlugin.recon_in_worker`).
 
-    Coil sensitivities come from the calibration the scan opens with, once
-    for the whole stack: the calibration units of every slice, held until the
-    first unit that needs maps, are each estimated on their own
-    (:func:`~pulserver.recon.coil_maps` with
-    :func:`epi_nlinv_estimate`), each phase-encode
-    polarity of a FLEET calibration apart, so each set is unfolded by maps
-    distorted as its image is. A slice stack with gaps is no contiguous
-    volume, and maps fitted smooth across it fit no slice well enough for a
-    multiband or in-plane unfolding. Every later image of a slice takes its
-    slice's maps (:func:`~pulserver.recon.coil_maps`). A scan without a
-    calibration has the maps of each slice and set fitted once, to its first
-    unit, and kept. Every NLINV fit is cropped to the support of its maps
-    (``EPI_MAP_CROP``, widened by ``EPI_MAP_MARGIN_MM``, :func:`map_crop`).
-    A single-band slice's SBRef refits its maps by NLINV on every line
-    (:func:`full_resolution_maps`).
+    Coil sensitivities come from the slab calibration the scan opens with,
+    each phase-encode polarity of a FLEET calibration apart
+    (:func:`~pulserver.recon.coil_maps` with :func:`epi_nlinv_estimate`), so
+    each set is unfolded by maps distorted as its image is; a scan without a
+    calibration has its maps fitted once, to its first slab, and kept. Every
+    NLINV fit is cropped to the support of its maps (``EPI_MAP_CROP``,
+    widened by ``EPI_MAP_MARGIN_MM``, :func:`map_crop`).
 
-    Each unit takes one of two paths. A single-shot unit (a 2D slice or
-    multiband unit read in one segment, or a 3D slab whose shots are not
-    posed) has the samples its lattice skips filled by GRAPPA: a slab on its
-    CAIPI lattice (:class:`bartorch.linop.Grappa`, kernels fitted once per
-    lattice to the forward slab calibration), a multiband unit band by band
-    by split-slice GRAPPA (:class:`bartorch.linop.SliceGrappa`, kernels fitted
-    to the bands' SBRefs) and then in plane. The filled k-space is combined by
-    its maps as the least-squares SENSE image
-    ``sum_c conj(S_c) F^-1 y_c / sum_c |S_c|^2`` (:func:`coil_combined`).
-    A unit whose lines fill the range acquired along the phase encode is
-    combined in the same way. A segmented unit, or one GRAPPA cannot fill for
-    want of a calibration, is solved by SENSE with its NLINV maps: unfolded in
-    closed form per aliasing set of its lattice where the lattice allows
+    A slab whose shots are not posed has the samples its CAIPI lattice skips
+    filled by GRAPPA (:class:`bartorch.linop.Grappa`, kernels fitted once per
+    lattice to the forward slab calibration, :meth:`_grappa_filled`) and is
+    combined by its maps as the least-squares SENSE image
+    ``sum_c conj(S_c) F^-1 y_c / sum_c |S_c|^2`` (:func:`coil_combined`). A
+    segmented slab has the rigid pose of each shot fitted jointly with its
+    image (:meth:`_shot_poses`, motion-compensated SENSE) and is solved in
+    those poses; one GRAPPA cannot fill for want of a calibration is
+    unfolded in closed form per aliasing set where its lattice allows
     (:class:`bartorch.apps.SenseUnfolding`, :meth:`_unfolded`), else by
     ``iterations`` conjugate-gradient steps from zero at Tikhonov weight
-    ``l2`` (:class:`bartorch.optim.CG`). The lines partial Fourier leaves out
-    stay zero, as product fMRI reconstructions leave them.
-
-    A 3D slab is solved as one, the phase of each of its excitations removed
-    from its navigator as its readouts arrive (:class:`EpiPhaseCorrection`),
-    and the rigid pose of each of its shots fitted jointly with its image
-    (:meth:`_shot_poses`). A slice or multiband unit whose lines come from
-    several segments (``SEG``), the interleaved shots of a segmented scan, is
-    solved with the phase each shot adds to the image, as MUSE solves it
-    (Chen et al., NeuroImage 2013, doi:10.1016/j.neuroimage.2013.01.076).
-    Each shot's phase relative to the first shot's is a sum of Legendre
-    polynomials in plane of degree ``SHOT_PHASE_ORDER``, per partition, so per
-    band of a multiband unit (:func:`bartorch.tools.shot_phase_basis`),
-    fitted by Gauss-Newton against an image of the unit
-    (:func:`fit_shot_phases`): the SBRef of its slice, its field pair's
-    forward planes for a unit read with the phase encode forward, or else the
-    SENSE image of its first shot alone. From each, the fit and the joint
-    solve (:func:`bartorch.tools.shot_encoding`, ``SHOT_PHASE_CG_ITERATIONS``
-    steps) alternate until the data residual settles
-    (``SHOT_PHASE_TOLERANCE``, at most ``SHOT_PHASE_ITERATIONS`` times), and
-    the phases that leave the least residual are kept if they lower it at
-    all. A unit that no image improves, or whose solve as one leaves a
-    residual of at most ``SHOT_PHASE_FLOOR``, is solved as one, and the log
-    says so. A segmented SBRef that holds every line is unfolded by its
-    slice's calibration maps, and its own maps are fitted by NLINV once the
-    shot phases are removed (:func:`shot_corrected`).
-
-    A multiband unit is one volume of its bands, a partition each; its maps
-    are its bands' slices' maps stacked (:func:`band_maps`). A multiband unit
-    whose bands each lie on a calibrated slice is Fermi filtered, unwarped
-    and divided by its receive field band by band, each in its own plane, as
-    a slice is: the bands lie several slices apart, and filtered or resampled
-    across the stack a band takes in the others. One without that calibration
-    is filtered and corrected as one volume of its bands: the header states
-    no multiband factor to tell them from a slab's partitions. The proxy
-    reads the sequence's ``MultibandFactor`` into ``TableSpace.bands`` for
-    the geometry of the band group, and writes to the header only the
-    ``ACCELERATION_PER_SOLVE`` it scales; the factor itself is not a recon
-    parameter of the sequence.
+    ``l2``. The lines partial Fourier leaves out stay zero, as product fMRI
+    reconstructions leave them.
 
     When PyHySCO is installed (bartorch's ``pyhysco`` extra, GPL-3.0), one
-    susceptibility displacement field is estimated for the whole stack
+    susceptibility displacement field is estimated for the slab
     (:func:`bartorch.tools.correct_susceptibility`) from its field pair
     (``SET`` 2 forward, 3 reversed), reconstructed and kept but sent as no
-    image of the series. A fully encoded pair is fitted as the root sum of
-    squares of its channels (:func:`bartorch.rss`), not its SENSE image: the
-    maps come from a calibration at the undistorted positions while each
-    polarity is displaced its own way, and SENSE images weighted by them bias
-    the field towards none. The pair is an echo of the scan's kind: a
-    gradient-echo pair at the scan's echo time loses and piles up signal
-    where the scan does, so the field is fitted to the intensity the scan
-    has, and a spin-echo scan's pair is refocused. The FLEET calibration's
-    two polarities and the reversed reference volume (``SET`` 1) are read at
-    a short echo or with other lines and give no field; the reversed
-    reference volume is sent as no image. The field is
-    estimated once, on the planes of the pair at their positions along the
-    slice direction (:class:`PlaneField`), and applied to every image of
-    every slice, a plane between the pair's taking the linear interpolation
-    of the two, so a 3D slab takes the field of a 2D pair over it. It is
-    kept for the exam: a later series without a pair of its own takes it
-    where its slices are parallel to the pair's and it shares the pair's
-    in-plane matrix, field of view, dwell time and phase-encode line step,
-    and so its distortion
+    image of the series. The pair's planes lie on the slab's partitions and
+    are unfolded by the slab's maps at their partition
+    (:func:`slab_plane_maps`), held until the slab calibration is estimated
+    (:meth:`_awaits_slab_maps`). A fully encoded pair is fitted as the root
+    sum of squares of its channels (:func:`bartorch.rss`): the maps come from
+    a calibration at the undistorted positions while each polarity is
+    displaced its own way. The field is estimated once, on the pair's planes
+    at their positions along the slice direction (:class:`PlaneField`), and
+    each partition takes the linear interpolation of the planes either side.
+    It is kept for the exam: a later series without a pair of its own takes
+    it where its planes are parallel to the pair's and it shares the pair's
+    in-plane matrix, field of view, dwell time and phase-encode line step
     (:func:`bartorch.tools.apply_susceptibility`, as FSL's ``applytopup
-    --method=jac``), history ``HYSCO``. A pair designed apart from the scan,
-    at its own matrix, sampling and echo time, states its geometry in the
-    header (``FieldPairEchoTime``, ``FieldPairEchoSpacing``,
-    ``FieldPairLineStep``) and the scan its own (``TrainEchoSpacing``,
-    ``TrainLineStep``): its field is fitted at the pair's echo time, and a
-    series sampled otherwise takes it rescaled by the ratio of the two
-    displacements per Hz (echo spacing over line step times the
-    phase-encode field of view) and resampled onto its grid
-    (:class:`PlaneField`, :func:`regridded`). The correction is logged as the other
-    corrections are, and an image left uncorrected, for want of PyHySCO or of
-    the field pair, is logged with the reason at ``WARNING``. Each image is
-    Fermi filtered before its magnitude is taken, and corrected for gradient
-    nonlinearity and divided by the receive field after the distortion
-    correction (:class:`~pulserver.recon.Corrections`). The receive field of
-    a slice whose scan opens with a single-slice calibration is N4's field
-    of the calibration's forward image, combined with the slice's own maps
-    (:func:`coil_combined`): a short-TE low-flip gradient echo, close to
-    proton density weighted, from which N4 tells the field from the anatomy
-    better than from a T1-FLAIR or a diffusion-weighted image. Every image of
-    the slice is divided by it, on the image grid where the calibration
-    shares the slice's in-plane field of view; elsewhere N4 fits the slice's
-    own first image.
+    --method=jac``), history ``HYSCO``. A pair designed apart from the scan
+    states its geometry in the header (``FieldPairEchoTime``,
+    ``FieldPairEchoSpacing``, ``FieldPairLineStep``) and the scan its own
+    (``TrainEchoSpacing``, ``TrainLineStep``): its field is fitted at the
+    pair's echo time and rescaled by the ratio of the two displacements per
+    Hz (:class:`PlaneField`, :func:`regridded`). An image left uncorrected is
+    logged with the reason at ``WARNING``. Each image is Fermi filtered
+    before its magnitude is taken, and corrected for gradient nonlinearity
+    and divided by its receive field, N4's of its own first image, after the
+    distortion correction (:class:`~pulserver.recon.Corrections`).
 
     A series whose header states a diffusion table with a b-value above zero
-    also sends, once a slice holds an image of every volume of the table, a
-    trace-weighted image of each shell, series ``TRACE_SERIES``, and the ADC
-    map of the shells' log-linear fit, series ``ADC_SERIES``, in 10⁻⁶ mm²/s
-    (:class:`~pulserver.recon._diffusion.DiffusionMaps`). Both are magnitude
-    images of every voxel, the background fitted as the brain is.
+    also sends a trace-weighted image of each shell, series ``TRACE_SERIES``,
+    and the ADC map of the shells' log-linear fit, series ``ADC_SERIES``, in
+    10⁻⁶ mm²/s (:class:`~pulserver.recon._diffusion.DiffusionMaps`).
 
     Parameters
     ----------
     iterations : int | None, default=None
         Conjugate-gradient steps of a SENSE solve and of a posed slab's
-        joint fit; ``None`` takes ``EPI_LINEAR_ITERATIONS``. The joint solves
-        of a segmented unit's shot-phase fit take
-        ``SHOT_PHASE_CG_ITERATIONS`` where ``None``.
+        solve; ``None`` takes ``EPI_LINEAR_ITERATIONS``.
     l2 : float | None, default=None
         Tikhonov weight ``lambda`` of the conjugate-gradient solve, on data
         scaled as ``pics`` scales them; ``None`` takes ``EPI_LINEAR_L2``.
@@ -826,24 +806,17 @@ class EpiRecon(PicsRecon):
         ``EPI_ACCELERATED_SOLVE``. Compression stays first in the chain.
     kspace_filter, gradient_unwarp, intensity_correction : bool, default=True
         As :class:`~pulserver.recon.handlers.pics.PicsRecon`.
-    shot_phase : bool, default=True
-        Fit and encode the phase each shot of a segmented slice or multiband
-        unit adds to the image; ``False`` solves every unit as one. A 3D slab
-        is solved as one, each of its excitations' phase removed from its
-        navigator (:class:`EpiPhaseCorrection`).
     shot_motion : bool, default=True
-        Fit and encode the rigid pose of each shot of a segmented 3D slab
+        Fit and encode the rigid pose of each shot of a segmented slab
         relative to its first (:meth:`_shot_poses`); ``False`` reads every
-        shot in one pose.
+        shot in one pose and fills the slab by GRAPPA.
     t2star : float | None, default=PAIR_T2STAR
         T2* (s) that, with the echo time the header states
         (:func:`_pair_echo_time`), weights the intensity term of the
         susceptibility field and of the unwarp by
-        kappa = 1 - TE / T2* (:func:`jacobian_options`): a gradient-echo pair
-        and a scan at its echo time pile up only 1 + kappa db/dy of the
-        displaced signal. The field is weighted at the pair's own
-        ``FieldPairEchoTime`` where the header states one.
-        ``None`` keeps the full Jacobian.
+        kappa = 1 - TE / T2* (:func:`jacobian_options`). The field is
+        weighted at the pair's own ``FieldPairEchoTime`` where the header
+        states one. ``None`` keeps the full Jacobian.
     jacobian_weight : float | None, default=None
         kappa in (0, 1] given directly, in place of ``t2star``.
     """
@@ -859,7 +832,6 @@ class EpiRecon(PicsRecon):
         kspace_filter: bool = True,
         gradient_unwarp: bool = True,
         intensity_correction: bool = True,
-        shot_phase: bool = True,
         shot_motion: bool = True,
         t2star: float | None = PAIR_T2STAR,
         jacobian_weight: float | None = None,
@@ -874,10 +846,6 @@ class EpiRecon(PicsRecon):
         )
         self.triggers = {"imaging": EPI_UNIT_ENDS}
         self.l2 = EPI_LINEAR_L2 if l2 is None else float(l2)
-        self.shot_iterations = (
-            SHOT_PHASE_CG_ITERATIONS if iterations is None else int(iterations)
-        )
-        self.shot_phase = bool(shot_phase)
         self.shot_motion = bool(shot_motion)
         if jacobian_weight is not None and not 0.0 < jacobian_weight <= 1.0:
             raise ValueError(f"jacobian_weight is in (0, 1], got {jacobian_weight}")
@@ -890,14 +858,10 @@ class EpiRecon(PicsRecon):
         self.jacobian = {}
         self.pair_jacobian = {}
         self.pair_geometry = PairGeometry()
-        self.shot_segments = None
         self.solver = "SENSE"
         self.grappa_calibration = None
         self.grappa_kernels = {}
-        self.single_band_kspace = []
         self.shot_poses = None
-        self.phase_references = {}
-        self.single_band_references = []
         self._skips_logged = set()
         compression = (
             ()
@@ -922,7 +886,7 @@ class EpiRecon(PicsRecon):
         self.gadget(EpiPhaseCorrection).ramp = self.gadget(RampSampling)
         if self.virtual_coils is not None:
             ramp = self.gadget(RampSampling)
-            self.gadget(CompressChannels).grid = ramp.operator
+            self.gadget(CompressChannels).grid = ramp.compression_grid
             self.gadget(CompressChannels).geometry = ramp.space_geometry
             self.virtual_coils = virtual_coils_for(
                 self.virtual_coils,
@@ -930,20 +894,13 @@ class EpiRecon(PicsRecon):
             )
             self.gadget(CompressChannels).n_virtual = self.virtual_coils
         self.calibrations = {}
-        self.slice_calibrations = []
-        self.receive_fields = {}
         self.grappa_calibration = None
         self.grappa_kernels = {}
-        self.single_band_kspace = []
-        self.full_resolution_maps = {}
         self.field = None
         self.field_pair = {}
         self.pair_magnitudes = {}
-        self.pair_planes = []
         self.held_pairs = []
         self.releasing = False
-        self.phase_references = {}
-        self.single_band_references = []
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
         self.jacobian = jacobian_options(
@@ -1025,79 +982,28 @@ class EpiRecon(PicsRecon):
             self.releasing = False
 
     def image(self, kspace, shape, context, data):
-        """Return the complex image of ``(coils, [partitions,] phase encodes, readout)`` k-space, solved as one volume, cropped to ``shape`` and Fermi filtered, each band of a multiband unit in its plane."""
+        """Return the complex image of ``(coils, [partitions,] phase encodes, readout)`` k-space, solved as one volume, cropped to ``shape`` and Fermi filtered."""
         import bartorch
         import torch
 
         volume = kspace if kspace.ndim == 4 else kspace[:, None]
         volume = torch.from_numpy(np.ascontiguousarray(volume, dtype=np.complex64))
-        in_plane = self._band_positions(data, volume.shape[1]) is not None
-        slab = volume.shape[1] > 1 and not in_plane
-        shots = (
-            shot_masks(data.data, tuple(volume.shape[1:]))
-            if self.shot_phase and not slab
+        slab = volume.shape[1] > 1
+        maps = self._maps(context, data, volume)
+        unit_set = int(data.counters.get("set", 0))
+        motion = self._motion(context, data, volume) if slab else None
+        filled = (
+            self._grappa_filled(volume, context.device)
+            if slab and motion is None
             else None
         )
-        maps = self._maps(context, data, volume, segmented=shots is not None)
-        location = int(data.counters.get("slice", 0))
-        unit_set = int(data.counters.get("set", 0))
-        if unit_set in SBREF_SETS and volume.shape[1] == 1 and data.data is not None:
-            self.single_band_kspace.append(
-                (unit_set, _along_slice(data.data.reference), volume[:, 0].numpy())
-            )
-        reference = self.phase_references.get(location)
-        if in_plane:
-            maps, reference = self._from_single_band_references(
-                data, volume, maps, reference
-            )
-        motion = self._motion(context, data, volume) if slab else None
-        filled = None
-        if shots is None and motion is None:
-            filled = (
-                self._grappa_filled(volume, context.device)
-                if slab
-                else self._planes_grappa_filled(volume, data, in_plane, context.device)
-            )
         self.solver = "GRAPPA" if filled is not None else "SENSE"
         if filled is not None:
-            self.shot_segments = None
             image = coil_combined(filled, maps)
         else:
-            templates = None
-            if shots is not None:
-                templates = [("its SBRef", reference)]
-                if unit_set not in REVERSED_SETS:
-                    templates.append(
-                        (
-                            "its field pair's forward planes",
-                            self._pair_template(data, volume),
-                        )
-                    )
-            image = self._solved(
-                volume, maps, context, reference, shots, templates, motion
-            )
-        if (
-            shots is not None
-            and unit_set == SBREF_SET
-            and volume.shape[1] == 1
-            and location not in self.full_resolution_maps
-            and fully_encoded(volume[:, 0])
-        ):
-            image = self._maps_after_shots(context, data, volume, location, maps.dtype)
-        if unit_set == SBREF_SET:
-            self.phase_references[location] = image
-            fitted = self.full_resolution_maps.get(location)
-            if volume.shape[1] == 1 and fitted is not None:
-                self.single_band_references.append(
-                    (
-                        _along_slice(data.data.reference),
-                        fitted[:, 0].numpy(),
-                        self.phase_references[location].numpy(),
-                    )
-                )
-        if unit_set == FIELD_PAIR_SETS[0] and volume.shape[1] == 1:
-            self.pair_planes.append((_along_slice(data.data.reference), image))
-        if unit_set in FIELD_PAIR_SETS and not in_plane:
+            image = self._solved(volume, maps, context, motion)
+        if unit_set in FIELD_PAIR_SETS:
+            location = int(data.counters.get("slice", 0))
             sampled = volume.abs().sum(dim=0) > 0
             if bool(sampled.all()) and not partial_fourier_axes(sampled.numpy()):
                 # Each polarity of the pair is displaced its own way, and the
@@ -1119,251 +1025,34 @@ class EpiRecon(PicsRecon):
         image = image.numpy()
         if kspace.ndim == 3:
             image = image[0]
-        return self._filtered(
-            np.array(center_crop(image, shape[-image.ndim :])),
-            (-2, -1) if in_plane else None,
-        )
-
-    def _from_single_band_references(self, data, volume, maps, reference):
-        """Return a multiband unit's maps and the image its shot phases are fitted against, each band's from its slice's SBRef where one is stored.
-
-        A reference of another shape than the unit's planes is dropped.
-        """
-        import torch
-
-        shape = tuple(volume.shape)
-        if reference is not None and tuple(reference.shape) != shape[1:]:
-            reference = None
-        stored = self.single_band_references
-        fitted = _band_planes([(0, a, m) for a, m, _ in stored], data, shape)
-        if fitted is not None:
-            maps = torch.from_numpy(fitted).to(maps.dtype)
-        planes = _band_planes([(0, a, p) for a, _, p in stored], data, shape)
-        if planes is not None:
-            reference = torch.from_numpy(planes[0])
-        return maps, reference
-
-    def _maps_after_shots(self, context, data, volume, location, dtype):
-        """Fit a segmented SBRef's maps to its k-space with its shot phases removed, and return its image combined by them.
-
-        Each coil's image is solved with the phases fitted to the reference
-        (:func:`shot_corrected`), so the k-space the maps are fitted to
-        (:func:`full_resolution_maps`) holds no alias of one shot's phase
-        against another's.
-        """
-        import torch
-
-        corrected = volume
-        device = getattr(context, "device", None)
-        if self.shot_segments is not None:
-            on = torch.device(device) if device is not None else volume.device
-            masks, phases = self.shot_segments
-            corrected = shot_corrected(volume.to(on), masks.to(on), phases.to(on)).cpu()
-        fitted = full_resolution_maps(
-            corrected[:, 0], None, device, _voxel_mm(context, data)
-        )[:, None].to(dtype)
-        self.full_resolution_maps[location] = fitted
-        _log.info(
-            "coil maps of slice %d fitted to its fully encoded SBRef%s",
-            location,
-            "" if self.shot_segments is None else ", its shot phases removed",
-        )
-        return coil_combined(corrected, fitted)
-
-    def _pair_template(self, data, volume):
-        """Return the complex images of the forward field pair at each plane of a unit, ``(z, y, x)``; ``None`` where the stream holds none for some plane.
-
-        The forward pair is read with the scan's train at its echo time, so
-        its planes are distorted as the scan and its SBRef are,
-        and its shot phases are fitted first, by the constant search: they are
-        the image an SBRef of several shots, played before the scan,
-        has its shot phases fitted against (:meth:`_shot_phases`). A pair read
-        at a coarser or finer matrix than the unit, over the same field of
-        view, is interpolated onto the unit's plane by zero-padding or
-        cropping its centred k-space (:func:`bartorch.resize`).
-        """
-        import torch
-
-        buffer = data.data
-        if buffer is None or not self.pair_planes:
-            return None
-        planes = []
-        for position in plane_positions(
-            buffer.reference, buffer.space, volume.shape[1]
-        ):
-            found = [
-                image
-                for along, image in self.pair_planes
-                if abs(along - position) <= BAND_TOLERANCE_MM
-            ]
-            if not found:
-                return None
-            planes.append(_on_plane(found[-1], tuple(volume.shape[2:]))[None])
-        return torch.cat(planes).to(torch.complex64)
-
-    def _band_positions(self, data, count):
-        """Return the position (mm) of each of a unit's ``count`` planes where they are the bands of a multiband unit; ``None`` for a slice or a slab.
-
-        The planes (:func:`plane_positions`) are bands where each lies within
-        ``BAND_TOLERANCE_MM`` of a slice the scan calibrated on its own.
-        """
-        buffer = data.data
-        if buffer is None or count < 2:
-            return None
-        positions = plane_positions(buffer.reference, buffer.space, count)
-        calibrated = [along for _, along, _ in self.slice_calibrations]
-        if all(
-            any(abs(along - position) <= BAND_TOLERANCE_MM for along in calibrated)
-            for position in positions
-        ):
-            return positions
-        return None
+        return self._filtered(np.array(center_crop(image, shape[-image.ndim :])), None)
 
     def _calibrate(self, context):
-        """Estimate the maps of each held calibration slice on its own, and keep its position and k-space: the position places the bands of a multiband unit (:meth:`_band_positions`), the k-space trains :func:`full_resolution_maps`; a slice of the forward polarity also has its receive field measured (:meth:`_measure_receive_field`)."""
+        """Estimate the maps of each held calibration unit, and keep the forward slab calibration's acquired region for the GRAPPA kernels (:meth:`_grappa_filled`)."""
         for polarity, units in self.calibrations.items():
             for unit in units:
-                maps = coil_maps(context, unit, estimate=_maps_estimate(context, unit))
+                coil_maps(context, unit, estimate=_maps_estimate(context, unit))
                 kspace = _zero_filled(unit.ref)
-                slab = int(np.prod(kspace.shape[1:-2])) > 1
-                if polarity == 0 and slab:
+                if polarity == 0 and int(np.prod(kspace.shape[1:-2])) > 1:
                     self.grappa_calibration = _acquired_region(kspace)
-                if int(np.prod(kspace.shape[1:-2])) == 1 and polarity == 0:
-                    self._measure_receive_field(context, unit, kspace, maps)
-                if int(np.prod(kspace.shape[1:-2])) == 1:
-                    self.slice_calibrations.append(
-                        (
-                            polarity,
-                            _along_slice(unit.ref.reference),
-                            kspace.reshape(kspace.shape[0], *kspace.shape[-2:]),
-                        )
-                    )
         self.calibrations = {}
 
-    def _measure_receive_field(self, context, unit, kspace, maps) -> None:
-        """Keep the receive field of a slice's calibration, for its images and the exam's later series to be divided by.
-
-        A calibration received on one channel is taken for the body coil's:
-        its image is stored in the exam (:data:`BODY_COIL_IMAGES`) and no
-        field is measured. An array calibration of a plane the exam holds a
-        body-coil image of measures its field against it
-        (:func:`body_coil_receive_field`); any other, by N4 in its own image.
-        """
-        import torch
-
-        if self.corrections is None or self.corrections.intensity is None:
-            return
-        volume = torch.from_numpy(
-            kspace.reshape(kspace.shape[0], 1, *kspace.shape[-2:])
-        )
-        image = coil_combined(volume, maps.reshape(volume.shape)).abs().numpy()[0]
-        image = np.array(center_crop(image, unit.ref.image_shape[-2:]))
-        location = int(unit.counters.get("slice", 0))
-        if kspace.shape[0] == 1:
-            stored = ExamImage.measured(image, context, unit)
-            if stored.data.shape[-2:] == tuple(stored.geometry["matrix_size"][1::-1]):
-                images = context.exam.get(BODY_COIL_IMAGES) or ReceiveFields()
-                images.add(stored)
-                context.exam.set(BODY_COIL_IMAGES, images)
-                _log.info("body-coil calibration image of slice %d kept", location)
-            return
-        start = time.perf_counter()
-        bodies = context.exam.get(BODY_COIL_IMAGES)
-        body = None if bodies is None else bodies.on(context, unit)
-        if body is not None:
-            body = np.array(center_crop(body, image.shape))
-            field = body_coil_receive_field(image, body)
-            method = "against the body coil"
-        else:
-            field = receive_field(image, CALIBRATION_FIELD_LEVELS)
-            method = "by N4"
-        _log.info(
-            "receive field of slice %d %s %s from its %s calibration image in %.1f s",
-            location,
-            "estimated"
-            if field is not None
-            else "not estimated (its mask is too small)",
-            method,
-            image.shape,
-            time.perf_counter() - start,
-        )
-        if field is not None:
-            self.receive_fields[location] = (
-                field,
-                tuple(unit.ref.space.recon_fov[-2:]),
-            )
-            stored = ExamImage.measured(field, context, unit)
-            if stored.data.shape[-2:] == tuple(stored.geometry["matrix_size"][1::-1]):
-                fields = context.exam.get(RECEIVE_FIELDS) or ReceiveFields()
-                fields.add(stored)
-                context.exam.set(RECEIVE_FIELDS, fields)
-
-    def _prescribe_receive_field(self, data, shape) -> None:
-        """Hand the slice's calibration receive field, on the grid of its images, to the intensity correction."""
-        import torch
-
-        location = int(data.counters.get("slice", 0))
-        measured = self.receive_fields.pop(location, None)
-        if measured is None:
-            return
-        field, fov = measured
-        if not np.allclose(fov, data.data.space.recon_fov[-2:], rtol=0, atol=1e-6):
-            _log.info(
-                "slice %d keeps its own N4 field: its calibration's field of view differs",
-                location,
-            )
-            return
-        squeezed = tuple(n for n in shape if n > 1)
-        if len(squeezed) != 2:
-            return
-        if field.shape != squeezed:
-            field = torch.nn.functional.interpolate(
-                torch.from_numpy(field)[None, None],
-                size=squeezed,
-                mode="bilinear",
-                align_corners=False,
-            )[0, 0].numpy()
-        self.corrections.intensity.prescribe(location, field)
-
-    def _solved(
-        self,
-        volume,
-        maps,
-        context,
-        reference=None,
-        shots=None,
-        templates=None,
-        motion=None,
-    ):
+    def _solved(self, volume, maps, context, motion=None):
         """Return the SENSE image of ``(coils, z, y, x)`` k-space that GRAPPA does not fill, the lines partial Fourier leaves out zero.
 
-        ``shots`` holds the ``(shots, z, y)`` lines of each segment of a
-        segmented unit, solved with each shot's phase (:meth:`_shot_phases`)
-        fitted against ``templates``, ``(name, image)``, the SBRef
-        ``reference`` alone where it is not given; ``motion``, the
-        ``(masks, voxel_size)`` of a segmented slab, has each shot's rigid
-        pose fitted jointly with its image and encoded (:meth:`_shot_poses`).
-        A unit that fills its acquired range is combined by its maps
-        (:func:`coil_combined`); an unsegmented one at rest is unfolded in
-        closed form where its lattice allows (:meth:`_unfolded`), else solved
-        by ``iterations`` conjugate-gradient steps from zero at ``l2``.
+        ``motion``, the ``(masks, voxel_size)`` of a segmented slab, has each
+        shot's rigid pose fitted jointly with its image and encoded
+        (:meth:`_shot_poses`). A unit that fills its acquired range is combined
+        by its maps (:func:`coil_combined`); one at rest is unfolded in closed
+        form where its lattice allows (:meth:`_unfolded`), else solved by
+        ``iterations`` conjugate-gradient steps from zero at ``l2``.
         """
         sampled = volume.abs().sum(dim=0) > 0
-        segments, start = None, None
-        if shots is not None:
-            if templates is None:
-                templates = [("its SBRef", reference)]
-            segments, start = self._shot_phases(
-                volume, maps, sampled, shots, templates, context, self.l2
-            )
-        self.shot_segments = segments
         fills = _fills_acquired_range(sampled.numpy()) and not partial_fourier_axes(
             sampled.numpy()
         )
         if fills and motion is None:
-            return coil_combined(volume, maps) if segments is None else start
-        if start is not None:
-            return start
+            return coil_combined(volume, maps)
         if motion is None:
             unfolded = self._unfolded(volume, maps, sampled, context, self.l2)
             if unfolded is not None:
@@ -1542,115 +1231,6 @@ class EpiRecon(PicsRecon):
         filled = fill(volume.to(on)) * _acquired_box(sampled).to(on)
         return filled.to(home)
 
-    def _planes_grappa_filled(self, volume, data, bands, device=None):
-        """Return a slice's or a multiband unit's ``(coils, planes, y, x)`` k-space with every plane filled by GRAPPA, or ``None`` where it is fully sampled or its calibration is not held.
-
-        A multiband unit's bands are separated by split-slice GRAPPA trained on
-        their single-band references, read with the unit's own lines and train
-        (:func:`bartorch.tools.slice_grappa_kernel`), and returned on the
-        unit's centred unitary band axis. The lines each plane skips in plane
-        are then filled from its slice's calibration
-        (:func:`bartorch.tools.grappa_kernel`, :class:`bartorch.linop.Grappa`).
-        Kernels are fitted once per
-        slice group and polarity, on ``device``; the k-space returns on the
-        volume's device.
-        """
-        import torch
-        from bartorch import fft, linop, tools
-
-        sampled = volume.abs().sum(dim=0) > 0
-        if bool(sampled.all()) or data.data is None:
-            return None
-        home = volume.device
-        on = torch.device(device) if device else home
-        reversed_ = int(data.counters.get("set", 0)) in REVERSED_SETS
-        positions = plane_positions(
-            data.data.reference, data.data.space, volume.shape[1]
-        )
-        planes = volume.to(on)
-        if bands:
-            planes = self._bands_separated(planes, sampled, positions, reversed_, on)
-            if planes is None:
-                return None
-        filled = []
-        for index, position in enumerate(positions):
-            plane = planes[:, index]
-            acquired = plane.abs().sum(dim=0) > 0
-            if bool(acquired.all()):
-                filled.append(plane)
-                continue
-            calibration = _slice_calibration(
-                self.slice_calibrations, position, 1 if reversed_ else 0
-            )
-            if calibration is None:
-                return None
-            cell = tools.lattice_cell(acquired.cpu())
-            key = ("plane", position, reversed_, cell.numpy().tobytes(), str(on))
-            kernels = self.grappa_kernels.get(key)
-            if kernels is None:
-                kernels = tools.grappa_kernel(
-                    torch.as_tensor(_acquired_region(calibration)).to(on, volume.dtype),
-                    cell,
-                    EPI_GRAPPA_KERNEL,
-                    EPI_GRAPPA_LAMBDA,
-                )
-                self.grappa_kernels[key] = kernels
-            plane = linop.Grappa(kernels, cell, tuple(plane.shape))(plane)
-            filled.append(plane * _acquired_box(acquired).to(on))
-        volume = torch.stack(filled, dim=1)
-        if bands:
-            volume = fft(volume, (1,), unitary=True)
-        return volume.to(home)
-
-    def _bands_separated(self, volume, sampled, positions, reversed_, device):
-        """Return a multiband unit's ``(coils, bands, y, x)`` band planes in k-space, separated by split-slice GRAPPA on the lines it acquires (:class:`bartorch.linop.SliceGrappa`); ``None`` where a band's single-band reference is not held."""
-        import torch
-        from bartorch import fft, linop, tools
-
-        lines = sampled.any(dim=(0, 2)).nonzero().flatten()
-        partitions = sampled[:, lines].any(dim=2).to(torch.int8).argmax(dim=0)
-        count = volume.shape[1]
-        weights = fft(
-            torch.eye(count, dtype=volume.dtype, device=device), (0,), unitary=True
-        )
-        encoding = weights[partitions.to(device)].T
-        key = (
-            "bands",
-            tuple(positions),
-            reversed_,
-            tuple(lines.tolist()),
-            tuple(partitions.tolist()),
-            str(device),
-        )
-        kernels = self.grappa_kernels.get(key)
-        if kernels is None:
-            references = []
-            for position in positions:
-                reference = _slice_calibration(
-                    [(s - SBREF_SET, a, k) for s, a, k in self.single_band_kspace],
-                    position,
-                    1 if reversed_ else 0,
-                )
-                if reference is None or reference.shape[-2:] != tuple(
-                    volume.shape[-2:]
-                ):
-                    return None
-                references.append(torch.as_tensor(reference)[:, lines.cpu()])
-            kernels = tools.slice_grappa_kernel(
-                torch.stack(references).to(device, volume.dtype),
-                encoding,
-                EPI_GRAPPA_KERNEL,
-                EPI_GRAPPA_LAMBDA,
-            )
-            self.grappa_kernels[key] = kernels
-        collapsed = volume[:, partitions.to(device), lines.to(device)]
-        separate = linop.SliceGrappa(kernels, EPI_GRAPPA_KERNEL, tuple(collapsed.shape))
-        separated = separate(collapsed.contiguous())
-        separated = separated / encoding[:, None, :, None]
-        planes = torch.zeros_like(volume)
-        planes[:, :, lines.to(device)] = separated.transpose(0, 1)
-        return planes
-
     def _unfolded(self, volume, maps, sampled, context, l2):
         """Return the unit's image by :class:`bartorch.apps.SenseUnfolding`, kept for later units of the same maps and sampling, or ``None`` where the lattice calls for conjugate gradients."""
         import collections
@@ -1709,132 +1289,19 @@ class EpiRecon(PicsRecon):
         )
         return unfolding
 
-    def _shot_phases(self, volume, maps, sampled, masks, templates, context, l2):
-        """Return the ``(masks, phases)`` of a segmented unit and its conjugate-gradient image, or ``None`` and its image solved as one.
+    def _maps(self, context, data, volume):
+        """Return the unit's coil maps shaped as ``volume``: its calibration's, a plane's drawn from its slab's, else fitted once to it and kept.
 
-        The phase each shot adds to the image, relative to the first shot's,
-        is fitted as a smooth function (:func:`fit_shot_phases`) against an
-        image of the unit, from each of ``templates``, ``(name, image)``, in
-        turn whose image has the unit's shape (its slice's SBRef, then its
-        field pair's forward planes, :meth:`_pair_template`), or else from the
-        SENSE image of its first shot alone (as MUSE starts), scaled onto the
-        unit's solve as one by :func:`matched_template`. From each, the fit
-        and the joint solve with the phases
-        (:func:`bartorch.tools.shot_encoding`, ``SHOT_PHASE_CG_ITERATIONS``
-        steps) alternate until an alternation lowers the data residual by
-        less than ``SHOT_PHASE_TOLERANCE``, at most ``SHOT_PHASE_ITERATIONS``
-        times. The phases of the start that leaves the least residual are kept
-        where it is below that solve's. A unit whose solve as one leaves a
-        residual of at most ``SHOT_PHASE_FLOOR``, or that no start improves,
-        is solved as one. The fits and residuals run on ``context.device``,
-        as the solves do; the phases and the image are returned on the host.
-        """
-        import torch
-        from bartorch import tools
-
-        begin = time.perf_counter()
-        device = context.device
-        on = torch.device(device) if device is not None else volume.device
-        placed = (volume.to(on), maps.to(on), masks.to(on))
-        steps = self.shot_iterations
-        merged = cg_sense(volume, maps, sampled, steps, device, l2=l2)
-        count = int(masks.shape[0])
-        flat = torch.zeros((count, *volume.shape[1:]), device=on)
-        before = tools.shot_residual(*placed, merged.to(on), flat)
-        if before <= SHOT_PHASE_FLOOR:
-            return None, merged
-        basis = tools.shot_phase_basis(tuple(volume.shape[1:]), SHOT_PHASE_ORDER).to(on)
-
-        def joint(phases):
-            return cg_sense(
-                volume,
-                maps,
-                sampled,
-                steps,
-                device,
-                l2=l2,
-                shots=(masks, torch.exp(1j * phases).cpu()),
-            ).to(on)
-
-        starts = [
-            (name, image)
-            for name, image in templates
-            if image is not None and tuple(image.shape) == tuple(volume.shape[1:])
-        ]
-        if not starts:
-            first = masks[0][..., None].expand(sampled.shape) & sampled
-            starts = [
-                (
-                    "its first shot alone",
-                    cg_sense(volume * first, maps, first, steps, device, l2=l2),
-                )
-            ]
-        best = None
-        for against, template in starts:
-            image, phases = matched_template(template.to(on), merged.to(on)), flat
-            residual = math.inf
-            for _ in range(SHOT_PHASE_ITERATIONS):
-                fitted = fit_shot_phases(*placed, image, phases, basis)
-                solved = joint(fitted)
-                lower = tools.shot_residual(*placed, solved, fitted)
-                if lower >= residual:
-                    break
-                image, phases, previous, residual = solved, fitted, residual, lower
-                if previous - residual < SHOT_PHASE_TOLERANCE * previous:
-                    break
-            _log.info(
-                "shot phases of a unit of %d shots fitted against %s: data "
-                "residual %.3f, %.3f solved as one",
-                count,
-                against,
-                residual,
-                before,
-            )
-            if best is None or residual < best[0]:
-                best = (residual, phases, image, against)
-        seconds = time.perf_counter() - begin
-        if best is None or not best[0] < before:
-            _log.info(
-                "a unit of %d shots is solved as one%s (%.2f s)",
-                count,
-                "" if starts else ": it has no reference image",
-                seconds,
-            )
-            return None, merged
-        residual, phases, image, against = best
-        phases, image = phases.cpu(), image.cpu()
-        _log.info(
-            "shot phases of a unit of %d shots kept, fitted against %s: data "
-            "residual %.3f, %.3f solved as one, in %.2f s",
-            count,
-            against,
-            residual,
-            before,
-            seconds,
-        )
-        return (masks, torch.exp(1j * phases).to(torch.complex64)), image
-
-    def _maps(self, context, data, volume, segmented=False):
-        """Return the unit's coil maps shaped as ``volume``: its slice's, its bands' slices', else fitted once to it and kept.
-
-        Maps come from the calibration the scan opens with, fitted by nlinv
-        and cropped to their support (:func:`epi_nlinv_estimate`). From a
-        single-band slice's SBRef on, its maps are fitted by nlinv to every
-        line of the reference (:func:`full_resolution_maps`), its lattice
-        gaps filled by SPIRiT from the slice's calibration. A ``segmented``
-        reference that holds every line is unfolded by its slice's
-        calibration maps, and its maps are fitted once its shot phases are
-        removed (:meth:`_maps_after_shots`).
+        Maps come from the calibration the scan opens with, fitted by nlinv and
+        cropped to their support (:func:`epi_nlinv_estimate`); a plane of the
+        field pair takes the slab's at its partition (:func:`slab_plane_maps`).
         """
         estimate = _maps_estimate(context, data)
         try:
-            maps = coil_maps(
+            return coil_maps(
                 context, _polarity_of(data, volume), estimate=estimate
             ).reshape(volume.shape)
         except MissingCalibration as missing:
-            bands = band_maps(context, data, volume.shape)
-            if bands is not None:
-                return bands
             plane = slab_plane_maps(context, data)
             if plane is not None and plane.shape == volume.shape:
                 return plane
@@ -1852,54 +1319,6 @@ class EpiRecon(PicsRecon):
                 return estimate(volume)
 
             return context.memoized(key, fitted)
-        if volume.shape[1] != 1:
-            return maps
-        location = int(data.counters.get("slice", 0))
-        if location in self.full_resolution_maps:
-            return self.full_resolution_maps[location]
-        if int(data.counters.get("set", 0)) != SBREF_SET:
-            return maps
-        if not bool(volume.abs().any()):
-            return maps
-        encoded = fully_encoded(volume[:, 0])
-        if encoded and segmented:
-            return maps
-        calibration = None
-        if not encoded:
-            calibration = self._slice_calibration(data)
-            if calibration is None:
-                return maps
-        import torch
-
-        start = time.perf_counter()
-        refined = full_resolution_maps(
-            volume[:, 0],
-            None
-            if calibration is None
-            else torch.from_numpy(np.ascontiguousarray(calibration, np.complex64)),
-            context.device,
-            _voxel_mm(context, data),
-        )[:, None].to(maps.device, maps.dtype)
-        self.full_resolution_maps[location] = refined
-        _log.info(
-            "coil maps of slice %d fitted at full resolution to its %sSBRef in %.2f s",
-            location,
-            "" if calibration is None else "SPIRiT-filled ",
-            time.perf_counter() - start,
-        )
-        return refined
-
-    def _slice_calibration(self, data):
-        """Return the ``(coils, y, x)`` calibration k-space of the unit's slice, set 0's where there are several; ``None`` where there is none."""
-        if data.data is None:
-            return None
-        position = _along_slice(data.data.reference)
-        found = [
-            (entry_set != 0, values)
-            for entry_set, along, values in self.slice_calibrations
-            if abs(along - position) <= BAND_TOLERANCE_MM
-        ]
-        return min(found, key=lambda entry: entry[0])[1] if found else None
 
     def recon(self, context: ReconContext, branch: str, data: ReconData):
         del branch
@@ -1921,9 +1340,8 @@ class EpiRecon(PicsRecon):
             return None
         if self.field_pair:
             self._field_from_pair(context)
-        if polarity in (1, SBREF_SET):
-            # The reversed and the SBRef volumes are no images of
-            # the series.
+        if polarity == 1:
+            # The reversed volume is no image of the series.
             return None
         return self._results(
             context, data, self._corrected(context, np.abs(image), location, buffer)
@@ -1949,16 +1367,15 @@ class EpiRecon(PicsRecon):
             context.exam.set(SUSCEPTIBILITY_FIELD, self.field)
 
     def _results(self, context, data, image):
-        """Return the image's results, its geometry its own unit's whatever unit closed, the bands of a multiband unit each corrected in its plane."""
+        """Return the image's results, its geometry its own unit's whatever unit closed."""
         corrections = self.corrections
         history = [
             "PULSERVER",
             "PYTHON",
             self.solver,
         ]
-        planes = self._band_positions(data, image.shape[0]) if image.ndim == 3 else None
         if corrections is not None:
-            image = corrections.unwarped(image, context, data, planes)
+            image = corrections.unwarped(image, context, data, None)
             history += corrections.applied()
         results = [
             ReconResult(
@@ -1968,9 +1385,7 @@ class EpiRecon(PicsRecon):
             )
         ]
         if corrections is not None:
-            if corrections.intensity is not None:
-                self._prescribe_receive_field(data, np.shape(results[0].data))
-            results = corrections.intensity_corrected(results, data, planes is not None)
+            results = corrections.intensity_corrected(results, data, False)
         if self.diffusion is not None:
             results += self.diffusion.add(
                 int(data.counters.get("slice", 0)),
@@ -1986,7 +1401,7 @@ class EpiRecon(PicsRecon):
         ``pairs`` holds ``(slice, space, acquisition, image, reference)`` per
         slice of the stack, ``reference`` read with the phase encode reversed;
         ``against`` names the reference in the log. Every plane of the pairs,
-        a slice, a band of a multiband group or a partition of a 3D volume, is
+        a plane of the pair, is
         placed at its position along the slice direction
         (:func:`plane_positions`); the planes are stacked in that order and
         corrected as one volume, the median spacing of their positions its
@@ -2325,15 +1740,8 @@ EPI_VIRTUAL_COILS_ACCELERATED = 12
 EPI_SOBOLEV = 1.0
 
 
-#: Kernel extent, consistency weight and conjugate-gradient steps of the
-#: SPIRiT reconstruction :func:`full_resolution_maps` draws coil maps from.
-SPIRIT_KERNEL = 5
-SPIRIT_WEIGHT = 1.0
-SPIRIT_ITERATIONS = 100
-
-
 #: ESPIRiT eigenvalue at and below which the nlinv coil maps of EPI
-#: calibration and SBRef data are set to zero (:func:`bartorch.apps.nlinv_maps`
+#: calibration data are set to zero (:func:`bartorch.apps.nlinv_maps`
 #: ``crop``), and the margin, in mm, by which that support is grown so that a
 #: head moved by up to that much stays inside it. Maps that run on smoothly
 #: into the air leave a band of residual in the low-signal background behind
@@ -2344,80 +1752,9 @@ EPI_MAP_CROP: float | None = 0.8
 EPI_MAP_MARGIN_MM = 6.0
 
 
-def full_resolution_maps(kspace, calibration, device, voxel_mm=None):
-    """Return coil maps of a slice fitted by NLINV to every line of its SBRef.
-
-    Where ``calibration`` is given, the lattice gaps of ``kspace`` are first
-    filled coil by coil by SPIRiT, its kernel fitted to the slice's
-    calibration. NLINV then fits the maps to every line
-    (:func:`bartorch.apps.nlinv_maps`, at ``EPI_SOBOLEV``, cropped by
-    :func:`map_crop`). Maps fitted to the calibration's few central lines are
-    too smooth next to the elements of a close-fitting array, where the steep
-    sensitivity of the bright scalp folds into the brain.
-
-    Parameters
-    ----------
-    kspace : torch.Tensor
-        ``(coils, y, x)`` centred k-space of a slice, zero where not sampled.
-    calibration : torch.Tensor or None
-        ``(coils, y, x)`` calibration k-space of the slice, zero outside its
-        central lines; ``None`` where ``kspace`` holds every line.
-    device : str or torch.device
-        Device of the kernel fit, the SPIRiT solve and the NLINV fit.
-    voxel_mm : tuple of float, default=None
-        Voxel size in mm, for the margin of the crop.
-
-    Returns
-    -------
-    torch.Tensor
-        ``(coils, y, x)`` complex64 maps, of unit root-sum-of-squares inside
-        their support, on ``device``.
-    """
-    import torch
-    from bartorch import apps, linop, optim, tools
-
-    kspace = kspace.to(device, torch.complex64)
-    grid = tuple(kspace.shape[1:])
-    shape = tuple(kspace.shape)
-    if calibration is not None:
-        lines = torch.nonzero(calibration.abs().sum(dim=(0, 2)) > 0)[:, 0]
-        region = calibration[:, int(lines[0]) : int(lines[-1]) + 1]
-        kernel = tools.spirit_kernel(
-            region.to(device, torch.complex64).contiguous(), SPIRIT_KERNEL
-        )
-        sampling = linop.Diagonal(
-            (kspace.abs().sum(dim=0, keepdim=True) > 0).to(torch.complex64), shape
-        )
-        solve = optim.CG(
-            terms=optim.Tikhonov(
-                SPIRIT_WEIGHT, operator=linop.spirit_consistency(kernel, grid)
-            ),
-            maxiter=SPIRIT_ITERATIONS,
-        )
-        kspace = solve(kspace, sampling).reshape(shape)
-    fitted = apps.nlinv_maps(
-        kspace, size=max(grid), sobolev=EPI_SOBOLEV, **map_crop(voxel_mm)
-    )
-    return fitted.reshape(shape).to(torch.complex64)
-
-
-def fully_encoded(kspace):
-    """Return whether ``(coils, y, x)`` k-space holds every phase-encode line of its grid."""
-    return bool((kspace.abs().sum(dim=(0, 2)) > 0).all())
-
-
 def _partition_kernel(period):
     """Return the GRAPPA kernel extent along the partition axis of a lattice with ``period`` partitions per cell: one where every partition is read."""
     return 1 if period == 1 else period + 1 + period % 2
-
-
-def _slice_calibration(stored, position, polarity):
-    """Return the ``(coils, y, x)`` k-space of ``stored`` ``(polarity, position, k-space)`` at a plane's position, of the given polarity or else the forward one; ``None`` where none is held."""
-    for wanted in (polarity, 0):
-        for entry, along, kspace in stored:
-            if entry == wanted and abs(along - position) <= BAND_TOLERANCE_MM:
-                return kspace
-    return None
 
 
 def _fingerprint(maps):
@@ -2510,36 +1847,12 @@ def epi_nlinv_estimate(kspace, voxel_mm=None):
     return nlinv_estimate(kspace, **options, **map_crop(voxel_mm))
 
 
-def band_maps(context, data, shape):
-    """Return the coil maps of a multiband group, its bands' slices' maps stacked as its partitions; ``None`` where the stream holds no maps for some band.
-
-    Band ``p`` of a group of ``shape[1]`` bands lies at the position of
-    partition ``p`` (:func:`plane_positions`), and takes the maps the stream
-    stored for the slice of that position and the unit's set, else of that
-    position in set 0, within ``BAND_TOLERANCE_MM``.
-    """
-    import torch
-
-    stored = []
-    for key, maps in context.coil_maps.items():
-        position = getattr(maps, "geometry", {}).get("position")
-        normal = getattr(maps, "geometry", {}).get("slice_dir")
-        if position is None or normal is None:
-            continue
-        key_set = key[1] if isinstance(key, tuple) else 0
-        along = float(np.asarray(position) @ np.asarray(normal))
-        stored.append((key_set, along, maps.maps))
-    planes = _band_planes(stored, data, shape)
-    return None if planes is None else torch.from_numpy(planes)
-
-
 def _polarity_of(data, volume):
     """Return ``data``, or for a reversed volume of a slab a view of it counted in the slab calibration's reversed set.
 
     A slab's FLEET calibration stores maps for each phase-encode polarity,
     set 0 forward and set 1 reversed (:func:`coil_maps`). The field pair's
-    reversed volume and the reversed SBRef are distorted as the
-    calibration's reversed lines are, so they are unfolded by those maps.
+    reversed volume is distorted as the calibration's reversed lines are, so they are unfolded by those maps.
     """
     polarity = int(data.counters.get("set", 0))
     if volume.shape[1] < 2 or data.ref is not None or polarity not in REVERSED_SETS:
@@ -2600,54 +1913,6 @@ def slab_plane_maps(context, data):
 
 #: Fraction of a partition within which a plane lies on its centre.
 PARTITION_TOLERANCE = 0.1
-
-
-def _band_planes(stored, data, shape):
-    """Return the entries of ``stored`` at the planes of a multiband unit, stacked as ``(coils, bands, y, x)``; ``None`` where a band has none.
-
-    ``stored`` holds ``(set, position in mm, (coils, *plane) array)``. A
-    band takes the entry of the unit's set at its plane's position within
-    ``BAND_TOLERANCE_MM``, else that of set 0.
-    """
-    buffer = data.data
-    if buffer is None or len(shape) != 4 or shape[1] < 2:
-        return None
-    polarity = int(data.counters.get("set", 0))
-    planes = []
-    for position in plane_positions(buffer.reference, buffer.space, shape[1]):
-        found = None
-        for key_set in (polarity, 0):
-            found = next(
-                (
-                    values
-                    for entry_set, along, values in stored
-                    if entry_set == key_set
-                    and abs(along - position) <= BAND_TOLERANCE_MM
-                ),
-                None,
-            )
-            if found is not None:
-                break
-        if found is None or found.shape[-2:] != tuple(shape[-2:]):
-            return None
-        planes.append(found.reshape(found.shape[0], *shape[-2:]))
-    return np.ascontiguousarray(np.stack(planes, axis=1))
-
-
-#: Distance (mm) within which a stored slice's position is a band's.
-BAND_TOLERANCE_MM = 0.01
-
-
-def _on_plane(image, shape):
-    """Return a 2D complex ``image`` on a plane of ``shape``, Fourier-interpolated over the same field of view where its matrix differs."""
-    import bartorch
-
-    image = image.reshape(image.shape[-2:]) if image.dim() > 2 else image
-    if tuple(image.shape) == tuple(shape):
-        return image
-    axes = (-2, -1)
-    kspace = bartorch.resize(bartorch.fft(image, axes), tuple(shape))
-    return bartorch.ifft(kspace, axes)
 
 
 def _along_slice(acquisition) -> float:
@@ -2803,31 +2068,11 @@ def cg_sense(
     return image.to(kspace.device).reshape(kspace.shape[1:])
 
 
-#: Degree of the Legendre polynomials in plane, per partition, that a shot's
-#: phase is fitted on (:func:`bartorch.tools.shot_phase_basis`). The fit error turns into frame-
-#: to-frame magnitude change: in a 7T simulation of R2 x MB2 in 3 shots, 20
-#: frames each with its own shot phase (0.04 to 0.2 rad across the head plus
-#: blobs of 0.06 to 0.12 rad), brain tSNR was 73, 88, 93, 95 and 97 at degrees
-#: 2, 3, 4, 6 and 8 against 99 with the true phases and 107 without shot
-#: phase, single-volume NRMSE unchanged (0.069); degree 6 costs 3.4 s per
-#: volume on an A40 against 3.1 s at degree 3 (21 s against 11 s on 4 CPU
-#: threads).
-SHOT_PHASE_ORDER = 6
-
-#: Most alternations of the shot-phase fit and the joint solve of a segmented
-#: unit, and the fraction by which an alternation must lower its data
-#: residual for the next to run. In the 7T simulation an imaging unit fitted
-#: against its SBRef settles after one; the 6-shot SBRef
-#: of an MB2 x R2 x 3-shot scan, fitted against its field pair, came within
-#: 0.03 of the reference without shot phase after six, against 0.06 after one.
-SHOT_PHASE_ITERATIONS = 8
-SHOT_PHASE_TOLERANCE = 0.02
-
 #: Most Gauss-Newton steps of the joint fit of a segmented slab's image and
 #: shot poses, the conjugate gradients of each, the fraction of k-space about
 #: its centre the fit reads, and the largest displacement of a voxel, in voxels
 #: of the fit's grid, by each of two successive steps at which the steps stop
-#: (:meth:`EpiRecon._shot_poses`). On a cheap 2 mm slab read at R 2 x 4 in 4
+#: (:meth:`Epi3dRecon._shot_poses`). On a cheap 2 mm slab read at R 2 x 4 in 4
 #: shots, the head turning 2 deg and shifting 2 mm inside fixed coils within a
 #: frame, noise-free, the fit on all of k-space read 0.97 of the turns and 0.99
 #: of the shifts with fitted maps (1.00 with the simulated maps), on its central
@@ -2841,32 +2086,6 @@ SHOT_MOTION_TOLERANCE = 0.02
 #: of its k-space. On a noise-free 8 x 32 x 32 slab of two still shots, the
 #: central half (4 partitions) fitted a turn of 1.6 deg, all of it 0.003 deg.
 SHOT_MOTION_CENTRE_POINTS = 8
-#: Gauss-Newton steps of each shot-phase fit, and their Levenberg damping, a
-#: fraction of the mean curvature.
-SHOT_PHASE_STEPS = 2
-SHOT_PHASE_DAMPING = 1e-3
-
-#: Phase basis functions carried through the forward and adjoint model at
-#: once while a shot's Gauss-Newton curvature is built. Each holds the coils
-#: times the volume, so the peak memory of the fit grows with it.
-SHOT_PHASE_TERMS_AT_ONCE = 28
-
-#: Conjugate-gradient steps of each joint solve of a segmented unit with its
-#: shot phases, the last of which is its image.
-SHOT_PHASE_CG_ITERATIONS = 30
-
-#: Conjugate-gradient steps of each coil's image with the shot phases removed
-#: (:func:`shot_corrected`), which a segmented SBRef's maps are
-#: fitted to.
-SHOT_PHASE_COIL_STEPS = 20
-
-#: Fraction of the peak magnitude of a segmented unit's solve as one above
-#: which a template is matched to it (:func:`matched_template`).
-SHOT_PHASE_TEMPLATE_SUPPORT = 0.15
-
-#: Data residual of a segmented unit solved as one, relative to its k-space,
-#: below which its shots agree and no shot phase is fitted.
-SHOT_PHASE_FLOOR = 1e-3
 
 
 def shot_masks(buffer, shape):
@@ -2897,74 +2116,6 @@ def shot_masks(buffer, shape):
         for partition, line in lines[segment]:
             masks[index, partition, line] = True
     return torch.from_numpy(masks)
-
-
-def shot_corrected(kspace, masks, phases, iterations=SHOT_PHASE_COIL_STEPS):
-    """Return ``(coils, z, y, x)`` k-space with the phase of each shot removed, coil by coil.
-
-    Each coil's image ``u`` minimises ``sum_s |M_s F(c_s u) - y_s|^2`` over
-    the shots' lines ``masks`` and unit-magnitude ``phases`` ``c_s``, by
-    ``iterations`` conjugate-gradient steps from the coil image as read; the
-    k-space returned is that of ``u``.
-    """
-    import torch
-    from bartorch import linop, optim
-
-    shape = tuple(kspace.shape)
-    axes = (-1, -2, -3) if shape[1] > 1 else (-1, -2)
-    transform = linop.FFT(shape, axes)
-    shots = [
-        linop.Diagonal(mask.to(kspace.dtype)[None, ..., None].contiguous(), shape)
-        @ transform
-        @ linop.Diagonal(phase[None].to(kspace.dtype).contiguous(), shape)
-        for mask, phase in zip(masks, phases, strict=True)
-    ]
-    data = torch.stack([kspace * mask.to(kspace.dtype)[..., None] for mask in masks])
-    images = transform.H(kspace.contiguous())
-    solved = optim.CG(maxiter=int(iterations))(
-        data.contiguous(), linop.stack(shots), x0=images
-    )
-    return transform(solved.reshape(shape).contiguous()).reshape(shape)
-
-
-def matched_template(template, image):
-    """Return ``template`` times the complex factor that matches it to ``image`` in the least-squares sense.
-
-    The factor is fitted over the voxels where ``|image|`` exceeds
-    ``SHOT_PHASE_TEMPLATE_SUPPORT`` of its peak. The first shot's phase is
-    held at zero in the fit, so a global gain and phase between a template
-    (another unit's image, such as the field pair's forward planes) and the
-    unit would otherwise be carried into the later shots' phases.
-    """
-    support = image.abs() > SHOT_PHASE_TEMPLATE_SUPPORT * image.abs().max()
-    t, m = template[support], image[support]
-    power = (t.conj() @ t).real
-    if not power > 0:
-        return template
-    return (t.conj() @ m) / power * template
-
-
-def fit_shot_phases(kspace, maps, masks, image, phases, basis):
-    """Return the ``(shots, z, y, x)`` phases (rad) each shot adds to ``image``, relative to the first shot's.
-
-    :func:`bartorch.tools.estimate_shot_phases` with ``SHOT_PHASE_STEPS``
-    Gauss-Newton steps, ``SHOT_PHASE_DAMPING`` and
-    ``SHOT_PHASE_TERMS_AT_ONCE``; ``basis`` is
-    :func:`bartorch.tools.shot_phase_basis`.
-    """
-    from bartorch import tools
-
-    return tools.estimate_shot_phases(
-        kspace,
-        maps,
-        masks,
-        image,
-        phases,
-        basis,
-        steps=SHOT_PHASE_STEPS,
-        damping=SHOT_PHASE_DAMPING,
-        terms_at_once=SHOT_PHASE_TERMS_AT_ONCE,
-    )
 
 
 def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
@@ -3115,18 +2266,12 @@ FIELD_PAIR_SETS = (2, 3)
 #: Exam key of the last field pair's :class:`PlaneField`.
 SUSCEPTIBILITY_FIELD = "susceptibility_field"
 
-#: ``SET`` of the SBRef.
-SBREF_SET = 4
-
 #: ``SET`` of the volumes read with the phase encode reversed: the FLEET
-#: calibration's second polarity, the field pair's and the reference's. They
-#: are distorted the other way, and no forward image is their template.
-REVERSED_SETS = (1, FIELD_PAIR_SETS[1], SBREF_SET + 1)
-
-#: ``SET`` of the single-band references of each polarity.
-SBREF_SETS = (SBREF_SET, SBREF_SET + 1)
+#: calibration's second polarity and the field pair's. They are distorted the
+#: other way.
+REVERSED_SETS = (1, FIELD_PAIR_SETS[1])
 
 #: The package PyHySCO installs, which the susceptibility correction imports.
 PYHYSCO_PACKAGE = "EPI_MRI"
 
-PLUGIN = EpiRecon()
+PLUGIN = Epi3dRecon()

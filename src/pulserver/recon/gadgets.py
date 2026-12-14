@@ -205,10 +205,12 @@ class CompressChannels(Gadget):
     Reson Med 2013, doi:10.1002/mrm.24267), and each readout is projected
     position by position. A
     readout is taken onto its grid by ``grid(acquisition, samples)``, which
-    returns ``(matrix, reverse)`` with ``data @ matrix`` the readout on the
-    grid, run backwards where ``reverse``, or ``None`` for a readout sampled
-    on its grid; the projected readout is returned on its own samples, so the
-    resampling that follows takes it onto the grid unchanged. Without
+    returns ``(matrix, reverse[, on_grid])`` with ``data @ matrix`` the
+    readout on the grid, run backwards where ``reverse``, or ``None`` for a
+    readout sampled on its grid; the projected readout is returned on its own
+    samples, so the resampling that follows takes it onto the grid unchanged,
+    or with ``on_grid`` on the grid itself, marked so that the resampling
+    passes it on. Without
     ``grid`` every readout is taken as sampled on its grid. A readout whose
     grid is of another length than the basis's, as that of a field pair
     sampled on its own matrix, is projected by the basis resampled onto its

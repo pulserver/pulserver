@@ -807,18 +807,28 @@ def basis_of(samples: np.ndarray, n_virtual: int) -> Basis:
     return Basis(matrix, n_virtual, digest(matrix[:, :n_virtual], n_virtual))
 
 
+class OnGrid(np.ndarray):
+    """A readout a geometric projection returned on its readout grid rather than on its own samples.
+
+    The gadget that takes readouts onto the grid passes one on unchanged
+    (:class:`numpy.ndarray` view of the same values).
+    """
+
+
 def projected_readout(
-    data: np.ndarray, basis: Basis, grid: tuple[np.ndarray, bool] | None = None
+    data: np.ndarray, basis: Basis, grid: tuple | None = None
 ) -> np.ndarray:
     """Return a ``(coils, samples)`` readout on the virtual channels of ``basis``, by :func:`bartorch.tools.ccapply_readout` for an SVD basis.
 
     A geometric basis acts at each position along the readout: the readout is
-    taken onto its grid by ``grid``, ``(matrix, reverse)`` with
+    taken onto its grid by ``grid``, ``(matrix, reverse[, on_grid])`` with
     ``data @ matrix`` the readout on a grid of the basis's length, run
     backwards where ``reverse`` (the readout as sampled where ``grid`` is
     ``None``), projected position by position, and returned to its own
     samples through the pseudo-inverse of ``matrix``, so that taking the
-    result onto the grid gives the projected grid readout.
+    result onto the grid gives the projected grid readout. With ``on_grid``
+    it is returned on the grid instead, ``data @ matrix`` of the virtual
+    channels, as an :class:`OnGrid` array.
 
     Raises
     ------
@@ -835,7 +845,7 @@ def projected_readout(
             p=basis.n_virtual,
         )
         return virtual.numpy().astype(data.dtype, copy=False)
-    matrix, reverse = grid if grid is not None else (None, False)
+    matrix, reverse, on_grid = _grid_of(grid)
     columns = basis.matrix.shape[0]
     if (data.shape[-1] if matrix is None else matrix.shape[-1]) != columns:
         raise ValueError(
@@ -843,16 +853,25 @@ def projected_readout(
             f"{data.shape[-1] if matrix is None else matrix.shape[-1]} grid "
             f"points cannot be projected onto a geometric basis of {columns}"
         )
-    into, out_of = _grid_transforms(matrix, reverse, columns)
+    into, out_of = _grid_transforms(matrix, reverse, columns, on_grid)
     hybrid = data.astype(np.complex64, copy=False) @ into
     virtual = np.einsum("xvc,cx->vx", basis.matrix, hybrid) @ out_of
-    return virtual.astype(data.dtype, copy=False)
+    virtual = virtual.astype(data.dtype, copy=False)
+    return virtual.view(OnGrid) if on_grid else virtual
+
+
+def _grid_of(grid: tuple | None) -> tuple:
+    """Return ``(matrix, reverse, on_grid)`` of a readout's grid, ``on_grid`` only where it has a matrix."""
+    if grid is None:
+        return None, False, False
+    matrix, reverse, *rest = grid
+    return matrix, bool(reverse), bool(rest and rest[0]) and matrix is not None
 
 
 def projected_readouts(
     readouts: list[np.ndarray],
     basis: Basis,
-    grids: list[tuple[np.ndarray, bool] | None] | None = None,
+    grids: list[tuple | None] | None = None,
     device: Any = None,
 ) -> list[np.ndarray]:
     """Return ``(coils, samples)`` readouts on the virtual channels of ``basis``, as :func:`projected_readout` gives each, projected together on ``device``.
@@ -875,8 +894,8 @@ def projected_readouts(
     on = torch.device("cpu") if device is None else torch.device(device)
     groups: dict[tuple, list[int]] = {}
     for index, (data, grid) in enumerate(zip(readouts, grids, strict=True)):
-        matrix, reverse = grid if grid is not None else (None, False)
-        key = (data.shape, data.dtype.str, id(matrix), bool(reverse))
+        matrix, reverse, on_grid = _grid_of(grid)
+        key = (data.shape, data.dtype.str, id(matrix), reverse, on_grid)
         groups.setdefault(key, []).append(index)
     projected: list[Any] = [None] * len(readouts)
     for indices in groups.values():
@@ -891,7 +910,7 @@ def projected_readouts(
                 p=basis.n_virtual,
             ).transpose(0, 1)
         else:
-            matrix, reverse = grids[indices[0]] or (None, False)
+            matrix, reverse, on_grid = _grid_of(grids[indices[0]])
             columns = basis.matrix.shape[0]
             length = first.shape[-1] if matrix is None else matrix.shape[-1]
             if length != columns:
@@ -899,14 +918,15 @@ def projected_readouts(
                     f"a readout of {length} grid points cannot be projected onto a "
                     f"geometric basis of {columns}"
                 )
-            into, out_of = _grid_transforms(matrix, reverse, columns)
+            into, out_of = _grid_transforms(matrix, reverse, columns, on_grid)
             hybrid = stacked @ _on_device(into, on)
             virtual = torch.einsum(
                 "xvc,bcx->bvx", _on_device(basis.matrix, on), hybrid
             ) @ _on_device(out_of, on)
         result = virtual.contiguous().cpu().numpy().astype(first.dtype, copy=False)
+        on_grid = basis.matrix.ndim != 2 and _grid_of(grids[indices[0]])[2]
         for row, index in enumerate(indices):
-            projected[index] = result[row]
+            projected[index] = result[row].view(OnGrid) if on_grid else result[row]
     return projected
 
 
@@ -932,16 +952,17 @@ _GRID_TRANSFORMS: dict[tuple, tuple] = {}
 
 
 def _grid_transforms(
-    matrix: np.ndarray | None, reverse: bool, columns: int
+    matrix: np.ndarray | None, reverse: bool, columns: int, on_grid: bool = False
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return the linear maps of a readout onto image space along its grid and back to its samples, kept for as long as ``matrix`` is.
 
     ``into`` takes the samples onto the grid, runs it backwards where
     ``reverse``, and transforms it to image space (:func:`_to_hybrid`);
     ``out_of`` transforms back (:func:`_to_kspace`), undoes the reversal and
-    returns to the samples through the pseudo-inverse of ``matrix``.
+    returns to the samples through the pseudo-inverse of ``matrix``, or with
+    ``on_grid`` stays on the grid.
     """
-    key = (id(matrix), bool(reverse), columns)
+    key = (id(matrix), bool(reverse), columns, bool(on_grid))
     held = _GRID_TRANSFORMS.get(key)
     if held is None or held[0] is not matrix:
         if len(_GRID_TRANSFORMS) > 256:
@@ -952,7 +973,8 @@ def _grid_transforms(
         to_kspace = _to_kspace(identity)[:, order]
         if matrix is not None:
             to_image = matrix.astype(np.complex64) @ to_image
-            to_kspace = to_kspace @ np.linalg.pinv(matrix).astype(np.complex64)
+            if not on_grid:
+                to_kspace = to_kspace @ np.linalg.pinv(matrix).astype(np.complex64)
         held = (matrix, to_image.astype(np.complex64), to_kspace.astype(np.complex64))
         _GRID_TRANSFORMS[key] = held
     return held[1], held[2]

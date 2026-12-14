@@ -674,6 +674,42 @@ def test_a_ramp_sampled_readout_projected_geometrically_resamples_to_the_project
         assert relative_difference(compressed @ resample, expected) < 1e-4
 
 
+@pytest.mark.parametrize("batched", [False, True])
+def test_a_ramp_sampled_readout_projected_onto_its_grid_is_the_grid_readout_of_its_projection(
+    batched,
+):
+    from pulserver.recon._calibration import (
+        OnGrid,
+        geometric_basis_of,
+        projected_readout,
+        projected_readouts,
+    )
+
+    rng = np.random.default_rng(2)
+    sens, obj = _readout_varying_array()
+    basis = geometric_basis_of(_readout_kspace(sens * obj[None]), 3)
+    samples, columns = 48, sens.shape[-1]
+    resample = (
+        rng.standard_normal((samples, columns))
+        + 1j * rng.standard_normal((samples, columns))
+    ).astype(np.complex64)
+    raw = (
+        rng.standard_normal((sens.shape[0], samples))
+        + 1j * rng.standard_normal((sens.shape[0], samples))
+    ).astype(np.complex64)
+
+    for reverse in (False, True):
+        expected = projected_readout(raw, basis, (resample, reverse)) @ resample
+        if batched:
+            (gridded,) = projected_readouts([raw], basis, [(resample, reverse, True)])
+        else:
+            gridded = projected_readout(raw, basis, (resample, reverse, True))
+
+        assert isinstance(gridded, OnGrid)
+        assert gridded.shape[-1] == columns
+        assert relative_difference(np.asarray(gridded), expected) < 1e-4
+
+
 def test_neighbouring_geometric_bases_give_each_virtual_channel_a_smooth_sensitivity_along_the_readout():
     from pulserver.recon._calibration import _projected, geometric_basis_of
 

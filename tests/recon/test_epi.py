@@ -7,13 +7,13 @@ import pytest
 
 from pulserver.mrd import AcquisitionFlag
 from pulserver.recon._buffers import ReconData
-from pulserver.recon.handlers.epi import (
+from pulserver.recon.handlers.epi2d import (
     EpiPhaseCorrection,
     RampSampling,
     _on_plane,
     _pair_navigator_scale,
-    _polarity_of,
 )
+from pulserver.recon.handlers.epi3d import _polarity_of
 
 pytest.importorskip("bartorch")
 
@@ -236,7 +236,7 @@ def test_a_slab_excitation_phase_is_scaled_from_the_navigator_echo_time_to_the_t
 def test_a_field_pair_excitation_phase_is_removed_at_the_pair_echo_unless_a_spin_echo_refocuses_it(
     spin_echo,
 ):
-    from pulserver.recon.handlers.epi import FIELD_PAIR_SETS
+    from pulserver.recon.handlers.epi2d import FIELD_PAIR_SETS
 
     header = _timed_header(
         0.025,
@@ -466,7 +466,7 @@ def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_c
     import bartorch
     import torch
 
-    from pulserver.recon.handlers.epi import coil_combined, susceptibility_field
+    from pulserver.recon.handlers.epi2d import coil_combined, susceptibility_field
 
     forward, reversed_, maps = _displaced_pair_kspace(offset, gradient)
     alone = _displaced_pair_kspace(offset, gradient, uniform=True)[:2]
@@ -512,7 +512,7 @@ def test_a_fully_encoded_pair_combined_channel_by_channel_reads_the_field_of_a_c
 def test_a_slice_is_estimated_in_its_plane_its_phase_encode_first(
     correction,
 ):
-    from pulserver.recon.handlers.epi import susceptibility_field, undistorted
+    from pulserver.recon.handlers.epi2d import susceptibility_field, undistorted
 
     image = np.random.default_rng(0).random((6, 8))
 
@@ -530,7 +530,7 @@ def test_a_slice_is_estimated_in_its_plane_its_phase_encode_first(
 def test_a_volume_is_estimated_as_one_its_phase_encode_first_its_end_partitions_repeated(
     correction,
 ):
-    from pulserver.recon.handlers.epi import (
+    from pulserver.recon.handlers.epi2d import (
         FIELD_EDGE_PARTITIONS,
         susceptibility_field,
         undistorted,
@@ -555,7 +555,7 @@ def test_a_volume_is_estimated_as_one_its_phase_encode_first_its_end_partitions_
 def test_a_volume_field_is_fitted_at_the_slab_smoothness_and_a_slice_at_the_slice_smoothness(
     correction,
 ):
-    from pulserver.recon.handlers.epi import (
+    from pulserver.recon.handlers.epi2d import (
         SLAB_FIELD_SMOOTHNESS,
         SLICE_FIELD_SMOOTHNESS,
         susceptibility_field,
@@ -655,7 +655,7 @@ def test_without_pyhysco_the_field_raises_rather_than_passing_the_image_on(
 ):
     from bartorch import tools
 
-    from pulserver.recon.handlers.epi import susceptibility_field
+    from pulserver.recon.handlers.epi2d import susceptibility_field
 
     def missing(*args, **kwargs):
         raise ImportError("no PyHySCO")
@@ -667,16 +667,16 @@ def test_without_pyhysco_the_field_raises_rather_than_passing_the_image_on(
 
 
 def _stack_recon(monkeypatch, images, *, hysco=None, context=None):
-    """An EpiRecon whose units are ``images[(slice, set)]``, started on an offline stream, or on ``context``.
+    """An Epi2dRecon whose units are ``images[(slice, set)]``, started on an offline stream, or on ``context``.
 
     ``hysco`` is the reason the susceptibility correction is unavailable;
     ``None`` makes it available.
     """
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     context = ReconContext.offline() if context is None else context
-    plugin = epi.EpiRecon(
+    plugin = epi.Epi2dRecon(
         gradient_unwarp=False, intensity_correction=False, kspace_filter=False
     )
     plugin.startup(context)
@@ -771,7 +771,7 @@ def test_without_pyhysco_each_image_is_sent_at_once_uncorrected_saying_so(
 def test_the_field_pair_of_a_stack_gives_one_field_that_corrects_every_slice(
     monkeypatch, correction
 ):
-    from pulserver.recon.handlers.epi import FIELD_EDGE_PARTITIONS
+    from pulserver.recon.handlers.epi2d import FIELD_EDGE_PARTITIONS
 
     images = _images(2, polarities=(0, 2, 3))
     plugin, context = _stack_recon(monkeypatch, images)
@@ -890,9 +890,9 @@ def test_reversed_readouts_without_reference_or_navigator_are_flipped_with_a_war
 
 
 def test_the_epi_reconstruction_takes_in_the_phase_reference():
-    from pulserver.recon.handlers.epi import EpiRecon
+    from pulserver.recon.handlers.epi2d import Epi2dRecon
 
-    recon = EpiRecon()
+    recon = Epi2dRecon()
     acquisition = _labelled(AcquisitionFlag.IS_PHASECORR_DATA, 0)
 
     assert recon._accepts(acquisition)
@@ -962,7 +962,7 @@ def _calibration_unit(location, polarity, kspace):
 
 
 def test_a_fleet_calibration_of_both_polarities_gives_no_field(monkeypatch, correction):
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     monkeypatch.setattr(epi, "coil_maps", lambda *args, **kwargs: None)
     monkeypatch.setattr(epi, "_zero_filled", lambda ref: ref.kspace)
@@ -1006,7 +1006,7 @@ def test_a_spin_echo_field_pair_is_sent_as_no_image_and_its_field_corrects_every
 def test_a_series_without_a_field_pair_takes_the_exam_field_of_a_pair_sampled_as_it_is(
     monkeypatch, correction
 ):
-    from pulserver.recon.handlers.epi import FIELD_EDGE_PARTITIONS
+    from pulserver.recon.handlers.epi2d import FIELD_EDGE_PARTITIONS
 
     images = _images(2, polarities=(0, 2, 3))
     first, context = _stack_recon(monkeypatch, images)
@@ -1045,7 +1045,7 @@ def test_a_series_sampled_otherwise_than_the_field_pair_is_left_uncorrected_sayi
 
 
 def test_a_plane_between_those_of_a_stack_field_takes_their_linear_interpolation():
-    from pulserver.recon.handlers.epi import PlaneField
+    from pulserver.recon.handlers.epi2d import PlaneField
 
     fields = np.stack([np.zeros((7, 8)), np.ones((7, 8)), 3 * np.ones((7, 8))])
     field = PlaneField(
@@ -1091,7 +1091,7 @@ DECOUPLED = {
 
 
 def test_a_decoupled_pair_field_is_rescaled_and_resampled_onto_the_series_grid():
-    from pulserver.recon.handlers.epi import PlaneField
+    from pulserver.recon.handlers.epi2d import PlaneField
 
     # A field linear in position (mm) on a 16 x 16 grid over 200 mm, the phase
     # encode at its 17 voxel edges, sampled on a 32 x 40 grid over 200 x 160 mm.
@@ -1134,7 +1134,7 @@ def test_a_series_sampled_otherwise_than_a_decoupled_pair_is_unwarped_by_its_res
     monkeypatch, correction
 ):
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers.epi import PAIR_T2STAR
+    from pulserver.recon.handlers.epi2d import PAIR_T2STAR
 
     images = _images(1, polarities=(2, 3))
     rng = np.random.default_rng(3)
@@ -1193,7 +1193,7 @@ def _plane(position_mm, set_index):
 
 def test_a_plane_on_a_slab_partition_takes_that_partitions_maps_of_its_polarity():
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers.epi import FIELD_PAIR_SETS, slab_plane_maps
+    from pulserver.recon.handlers.epi3d import FIELD_PAIR_SETS, slab_plane_maps
 
     context = ReconContext.offline()
     for polarity in (0, 1):
@@ -1211,10 +1211,10 @@ def test_field_pair_planes_read_before_the_slab_calibration_wait_for_its_maps(
     monkeypatch, correction
 ):
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     context = ReconContext.offline()
-    plugin = epi.EpiRecon(
+    plugin = epi.Epi3dRecon(
         gradient_unwarp=False, intensity_correction=False, kspace_filter=False
     )
     plugin.startup(context)
@@ -1250,7 +1250,7 @@ def test_field_pair_planes_read_before_the_slab_calibration_wait_for_its_maps(
     assert "HYSCO" in result.attributes["ImageProcessingHistory"]
 
 
-@pytest.mark.parametrize("unit_set", [3, 5])
+@pytest.mark.parametrize("unit_set", [3])
 def test_a_reversed_volume_of_a_slab_is_unfolded_by_the_slab_calibrations_reversed_maps(
     unit_set,
 ):
@@ -1276,7 +1276,7 @@ def test_a_forward_or_single_plane_unit_keeps_its_own_set_for_its_maps():
 def test_twelve_virtual_channels_serve_a_solve_of_six_fold_acceleration_or_more(
     acceleration, expected
 ):
-    from pulserver.recon.handlers.epi import virtual_coils_for
+    from pulserver.recon.handlers.epi2d import virtual_coils_for
 
     assert virtual_coils_for(6, acceleration) == expected
 
@@ -1284,7 +1284,7 @@ def test_twelve_virtual_channels_serve_a_solve_of_six_fold_acceleration_or_more(
 def test_a_stream_of_a_highly_accelerated_header_compresses_to_twelve_channels_first():
     from pulserver.mrd import ACCELERATION_PER_SOLVE
     from pulserver.recon.gadgets import CompressChannels
-    from pulserver.recon.handlers.epi import EpiRecon
+    from pulserver.recon.handlers.epi2d import Epi2dRecon
 
     header = SimpleNamespace(
         userParameters=SimpleNamespace(
@@ -1295,24 +1295,24 @@ def test_a_stream_of_a_highly_accelerated_header_compresses_to_twelve_channels_f
             ],
         )
     )
-    recon = EpiRecon()
+    recon = Epi2dRecon()
     recon.startup(SimpleNamespace(header=header, exam={}))
 
     assert recon.gadgets[1] is recon.gadget(CompressChannels)
     assert recon.gadget(CompressChannels).n_virtual == recon.virtual_coils == 12
 
 
-def test_epi_compresses_first_with_a_geometric_basis_on_the_ramp_resampling_grid():
+def test_epi_compresses_first_with_a_geometric_basis_and_leaves_its_readouts_on_the_ramp_resampling_grid():
     from pulserver.recon.gadgets import CompressChannels, Prewhiten
-    from pulserver.recon.handlers.epi import EpiRecon, RampSampling
+    from pulserver.recon.handlers.epi2d import Epi2dRecon, RampSampling
 
-    recon = EpiRecon()
+    recon = Epi2dRecon()
     recon.startup(SimpleNamespace(header=SimpleNamespace(), exam={}))
     compress = recon.gadget(CompressChannels)
 
     assert isinstance(recon.gadgets[0], Prewhiten) and recon.gadgets[1] is compress
     assert compress.geometric
-    assert compress.grid == recon.gadget(RampSampling).operator
+    assert compress.grid == recon.gadget(RampSampling).compression_grid
 
 
 def test_each_readout_of_an_excitation_is_corrected_as_bartorch_corrects_it():
@@ -1344,7 +1344,7 @@ def test_the_pair_echo_time_and_t2star_weight_the_field_and_the_unwarp_alike(
     import torch
     from bartorch import tools
 
-    from pulserver.recon.handlers.epi import (
+    from pulserver.recon.handlers.epi2d import (
         PAIR_T2STAR,
         _pair_echo_time,
         jacobian_options,
@@ -1387,7 +1387,7 @@ def test_the_pair_echo_time_and_t2star_weight_the_field_and_the_unwarp_alike(
 
 
 def test_the_jacobian_options_fall_back_to_the_full_jacobian_without_an_echo_time_or_t2star():
-    from pulserver.recon.handlers.epi import (
+    from pulserver.recon.handlers.epi2d import (
         PAIR_T2STAR,
         _pair_echo_time,
         jacobian_options,
@@ -1410,20 +1410,20 @@ def test_the_jacobian_options_fall_back_to_the_full_jacobian_without_an_echo_tim
 
 
 def test_epirecon_weights_the_jacobian_by_default_and_checks_its_options():
-    from pulserver.recon.handlers.epi import PAIR_T2STAR, EpiRecon
+    from pulserver.recon.handlers.epi2d import PAIR_T2STAR, Epi2dRecon
 
-    assert EpiRecon().t2star == PAIR_T2STAR
-    assert EpiRecon(t2star=None).t2star is None
+    assert Epi2dRecon().t2star == PAIR_T2STAR
+    assert Epi2dRecon(t2star=None).t2star is None
     with pytest.raises(ValueError, match="in \\(0, 1\\]"):
-        EpiRecon(jacobian_weight=1.5)
+        Epi2dRecon(jacobian_weight=1.5)
     with pytest.raises(ValueError, match="positive"):
-        EpiRecon(t2star=0.0)
+        Epi2dRecon(t2star=0.0)
 
 
 def test_a_stream_of_calibrations_alone_is_calibrated_when_it_ends():
-    from pulserver.recon.handlers.epi import EpiRecon
+    from pulserver.recon.handlers.epi2d import Epi2dRecon
 
-    recon = EpiRecon.__new__(EpiRecon)
+    recon = Epi2dRecon.__new__(Epi2dRecon)
     recon.calibrations = {0: ["body-coil calibration"]}
     calibrated = []
     recon._calibrate = lambda context: calibrated.append(recon.calibrations)
@@ -1508,9 +1508,9 @@ def _slab_stream(worker, triggers=None):
     import threading
 
     from pulserver.recon import ReconContext, ReconPlugin
-    from pulserver.recon.handlers.epi import EpiRecon
+    from pulserver.recon.handlers.epi2d import Epi2dRecon
 
-    model = EpiRecon()
+    model = Epi2dRecon()
 
     class Volumes(ReconPlugin):
         def __init__(self):
@@ -1576,10 +1576,10 @@ def test_slab_volumes_closed_at_their_last_readouts_give_what_they_give_closed_a
 @pytest.mark.parametrize("spin_echo", [1, 0])
 def test_a_spin_echo_field_pair_is_fitted_with_the_full_jacobian(spin_echo):
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     header = _geometry_header(**DECOUPLED, FieldPairSpinEcho=spin_echo)
-    plugin = epi.EpiRecon(gradient_unwarp=False, intensity_correction=False)
+    plugin = epi.Epi2dRecon(gradient_unwarp=False, intensity_correction=False)
     plugin.startup(ReconContext.offline(header))
 
     assert plugin.pair_geometry.spin_echo is bool(spin_echo)

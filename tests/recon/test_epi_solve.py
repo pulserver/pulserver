@@ -39,7 +39,7 @@ def _kspace(image, maps):
 
 
 def test_a_fully_sampled_unit_is_combined_into_the_object_its_maps_weight(device):
-    from pulserver.recon.handlers.epi import coil_combined
+    from pulserver.recon.handlers.epi2d import coil_combined
 
     image, maps = _phantom(), _maps()
     kspace = _kspace(image, maps).to(device)
@@ -50,7 +50,7 @@ def test_a_fully_sampled_unit_is_combined_into_the_object_its_maps_weight(device
 
 
 def test_conjugate_gradients_unfold_a_twofold_undersampled_unit(device):
-    from pulserver.recon.handlers.epi import cg_sense
+    from pulserver.recon.handlers.epi2d import cg_sense
 
     image, maps = _phantom(), _maps(coils=8)
     kspace = _kspace(image, maps)
@@ -66,7 +66,7 @@ def test_conjugate_gradients_unfold_a_twofold_undersampled_unit(device):
 def test_the_default_iterations_unfold_a_threefold_undersampled_object_filling_the_field_of_view(
     device,
 ):
-    from pulserver.recon.handlers.epi import EpiRecon, cg_sense
+    from pulserver.recon.handlers.epi2d import Epi2dRecon, cg_sense
 
     shape = (1, 48, 48)
     _, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
@@ -81,7 +81,7 @@ def test_the_default_iterations_unfold_a_threefold_undersampled_object_filling_t
         kspace * sampled,
         torch.from_numpy(maps),
         sampled,
-        EpiRecon().iterations,
+        Epi2dRecon().iterations,
         device,
     )
 
@@ -98,7 +98,7 @@ def _gradient_echo(shape=(1, 48, 48)):
 
 
 def epi_module():
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     return epi
 
@@ -115,7 +115,7 @@ def _magnitude_error(solved, magnitude):
 
 
 def test_a_partial_fourier_unit_is_zero_filled_in_one_solve(device):
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     shape = (1, 48, 48)
     magnitude, cavity, _, _ = _gradient_echo(shape)
@@ -123,7 +123,7 @@ def test_a_partial_fourier_unit_is_zero_filled_in_one_solve(device):
     maps = torch.from_numpy(_maps(shape, coils=12))
     sampled = _partial_fourier(shape)
     kspace = _kspace(image, maps.numpy()) * sampled
-    plugin = epi.EpiRecon()
+    plugin = epi.Epi2dRecon()
 
     solved = plugin._solved(kspace, maps, SimpleNamespace(device=device))
     lattice = torch.ones_like(sampled)
@@ -139,7 +139,7 @@ def test_the_unfoldings_of_alternating_slice_groups_are_each_built_once(
 ):
     from bartorch import apps
 
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     shape = (1, 32, 32)
     magnitude, _, _, _ = _gradient_echo(shape)
@@ -156,7 +156,7 @@ def test_the_unfoldings_of_alternating_slice_groups_are_each_built_once(
         return real(*args, **kwargs)
 
     monkeypatch.setattr(apps, "SenseUnfolding", counted)
-    plugin = epi.EpiRecon()
+    plugin = epi.Epi2dRecon()
     for maps in groups * 3:
         kspace = _kspace(image, maps.numpy()) * sampled
         plugin._solved(kspace, maps, SimpleNamespace(device=device))
@@ -167,7 +167,7 @@ def test_the_unfoldings_of_alternating_slice_groups_are_each_built_once(
 def test_a_slices_unit_is_unfolded_by_its_own_maps_when_another_slices_maps_held_the_same_storage(
     device,
 ):
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     shape = (1, 32, 32)
     magnitude, _, _, _ = _gradient_echo(shape)
@@ -177,12 +177,12 @@ def test_a_slices_unit_is_unfolded_by_its_own_maps_when_another_slices_maps_held
     sampled = _partial_fourier(shape, ry=2)
     sampled[:, : shape[1] // 4 : 2] = True
     storage = torch.empty_like(first)
-    plugin = epi.EpiRecon()
+    plugin = epi.Epi2dRecon()
     for maps in (first, second):
         storage.copy_(maps)
         kspace = _kspace(image, maps.numpy()) * sampled
         solved = plugin._solved(kspace, storage, SimpleNamespace(device=device))
-    alone = epi.EpiRecon()._solved(
+    alone = epi.Epi2dRecon()._solved(
         _kspace(image, second.numpy()) * sampled, second, SimpleNamespace(device=device)
     )
 
@@ -197,7 +197,7 @@ def test_a_slices_unit_is_unfolded_by_its_own_maps_when_another_slices_maps_held
 def test_a_unit_fills_its_acquired_range_only_when_no_line_inside_it_is_missing(
     rows, fills
 ):
-    from pulserver.recon.handlers.epi import _fills_acquired_range
+    from pulserver.recon.handlers.epi2d import _fills_acquired_range
 
     sampled = np.zeros((1, 16, 16), dtype=bool)
     sampled[:, list(rows)] = True
@@ -296,7 +296,7 @@ def _band_unit(position, partitions=2):
 
 
 def test_the_band_planes_stack_the_slices_at_each_band_position_preferring_the_unit_set():
-    from pulserver.recon.handlers.epi import _band_planes
+    from pulserver.recon.handlers.epi2d import _band_planes
 
     plane = np.ones((3, 4, 4), np.complex64)
     stored = [
@@ -312,7 +312,7 @@ def test_the_band_planes_stack_the_slices_at_each_band_position_preferring_the_u
 
 
 def test_the_band_planes_are_absent_when_a_band_slice_was_not_calibrated():
-    from pulserver.recon.handlers.epi import _band_planes
+    from pulserver.recon.handlers.epi2d import _band_planes
 
     stored = [(0, -2.5, np.ones((3, 4, 4), np.complex64))]
 
@@ -322,10 +322,10 @@ def test_the_band_planes_are_absent_when_a_band_slice_was_not_calibrated():
 def _calibrated_plugin(singles=None, **arguments):
     """An EPI reconstruction whose stream calibrated the slices at -2.5 and 2.5 mm."""
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     context = ReconContext.offline()
-    plugin = epi.EpiRecon(
+    plugin = epi.Epi2dRecon(
         gradient_unwarp=False, intensity_correction=False, **arguments
     )
     plugin.startup(context)
@@ -463,7 +463,7 @@ def test_the_bands_of_a_multiband_unit_are_unwarped_and_divided_by_a_field_each_
 
 def test_each_calibration_slice_of_a_stack_is_fitted_its_own_maps(monkeypatch):
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     calls = []
 
@@ -473,7 +473,7 @@ def test_each_calibration_slice_of_a_stack_is_fitted_its_own_maps(monkeypatch):
 
     monkeypatch.setattr(epi, "nlinv_estimate", estimate)
     context = ReconContext.offline()
-    plugin = epi.EpiRecon(
+    plugin = epi.Epi2dRecon(
         gradient_unwarp=False, intensity_correction=False, kspace_filter=False
     )
     plugin.startup(context)
@@ -501,7 +501,7 @@ def test_each_calibration_slice_of_a_stack_is_fitted_its_own_maps(monkeypatch):
 def test_a_calibration_is_fitted_at_the_epi_sobolev_weight_and_a_slab_without_phase_poles(
     monkeypatch, shape, pole
 ):
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     given = {}
     monkeypatch.setattr(
@@ -520,7 +520,7 @@ def test_a_calibration_is_fitted_at_the_epi_sobolev_weight_and_a_slab_without_ph
 def test_epi_maps_are_cropped_with_the_margin_in_voxels_of_the_finest_axis(
     monkeypatch, voxel_mm, margin
 ):
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     given = {}
     monkeypatch.setattr(
@@ -536,7 +536,7 @@ def test_epi_maps_are_cropped_with_the_margin_in_voxels_of_the_finest_axis(
 
 
 def test_epi_calibration_maps_are_zero_outside_the_object_and_its_margin():
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     shape = (1, 48, 48)
     image = _phantom(shape)
@@ -554,7 +554,7 @@ def test_epi_calibration_maps_are_zero_outside_the_object_and_its_margin():
 def test_full_resolution_maps_of_a_threefold_undersampled_slice_follow_steep_coil_sensitivities_on_any_device(
     device,
 ):
-    from pulserver.recon.handlers.epi import full_resolution_maps
+    from pulserver.recon.handlers.epi2d import full_resolution_maps
 
     shape = (1, 48, 48)
     _, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
@@ -604,7 +604,7 @@ def _steep_maps(shape=(48, 48), coils=8):
 
 
 def test_kspace_missing_a_phase_encode_line_is_not_fully_encoded():
-    from pulserver.recon.handlers.epi import fully_encoded
+    from pulserver.recon.handlers.epi2d import fully_encoded
 
     kspace = _kspace(_phantom()[0], _maps()[:, 0])
     partial = kspace.clone()
@@ -648,7 +648,7 @@ def _shot_phase(shape=(1, 48, 48), constant=0.9):
 def test_the_phase_a_second_shot_adds_is_fitted_against_a_reference_image():
     from bartorch.tools import shot_phase_basis as phase_basis
 
-    from pulserver.recon.handlers.epi import fit_shot_phases
+    from pulserver.recon.handlers.epi2d import fit_shot_phases
 
     phase = _shot_phase()
     image, maps, kspace, masks = _segmented(phase)
@@ -665,7 +665,7 @@ def test_the_phase_a_second_shot_adds_is_fitted_against_a_reference_image():
 
 
 def test_a_template_is_scaled_onto_the_image_by_its_least_squares_complex_factor():
-    from pulserver.recon.handlers.epi import matched_template
+    from pulserver.recon.handlers.epi2d import matched_template
 
     image = torch.from_numpy(_phantom())
     factor = 0.5 * np.exp(0.66j)
@@ -679,7 +679,7 @@ def test_a_template_off_by_a_global_gain_and_phase_still_gives_the_shot_phases()
     """The field pair's forward planes, the SBRef's template, differ from its own image by a complex factor."""
     from bartorch.tools import shot_phase_basis as phase_basis
 
-    from pulserver.recon.handlers.epi import fit_shot_phases, matched_template
+    from pulserver.recon.handlers.epi2d import fit_shot_phases, matched_template
 
     phase = _shot_phase()
     image, maps, kspace, masks = _segmented(phase)
@@ -701,7 +701,7 @@ def test_the_default_phase_basis_fits_a_local_shot_phase_that_degree_three_misse
     """A blob of phase a fifth of the object wide: the frame-to-frame shot phase of breathing below the head."""
     from bartorch.tools import shot_phase_basis as phase_basis
 
-    from pulserver.recon.handlers.epi import SHOT_PHASE_ORDER, fit_shot_phases
+    from pulserver.recon.handlers.epi2d import SHOT_PHASE_ORDER, fit_shot_phases
 
     shape = (1, 48, 48)
     _, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
@@ -728,7 +728,7 @@ def test_the_default_phase_basis_fits_a_local_shot_phase_that_degree_three_misse
 def test_a_segmented_unit_is_unaliased_by_the_joint_solve_with_its_shot_phases(
     device,
 ):
-    from pulserver.recon.handlers.epi import cg_sense
+    from pulserver.recon.handlers.epi2d import cg_sense
 
     phase = _shot_phase()
     image, maps, kspace, masks = _segmented(phase)
@@ -748,11 +748,11 @@ def test_the_shot_phases_of_a_segmented_unit_are_fitted_with_or_without_a_refere
 ):
     import logging
 
-    from pulserver.recon.handlers.epi import EpiRecon
+    from pulserver.recon.handlers.epi2d import Epi2dRecon
 
     phase = _shot_phase(constant=2.5)
     image, maps, kspace, masks = _segmented(phase)
-    plugin = EpiRecon()
+    plugin = Epi2dRecon()
     held = torch.from_numpy(image) if reference else None
 
     with caplog.at_level(logging.INFO, logger="pulserver.recon"):
@@ -770,7 +770,7 @@ def test_the_shot_phases_of_a_segmented_unit_are_fitted_with_or_without_a_refere
 def test_every_template_is_tried_and_the_least_residual_kept(device, caplog):
     import logging
 
-    from pulserver.recon.handlers.epi import EpiRecon
+    from pulserver.recon.handlers.epi2d import Epi2dRecon
 
     phase = _shot_phase(constant=2.5)
     image, maps, kspace, masks = _segmented(phase)
@@ -779,7 +779,7 @@ def test_every_template_is_tried_and_the_least_residual_kept(device, caplog):
         ("noise", noise.to(torch.complex64)),
         ("the object", torch.from_numpy(image)),
     ]
-    plugin = EpiRecon()
+    plugin = Epi2dRecon()
 
     with caplog.at_level(logging.INFO, logger="pulserver.recon"):
         solved = plugin._solved(
@@ -799,7 +799,7 @@ def test_every_template_is_tried_and_the_least_residual_kept(device, caplog):
 
 
 def test_the_shot_phases_are_removed_from_each_coil_of_a_fully_sampled_unit():
-    from pulserver.recon.handlers.epi import shot_corrected
+    from pulserver.recon.handlers.epi2d import shot_corrected
 
     phase = _shot_phase()
     image, maps, kspace, masks = _segmented(phase, shots=2)
@@ -817,10 +817,10 @@ def test_the_shot_phases_are_removed_from_each_coil_of_a_fully_sampled_unit():
 def test_a_segmented_unit_whose_shots_agree_is_solved_as_one(device, caplog):
     import logging
 
-    from pulserver.recon.handlers.epi import EpiRecon, coil_combined
+    from pulserver.recon.handlers.epi2d import Epi2dRecon, coil_combined
 
     _, maps, kspace, masks = _segmented()
-    plugin = EpiRecon()
+    plugin = Epi2dRecon()
 
     with caplog.at_level(logging.INFO, logger="pulserver.recon"):
         solved = plugin._solved(
@@ -834,7 +834,7 @@ def test_a_segmented_unit_whose_shots_agree_is_solved_as_one(device, caplog):
 
 
 def test_the_shot_masks_take_each_line_to_its_segment_and_a_single_segment_none():
-    from pulserver.recon.handlers.epi import shot_masks
+    from pulserver.recon.handlers.epi2d import shot_masks
 
     def header(line, segment):
         return SimpleNamespace(
@@ -862,8 +862,8 @@ def test_the_shot_phase_fit_is_the_same_whichever_number_of_basis_terms_it_carri
 ):
     from bartorch.tools import shot_phase_basis as phase_basis
 
-    from pulserver.recon.handlers import epi
-    from pulserver.recon.handlers.epi import fit_shot_phases
+    from pulserver.recon.handlers import epi2d as epi
+    from pulserver.recon.handlers.epi2d import fit_shot_phases
 
     shape = (2, 32, 32)
     phase = _shot_phase(shape)
@@ -908,12 +908,12 @@ def _nodding_slab(shape=(8, 32, 32), coils=8, voxel=(2e-3, 2e-3, 2e-3)):
 @pytest.fixture(scope="module")
 def nodding_slab_solved():
     """The nodding slab's object, its solve at rest, its solve in the fitted shot poses, and those poses."""
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     kspace, maps, masks, image, voxel = _nodding_slab()
     context = SimpleNamespace(device=None)
-    still = epi.EpiRecon(20)._solved(kspace, maps, context)
-    recon = epi.EpiRecon(20)
+    still = epi.Epi3dRecon(20)._solved(kspace, maps, context)
+    recon = epi.Epi3dRecon(20)
     posed = recon._solved(kspace, maps, context, motion=(masks, voxel))
     return image, still, posed, recon.shot_poses
 
@@ -940,7 +940,7 @@ def test_the_shift_of_a_nodded_slab_shot_is_recovered_to_a_twentieth_of_a_voxel(
 def test_the_data_residual_of_the_object_in_its_poses_is_round_off_and_of_no_image_one():
     from bartorch import tools
 
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     kspace, maps, masks, image, voxel = _nodding_slab()
     half = 0.04 / 2
@@ -961,11 +961,11 @@ def test_a_slab_whose_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_r
     monkeypatch, caplog
 ):
     """A posed solve that diverged (here scaled by 1e14) is dropped for the solve at rest, and the poses with it."""
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     kspace, maps, masks, _image, voxel = _nodding_slab()
     context = SimpleNamespace(device=None)
-    still = epi.EpiRecon(20)._solved(kspace, maps, context)
+    still = epi.Epi3dRecon(20)._solved(kspace, maps, context)
     cg = epi.cg_sense
 
     def diverged(*args, **kwargs):
@@ -973,7 +973,7 @@ def test_a_slab_whose_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_r
         return solved * 1e14 if kwargs.get("motion") is not None else solved
 
     monkeypatch.setattr(epi, "cg_sense", diverged)
-    recon = epi.EpiRecon(20)
+    recon = epi.Epi3dRecon(20)
     with caplog.at_level("WARNING"):
         solved = recon._solved(kspace, maps, context, motion=(masks, voxel))
 
@@ -985,7 +985,7 @@ def test_a_slab_whose_solve_in_its_poses_fits_worse_than_no_image_is_solved_at_r
 def test_a_stated_iteration_count_holds_for_a_posed_slab(
     monkeypatch,
 ):
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     kspace, maps, masks, _image, voxel = _nodding_slab()
     steps = []
@@ -997,7 +997,7 @@ def test_a_stated_iteration_count_holds_for_a_posed_slab(
 
     monkeypatch.setattr(epi, "cg_sense", counted)
 
-    epi.EpiRecon(11)._solved(
+    epi.Epi3dRecon(11)._solved(
         kspace,
         maps,
         SimpleNamespace(device=None),
@@ -1008,7 +1008,7 @@ def test_a_stated_iteration_count_holds_for_a_posed_slab(
 
 
 def test_conjugate_gradients_started_from_the_object_stay_at_it(device):
-    from pulserver.recon.handlers.epi import cg_sense
+    from pulserver.recon.handlers.epi2d import cg_sense
 
     image, maps = _phantom(), _maps(coils=8)
     sampled = torch.zeros(1, 16, 16, dtype=torch.bool)
@@ -1076,7 +1076,7 @@ def _shear_slab(monkeypatch):
 def test_the_object_in_its_poses_fits_a_slab_read_inside_fixed_coils_under_the_shear_encoding(
     monkeypatch,
 ):
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     kspace, maps, _masks, image, _voxel, sampled, posed = _shear_slab(monkeypatch)
 
@@ -1086,7 +1086,7 @@ def test_the_object_in_its_poses_fits_a_slab_read_inside_fixed_coils_under_the_s
 
 def test_the_shot_sense_base_of_a_series_is_built_once_for_every_volume(monkeypatch):
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     _kspace, maps, masks, _image, voxel, _sampled, _posed = _shear_slab(monkeypatch)
     built = []
@@ -1097,10 +1097,10 @@ def test_the_shot_sense_base_of_a_series_is_built_once_for_every_volume(monkeypa
         return base(*args)
 
     monkeypatch.setattr(epi, "shot_sense_base", counted)
-    recon = epi.EpiRecon(1e-3)
+    recon = epi.Epi3dRecon(1e-3)
     context = ReconContext(header=None, exam=None, device=None)
 
-    # Every volume hands the maps over as a new tensor, as EpiRecon._maps does.
+    # Every volume hands the maps over as a new tensor, as Epi3dRecon._maps does.
     first = recon._shot_base(context, maps.reshape(maps.shape), masks, voxel)
     second = recon._shot_base(context, maps.reshape(maps.shape), masks, voxel)
     other = recon._shot_base(context, maps * 2, masks, voxel)
@@ -1143,7 +1143,7 @@ def test_a_fully_encoded_sbref_is_kept_with_its_maps_at_its_position(
     monkeypatch,
 ):
     from pulserver.recon import ReconContext
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     y, x = np.meshgrid(*(np.arange(48) - 24,) * 2, indexing="ij")
     image = ((y / 21.0) ** 2 + (x / 17.0) ** 2 < 1).astype(np.complex64)
@@ -1151,7 +1151,7 @@ def test_a_fully_encoded_sbref_is_kept_with_its_maps_at_its_position(
     smooth = torch.from_numpy(_maps((1, 48, 48), coils=8))
     monkeypatch.setattr(epi, "coil_maps", lambda context, data, estimate: smooth)
     context = ReconContext.offline()
-    plugin = epi.EpiRecon(
+    plugin = epi.Epi2dRecon(
         gradient_unwarp=False,
         intensity_correction=False,
         kspace_filter=False,
@@ -1197,7 +1197,7 @@ def test_a_slab_whose_header_states_grappa_is_filled_on_its_lattice_before_the_s
 ):
     from bartorch import fft
 
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     shape = (8, 32, 32)
     z, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
@@ -1209,7 +1209,7 @@ def test_a_slab_whose_header_states_grappa_is_filled_on_its_lattice_before_the_s
     sampled = torch.zeros(shape, dtype=torch.bool)
     sampled[0::2, 0::2] = True
     sampled[1::2, 1::2] = True
-    plugin = epi.EpiRecon()
+    plugin = epi.Epi3dRecon()
     plugin.grappa_calibration = full[:, 1:7, 4:28, 4:28].numpy()
 
     filled = plugin._grappa_filled((full * sampled).to(device))
@@ -1224,7 +1224,7 @@ def test_a_host_slab_filled_by_grappa_on_the_recon_device_comes_back_on_the_host
 ):
     from bartorch import fft
 
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi3d as epi
 
     shape = (8, 32, 32)
     z, y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
@@ -1237,7 +1237,7 @@ def test_a_host_slab_filled_by_grappa_on_the_recon_device_comes_back_on_the_host
     sampled = torch.zeros(shape, dtype=torch.bool)
     sampled[0::2, 0::2] = True
     sampled[1::2, 1::2] = True
-    plugin = epi.EpiRecon()
+    plugin = epi.Epi3dRecon()
     plugin.grappa_calibration = full[:, 1:7, 4:28, 4:28].numpy()
 
     filled = plugin._grappa_filled(full * sampled, device)
@@ -1254,7 +1254,7 @@ def test_a_multiband_unit_is_separated_by_split_slice_grappa_and_filled_in_plane
 
     from bartorch import fft
 
-    from pulserver.recon.handlers import epi
+    from pulserver.recon.handlers import epi2d as epi
 
     bands, shape = 3, (64, 48)
     y, x = np.meshgrid(*(np.arange(n) - n // 2 for n in shape), indexing="ij")
@@ -1272,7 +1272,7 @@ def test_a_multiband_unit_is_separated_by_split_slice_grappa_and_filled_in_plane
         sampled[(line // 2) % bands, line] = True
     positions = [-10.0, 0.0, 10.0]
     monkeypatch.setattr(epi, "plane_positions", lambda *args: positions)
-    plugin = epi.EpiRecon()
+    plugin = epi.Epi2dRecon()
     plugin.slice_calibrations = [
         (0, p, np.pad(planes[:, b, 20:44].numpy(), ((0, 0), (20, 20), (0, 0))))
         for b, p in enumerate(positions)
