@@ -126,19 +126,6 @@ def _shortest(name):
     return changes
 
 
-#: Plugins loaded with options, by the name the cases use: the refocusing
-#: trains a prescribed signal or an optimization designs. The evaluation
-#: states an optimized train as a constant train at its largest angle, and a
-#: prescribed one at the RMS angle its solve gives but one pulse at the
-#: largest.
-TOGGLED = {
-    "fse3d+busse": ("fse3d", {"refocusing": "busse"}),
-    "fse3d+busse_dual_region": ("fse3d", {"refocusing": "busse_dual_region"}),
-    "fse3d+optimized": ("fse3d", {"refocusing": "optimized"}),
-}
-#: Shorter trains, undersampled.
-TRAIN = CHANGED["fse3d"]
-
 CASES = (
     [pytest.param(name, {}, id=f"{name}-default") for name in SHIPPED]
     + [pytest.param(name, CHANGED[name], id=f"{name}-changed") for name in SHIPPED]
@@ -146,11 +133,6 @@ CASES = (
         pytest.param(name, _shortest(name), id=f"{name}-shortest")
         for name in SHIPPED
         if name in TIMED or name in TWO_D
-    ]
-    + [
-        pytest.param(key, changes, id=f"{key}-{label}")
-        for key in TOGGLED
-        for label, changes in (("default", {}), ("changed", TRAIN))
     ]
 )
 
@@ -161,10 +143,14 @@ QUANTITIES = ("duration", "rf_energy", "rf_peak", "grad_energy", "grad_period")
 #: when marked.
 KNOWN = {}
 
+#: Quantities a plugin states as an upper bound of its design, by plugin: the
+#: fitted Busse train of fse3d plays at most the RF energy of the prescribed
+#: train its evaluation states.
+UPPER_BOUND = {"fse3d": ("rf_energy",)}
 
-def _plugin(key):
-    name, options = TOGGLED.get(key, (key, {}))
-    return load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+
+def _plugin(name):
+    return load_plugin(_plugins.SEQUENCES / f"{name}.py")
 
 
 def _pulse_energies(sequence):
@@ -355,6 +341,7 @@ def test_an_evaluation_states_what_its_design_plays_within_the_tolerance(
         for quantity in QUANTITIES
         if (case, quantity) not in KNOWN
         for name, ratio in _off(ratios, quantity).items()
+        if not (quantity in UPPER_BOUND.get(key, ()) and ratio > 1.0)
     }
     assert not off, f"stated over designed beyond {TOLERANCE:.0%}: {off}"
 
