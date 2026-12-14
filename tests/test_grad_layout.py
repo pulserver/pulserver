@@ -22,7 +22,6 @@ from pulserver.design import (
 from pulserver.host import DesignStore, call
 from pulserver.host._limits import design_system, split_limits
 from pulserver.protocol import (
-    FloatKey,
     TRPreset,
     UIParam,
     format_grad_layout,
@@ -101,7 +100,7 @@ def test_the_gradient_block_follows_the_rf_block_and_precedes_the_display_block(
 def test_the_gradient_layout_round_trips_its_corner_points_copies_and_periods():
     layout = GradLayout(
         (
-            GradRepetition("main", TRAPEZOID, 4e-3, 2, FloatKey.TR),
+            GradRepetition("main", TRAPEZOID, 4e-3, 2),
             GradRepetition("calibration", TRAPEZOID, 9e-3, 1),
         )
     )
@@ -110,17 +109,8 @@ def test_the_gradient_layout_round_trips_its_corner_points_copies_and_periods():
 
     assert len(record.shapes) == 1
     main, calibration = record.repetitions
-    assert (main.name, main.control, main.period_us, main.copies) == (
-        "main",
-        UIParam.TR,
-        4000.0,
-        2,
-    )
-    assert (calibration.name, calibration.control, calibration.period_us) == (
-        "calibration",
-        None,
-        9000.0,
-    )
+    assert (main.name, main.period_us, main.copies) == ("main", 4000.0, 2)
+    assert (calibration.name, calibration.period_us) == ("calibration", 9000.0)
     time, gradient = record.corner_points(0)
     assert time.tolist() == [0, 200, 1200, 1400, 1500, 1700, 2700, 2900, 3000, 4000]
     assert gradient[:, 0].tolist() == pytest.approx(
@@ -133,9 +123,7 @@ def test_the_gradient_layout_round_trips_its_corner_points_copies_and_periods():
 
 
 def test_a_scanner_costs_one_group_of_copies_over_its_share_of_the_period():
-    layout = GradLayout(
-        (GradRepetition("main", TRAPEZOID, 12e-3, 2, FloatKey.TR, groups=3),)
-    )
+    layout = GradLayout((GradRepetition("main", TRAPEZOID, 12e-3, 2, groups=3),))
 
     record = parse_grad_layout(format_grad_layout(layout))
 
@@ -145,7 +133,7 @@ def test_a_scanner_costs_one_group_of_copies_over_its_share_of_the_period():
     assert time[-1] == pytest.approx(4000.0)
     assert np.count_nonzero(gradient[:, 0]) == 4
     with pytest.raises(ValueError, match="3 groups of 2 copies"):
-        GradRepetition("main", TRAPEZOID, 8e-3, 2, FloatKey.TR, groups=3)
+        GradRepetition("main", TRAPEZOID, 8e-3, 2, groups=3)
 
 
 def test_scaled_copies_of_one_repetition_share_its_shape():
@@ -154,7 +142,7 @@ def test_scaled_copies_of_one_repetition_share_its_shape():
     )
     layout = GradLayout(
         (
-            GradRepetition("main", TRAPEZOID, 2e-3, 1, FloatKey.TR),
+            GradRepetition("main", TRAPEZOID, 2e-3, 1),
             GradRepetition("calibration", weaker, 2e-3, 1),
         )
     )
@@ -169,7 +157,7 @@ def test_scaled_copies_of_one_repetition_share_its_shape():
 
 def test_a_repetition_playing_no_gradient_is_sent_at_zero_amplitude():
     silent = _shape([0, 1000], [[0, 0, 0], [0, 0, 0]], 1000)
-    layout = GradLayout((GradRepetition("main", silent, 1e-3, 1, FloatKey.TR),))
+    layout = GradLayout((GradRepetition("main", silent, 1e-3, 1),))
 
     record = parse_grad_layout(format_grad_layout(layout))
 
@@ -185,7 +173,7 @@ def test_a_repetition_playing_no_gradient_is_sent_at_zero_amplitude():
             "[GradLayout]\nshape 0 2 10\n0 10\n0 0\n0\n0 0\n[GradLayout End]\n",
             "corners",
         ),
-        ("[GradLayout]\nrepetition main TR 10 0 1 1\n[GradLayout End]\n", "not a line"),
+        ("[GradLayout]\nrepetition main 10 0 1\n[GradLayout End]\n", "not a line"),
         ("[GradLayout]\nperiod 10\n[GradLayout End]\n", "not a line"),
     ],
 )
@@ -205,7 +193,6 @@ def test_a_reply_without_a_gradient_block_reads_as_none():
         (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 0), ValueError),
         (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 1, groups=0), ValueError),
         (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 2), ValueError),
-        (lambda: GradRepetition("main", TRAPEZOID, 2e-3, 1, UIParam.TE), TypeError),
         (
             lambda: GradLayout((GradRepetition("a", TRAPEZOID, 2e-3, 1),) * 2),
             ValueError,
@@ -241,13 +228,13 @@ class _Stated(SequencePlugin):
     ("stated", "message"),
     [
         (
-            GradLayout((GradRepetition("main", TRAPEZOID, 3e-3, 1, FloatKey.TR),)),
+            GradLayout((GradRepetition("main", TRAPEZOID, 3e-3, 1),)),
             "not the evaluated",
         ),
         ("layout", "GradLayout"),
     ],
 )
-def test_a_period_that_is_not_the_evaluated_tr_is_invalid(stated, message, caplog):
+def test_a_main_period_that_is_not_the_evaluated_tr_is_invalid(stated, message, caplog):
     _Stated.stated = stated
     with caplog.at_level(logging.ERROR, logger="pulserver.design"):
         validation = _Stated().validate(SYSTEM, {})
@@ -256,16 +243,14 @@ def test_a_period_that_is_not_the_evaluated_tr_is_invalid(stated, message, caplo
     assert message in validation.info or message in caplog.text
 
 
-def test_a_period_following_the_tr_needs_the_tr_entry():
+def test_a_main_repetition_needs_the_tr_entry():
     class Untimed(_Stated):
         protocol = {}
 
         def evaluate(self, system, protocol):
             return Evaluation(protocol, 1.0, grad_layout=self.stated)
 
-    Untimed.stated = GradLayout(
-        (GradRepetition("main", TRAPEZOID, 2e-3, 1, FloatKey.TR),)
-    )
+    Untimed.stated = GradLayout((GradRepetition("main", TRAPEZOID, 2e-3, 1),))
 
     validation = Untimed().validate(SYSTEM, {})
 
@@ -279,12 +264,11 @@ def test_a_design_period_asked_back_is_positive(period):
         split_limits({**LIMITS, "design_period_calibration_us": period})
 
 
-def test_a_period_without_a_control_is_the_one_the_design_plays():
+def test_a_repetition_other_than_main_states_the_period_the_design_plays():
     record = parse_grad_layout(_validate(grad_layout=True))
 
     assert [r.name for r in record.repetitions] == ["main", "calibration"]
     calibration = record.repetitions[1]
-    assert calibration.control is None
     assert calibration.period_us == pytest.approx(1500)
     assert record.shapes[calibration.shape].duration_us == pytest.approx(1500)
 
@@ -311,13 +295,11 @@ def test_an_epi_layout_states_its_shots_over_the_tr_and_its_calibration_over_the
     stated = {repetition.name: repetition for repetition in record.repetitions}
     assert set(stated) == {"main", "calibration", "field_pair"}
     main, calibration = stated["main"], stated["calibration"]
-    assert (main.control, main.period_us) == (UIParam.TR, tr)
+    assert main.period_us == tr
     shot = record.shapes[main.shape].duration_us
     assert main.groups * main.copies * shot <= main.period_us + 1e-3
-    assert calibration.control is None
     calibrating = record.shapes[calibration.shape].duration_us
     assert calibration.copies * calibrating <= calibration.period_us + 1e-3
-    assert stated["field_pair"].control is None
 
 
 def _converted_chain(chain, directory, limits):
@@ -410,7 +392,7 @@ def test_a_shipped_plugin_states_its_heaviest_repetition_over_its_tr_where_it_ca
         assert validation.grad_layout is None
         return
     main = validation.grad_layout.repetitions[0]
-    assert (main.name, main.control) == ("main", UIParam.TR)
+    assert main.name == "main"
     assert main.period == pytest.approx(1e-6 * validation.values[UIParam.TR])
     assert main.groups * main.copies * main.shape.duration <= main.period * (1 + 1e-9)
     assert main.shape.peak > 0

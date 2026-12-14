@@ -216,9 +216,7 @@ class Epi2D(SequencePlugin):
         stacks = _stack_prescans(args, named, stem, raster)
         # The fat saturation is numbered after the excitation, so the
         # excitation keeps the number the listing, made with it on, gives it.
-        layout = rf_layout(
-            volume, scaled=True, copies=max(sizes), period=tr, banded=True
-        )
+        layout = rf_layout(volume, copies=max(sizes), period=tr, banded=True)
         values = achieved(self, volume) | {UIParam.TR: tr}
         # A TR plays a cycle per shot of a slice, each the shots of a packet
         # and the wait that closes it.
@@ -234,7 +232,6 @@ class Epi2D(SequencePlugin):
                 tr,
                 copies=max(sizes) * per_shot,
                 groups=n_shots,
-                control=UIParam.TR,
             )
         ]
         shots += _prescan_repetitions(args, calibration, stacks)

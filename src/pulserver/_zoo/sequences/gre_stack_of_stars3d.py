@@ -99,9 +99,9 @@ class GreStackOfStars3D(SequencePlugin):
         return Evaluation(
             protocol.replace(values),
             (dummies(args, tr) + spokes * partitions) * tr,
-            rf_layout=rf_layout(main, scaled=True),
+            rf_layout=rf_layout(main),
             grad_layout=GradLayout.of(
-                [grad_repetition(main, "main", values[UIParam.TR], control=UIParam.TR)]
+                [grad_repetition(main, "main", values[UIParam.TR])]
             ),
             sequence=main,
         )

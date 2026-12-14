@@ -64,7 +64,7 @@ class Lobes(SequencePlugin):
         with open(os.environ["PULSERVER_EVALUATIONS"], "a") as log:
             log.write(f"{{protocol[UIParam.NX]}} {{system.max_slew / system.gamma:.3f}}\\n")
         one = lobes(system, **protocol.arguments, scale={representative})
-        layout = RfLayout(one.rf_instances(), (None,), one.duration()[0])
+        layout = RfLayout(one.rf_instances(), one.duration()[0])
         return Evaluation(protocol, one.duration()[0], rf_layout=layout, sequence=one)
 '''
 

@@ -21,7 +21,6 @@ from ..design import (
     _grad,
     design_period,
 )
-from ..design._grad import GradControl
 from ..protocol import ImagingMode, ProtocolKey, UIParam
 
 _log = logging.getLogger("pulserver.design")
@@ -191,7 +190,6 @@ def three_d(plugin: SequencePlugin) -> bool:
 
 def rf_layout(
     main: pp.Sequence,
-    scaled: bool,
     *,
     start: float = 0.0,
     copies: int = 1,
@@ -206,8 +204,7 @@ def rf_layout(
     those the TR plays, numbered by first play in it; when ``banded``, those
     of the saturation pulses after the others, so a saturation band or a fat
     saturation placed or removed leaves the numbers of the others as the
-    listing, made with every one placed, states them. The flip angle scales
-    each excitation when ``scaled``, and no instance has a control otherwise.
+    listing, made with every one placed, states them.
     """
     tr = main.definitions["TR"][0]
     tables = main.libraries()
@@ -236,13 +233,7 @@ def rf_layout(
         np.tile(number[instances.definition], copies),
         np.tile(instances.amplitude, copies),
     )
-    control = tuple(
-        UIParam.FLIP
-        if scaled and instances.definitions[number].use == "excitation"
-        else None
-        for number in instances.definition
-    )
-    return RfLayout(instances, control, tr if period is None else period)
+    return RfLayout(instances, tr if period is None else period)
 
 
 def rf_power(layout: RfLayout) -> float:
@@ -274,7 +265,6 @@ def grad_repetition(
     *,
     copies: int = 1,
     groups: int = 1,
-    control: GradControl = None,
     duration: float | None = None,
 ) -> GradRepetition | None:
     """Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``groups`` groups of ``copies`` a ``period``.
@@ -301,7 +291,7 @@ def grad_repetition(
         ):
             shape = GradShape(shape.time, shape.gradient, share)
         _costs.note_subsequence(sequence, name, share)
-        return GradRepetition(name, shape, period, copies, control, groups)
+        return GradRepetition(name, shape, period, copies, groups)
     except ValueError as error:
         _log.info("no gradient period is stated for %s: %s", name, error)
         return None

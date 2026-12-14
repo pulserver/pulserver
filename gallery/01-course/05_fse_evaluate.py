@@ -218,7 +218,7 @@ class Fse3D(SequencePlugin):
             (dummies + trains) * tr,  # scan time on the console
             rf_layout=echo_train_layout(bound, [etl], [tr], rms_deg=[rms]),  # SAR
             grad_layout=GradLayout.of(  # gradient heating
-                [grad_repetition(bound, "train", tr, control=UIParam.TR)]
+                [grad_repetition(bound, "main", tr)]
             ),
             sequence=bound,  # PNS and slew, checked before generate()
             echo_spacing=bound.definitions["EchoSpacing"][0],

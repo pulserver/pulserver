@@ -212,7 +212,7 @@ class Bssfp2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, line)),
             args["n_slices"] * train,
-            rf_layout=rf_layout(line, scaled=True, start=once - tr),
+            rf_layout=rf_layout(line, start=once - tr),
             sequence=line,
             frame_time=frame_time,
         )

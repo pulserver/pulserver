@@ -17,7 +17,7 @@ from ._entries import (
     StatedParam,
     TimeParam,
 )
-from ._grad import GradControl, GradLayout, GradRepetition, GradShape
+from ._grad import GradLayout, GradRepetition, GradShape
 from ._options import OptionError, option
 from ._plugin import (
     Evaluation,
@@ -27,7 +27,7 @@ from ._plugin import (
     load_plugin,
 )
 from ._recon_parameters import RECON_PARAMETERS, recon_parameters
-from ._rf import RfControl, RfLayout
+from ._rf import RfLayout
 
 __all__ = [
     "RECON_PARAMETERS",
@@ -39,7 +39,6 @@ __all__ = [
     "Evaluation",
     "FloatParam",
     "FrequencyDirectionParam",
-    "GradControl",
     "GradLayout",
     "GradRepetition",
     "GradShape",
@@ -47,7 +46,6 @@ __all__ = [
     "OptionError",
     "OptionParam",
     "Protocol",
-    "RfControl",
     "RfLayout",
     "SequencePlugin",
     "StatedParam",

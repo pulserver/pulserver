@@ -93,9 +93,9 @@ class GreRadial2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
             (dummies(args, tr) + spokes) * sum(cycles),
-            rf_layout=rf_layout(shot, scaled=True, copies=per_tr, period=tr),
+            rf_layout=rf_layout(shot, copies=per_tr, period=tr),
             grad_layout=GradLayout.of(
-                [grad_repetition(shot, "main", tr, copies=per_tr, control=UIParam.TR)]
+                [grad_repetition(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
         )

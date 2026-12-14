@@ -171,7 +171,7 @@ def echo_train_layout(
     at the peak above, so the layout states both the energy and the largest
     angle.
     """
-    base = rf_layout(train, scaled=False, period=float(times[0]))
+    base = rf_layout(train, period=float(times[0]))
     instances = base.instances
     definitions = instances.definitions
     definition = np.asarray(instances.definition)
@@ -224,7 +224,6 @@ def echo_train_layout(
     kept = np.flatnonzero(played != 0.0)
     return RfLayout(
         pp.RfInstances(definitions, definition[kept], played[kept]),
-        tuple(None for _ in kept),
         period,
     )
 

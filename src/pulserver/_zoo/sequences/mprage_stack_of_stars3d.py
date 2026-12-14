@@ -125,7 +125,7 @@ class MprageStackOfStars3D(SequencePlugin):
                 f"{(body + raster) * 1e3:.3f} ms one shot takes"
             )
         repetition = body + pp.round_to_raster(tr - body, raster)
-        layout = rf_layout(main, scaled=True, period=repetition)
+        layout = rf_layout(main, period=repetition)
         instances = layout.instances
         # The inversion, then the excitation once per spoke.
         played = np.r_[0, np.tile(np.arange(1, len(instances.definition)), excitations)]
@@ -138,7 +138,6 @@ class MprageStackOfStars3D(SequencePlugin):
                     instances.definition[played],
                     instances.amplitude[played],
                 ),
-                tuple(layout.control[i] for i in played),
                 repetition,
             ),
             sequence=main,

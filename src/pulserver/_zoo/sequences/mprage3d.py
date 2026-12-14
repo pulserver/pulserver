@@ -167,7 +167,7 @@ class Mprage3D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, shot)),
             (args["n_dummy"] + references + trains) * shot.duration()[0],
-            rf_layout=rf_layout(shot, scaled=True),
+            rf_layout=rf_layout(shot),
             sequence=edges,
         )
 

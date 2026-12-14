@@ -61,10 +61,9 @@ attribute, to protocol entries. "App" names that attribute only; in prose the
 bound function is the *sequence function*. A *plugin* is the file a scanner sequence or a reconstruction is loaded
 from; say which kind. The *evaluation* of a prescription is what the scanner
 sequence's `evaluate` returns: the resolved protocol, the scan time, a note and,
-optionally, the *RF layout*. An RF layout is the RF *definitions* of a sequence,
-the RF *instances* of one TR in play order with the TR as its *period*, and for
-each instance the *control* its amplitude follows, the flip angle or a float
-user entry. The `list` and `validate` replies carry it when asked, as an
+optionally, the *RF layout*. An RF layout is the RF *definitions* of a sequence
+and the RF *instances* of one TR in play order with the TR as its *period*.
+The `list` and `validate` replies carry it when asked, as an
 estimate; the design the interpreter plays is the stored one.
 
 **Storage.** A *design* is one generated or imported chain with its IR cache,

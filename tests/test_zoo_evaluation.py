@@ -541,7 +541,6 @@ def _solved(plugin, protocol, peak):
         amplitude[i] = rms / instances.definitions[instances.definition[i]].flip_deg
     stated = RfLayout(
         pp.RfInstances(instances.definitions, instances.definition, amplitude),
-        layout.control,
         layout.period,
     )
     return stated, amplitude.copy()
@@ -722,7 +721,6 @@ def _strongest_train(main):
             instances.definition[played],
             instances.amplitude[played],
         ),
-        tuple(None for _ in played),
         float(duration),
     )
     return layout, layout.instances.amplitude.copy()
@@ -749,20 +747,15 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
     # opens with its half-angle pulse, so its last TR is the regular one.
     balanced = name.startswith("bssfp")
     start = main.duration()[0] - main.definitions["TR"][0] if balanced else 0
-    # A refocusing train is designed around its flip angle rather than scaled
-    # by it.
-    scaled = UIParam.FLIP in plugin.protocol and not name.startswith("fse")
     banded = UIParam.EXSAT_MASK in plugin.protocol or UIParam.FAT_SAT in plugin.protocol
-    expected = rf_layout(main, scaled, start=start, banded=banded)
+    expected = rf_layout(main, start=start, banded=banded)
     amplitude = expected.instances.amplitude.copy()
     if name in PRESCRIBED:
         expected, amplitude = _solved(plugin, protocol, PRESCRIBED[name])
     definition = layout.instances.definition.tolist()
     played = layout.instances.amplitude
-    control = layout.control
     assert layout.period == pytest.approx(expected.period, rel=1e-12)
     assert definition == expected.instances.definition.tolist()
-    assert control == expected.control
     assert played == pytest.approx(amplitude, rel=1e-9)
     definitions = layout.instances.definitions
     assert [d.use for d in definitions] == [
@@ -798,7 +791,7 @@ def test_an_inversion_train_evaluation_counts_the_shots_and_excitations_of_an_un
     evaluation = plugin.evaluate(SYSTEM, protocol)
 
     main = _main(plugin, protocol)
-    expected = rf_layout(main, scaled=True)
+    expected = rf_layout(main)
     rounding = SYSTEM.block_duration_raster * _excitations(main)
     assert abs(evaluation.duration - main.duration()[0]) <= rounding + 1e-9
     assert evaluation.protocol.to_wire() == (
@@ -975,33 +968,6 @@ def test_a_placed_band_is_in_the_layout_before_the_excitation(zoo, name):
     assert uses == BANDED_TRAINS[name]
 
 
-@pytest.mark.parametrize("name", FLIPPED)
-def test_changing_the_flip_angle_scales_exactly_the_instances_a_zoo_layout_marks(
-    zoo, name
-):
-    plugin = zoo[name]
-    listed = plugin.listing()[UIParam.FLIP]
-    changes = FLIP_PROTOCOLS.get(name, {})
-    value = changes.get(UIParam.FLIP, listed.value)
-    factor = 2.0 if 2.0 * value <= listed.range_max else 0.5
-    flip = factor * value
-
-    before = plugin.evaluate(SYSTEM, _protocol(plugin, changes)).rf_layout
-    after = plugin.evaluate(
-        SYSTEM, _protocol(plugin, changes | {UIParam.FLIP: flip})
-    ).rf_layout
-
-    assert after.control == before.control
-    assert after.instances.definition.tolist() == before.instances.definition.tolist()
-    played = _played_peak(before)
-    assert (played > 0).all()
-    ratio = _played_peak(after) / played
-    marked = np.array([control == UIParam.FLIP for control in before.control])
-    assert marked.any()
-    assert ratio[marked] == pytest.approx(factor, rel=1e-9)
-    assert ratio[~marked] == pytest.approx(1.0, rel=1e-9)
-
-
 @WITH_BLOCHSIM
 def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_protocol(
     zoo,
@@ -1061,15 +1027,6 @@ plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
 plugin.listing()
 assert plugin.validate(design_system(dict(LIMITS)), {}).valid
 """
-
-
-@pytest.mark.parametrize("name", SPIN_ECHO)
-def test_a_zoo_sequence_without_a_flip_entry_marks_no_instance(zoo, name):
-    plugin = zoo[name]
-
-    layout = plugin.evaluate(SYSTEM, _protocol(plugin)).rf_layout
-
-    assert set(layout.control) == {None}
 
 
 @pytest.mark.parametrize(("name", "changes"), REQUESTS)

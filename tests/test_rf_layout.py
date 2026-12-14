@@ -18,7 +18,6 @@ from pulserver.design import (
 )
 from pulserver.host import DesignStore, _service, call
 from pulserver.protocol import (
-    ConfigKey,
     UIParam,
     UserKey,
     format_rf_definitions,
@@ -34,8 +33,6 @@ ENTRIES = {
     UIParam.FLIP: FloatParam("flip", unit="deg", range_max=180.0),
     UserKey.USER0: FloatParam("refocusing", unit="deg", range_max=180.0),
 }
-# The controls of the excitation and the two refocusing pulses of _echo_app.
-SCALED = [UIParam.FLIP, UserKey.USER0, UserKey.USER0]
 
 
 def _train(refocusing, excitation=90.0, system=SYSTEM):
@@ -50,11 +47,6 @@ def _train(refocusing, excitation=90.0, system=SYSTEM):
         )
         seq.add_block(pp.make_delay(4e-3))
     return seq
-
-
-def _controls(echoes):
-    """The excitation follows the flip angle, every refocusing pulse the first user entry."""
-    return [UIParam.FLIP, *[UserKey.USER0] * echoes]
 
 
 def _gre(lines, tr=10e-3):
@@ -126,10 +118,6 @@ def _plugin(stated, entries=ENTRIES, change=None):
     )()
 
 
-def _scaled(controls, **kwargs):
-    return _plugin(lambda seq: RfLayout.of(seq, controls), **kwargs)
-
-
 STATED_PLUGIN = """\
 import pypulseqpp as pp
 
@@ -197,7 +185,7 @@ def _validate(values, rf_layout=True, plugin="rf_train", plugins=PLUGINS):
 
 @pytest.mark.parametrize(
     "stated",
-    ["()", "[]", "RfLayout.of(app(system), None)"],
+    ["()", "[]", "RfLayout.of(app(system))"],
     ids=["tuple", "list", "no-rf"],
 )
 def test_an_empty_layout_sends_no_rf_block(tmp_path, stated):
@@ -213,84 +201,21 @@ def test_an_empty_layout_sends_no_rf_block(tmp_path, stated):
     assert "[RfLayout" not in validated
 
 
-def test_a_fixed_instance_has_no_control():
-    controls = [UIParam.FLIP, None, None]
-
-    layout = RfLayout.of(_train([120.0, 120.0]), controls)
-
-    assert layout.control == (UIParam.FLIP, None, None)
-    assert _runs(layout) == ["run 0 1 flip 1", "run 1 1 - 2"]
-    assert parse_rf_layout(format_rf_layout(layout)).control == layout.control
-
-
-def test_one_definition_carries_none_and_two_controls():
-    controls = [None, UIParam.FLIP, UserKey.USER0]
-
-    layout = RfLayout.of(_train([150.0] * 3, excitation=None), controls)
-
-    assert len(layout.instances.definitions) == 1
-    assert _runs(layout) == [
-        "run 0 1 - 1",
-        "run 0 1 flip 1",
-        "run 0 1 user0_value 1",
-    ]
-    read = parse_rf_layout(format_rf_layout(layout))
-    assert read.definition == (0, 0, 0)
-    assert read.control == (None, UIParam.FLIP, UserKey.USER0)
-
-
 def test_a_gre_layout_is_one_excitation_and_lists_one_definition_whatever_the_matrix():
     listed = {format_rf_definitions(_gre(lines).rf_instances()) for lines in (1, 8, 16)}
 
-    layout = RfLayout.of(_gre(1), UIParam.FLIP)
+    layout = RfLayout.of(_gre(1))
 
     assert len(listed) == 1
-    assert _runs(layout) == ["run 0 1 flip 1"]
+    assert _runs(layout) == ["run 0 1 1"]
     assert layout.period == pytest.approx(10e-3)
-
-
-def test_a_layout_needs_one_control_per_instance():
-    seq = _train([150.0] * 2)
-
-    with pytest.raises(ValueError, match="one control per instance"):
-        RfLayout.of(seq, [UIParam.FLIP])
-    with pytest.raises(ValueError, match="one control per instance"):
-        RfLayout(seq.rf_instances(), (UIParam.FLIP,) * 4, 1.0)
-
-
-@pytest.mark.parametrize(
-    "control",
-    [
-        UIParam.TE,
-        UIParam.RF_SPOILING,
-        UIParam.SEQUENCE_TYPE,
-        ConfigKey.ENABLE_SAR_BURST_MODE,
-        UIParam.user_name(0),
-        "flip",
-    ],
-    ids=["time", "bool", "choice", "config", "user-name", "plain-string"],
-)
-def test_a_control_must_scale_rf(control):
-    with pytest.raises(TypeError, match="flip angle or to a user entry"):
-        RfLayout.of(_train([150.0]), control)
-
-
-@pytest.mark.parametrize(
-    "control",
-    [UIParam.FLIP, UIParam.user_value(18), None],
-    ids=["flip", "user18", "none"],
-)
-def test_one_control_applies_to_every_instance(control):
-    layout = RfLayout.of(_train([150.0] * 2), control)
-
-    assert layout.control == (control,) * 3
 
 
 def test_the_period_defaults_to_the_repetition_and_can_be_stated():
     seq = _train([150.0] * 2)
 
-    assert RfLayout.of(seq, UIParam.FLIP).period == seq.duration()[0]
-    assert RfLayout.of(seq, UIParam.FLIP, period=0.25).period == 0.25
+    assert RfLayout.of(seq).period == seq.duration()[0]
+    assert RfLayout.of(seq, period=0.25).period == 0.25
 
 
 @pytest.mark.parametrize("period", [0.0, -1.0, math.nan])
@@ -298,16 +223,15 @@ def test_a_period_must_be_positive(period):
     seq = _train([150.0])
 
     with pytest.raises(ValueError, match="period"):
-        RfLayout.of(seq, UIParam.FLIP, period=period)
+        RfLayout.of(seq, period=period)
     with pytest.raises(ValueError, match="period"):
-        RfLayout(seq.rf_instances(), (UIParam.FLIP,) * 2, period)
+        RfLayout(seq.rf_instances(), period)
 
 
 def test_a_valid_reply_carries_the_layout_of_the_evaluation():
-    reply = _scaled(SCALED).validate(SYSTEM, {})
+    reply = _plugin(RfLayout.of).validate(SYSTEM, {})
 
     assert reply.valid
-    assert reply.rf_layout.control == tuple(SCALED)
     assert reply.rf_layout.instances.definition.tolist() == [0, 1, 1]
 
 
@@ -317,28 +241,6 @@ def test_an_evaluation_stating_no_layout_is_valid_and_carries_none(stated):
 
     assert reply.valid
     assert reply.rf_layout is None
-
-
-def test_an_undeclared_control_is_invalid(caplog):
-    plugin = _scaled(SCALED, entries={UIParam.FLIP: ENTRIES[UIParam.FLIP]})
-
-    with caplog.at_level(logging.WARNING, logger="pulserver.design"):
-        reply = plugin.validate(SYSTEM, {})
-
-    assert not reply.valid
-    assert reply.rf_layout is None
-    assert "user0_value" in reply.info
-    assert [record.levelno for record in caplog.records] == [logging.WARNING]
-
-
-@pytest.mark.parametrize("value", [0.0, -5.0])
-def test_a_non_positive_control_is_invalid(value):
-    reply = _scaled(SCALED, change={UIParam.FLIP: value}).validate(SYSTEM, {})
-
-    assert not reply.valid
-    assert reply.rf_layout is None
-    assert "flip" in reply.info
-    assert "not positive" in reply.info
 
 
 def test_a_stated_layout_that_is_not_an_rf_layout_is_an_error_of_the_plugin(caplog):
@@ -352,36 +254,35 @@ def test_a_stated_layout_that_is_not_an_rf_layout_is_an_error_of_the_plugin(capl
 
 def test_the_rf_layout_round_trips_the_instance_table_in_order():
     flips = [180.0, 120.0, 120.0, 180.0, 90.0]
-    layout = RfLayout.of(_train(flips), _controls(len(flips)))
+    layout = RfLayout.of(_train(flips))
 
     read = parse_rf_layout(format_rf_layout(layout))
 
     assert read.period == pytest.approx(layout.period)
     assert read.definition == tuple(layout.instances.definition.tolist())
     assert read.amplitude == pytest.approx(tuple(layout.instances.amplitude), rel=1e-8)
-    assert read.control == layout.control
     assert _runs(layout) == [
-        "run 0 1 flip 1",
-        "run 1 1 user0_value 1",
-        "run 1 0.666666667 user0_value 2",
-        "run 1 1 user0_value 1",
-        "run 1 0.5 user0_value 1",
+        "run 0 1 1",
+        "run 1 1 1",
+        "run 1 0.666666667 2",
+        "run 1 1 1",
+        "run 1 0.5 1",
     ]
 
 
 def test_a_constant_train_is_one_run():
-    layout = RfLayout.of(_train([150.0] * 64), _controls(64))
+    layout = RfLayout.of(_train([150.0] * 64))
 
-    assert _runs(layout) == ["run 0 1 flip 1", "run 1 1 user0_value 64"]
+    assert _runs(layout) == ["run 0 1 1", "run 1 1 64"]
     assert len(parse_rf_layout(format_rf_layout(layout)).definition) == 65
 
 
 def test_amplitudes_that_print_alike_are_one_run():
     flips = [150.0 * (1.0 + k * 1e-12) for k in range(8)]
 
-    layout = RfLayout.of(_train(flips), _controls(8))
+    layout = RfLayout.of(_train(flips))
 
-    assert _runs(layout) == ["run 0 1 flip 1", "run 1 1 user0_value 8"]
+    assert _runs(layout) == ["run 0 1 1", "run 1 1 8"]
 
 
 def test_the_rf_layout_carries_no_samples():
@@ -390,25 +291,25 @@ def test_the_rf_layout_carries_no_samples():
         seq.add_block(_pulse("sinc"))
         seq.add_block(pp.make_delay(5e-3))
 
-    layout = RfLayout.of(seq, UIParam.FLIP)
+    layout = RfLayout.of(seq)
 
     (definition,) = layout.instances.definitions
     assert definition.waveform.shape == (1, 1000)
     assert format_rf_layout(layout).splitlines() == [
         "[RfLayout]",
         "period 0.028",
-        "run 0 1 flip 4",
+        "run 0 1 4",
         "[RfLayout End]",
     ]
 
 
 def test_the_rf_blocks_are_one_list_per_line_of_nine_significant_digits():
     seq = _train([120.0], excitation=None)
-    layout = RfLayout.of(seq, UserKey.USER0, period=2 / 3)
+    layout = RfLayout.of(seq, period=2 / 3)
     bandwidth = f"{pp.calc_rf_bandwidth(seq.get_block(1).rf):.9g}"
 
     assert format_rf_layout(layout) == (
-        "[RfLayout]\nperiod 0.666666667\nrun 0 1 user0_value 1\n[RfLayout End]\n"
+        "[RfLayout]\nperiod 0.666666667\nrun 0 1 1\n[RfLayout End]\n"
     )
     assert format_rf_definitions(layout.instances) == (
         "[RfDefinitions]\n"
@@ -423,7 +324,7 @@ def test_the_rf_blocks_are_one_list_per_line_of_nine_significant_digits():
 def test_the_rf_definitions_round_trip_complex_channels():
     seq = pp.Sequence(SYSTEM)
     seq.add_block(_pulse("ptx"))
-    layout = RfLayout.of(seq, UIParam.FLIP)
+    layout = RfLayout.of(seq)
     (written,) = layout.instances.definitions
 
     (read,) = parse_rf_definitions(format_rf_definitions(layout.instances))
@@ -479,10 +380,10 @@ def test_a_definition_played_at_zero_amplitude_lists_no_bandwidth():
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("[RfLayout]\nrun 0 1 flip 1\n[RfLayout End]\n", "period"),
-        ("[RfLayout]\nperiod 1\nrun 0 1 flip 0\n[RfLayout End]\n", "not a line"),
-        ("[RfLayout]\nperiod 1\nrun 0 1 flip\n[RfLayout End]\n", "not a line"),
-        ("[RfLayout]\nperiod 1\nrun 0 1 flip 1\n", "not closed"),
+        ("[RfLayout]\nrun 0 1 1\n[RfLayout End]\n", "period"),
+        ("[RfLayout]\nperiod 1\nrun 0 1 0\n[RfLayout End]\n", "not a line"),
+        ("[RfLayout]\nperiod 1\nrun 0 1\n[RfLayout End]\n", "not a line"),
+        ("[RfLayout]\nperiod 1\nrun 0 1 1\n", "not closed"),
     ],
     ids=["no-period", "empty-run", "short-run", "unclosed"],
 )
@@ -511,15 +412,16 @@ def test_a_malformed_rf_definition_block_is_refused(edit, message):
         parse_rf_definitions("\n".join(edit(block.splitlines())) + "\n")
 
 
-def test_the_rf_layout_is_sent_only_when_asked():
+def test_the_rf_layout_is_sent_only_when_asked(tmp_path):
     plain = _validate({"etl": 4}, rf_layout=False)
     asked = _validate({"etl": 4})
-    invalid = _validate({"flip": 0})
+    refused = _stated_plugins(tmp_path, 'raise ValueError("no design")')
+    invalid = _validate({}, plugins=refused, plugin="stated")
 
     assert "[RfLayout" not in plain
     assert asked.startswith(plain)
     assert asked[len(plain) :] == (
-        "[RfLayout]\nperiod 0.023\nrun 0 1 flip 1\nrun 1 1 user0_value 4\n[RfLayout End]\n"
+        "[RfLayout]\nperiod 0.023\nrun 0 1 1\nrun 1 1 4\n[RfLayout End]\n"
     )
     assert invalid.startswith("INVALID\n")
     assert "[RfLayout" not in invalid
@@ -581,7 +483,6 @@ def test_the_rf_layout_is_the_one_the_evaluation_states():
     assert read.period == pytest.approx(0.023)
     assert read.definition == (0, 1, 1, 1, 1)
     assert read.amplitude == (1.0,) * 5
-    assert read.control == (UIParam.FLIP, *[UserKey.USER0] * 4)
 
 
 @pytest.mark.parametrize(
@@ -611,19 +512,6 @@ def test_a_validated_amplitude_times_the_listed_peak_is_the_peak_the_instance_pl
     )
 
 
-def test_a_fixed_instance_keeps_its_amplitude_when_the_flip_changes(tmp_path):
-    plugins = _rf_train_variant(
-        tmp_path,
-        "fixed",
-        "[UserKey.USER0] * protocol[UIParam.ETL]",
-        "[None] * protocol[UIParam.ETL]",
-    )
-
-    reply = _validate({"flip": 180.0}, plugin="fixed", plugins=plugins)
-
-    assert _run_lines(reply) == ["run 0 2 flip 1", "run 1 1 - 8"]
-
-
 def test_a_definition_the_listing_does_not_state_is_validated_as_the_evaluation_states_it(
     tmp_path,
 ):
@@ -633,13 +521,18 @@ def test_a_definition_the_listing_does_not_state_is_validated_as_the_evaluation_
     reply = _validate({"flip": 180.0, "etl": 2}, plugin="bare", plugins=plugins)
 
     assert [record.index for record in listed] == [0]
-    assert _run_lines(reply) == ["run 0 2 flip 1", "run 1 1 user0_value 2"]
+    assert _run_lines(reply) == ["run 0 2 1", "run 1 1 2"]
 
 
 def test_a_validation_whose_default_protocol_is_invalid_states_the_layout_as_evaluated(
     tmp_path, caplog
 ):
-    plugins = _rf_train_variant(tmp_path, "undesigned", "flip=90.0", "flip=0.0")
+    plugins = _rf_train_variant(
+        tmp_path,
+        "undesigned",
+        "echoes=8):\n",
+        'echoes=8):\n    if flip == 90.0:\n        raise ValueError("no design at 90")\n',
+    )
 
     with caplog.at_level(logging.WARNING, logger="pulserver.host"):
         reply = _validate({"flip": 180.0}, plugin="undesigned", plugins=plugins)
@@ -675,26 +568,24 @@ def test_validations_asked_for_their_layout_evaluate_the_default_protocol_once(
     "listed", [[125.0], [125.0, 0.0]], ids=["not-listed", "listed-as-zero"]
 )
 def test_an_id_without_a_listed_peak_is_sent_as_the_layout_states_it(listed):
-    layout = RfLayout.of(_train([150.0, 100.0]), _controls(2))
+    layout = RfLayout.of(_train([150.0, 100.0]))
 
     assert _runs(layout, listed) == [
-        "run 0 2 flip 1",
-        "run 1 1 user0_value 1",
-        "run 1 0.666666667 user0_value 1",
+        "run 0 2 1",
+        "run 1 1 1",
+        "run 1 0.666666667 1",
     ]
 
 
 def test_a_layout_over_its_own_peaks_is_sent_as_it_states_it():
-    layout = RfLayout.of(_train([150.0, 100.0, 150.0]), _controls(3))
+    layout = RfLayout.of(_train([150.0, 100.0, 150.0]))
     own = [definition.peak_hz for definition in layout.instances.definitions]
 
     assert format_rf_layout(layout, own) == format_rf_layout(layout)
 
 
 def test_a_train_length_change_keeps_the_definition_ids():
-    short, long = (
-        RfLayout.of(_train([150.0] * echoes), _controls(echoes)) for echoes in (1, 16)
-    )
+    short, long = (RfLayout.of(_train([150.0] * echoes)) for echoes in (1, 16))
 
     assert short.instances.definition.tolist() == [0, 1]
     assert long.instances.definition.tolist() == [0] + [1] * 16
@@ -705,19 +596,19 @@ def test_a_train_length_change_keeps_the_definition_ids():
 
 def test_a_flip_schedule_keeps_the_refocusing_id():
     schedule = [180.0, 120.0, 90.0, 90.0, 120.0, 150.0]
-    constant = RfLayout.of(_train([150.0] * 6), _controls(6))
-    varied = RfLayout.of(_train(schedule), _controls(6))
+    constant = RfLayout.of(_train([150.0] * 6))
+    varied = RfLayout.of(_train(schedule))
 
     assert constant.instances.definition.tolist() == [0] + [1] * 6
     assert varied.instances.definition.tolist() == [0] + [1] * 6
     assert varied.instances.amplitude[1:] == pytest.approx(np.array(schedule) / 180.0)
     assert _runs(varied) == [
-        "run 0 1 flip 1",
-        "run 1 1 user0_value 1",
-        "run 1 0.666666667 user0_value 1",
-        "run 1 0.5 user0_value 2",
-        "run 1 0.666666667 user0_value 1",
-        "run 1 0.833333333 user0_value 1",
+        "run 0 1 1",
+        "run 1 1 1",
+        "run 1 0.666666667 1",
+        "run 1 0.5 2",
+        "run 1 0.666666667 1",
+        "run 1 0.833333333 1",
     ]
 
 
