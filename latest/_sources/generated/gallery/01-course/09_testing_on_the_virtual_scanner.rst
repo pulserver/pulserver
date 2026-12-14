@@ -546,7 +546,7 @@ What this lesson did, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 14.911 seconds)
+   **Total running time of the script:** (0 minutes 25.236 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_09_testing_on_the_virtual_scanner.py:
