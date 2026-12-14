@@ -239,7 +239,7 @@ def fermi_filtered(image: Any, axes: tuple[int, ...] | None = None) -> np.ndarra
     """Return a complex image with its k-space multiplied by the Fermi window.
 
     The k-space is the centred unitary Fourier transform of ``image`` over
-    ``axes`` (:func:`bartorch.fft`), the zero frequency at index ``n // 2``,
+    ``axes`` (:func:`bartorch.lowpass`), the zero frequency at index ``n // 2``,
     and the window :func:`bartorch.fermi_window` at its defaults over those
     axes: radial, half height at the Nyquist edge of each axis, its transition
     ten samples of the longest (Bernstein et al., JMRI 2001;14:270). For an
@@ -265,11 +265,7 @@ def fermi_filtered(image: Any, axes: tuple[int, ...] | None = None) -> np.ndarra
     values = torch.as_tensor(np.ascontiguousarray(image)).to(torch.complex64)
     if axes is None:
         axes = tuple(axis for axis, n in enumerate(values.shape) if n > 1)
-    axes = tuple(axis % values.ndim for axis in axes)
-    kspace = bartorch.fft(values, axes, unitary=True).reshape(values.shape)
-    kspace = bartorch.apodize(kspace, kind="fermi", axes=axes)
-    filtered = bartorch.fft(kspace, axes, inverse=True, unitary=True)
-    return filtered.reshape(values.shape).numpy()
+    return bartorch.lowpass(values, kind="fermi", axes=axes).numpy()
 
 
 def fermi_profile(extent: tuple[int, ...], axis: int) -> np.ndarray:
@@ -802,24 +798,23 @@ def body_coil_receive_field(
     """Return an array's receive field from its image and a body-coil image of the same plane, mean 1 inside the object.
 
     The field is the ratio of the two images low-passed by a Hann window of
-    ``radius`` (``bartorch.hann_window``), each over the pixels where the body
+    ``radius`` (:func:`bartorch.lowpass`), each over the pixels where the body
     coil sees more than :data:`BODY_COIL_SIGNAL_FRACTION` of its 99th
     percentile: a normalized convolution of the array/body ratio weighted by
     the body-coil signal. It holds no anatomy where the body coil receives
     uniformly, as it does at 3 T and below, and is clipped to its range
     inside the object.
     """
+    import bartorch
     import torch
-    from bartorch import fft, hann_window
 
     body = np.abs(np.asarray(body, dtype=np.float64))
     inside = body > BODY_COIL_SIGNAL_FRACTION * np.percentile(body, 99)
-    window = hann_window(body.shape, radius=radius)
     axes = tuple(range(body.ndim))
 
     def lowpass(image):
         weighted = torch.from_numpy((image * inside).astype(np.complex64))
-        smooth = fft(fft(weighted, axes) * window, axes, inverse=True)
+        smooth = bartorch.lowpass(weighted, kind="hann", axes=axes, radius=radius)
         return smooth.real.numpy().astype(np.float64)
 
     numerator = lowpass(np.abs(np.asarray(array, dtype=np.float64)))

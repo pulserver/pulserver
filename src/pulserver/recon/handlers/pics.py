@@ -51,8 +51,7 @@ VIRTUAL_COILS = 6
 #: single precision the iterate grows without bound along them.
 CG_MIN_L2 = 1e-6
 
-#: The FISTA step of :func:`pics_image`, divided by the largest eigenvalue of
-#: the normal operator where that is given (bartorch's default step).
+#: The FISTA step of :func:`pics_image` (bartorch's default step).
 FISTA_STEP = 0.95
 
 #: How a segmented slab is encoded in its shot poses. ``"nufft"``: each
@@ -83,12 +82,6 @@ REAL_SOLVE_MIN_L2 = 1e-4
 #: per slab to stay within a 16 GB card.
 SENSE_SLAB_BYTES = 2 << 30
 SENSE_BYTES_PER_POINT = 32
-
-#: Standard deviation, in lines, of the in-plane Gaussian k-space window that
-#: smooths that phase. At 7T the off-resonance phase near the sinuses wraps
-#: within a few voxels by a BOLD echo time; a wavelet prior on that complex
-#: image turns each wrap into a ring.
-PHASE_SMOOTHING_LINES = 8.0
 
 #: ``series_index`` of the magnitude, real and imaginary images.
 MAGNITUDE_SERIES, REAL_SERIES, IMAGINARY_SERIES = 0, 1, 2
@@ -488,6 +481,8 @@ def nlinv_estimate(
     *,
     sobolev: float | None = None,
     phase_pole: bool = True,
+    crop: float | None = None,
+    margin: int = 0,
 ) -> Any:
     """Return the coil maps :func:`bartorch.apps.nlinv_maps` fits to ``kspace``, with phase-pole correction unless ``phase_pole`` is false.
 
@@ -502,7 +497,10 @@ def nlinv_estimate(
     k-space whose calibration grid has such an axis, a slab of 3 partitions
     or fewer on a matrix of 48 or more, is fitted without it. ``sobolev`` is
     the Sobolev weight of the maps on the calibration grid
-    (:func:`bartorch.apps.nlinv_maps`); ``None`` for BART's.
+    (:func:`bartorch.apps.nlinv_maps`); ``None`` for BART's. ``crop`` and
+    ``margin`` crop Cartesian maps to their ESPIRiT support grown by
+    ``margin`` voxels (:func:`bartorch.apps.nlinv_maps`); ``None`` keeps them
+    everywhere.
     """
     from bartorch import apps
 
@@ -517,6 +515,7 @@ def nlinv_estimate(
         shape=shape,
         phase_pole=PHASE_POLE_STEP if detectable else None,
         **({} if sobolev is None else {"sobolev": sobolev}),
+        **({} if crop is None else {"crop": crop, "margin": margin}),
     )
 
 
@@ -548,11 +547,6 @@ def pics_image(
     x0: Any = None,
     phase: Any = None,
     l2: float = 0.0,
-    shots: Any = None,
-    motion: Any = None,
-    eigen: float | None = None,
-    smooth: Any = None,
-    planes: bool = False,
 ) -> Any:
     """Return the complex image ``(z, y, x)`` of ``bart pics -S -R W`` over host k-space ``(coils, z, y, x)``.
 
@@ -576,28 +570,6 @@ def pics_image(
     solve is conjugate gradients with Tikhonov weight ``l2``, at least
     ``REAL_SOLVE_MIN_L2`` with ``phase``.
 
-    With ``shots``, the ``(masks, phases)`` of a segmented unit, each shot's
-    lines are encoded from the image times that shot's phase
-    (:func:`bartorch.tools.shot_encoding`), so the phase that changes from shot to shot does
-    not alias the image; with ``phase`` as well, shot ``s`` sees ``phase``
-    times its own.
-
-    With ``motion``, the ``(masks, voxel_size, rotations, shifts)`` of a
-    segmented 3D unit, each shot's lines are encoded from the image in that
-    shot's rigid pose (:func:`bartorch.tools.rigid_encoding`).
-
-    With ``smooth``, a unit-magnitude ``(z, y, x)`` image, the unknown is the
-    image over that phase: the encoding is that of the image times
-    ``smooth`` (the maps times it, or with a shot SENSE base, a phase that
-    moves with the object), and the image returned is the unknown, not
-    multiplied back.
-
-    With ``eigen``, the largest eigenvalue of the encoding's normal operator
-    (:func:`pics_eigen`), the FISTA step is ``FISTA_STEP / eigen`` instead
-    of ``FISTA_STEP``.
-
-    With ``planes``, the ``z`` entries are separate planes, as the bands of
-    a multiband unit, and the wavelet runs along ``y`` and ``x`` only.
     """
     import bartorch
     import torch
@@ -606,21 +578,16 @@ def pics_image(
     grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     measured = kspace * sampled
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
-    encoding = pics_encoding(
-        kspace, maps, sampled, device, phase, shots, motion, smooth
-    )
+    encoding = pics_encoding(kspace, maps, sampled, device, phase)
     on = torch.device(device) if device is not None else kspace.device
     scaling = optim.data_scaling(shifted) or optim.data_scaling(
         shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
     )
     scaling = scaling or 1.0
     if wavelet > 0:
-        axes = wavelet_axes(
-            grid, (-1, -2) if planes else tuple(range(-1, -len(grid) - 1, -1))
-        )
-        step = FISTA_STEP if eigen is None else FISTA_STEP / float(eigen)
+        axes = wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1)))
         solve = optim.FISTA(
-            priors.Wavelet(axes, wavelet), step=step, maxiter=iterations
+            priors.Wavelet(axes, wavelet), step=FISTA_STEP, maxiter=iterations
         )
     elif phase is not None:
         solve = optim.CG(
@@ -637,47 +604,19 @@ def pics_image(
     return image.real.to(torch.complex64) * phase.reshape(image.shape)
 
 
-def pics_encoding(
-    kspace, maps, sampled, device, phase=None, shots=None, motion=None, smooth=None
-):
-    """Return the encoding :func:`pics_image` solves through for these arguments: the SENSE encoding of :func:`sense_encoding` of the image times ``phase`` and ``smooth`` -- the maps times them, or with a shot SENSE base in ``motion`` its posed encoding with them as a phase that moves with the object -- the real unknown of ``linop.Real`` where ``phase`` is given, each shot's phase with ``shots`` (:func:`bartorch.tools.shot_encoding`)."""
+def pics_encoding(kspace, maps, sampled, device, phase=None):
+    """Return the encoding :func:`pics_image` solves through: the SENSE encoding of :func:`sense_encoding` of the image times ``phase``, its unknown real (``linop.Real``), where ``phase`` is given."""
     import torch
-    from bartorch import linop, tools
+    from bartorch import linop
 
     grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     pattern = sampled.reshape(grid).to(torch.complex64)
-    phases = [p.reshape(grid) for p in (phase, smooth) if p is not None]
-    base = motion[4] if motion is not None and len(motion) > 4 else None
-    if base is not None:
-        moving = None
-        for p in phases:
-            moving = p if moving is None else moving * p
-        if moving is not None and device is not None:
-            moving = moving.to(device)
-        encoding = base.posed(motion[2], motion[3], phase=moving)
-    else:
-        for p in phases:
-            maps = maps * p.reshape(1, *maps.shape[1:])
-        encoding = sense_encoding(
-            maps.reshape(maps.shape[0], *grid), pattern, device, motion
-        )
-    if shots is not None:
-        encoding = tools.shot_encoding(encoding, *shots)
+    if phase is not None:
+        maps = maps * phase.reshape(1, *maps.shape[1:])
+    encoding = sense_encoding(maps.reshape(maps.shape[0], *grid), pattern, device)
     if phase is not None:
         encoding = encoding @ linop.Real(grid)
     return encoding
-
-
-def pics_eigen(
-    kspace, maps, sampled, device, phase=None, shots=None, motion=None, smooth=None
-):
-    """Return the largest eigenvalue of the normal operator of :func:`pics_encoding` (:func:`bartorch.optim.maxeigen`), the ``eigen`` of :func:`pics_image`."""
-    from bartorch import optim
-
-    encoding = pics_encoding(
-        kspace, maps, sampled, device, phase, shots, motion, smooth
-    )
-    return float(optim.maxeigen(encoding))
 
 
 def sense_encoding(maps, pattern, device, motion=None):
@@ -722,36 +661,6 @@ def sense_coil_batch(coils: int, grid: tuple[int, ...]) -> int:
     """Return the coils per slab of a SENSE encoding over ``grid``: ``0``, every coil at once, where they fit in ``SENSE_SLAB_BYTES``, else as many as fit, at least one."""
     fitting = SENSE_SLAB_BYTES // (SENSE_BYTES_PER_POINT * math.prod(grid))
     return 0 if fitting >= coils else max(1, int(fitting))
-
-
-def smooth_phase(image):
-    """Return the unit-magnitude phase of ``image`` low-passed in plane.
-
-    Parameters
-    ----------
-    image : torch.Tensor
-        Complex ``(z, y, x)`` image, the transform centred.
-
-    Returns
-    -------
-    torch.Tensor
-        ``exp(i angle(g * image))``, complex64, ``g`` a Gaussian k-space
-        window of ``PHASE_SMOOTHING_LINES`` lines over ``y`` and ``x``.
-    """
-    import bartorch
-    import torch
-
-    image = image.to(torch.complex64)
-    ny, nx = image.shape[-2:]
-    y = torch.arange(ny, dtype=torch.float32, device=image.device) - ny // 2
-    x = torch.arange(nx, dtype=torch.float32, device=image.device) - nx // 2
-    window = torch.exp(
-        -(y[:, None] ** 2 + x[None, :] ** 2) / (2 * PHASE_SMOOTHING_LINES**2)
-    )
-    axes = (-1, -2)
-    kspace = bartorch.fft(image, axes, unitary=True).reshape(image.shape)
-    smooth = bartorch.fft(kspace * window, axes, inverse=True, unitary=True)
-    return torch.exp(1j * torch.angle(smooth.reshape(image.shape))).to(torch.complex64)
 
 
 def partial_fourier_axes(sampled: np.ndarray) -> bool:
