@@ -1,7 +1,7 @@
 """
-====================================
-8. receive(): per-readout processing
-====================================
+==============================
+8. Online recon with receive()
+==============================
 
 In lesson 7 your recon plugin waited for the last line of the slice, then
 did everything in ``recon``. On a scanner the readouts arrive one by one
@@ -22,8 +22,8 @@ builds that chain on a 32-channel head coil.
 - Write a gadget of your own, and see what each stage hands on.
 - Keep ``recon`` to the solve.
 
-Previous: :doc:`07_recon_plugin`. Next: :doc:`09_testing_on_the_virtual_scanner`,
-where your sequence and recon plugins scan together.
+Previous: :doc:`07_recon_plugin`. This is the last lesson of the course; the
+:doc:`tours </examples/tours>` follow.
 """
 
 # sphinx_gallery_start_ignore

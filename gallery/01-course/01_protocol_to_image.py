@@ -1,7 +1,7 @@
 """
-=============
-1. First scan
-=============
+====================================
+1. First scan on the virtual scanner
+====================================
 
 In this lesson you run a whole scan without writing any plugin. You use a
 sequence and a reconstruction that ship with pulserver (``gre2d``, a 2D
@@ -187,7 +187,7 @@ steps = [
     ("1. protocol", "list", "lesson 2"),
     ("2. edit", "validate", "lesson 3"),
     ("3. checks +\nconversion", "generate", "lesson 4"),
-    ("4. scanner\nplays", "scan", "lesson 9"),
+    ("4. scanner\nplays", "scan", "lesson 4"),
     ("5. raw data\nlabelled", "scan", "lesson 6"),
     ("6. recon", "scan", "lesson 7"),
 ]

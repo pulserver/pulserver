@@ -1,7 +1,7 @@
 """
-========================
-6. Raw data in the recon
-========================
+=================================
+6. MRD data received by the recon
+=================================
 
 The scanner sends its raw data back the way Gadgetron expects it: as an
 ISMRMRD (MRD) stream, a header followed by one *acquisition* per readout. A

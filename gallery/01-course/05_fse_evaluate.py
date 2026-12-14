@@ -1,7 +1,7 @@
 """
-==========================
-5. evaluate() for a 3D FSE
-==========================
+========================================
+5. 3D FSE with an approximate evaluate()
+========================================
 
 In lesson 3 ``evaluate()`` designed one TR of a gradient echo and counted
 the rest. A 3D fast spin echo with a variable refocusing train, the kind of

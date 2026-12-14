@@ -1,12 +1,12 @@
 """
-==========================================
-Protocol resolution for a 2D gradient echo
-==========================================
+====================================
+Bandwidth and minimum TE of a 2D GRE
+====================================
 
-In this Tour you resolve prescriptions of a 2D gradient echo the way a design
-call does for the scanner UI. You see two things the resolved protocol depends
-on: the receiver bandwidth the readout realizes on the sampling rasters, and
-the shortest echo time the readout admits.
+This tour resolves prescriptions of a 2D gradient echo as a design call does
+for the scanner UI, and shows two values the resolved protocol depends on: the
+receiver bandwidth the readout achieves on the sampling rasters, and the
+minimum echo time of the readout.
 
 **Prerequisites:** lessons 1 and 2 of the :doc:`course </examples/course>`.
 
@@ -26,8 +26,8 @@ import matplotlib.pyplot as plt
 
 # sphinx_gallery_end_ignore
 # %%
-# The plugin
-# ----------
+# Plugin
+# ------
 #
 # The plugin maps the interpreter's parameter names to keyword arguments of
 # ``gre2d``. Times are exchanged in integer microseconds and the field of view
@@ -153,8 +153,8 @@ for bw in (150e3, 190e3):
     )
 
 # %%
-# Shortest echo time
-# ------------------
+# Minimum TE
+# ----------
 #
 # The *Minimum* preset of TE resolves to the echo time of the design, in
 # integer microseconds. Before the echo come the excitation, the
@@ -192,8 +192,8 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Infeasible requests and repeated resolution
-# -------------------------------------------
+# Refused and repeated requests
+# -----------------------------
 #
 # A prescription the design cannot realize is invalid. The reply carries the
 # request unchanged and the message of the error the design raised. The

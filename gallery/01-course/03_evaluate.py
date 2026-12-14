@@ -1,7 +1,7 @@
 """
-=============
-3. evaluate()
-=============
+=======================
+3. Efficient evaluate()
+=======================
 
 In lesson 2 your plugin scanned, but the operator saw nothing while editing:
 no TE, no TR, no scan time, and a TE the readout cannot reach was accepted

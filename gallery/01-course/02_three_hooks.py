@@ -1,7 +1,7 @@
 """
-===================================
-2. Sequence plugin: the three hooks
-===================================
+========================
+2. Sequence plugin hooks
+========================
 
 In lesson 1 the operator edited the protocol of ``gre2d`` and scanned it. In
 this lesson you write that plugin yourself, around a 2D gradient echo you
