@@ -1,7 +1,7 @@
 """
-==========================================
-9. Test your pair on the virtual scanner
-==========================================
+=================================
+9. Testing on the virtual scanner
+=================================
 
 You now have a sequence plugin (lesson 3) and a recon plugin (lesson 8). On a
 scanner they are two files in two folders, and the operator uses them like
@@ -30,8 +30,8 @@ logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
 # %%
-# Your plugins, as files
-# ----------------------
+# Plugin files
+# ------------
 #
 # A sequence plugin is a ``.py`` file in a folder of sequence plugins, and
 # the operator sees it under the file's name. A recon plugin is a ``.py``
@@ -252,8 +252,8 @@ PLUGIN = Pics()
 print(sorted(str(path.relative_to(work)) for path in work.rglob("*.py")))
 
 # %%
-# The virtual scanner, with your plugins
-# --------------------------------------
+# Console setup
+# -------------
 #
 # The console of lesson 1 took no plugin folders and used the shipped
 # plugins. Point it at your two folders, and ``my_gre`` and ``my_pics`` are
@@ -299,8 +299,8 @@ entries = parse_listing(block)
 localizer = console.exam("vials", coil="body/head48")  # DICOM files
 
 # %%
-# A flip-angle series
-# -------------------
+# Flip-angle series
+# -----------------
 #
 # The operator sets a TR of 50 ms and the minimum TE, and scans four times
 # with flip angles from 5° to 60°. Each scan is the flow of lesson 1: the
@@ -377,8 +377,8 @@ plt.show()
 # dim and alike; as the flip angle grows, the vials of short T1 brighten and
 # those of long T1 fade.
 #
-# Against the physics
-# -------------------
+# Comparison with the steady-state signal
+# ---------------------------------------
 #
 # After its dummy TRs, an RF-spoiled gradient echo reaches a steady state
 # whose signal is known in closed form:
@@ -461,8 +461,8 @@ plt.show()
 # patient safety. :doc:`/explanations/virtual-scanner`
 # describes what it models.
 #
-# On a scanner
-# ------------
+# On the scanner
+# --------------
 #
 # The same two folders are what pulserver is pointed at on a scanner: the
 # design service takes the folder of sequence plugins and the reconstruction
@@ -472,8 +472,8 @@ plt.show()
 #
 # This is the end of the course. The Tours take each piece further.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # What this lesson did, stated the way you would ask an agent for it:
 #

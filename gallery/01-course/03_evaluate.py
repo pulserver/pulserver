@@ -1,7 +1,7 @@
 """
-================================
-3. An evaluate() like a product
-================================
+=============
+3. evaluate()
+=============
 
 In lesson 2 your plugin scanned, but the operator saw nothing while editing:
 no TE, no TR, no scan time, and a TE the readout cannot reach was accepted
@@ -31,8 +31,8 @@ import matplotlib.pyplot as plt
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 # %%
-# Your plugin of lesson 2
-# -----------------------
+# The plugin from lesson 2
+# ------------------------
 #
 # The sequence functions of lesson 2, unchanged: the scan and the noise
 # scan.
@@ -166,8 +166,8 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 
 
 # %%
-# Which TR to design
-# ------------------
+# Choice of the TR
+# ----------------
 #
 # ``evaluate()`` runs on every keystroke, and the operator waits for it: a
 # few tens of milliseconds is the budget, whatever the protocol. This small
@@ -187,8 +187,8 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 # The scan time is counted, not designed: the noise scan, then the dummies
 # and one TR per line.
 #
-# Your evaluate
-# -------------
+# ``evaluate()``
+# --------------
 #
 # ``evaluate()`` receives the limits and the protocol, and returns an
 # :class:`~pulserver.design.Evaluation`:
@@ -199,7 +199,8 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 # - ``rf_layout``, the RF of one TR, from which the scanner computes SAR and
 #   peak B1. With ``scaled=True`` each excitation scales with the flip angle;
 # - ``grad_layout``, the gradients of one TR and the period they repeat at,
-#   from which the scanner computes gradient heating;
+#   from which the scanner computes gradient heating. ``control=UIParam.TR``
+#   says that period is the protocol's TR, so the scanner may lengthen it;
 # - ``sequence``, the TR itself, on which pulserver checks nerve stimulation
 #   and slew rate before the scan is designed.
 #
@@ -266,8 +267,8 @@ class Gre2D(SequencePlugin):
 plugin = Gre2D()
 
 # %%
-# What the operator gets back
-# ---------------------------
+# Console values
+# --------------
 #
 # The edits of lesson 2, now answered by your ``evaluate()``. A preset
 # travels as a negative code (``TEPreset.MINIMUM.value``), which the scanner
@@ -294,8 +295,8 @@ for typed, value in (
 # and the TR as the shortest that TE allows. The scan time is on the console
 # before anything is designed.
 #
-# What the scanner gets back
-# --------------------------
+# RF and gradient layouts
+# -----------------------
 #
 # The operator never sees the layouts, but the scanner does. From the RF
 # layout it computes SAR and peak B1 for this protocol, and from the gradient
@@ -317,8 +318,17 @@ for repetition in validation.grad_layout.repetitions:
 # repetition, whose period is the TR. That is all a scanner needs to cost any
 # flip angle and TR, and it is why ``evaluate()`` never needs the scan.
 #
-# evaluate() and generate() agree
-# -------------------------------
+# Each layout says which console value it follows, its *control*. The RF
+# control is the flip angle: the scanner scales the pulse amplitude with it,
+# so a flip angle edit is costed without a new evaluation. The gradient
+# control is the TR: it says the period is the operator's TR, so when the
+# gradient heating does not fit, the scanner raises the minimum TR, as a
+# product does. A repetition whose period the design fixes, such as a prescan
+# played at its own rate, has no control: the scanner cannot lengthen it, and
+# the design has to keep it within the limits itself.
+#
+# ``evaluate()`` vs ``generate()``
+# --------------------------------
 #
 # What ``evaluate()`` reports is your plugin's responsibility: pulserver
 # passes it on as it is. A preview that disagrees with the scan is worse than
@@ -357,8 +367,8 @@ for request in (
 # plugin's tests: it fails the day someone changes the sequence and forgets
 # ``evaluate()``.
 #
-# How fast
-# --------
+# Latency
+# -------
 #
 # Now time both hooks as the operator adds lines. ``plugin.validate`` is the
 # whole round pulserver runs on an edit, ``evaluate()`` included;
@@ -461,8 +471,8 @@ plt.show()
 # - Build the TR from the same functions the scan uses, and test that
 #   ``evaluate()`` and ``generate()`` agree.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # What this lesson built, stated the way you would ask an agent for it:
 #

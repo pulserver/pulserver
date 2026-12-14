@@ -1,7 +1,7 @@
 """
-==================
-1. Your first scan
-==================
+=============
+1. First scan
+=============
 
 In this lesson you run a whole scan without writing any plugin. You use a
 sequence and a reconstruction that ship with pulserver (``gre2d``, a 2D
@@ -34,8 +34,8 @@ import matplotlib.pyplot as plt
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 # %%
-# A scanner in your notebook
-# --------------------------
+# The virtual scanner
+# -------------------
 #
 # A :class:`~pulserver.virtual.Console` stands in for the scanner: it makes
 # the same calls a scanner makes, plays the sequence on a phantom, and
@@ -65,8 +65,8 @@ store = Path(tempfile.mkdtemp())
 console = virtual.Console(plugins=[], limits=system, store=store, recon_plugins=[])
 
 # %%
-# Step 1: the protocol
-# --------------------
+# 1. Protocol
+# -----------
 #
 # When the operator opens a sequence, the scanner asks pulserver which
 # parameters to show. This is the reply for ``gre2d``: one line per parameter,
@@ -79,8 +79,8 @@ block = listing[listing.index("[Protocol]") :]
 print("\n".join(block.splitlines()[:12]) + "\n...")
 
 # %%
-# Step 2: an edit
-# ---------------
+# 2. Editing a value
+# ------------------
 #
 # The operator changes the matrix to 64 by 64. The scanner sends the new values
 # back, and pulserver asks the sequence what it can achieve with them. The
@@ -100,8 +100,8 @@ for key, value in validation.values.items():
         print(f"{key}: requested {values[key]}, achieved {value}")
 
 # %%
-# Step 3: the sequence for the scanner
-# ------------------------------------
+# 3. Sequence design
+# ------------------
 #
 # The operator presses *Scan*. pulserver designs the whole sequence, checks it
 # against the limits, converts it into the cache the scanner plays and keeps
@@ -112,8 +112,8 @@ print(generated["reply"])
 print(sorted(path.name for path in (store / scan / design).iterdir()))
 
 # %%
-# Steps 4 to 6: scan and reconstruct
-# ----------------------------------
+# 4 to 6. Scan and reconstruction
+# -------------------------------
 #
 # An exam puts a subject in the scanner. Here it is a phantom of eight vials,
 # seven of water with different T1 and T2 and one of fat, in the body coil.
@@ -174,8 +174,8 @@ plt.show()
 # matrix you set. Both are drawn on the same millimetre scale: your image
 # covers the protocol's 220 mm field of view, the localizer a wider one.
 #
-# What you just ran
-# -----------------
+# Summary
+# -------
 #
 # Each call above was one step of a scan. The rest of the course opens them in
 # the same order:
@@ -229,8 +229,8 @@ plt.show()
 #   steps 5 and 6.
 # - Lesson 6 puts your two plugins together on the virtual scanner: step 4.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # What this lesson did, stated the way you would ask an agent for it:
 #

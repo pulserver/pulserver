@@ -1,7 +1,7 @@
 """
-===============================
-8. Work as the readouts arrive
-===============================
+====================================
+8. receive(): per-readout processing
+====================================
 
 In lesson 7 your recon plugin waited for the last line of the slice, then
 did everything in ``recon``. On a scanner the readouts arrive one by one
@@ -222,8 +222,8 @@ print(f"each: {first.data.shape[0]} channels x {first.data.shape[1]} samples")
 dataset.close()
 
 # %%
-# The chain
-# ---------
+# Gadget chain
+# ------------
 #
 # Three gadgets pulserver ships, in this order, each calling bartorch:
 #
@@ -246,7 +246,7 @@ dataset.close()
 # channels by signal over *white* noise; the crop comes after both, which
 # act on all the samples.
 #
-# Your own gadget
+# A custom gadget
 # ---------------
 #
 # A gadget is a class with a ``__call__(acquisition, data)`` that returns
@@ -415,8 +415,8 @@ plt.show()
 # - A gadget is a ``__call__`` that hands on samples or drops a readout;
 #   use it to look inside the chain too.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # .. code-block:: text
 #

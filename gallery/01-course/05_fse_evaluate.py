@@ -1,7 +1,7 @@
 """
-==================================
-5. When one TR is too slow: 3D FSE
-==================================
+==========================
+5. evaluate() for a 3D FSE
+==========================
 
 In lesson 3 ``evaluate()`` designed one TR of a gradient echo and counted
 the rest. A 3D fast spin echo with a variable refocusing train, the kind of
@@ -97,8 +97,8 @@ plt.show()
 # milliseconds an edit may take. Lesson 3's recipe, design one TR, does not
 # fit here.
 #
-# What the operator and the scanner need
-# --------------------------------------
+# Reported values
+# ---------------
 #
 # Take apart what ``evaluate()`` reports, and what each piece depends on:
 #
@@ -132,8 +132,8 @@ plt.show()
 # The scan time is counted from the views, as in lesson 3: whole trains,
 # plus dummies.
 #
-# Your evaluate
-# -------------
+# ``evaluate()``
+# --------------
 #
 # The plugin exposes the parameters an operator expects of a 3D FSE: TE (the
 # effective TE), TR, echo train length, the matrix and the partitions, and the
@@ -232,8 +232,8 @@ class Fse3D(SequencePlugin):
 plugin = Fse3D()
 
 # %%
-# How fast
-# --------
+# Latency
+# -------
 #
 # An edit of the TE, as the operator makes it:
 start = time.perf_counter()
@@ -252,8 +252,31 @@ print(
 # more than half an hour: two short designs and some arithmetic, where the
 # fitted train took seconds and the scan would take far longer.
 #
-# Are the approximations right?
-# -----------------------------
+# Optional values for the console report
+# --------------------------------------
+#
+# Besides the protocol, the scan time and the layouts, an
+# :class:`~pulserver.design.Evaluation` takes a few optional values that the
+# console only displays, next to the protocol, as a product sequence reports
+# them. None of them changes the scan:
+#
+# - ``echo_spacing``, in s: the spacing of the echoes of a train (FSE, EPI);
+# - ``pixel_bandwidth``, in Hz: the receive bandwidth across one pixel, for a
+#   readout the console cannot divide by the matrix, such as an oversampled
+#   one;
+# - ``frame_time``, in s: the time of one frame of a series, such as the
+#   volume TR of an fMRI run;
+# - ``info``: a note shown with a valid protocol.
+#
+# Left out, they are not shown. This plugin reports the echo spacing, read
+# from the ``EchoSpacing`` definition of the bounding train, whose timing is
+# the scan's. The reply carries the first three in ``validation.display``,
+# the note in ``validation.info``:
+print(f"echo spacing on the console: {validation.display.echo_spacing * 1e3:.2f} ms")
+
+# %%
+# Preview vs scan
+# ---------------
 #
 # Approximating is only allowed if the preview tells the truth, or errs on
 # the safe side. Check each piece against the scan ``generate()`` writes. A
@@ -338,8 +361,8 @@ plt.show()
 #   computation, and make sure it is exact or bounds the scan from above.
 # - Check every approximation against ``generate()``, in a test.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # .. code-block:: text
 #
