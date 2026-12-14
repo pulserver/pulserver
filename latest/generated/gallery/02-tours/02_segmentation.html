@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Segmentation of a sequence for the scanner &#8212; pulserver documentation</title>
+    <title>Virtual segments of the shipped sequences &#8212; pulserver documentation</title>
   
   
   
@@ -66,8 +66,8 @@
     <link rel="icon" href="../../../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="Field-of-view offset and the proxy phase" href="03_fov_offset_enrichment.html" />
-    <link rel="prev" title="Protocol resolution for a 2D gradient echo" href="01_protocol_resolution.html" />
+    <link rel="next" title="FOV offset in the IR cache and in the recon" href="03_fov_offset_enrichment.html" />
+    <link rel="prev" title="Bandwidth and minimum TE of a 2D GRE" href="01_protocol_resolution.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -237,21 +237,20 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/02_three_hooks.html">2. The three hooks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/08_receive.html">8. Work as the readouts arrive</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/08_receive.html">8. Online recon with receive()</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l3"><a class="reference internal" href="01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3 current active"><a class="current reference internal" href="#">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Virtual segments of the shipped sequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
 </ul>
 </details></li>
 </ul>
@@ -481,7 +480,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Segmentation of a sequence for the scanner</h1>
+    <h1>Virtual segments of the shipped sequences</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -491,7 +490,7 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repetition-of-a-spin-echo">Repetition of a spin echo</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#spin-echo-repetition">Spin-echo repetition</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scan-length">Scan length</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#subsequences">Subsequences</a></li>
 </ul>
@@ -510,21 +509,20 @@
 <p><a class="reference internal" href="#sphx-glr-download-generated-gallery-02-tours-02-segmentation-py"><span class="std std-ref">Go to the end</span></a>
 to download the full example code.</p>
 </div>
-<section class="sphx-glr-example-title" id="segmentation-of-a-sequence-for-the-scanner">
-<span id="sphx-glr-generated-gallery-02-tours-02-segmentation-py"></span><h1>Segmentation of a sequence for the scanner<a class="headerlink" href="#segmentation-of-a-sequence-for-the-scanner" title="Link to this heading">#</a></h1>
+<section class="sphx-glr-example-title" id="virtual-segments-of-the-shipped-sequences">
+<span id="sphx-glr-generated-gallery-02-tours-02-segmentation-py"></span><h1>Virtual segments of the shipped sequences<a class="headerlink" href="#virtual-segments-of-the-shipped-sequences" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/latest/_colab/02-tours/02_segmentation.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this Tour you convert shipped pypulseqpp sequences into the scanner
-representation and read what the conversion reduces them to: the repetition
-of each subsequence, the virtual segments it is cut into, and how those counts
-scale with the length of the scan.</p>
+<p>This tour converts shipped pypulseqpp sequences into the scanner
+representation and reports the repetition of each subsequence, the virtual
+segments it is cut into, and how those counts scale with the scan length.</p>
 <p><strong>Prerequisites:</strong> lessons 1 and 3 of the <a class="reference internal" href="../../../examples/course.html"><span class="doc">course</span></a>.</p>
 <p>A scanner interpreter prepares each virtual segment once and plays the scan
 as an execution stream of segment instances. The number of virtual segments,
 not the number of blocks, sets what the interpreter prepares.
 <a class="reference internal" href="../../../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a> describes the model.</p>
-<section id="repetition-of-a-spin-echo">
-<h2>Repetition of a spin echo<a class="headerlink" href="#repetition-of-a-spin-echo" title="Link to this heading">#</a></h2>
+<section id="spin-echo-repetition">
+<h2>Spin-echo repetition<a class="headerlink" href="#spin-echo-repetition" title="Link to this heading">#</a></h2>
 <p>The sequence is pypulseqpp’s shipped 2D spin echo at its shortest TR. You
 write it to a file and convert it under the scanner limits.
 <a class="reference internal" href="../../pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a> writes the IR cache beside the sequence file;
@@ -640,7 +638,7 @@ virtual segments over the chain: 6
 one. The reference prescan reverses the sign of the phase-encoding
 gradients. That sign is an amplitude of each segment instance, not part of a
 base block, so both subsequences play the virtual segments printed above.</p>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.459 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.464 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-02-tours-02-segmentation-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/cc3085e7aab3c1f88ed2d8edcaf455fc/02_segmentation.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02_segmentation.ipynb</span></code></a></p>
@@ -673,7 +671,7 @@ base block, so both subsequences play the virtual segments printed above.</p>
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Protocol resolution for a 2D gradient echo</p>
+        <p class="prev-next-title">Bandwidth and minimum TE of a 2D GRE</p>
       </div>
     </a>
     <a class="right-next"
@@ -681,7 +679,7 @@ base block, so both subsequences play the virtual segments printed above.</p>
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Field-of-view offset and the proxy phase</p>
+        <p class="prev-next-title">FOV offset in the IR cache and in the recon</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -703,7 +701,7 @@ base block, so both subsequences play the virtual segments printed above.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repetition-of-a-spin-echo">Repetition of a spin echo</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#spin-echo-repetition">Spin-echo repetition</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scan-length">Scan length</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#subsequences">Subsequences</a></li>
 </ul>

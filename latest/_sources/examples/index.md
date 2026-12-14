@@ -20,7 +20,6 @@ The shortest path from a protocol to a reconstructed image, read in order.
 | {doc}`/generated/gallery/01-course/06_reconstruction_plugin` | MRD enrichment: counters, flags, encoding spaces and trajectory |
 | {doc}`/generated/gallery/01-course/07_recon_plugin` | Reconstruction units, inverse FFT and `pics` |
 | {doc}`/generated/gallery/01-course/08_receive` | Gadgets: prewhitening, coil compression, oversampling |
-| {doc}`/generated/gallery/01-course/09_testing_on_the_virtual_scanner` | Flip-angle series against the closed-form signal |
 
 ## Tours
 

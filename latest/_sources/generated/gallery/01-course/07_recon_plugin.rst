@@ -18,9 +18,9 @@
 .. _sphx_glr_generated_gallery_01-course_07_recon_plugin.py:
 
 
-====================
-7. Your recon plugin
-====================
+===============
+7. Recon plugin
+===============
 
 In lesson 6 your plugin received the k-space of a slice and did nothing with
 it. In this lesson it returns an image: first with a plain Fourier transform,
@@ -71,8 +71,8 @@ centre of k-space, half the scan time.
 
 .. GENERATED FROM PYTHON SOURCE LINES 95-112
 
-A Fourier transform
--------------------
+FFT recon
+---------
 
 The plugin of lesson 6, with two changes.
 
@@ -135,8 +135,8 @@ its series and slice numbers, and the DICOM the console receives.
 
 .. GENERATED FROM PYTHON SOURCE LINES 146-160
 
-Compressed sensing with bartorch
---------------------------------
+PICS recon
+----------
 
 The undersampled series cannot be reconstructed by a Fourier transform:
 half the lines are missing, and the image folds onto itself. ``pics``,
@@ -190,8 +190,8 @@ phantom. ``pics`` removes them from the same k-space.
 The same buffer serves any engine: SigPy, a network, or your own code. The
 plugin decides only what happens inside ``recon``.
 
-In a file
----------
+Plugin file
+-----------
 
 On a scanner, a recon plugin is a ``.py`` file in a folder pulserver's proxy
 is pointed at. Next to the class, the file creates the plugin as
@@ -228,8 +228,8 @@ pulserver ships a ``pics`` plugin that does more: noise prewhitening,
 partial Fourier and asymmetric echoes, coil maps shared across the slices of
 an exam. It is the one you used in lesson 1.
 
-As a spec
----------
+Specification
+-------------
 
 What this lesson built, stated the way you would ask an agent for it:
 
@@ -247,7 +247,7 @@ What this lesson built, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.630 seconds)
+   **Total running time of the script:** (0 minutes 0.632 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_07_recon_plugin.py:

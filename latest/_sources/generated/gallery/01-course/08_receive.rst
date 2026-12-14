@@ -18,9 +18,9 @@
 .. _sphx_glr_generated_gallery_01-course_08_receive.py:
 
 
-===============================
-8. Work as the readouts arrive
-===============================
+==============================
+8. Online recon with receive()
+==============================
 
 In lesson 7 your recon plugin waited for the last line of the slice, then
 did everything in ``recon``. On a scanner the readouts arrive one by one
@@ -41,10 +41,10 @@ builds that chain on a 32-channel head coil.
 - Write a gadget of your own, and see what each stage hands on.
 - Keep ``recon`` to the solve.
 
-Previous: :doc:`07_recon_plugin`. Next: :doc:`09_testing_on_the_virtual_scanner`,
-where your sequence and recon plugins scan together.
+Previous: :doc:`07_recon_plugin`. This is the last lesson of the course; the
+:doc:`tours </examples/tours>` follow.
 
-.. GENERATED FROM PYTHON SOURCE LINES 28-202
+.. GENERATED FROM PYTHON SOURCE LINES 28-206
 
 
 
@@ -59,7 +59,7 @@ where your sequence and recon plugins scan together.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 203-212
+.. GENERATED FROM PYTHON SOURCE LINES 207-216
 
 The series
 ----------
@@ -71,7 +71,7 @@ The stream opens with the 32 readouts of the noise scan, then the 64 lines;
 the dummies acquire nothing. Every readout carries 32 channels of 256
 samples, twice the matrix along the readout.
 
-.. GENERATED FROM PYTHON SOURCE LINES 212-220
+.. GENERATED FROM PYTHON SOURCE LINES 216-224
 
 .. code-block:: Python
 
@@ -97,10 +97,10 @@ samples, twice the matrix along the readout.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 221-252
+.. GENERATED FROM PYTHON SOURCE LINES 225-256
 
-The chain
----------
+Gadget chain
+------------
 
 Three gadgets pulserver ships, in this order, each calling bartorch:
 
@@ -123,7 +123,7 @@ The order matters. Whitening comes first, so the compression ranks
 channels by signal over *white* noise; the crop comes after both, which
 act on all the samples.
 
-Your own gadget
+A custom gadget
 ---------------
 
 A gadget is a class with a ``__call__(acquisition, data)`` that returns
@@ -131,7 +131,7 @@ the samples to hand on, or ``None`` to drop the readout. Here is one that
 changes nothing: it notes the shape of what passes, so you can put a copy
 after every stage and watch the chain work.
 
-.. GENERATED FROM PYTHON SOURCE LINES 252-268
+.. GENERATED FROM PYTHON SOURCE LINES 256-272
 
 .. code-block:: Python
 
@@ -158,7 +158,7 @@ after every stage and watch the chain work.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 269-275
+.. GENERATED FROM PYTHON SOURCE LINES 273-279
 
 The recon plugin
 ----------------
@@ -167,7 +167,7 @@ The gadgets do the per-readout work; ``recon`` only estimates the coil
 maps with nlinv (:func:`bartorch.apps.nlinv_maps`) on the 8 virtual
 channels, and solves with ``pics``, as in lesson 7.
 
-.. GENERATED FROM PYTHON SOURCE LINES 275-317
+.. GENERATED FROM PYTHON SOURCE LINES 279-321
 
 .. code-block:: Python
 
@@ -229,14 +229,14 @@ channels, and solves with ``pics``, as in lesson 7.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 318-322
+.. GENERATED FROM PYTHON SOURCE LINES 322-326
 
 Read it from the top. All 96 readouts arrive with 32 channels. The 32
 noise readouts never get past the prewhitening, which consumed them to
 estimate :math:`W`. The 64 lines leave the compression with 8 channels and
 the crop with 128 samples.
 
-.. GENERATED FROM PYTHON SOURCE LINES 322-383
+.. GENERATED FROM PYTHON SOURCE LINES 326-387
 
 .. code-block:: Python
 
@@ -259,12 +259,12 @@ the crop with 128 samples.
  .. code-block:: none
 
     buffer recon receives: (8, 64, 128), 0.52 MB
-    recon after the last line: 0.14 s
+    recon after the last line: 0.13 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 384-426
+.. GENERATED FROM PYTHON SOURCE LINES 388-430
 
 Left, the correlation between the 32 channels' noise as the scanner sends
 it: neighbouring loops share noise through the sample they both see. In the
@@ -296,8 +296,8 @@ Take-home
 - A gadget is a ``__call__`` that hands on samples or drops a readout;
   use it to look inside the chain too.
 
-As a spec
----------
+Specification
+-------------
 
 .. code-block:: text
 
@@ -312,7 +312,7 @@ As a spec
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 7.393 seconds)
+   **Total running time of the script:** (0 minutes 6.798 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_08_receive.py:

@@ -18,9 +18,9 @@
 .. _sphx_glr_generated_gallery_01-course_02_three_hooks.py:
 
 
-==================
-2. The three hooks
-==================
+========================
+2. Sequence plugin hooks
+========================
 
 In lesson 1 the operator edited the protocol of ``gre2d`` and scanned it. In
 this lesson you write that plugin yourself, around a 2D gradient echo you
@@ -59,8 +59,8 @@ plugin answers every edit like a product sequence.
 
 .. GENERATED FROM PYTHON SOURCE LINES 42-50
 
-Your sequence
--------------
+The sequence
+------------
 
 A sequence is a Python function. It takes the scanner's limits and keyword
 arguments, in SI units, and returns a Pulseq sequence. The limits are a
@@ -83,15 +83,18 @@ builds it from what the scanner sends; here you build it yourself.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 55-77
+.. GENERATED FROM PYTHON SOURCE LINES 55-80
 
-The events and the loop
-^^^^^^^^^^^^^^^^^^^^^^^
+Events: defined once, before the scan loop
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 A scanner plays a small set of waveforms many times, changing only their
-amplitude, the RF and ADC phase and the rotation. So the RF pulse, the
-readout, the ADC, the prephaser and the spoiler are built once, before the
-loop; inside it, only the phase encode changes with the line.
+amplitude, the RF and ADC phase and the rotation. So every event is built
+once, before the loop: the RF pulse, the readout, the ADC, the prephaser,
+the spoiler and the phase encode, sized for line 0, the largest. Inside the
+loop a line only scales the phase encode, by 1 at line 0 down to nearly -1
+at the last line, and the rewinder plays the same encode reversed. Build an event inside the loop
+and the scanner holds one waveform per line.
 
 Dummy TRs come first, to bring the magnetization to its steady state: they
 play everything but the ADC. ``n_dummy=None`` plays as many as pypulseqpp's
@@ -108,7 +111,7 @@ operator will read. The definitions at the end travel with the file: the
 field of view and the matrix tell the reconstruction what to build, TE and
 TR what was played.
 
-.. GENERATED FROM PYTHON SOURCE LINES 77-185
+.. GENERATED FROM PYTHON SOURCE LINES 80-192
 
 .. code-block:: Python
 
@@ -157,6 +160,10 @@ TR what was played.
         spoiler = pp.make_trapezoid(
             "z", area=2 * n_readout / FOV, duration=2e-3, system=system
         )
+        # The largest phase encode, line 0; every line plays it scaled.
+        phase = pp.make_trapezoid(
+            "y", area=-n_lines / 2 / FOV, duration=1e-3, system=system
+        )
 
         # Shortest TE: from the RF centre to the centre of the readout.
         raster = system.block_duration_raster
@@ -198,10 +205,10 @@ TR what was played.
         seq = pp.Sequence(system)
         for line, rf_phase in zip(plays, rf_phases, strict=True):
             rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
-            area = 0.0 if line is None else (line - n_lines / 2) / FOV
-            phase = pp.make_trapezoid("y", area=area, duration=1e-3, system=system)
+            scale = 0.0 if line is None else 1 - 2 * line / n_lines
+            encode = pp.scale_grad(phase, scale)
             seq.add_block(rf, gz)  # excite the slice
-            seq.add_block(gz_rephase, prephase, phase)  # encode the line
+            seq.add_block(gz_rephase, prephase, encode)  # encode the line
             seq.add_block(te_fill)
             if line is None:
                 seq.add_block(readout)  # dummy: no ADC
@@ -209,7 +216,7 @@ TR what was played.
                 seq.add_block(
                     readout, adc, pp.make_label(type="SET", label="LIN", value=line)
                 )
-            seq.add_block(spoiler, pp.scale_grad(phase, -1))  # rewind, spoil
+            seq.add_block(spoiler, pp.scale_grad(encode, -1))  # rewind, spoil
             seq.add_block(fill)
 
         seq.set_definition("FOV", [FOV, FOV, slice_thickness])
@@ -227,12 +234,12 @@ TR what was played.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 186-188
+.. GENERATED FROM PYTHON SOURCE LINES 193-195
 
 Here is the start of a scan of 8 lines with 2 dummies, at the shortest TE
 and TR:
 
-.. GENERATED FROM PYTHON SOURCE LINES 188-204
+.. GENERATED FROM PYTHON SOURCE LINES 195-211
 
 .. code-block:: Python
 
@@ -260,7 +267,7 @@ and TR:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 205-237
+.. GENERATED FROM PYTHON SOURCE LINES 212-244
 
 The two dummies play everything but the ADC. Your function is plain
 Pulseq: you can run it, plot it and write it to a ``.seq`` file without
@@ -295,7 +302,7 @@ shows *Minimum* in the TE menu and passes ``None`` to your function, which
 ``gre2d`` reads as "as short as possible". TE and TR default to ``None``,
 so both offer it.
 
-.. GENERATED FROM PYTHON SOURCE LINES 237-269
+.. GENERATED FROM PYTHON SOURCE LINES 244-276
 
 .. code-block:: Python
 
@@ -343,7 +350,7 @@ so both offer it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 270-298
+.. GENERATED FROM PYTHON SOURCE LINES 277-305
 
 This is what the scanner receives when the operator opens your sequence:
 one line per button, with its type, current value, range, step and unit.
@@ -374,7 +381,7 @@ reconstruction uses them to decorrelate the channels before anything else
 (lesson 8). It samples at the readout's dwell time, so its noise is that of
 the imaging samples.
 
-.. GENERATED FROM PYTHON SOURCE LINES 298-321
+.. GENERATED FROM PYTHON SOURCE LINES 305-328
 
 .. code-block:: Python
 
@@ -408,14 +415,14 @@ the imaging samples.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 322-326
+.. GENERATED FROM PYTHON SOURCE LINES 329-333
 
 ``plugin.design`` is what pulserver runs on *Scan*: it evaluates the
 request, calls ``generate()``, and writes the chain. The request is in wire
 units, as the scanner sends it; entries it leaves out keep their current
 values. Here the operator asks for 64 lines:
 
-.. GENERATED FROM PYTHON SOURCE LINES 326-337
+.. GENERATED FROM PYTHON SOURCE LINES 333-344
 
 .. code-block:: Python
 
@@ -444,15 +451,15 @@ values. Here the operator asks for 64 lines:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 338-351
+.. GENERATED FROM PYTHON SOURCE LINES 345-358
 
 Two files, noise first: the scanner plays them in that order. The noise
 scan takes less than a tenth of a second. Most of the main sequence is
 dummies: at a TR under 8 ms the longitudinal magnetization takes hundreds of TRs
 to settle, and only 64 TRs acquire.
 
-Hook 3: ``evaluate()``, by default
-----------------------------------
+Hook 3: default ``evaluate()``
+------------------------------
 
 Every time the operator changes a value, the scanner sends the protocol to
 pulserver, which calls ``plugin.validate``, and that calls ``evaluate()``.
@@ -460,7 +467,7 @@ Your plugin has none yet, and the default accepts every protocol within the
 ranges, unchanged, with no scan time. Here the operator types a TE of
 2 ms, which reaches pulserver as 2000 µs:
 
-.. GENERATED FROM PYTHON SOURCE LINES 351-354
+.. GENERATED FROM PYTHON SOURCE LINES 358-361
 
 .. code-block:: Python
 
@@ -480,12 +487,12 @@ ranges, unchanged, with no scan time. Here the operator types a TE of
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 355-357
+.. GENERATED FROM PYTHON SOURCE LINES 362-364
 
 Accepted, no scan time. The problem shows up only on *Scan*, when
 ``generate()`` runs your function:
 
-.. GENERATED FROM PYTHON SOURCE LINES 357-362
+.. GENERATED FROM PYTHON SOURCE LINES 364-369
 
 .. code-block:: Python
 
@@ -507,7 +514,7 @@ Accepted, no scan time. The problem shows up only on *Scan*, when
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 363-374
+.. GENERATED FROM PYTHON SOURCE LINES 370-381
 
 The readout cannot reach 2 ms, and the operator learns it after setting up
 the whole exam, with no idea of the scan time either. A product sequence
@@ -521,7 +528,7 @@ Expose the slice thickness to the operator, in millimetres, from 3 to
 metres. Below 3 mm the 1 ms pulse needs a slice-select gradient stronger
 than this scanner has, and ``gre2d`` refuses it.
 
-.. GENERATED FROM PYTHON SOURCE LINES 376-447
+.. GENERATED FROM PYTHON SOURCE LINES 383-454
 
 .. raw:: html
 
@@ -540,8 +547,8 @@ than this scanner has, and ``gre2d`` refuses it.
 
    </details>
 
-In a file
----------
+Plugin file
+-----------
 
 On a scanner, a plugin is a ``.py`` file in a folder pulserver is pointed
 at, and its file name is the name the operator picks. Your functions and
@@ -579,8 +586,8 @@ Take-home
 - Without ``evaluate()`` the operator is flying blind: no scan time, and
   impossible protocols accepted until *Scan*.
 
-As a spec
----------
+Specification
+-------------
 
 What this lesson built, stated the way you would ask an agent for it:
 
@@ -598,7 +605,7 @@ What this lesson built, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.084 seconds)
+   **Total running time of the script:** (0 minutes 0.079 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_02_three_hooks.py:

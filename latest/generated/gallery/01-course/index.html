@@ -235,21 +235,20 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="02_three_hooks.html">2. The three hooks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. An evaluate() like a product</a></li>
-<li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="06_reconstruction_plugin.html">6. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="07_recon_plugin.html">7. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="08_receive.html">8. Work as the readouts arrive</a></li>
-<li class="toctree-l3"><a class="reference internal" href="09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="08_receive.html">8. Online recon with receive()</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
 </ul>
 </details></li>
 </ul>
@@ -495,32 +494,29 @@
 <span id="sphx-glr-generated-gallery-01-course"></span><h1>Course<a class="headerlink" href="#course" title="Link to this heading">#</a></h1>
 <p>Lessons from a protocol to an image, read in order.</p>
 <div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this lesson you run a whole scan without writing any plugin. You use a sequence and a reconstruction that ship with pulserver (``gre2d``, a 2D gradient echo, and pics, a compressed-sensing reconstruction with BART), and the virtual scanner plays the sequence on a phantom. You will do what a scanner does: ask for the protocol, edit it, start the scan and get the image back."><img alt="" src="../../../_images/sphx_glr_01_protocol_to_image_thumb.png" />
-<p><a class="reference internal" href="01_protocol_to_image.html"><span class="doc">1. Your first scan</span></a></p>
-  <div class="sphx-glr-thumbnail-title">1. Your first scan</div>
+<p><a class="reference internal" href="01_protocol_to_image.html"><span class="doc">1. First scan on the virtual scanner</span></a></p>
+  <div class="sphx-glr-thumbnail-title">1. First scan on the virtual scanner</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 the operator edited the protocol of gre2d and scanned it. In this lesson you write that plugin yourself, around a 2D gradient echo you write yourself too."><img alt="" src="../../../_images/sphx_glr_02_three_hooks_thumb.png" />
-<p><a class="reference internal" href="02_three_hooks.html"><span class="doc">2. The three hooks</span></a></p>
-  <div class="sphx-glr-thumbnail-title">2. The three hooks</div>
+<p><a class="reference internal" href="02_three_hooks.html"><span class="doc">2. Sequence plugin hooks</span></a></p>
+  <div class="sphx-glr-thumbnail-title">2. Sequence plugin hooks</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 your plugin scanned, but the operator saw nothing while editing: no TE, no TR, no scan time, and a TE the readout cannot reach was accepted until Scan. A product sequence answers every edit, and it does it before the operator lets go of the key. That is evaluate()."><img alt="" src="../../../_images/sphx_glr_03_evaluate_thumb.png" />
-<p><a class="reference internal" href="03_evaluate.html"><span class="doc">3. An evaluate() like a product</span></a></p>
-  <div class="sphx-glr-thumbnail-title">3. An evaluate() like a product</div>
+<p><a class="reference internal" href="03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
+  <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="When the operator presses Scan, pulserver does three things before the scanner plays a single block: it designs the whole scan with your sequence function, checks it against the scanner&#x27;s limits, and converts it into the form the scanner plays. In lesson 1 all three were one call, console.design(&quot;generate&quot;, ...). In this lesson you run them one at a time and look at what each one produces."><img alt="" src="../../../_images/sphx_glr_04_scanner_representation_thumb.png" />
-<p><a class="reference internal" href="04_scanner_representation.html"><span class="doc">4. What the scanner plays</span></a></p>
-  <div class="sphx-glr-thumbnail-title">4. What the scanner plays</div>
+<p><a class="reference internal" href="04_scanner_representation.html"><span class="doc">4. Scanner representation</span></a></p>
+  <div class="sphx-glr-thumbnail-title">4. Scanner representation</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. A 3D fast spin echo with a variable refocusing train, the kind of scan a product calls CUBE, SPACE or VISTA, breaks that recipe: its TR is a whole echo train, and the train&#x27;s flip angles come out of an optimization that takes seconds. The operator cannot wait seconds on every keystroke."><img alt="" src="../../../_images/sphx_glr_05_fse_evaluate_thumb.png" />
-<p><a class="reference internal" href="05_fse_evaluate.html"><span class="doc">5. When one TR is too slow: 3D FSE</span></a></p>
-  <div class="sphx-glr-thumbnail-title">5. When one TR is too slow: 3D FSE</div>
+<p><a class="reference internal" href="05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
+  <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends its raw data back the way Gadgetron expects it: as an ISMRMRD (MRD) stream, a header followed by one acquisition per readout. A scanner knows little about your sequence, so most of what a reconstruction needs is missing from that stream. pulserver fills it in from your sequence before your recon plugin sees a single readout."><img alt="" src="../../../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
-<p><a class="reference internal" href="06_reconstruction_plugin.html"><span class="doc">6. What your recon receives</span></a></p>
-  <div class="sphx-glr-thumbnail-title">6. What your recon receives</div>
+<p><a class="reference internal" href="06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
+  <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 6 your plugin received the k-space of a slice and did nothing with it. In this lesson it returns an image: first with a plain Fourier transform, then with a compressed-sensing reconstruction from bartorch, the BART toolbox in Python. Between the two only recon changes; the gadgets, the trigger and the sorting stay the same, as the Gadgetron Online Class swaps reconstruction engines behind one buffer."><img alt="" src="../../../_images/sphx_glr_07_recon_plugin_thumb.png" />
-<p><a class="reference internal" href="07_recon_plugin.html"><span class="doc">7. Your recon plugin</span></a></p>
-  <div class="sphx-glr-thumbnail-title">7. Your recon plugin</div>
+<p><a class="reference internal" href="07_recon_plugin.html"><span class="doc">7. Recon plugin</span></a></p>
+  <div class="sphx-glr-thumbnail-title">7. Recon plugin</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 7 your recon plugin waited for the last line of the slice, then did everything in recon. On a scanner the readouts arrive one by one over the whole scan, and the reconstruction host has time between them. A product reconstruction uses it: it decorrelates the receive channels, compresses them to a few virtual channels and crops the readout oversampling on every readout as it arrives, so that when the last line lands, recon only has to solve, on a buffer a fraction of the size."><img alt="" src="../../../_images/sphx_glr_08_receive_thumb.png" />
-<p><a class="reference internal" href="08_receive.html"><span class="doc">8. Work as the readouts arrive</span></a></p>
-  <div class="sphx-glr-thumbnail-title">8. Work as the readouts arrive</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="You now have a sequence plugin (lesson 3) and a recon plugin (lesson 8). On a scanner they are two files in two folders, and the operator uses them like any shipped sequence and reconstruction. In this lesson you put them in those files, load them into the virtual scanner as a scanner would, and scan with them. Then you check the images against the physics: if the flip angle, the timing or the reconstruction were wrong, the contrast would show it."><img alt="" src="../../../_images/sphx_glr_09_testing_on_the_virtual_scanner_thumb.png" />
-<p><a class="reference internal" href="09_testing_on_the_virtual_scanner.html"><span class="doc">9. Test your pair on the virtual scanner</span></a></p>
-  <div class="sphx-glr-thumbnail-title">9. Test your pair on the virtual scanner</div>
+<p><a class="reference internal" href="08_receive.html"><span class="doc">8. Online recon with receive()</span></a></p>
+  <div class="sphx-glr-thumbnail-title">8. Online recon with receive()</div>
 </div></div><div class="toctree-wrapper compound">
 </div>
 </section>

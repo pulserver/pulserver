@@ -18,9 +18,9 @@
 .. _sphx_glr_generated_gallery_01-course_05_fse_evaluate.py:
 
 
-==================================
-5. When one TR is too slow: 3D FSE
-==================================
+========================================
+5. 3D FSE with an approximate evaluate()
+========================================
 
 In lesson 3 ``evaluate()`` designed one TR of a gradient echo and counted
 the rest. A 3D fast spin echo with a variable refocusing train, the kind of
@@ -145,8 +145,8 @@ That is one TR, and it takes seconds: far over the few tens of
 milliseconds an edit may take. Lesson 3's recipe, design one TR, does not
 fit here.
 
-What the operator and the scanner need
---------------------------------------
+Reported values
+---------------
 
 Take apart what ``evaluate()`` reports, and what each piece depends on:
 
@@ -180,8 +180,8 @@ Only the last two need the angles, and neither needs the fit:
 The scan time is counted from the views, as in lesson 3: whole trains,
 plus dummies.
 
-Your evaluate
--------------
+``evaluate()``
+--------------
 
 The plugin exposes the parameters an operator expects of a 3D FSE: TE (the
 effective TE), TR, echo train length, the matrix and the partitions, and the
@@ -293,8 +293,8 @@ train with its refocusing pulses at a given RMS angle.
 
 .. GENERATED FROM PYTHON SOURCE LINES 235-239
 
-How fast
---------
+Latency
+-------
 
 An edit of the TE, as the operator makes it:
 
@@ -327,21 +327,63 @@ An edit of the TE, as the operator makes it:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 251-262
+.. GENERATED FROM PYTHON SOURCE LINES 251-275
 
 Tens of milliseconds instead of seconds, for a protocol whose scan lasts
 more than half an hour: two short designs and some arithmetic, where the
 fitted train took seconds and the scan would take far longer.
 
-Are the approximations right?
------------------------------
+Optional values for the console report
+--------------------------------------
+
+Besides the protocol, the scan time and the layouts, an
+:class:`~pulserver.design.Evaluation` takes a few optional values that the
+console only displays, next to the protocol, as a product sequence reports
+them. None of them changes the scan:
+
+- ``echo_spacing``, in s: the spacing of the echoes of a train (FSE, EPI);
+- ``pixel_bandwidth``, in Hz: the receive bandwidth across one pixel, for a
+  readout the console cannot divide by the matrix, such as an oversampled
+  one;
+- ``frame_time``, in s: the time of one frame of a series, such as the
+  volume TR of an fMRI run;
+- ``info``: a note shown with a valid protocol.
+
+Left out, they are not shown. This plugin reports the echo spacing, read
+from the ``EchoSpacing`` definition of the bounding train, whose timing is
+the scan's. The reply carries the first three in ``validation.display``,
+the note in ``validation.info``:
+
+.. GENERATED FROM PYTHON SOURCE LINES 275-277
+
+.. code-block:: Python
+
+    print(f"echo spacing on the console: {validation.display.echo_spacing * 1e3:.2f} ms")
+
+
+
+
+
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+    echo spacing on the console: 5.88 ms
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 278-285
+
+Preview vs scan
+---------------
 
 Approximating is only allowed if the preview tells the truth, or errs on
 the safe side. Check each piece against the scan ``generate()`` writes. A
 smaller protocol keeps the full design short enough for this page: 96 by
 64 views, 32 echoes per train.
 
-.. GENERATED FROM PYTHON SOURCE LINES 262-289
+.. GENERATED FROM PYTHON SOURCE LINES 285-312
 
 .. code-block:: Python
 
@@ -387,7 +429,7 @@ smaller protocol keeps the full design short enough for this page: 96 by
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 290-298
+.. GENERATED FROM PYTHON SOURCE LINES 313-321
 
 Scan time and TR are exact: the constant train lasts as long as the Busse
 train. The effective TE agrees to a fraction of a millisecond: the fit
@@ -398,7 +440,7 @@ The RF is a bound. The scanner computes SAR from the RF layout's energy,
 its pulses at the solve's RMS angle; the fitted angles the scan plays
 carry no more:
 
-.. GENERATED FROM PYTHON SOURCE LINES 298-317
+.. GENERATED FROM PYTHON SOURCE LINES 321-340
 
 .. code-block:: Python
 
@@ -429,7 +471,7 @@ carry no more:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 318-357
+.. GENERATED FROM PYTHON SOURCE LINES 341-380
 
 The fit lowers the angles and keeps their energy within the solve's, so the SAR the scanner previews is never below what plays. The
 largest angle is the maximum the operator typed in both.
@@ -454,8 +496,8 @@ Take-home
   computation, and make sure it is exact or bounds the scan from above.
 - Check every approximation against ``generate()``, in a test.
 
-As a spec
----------
+Specification
+-------------
 
 .. code-block:: text
 
@@ -474,7 +516,7 @@ As a spec
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 15.569 seconds)
+   **Total running time of the script:** (0 minutes 15.626 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_05_fse_evaluate.py:

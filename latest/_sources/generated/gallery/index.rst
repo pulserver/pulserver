@@ -57,7 +57,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">1. Your first scan</div>
+      <div class="sphx-glr-thumbnail-title">1. First scan on the virtual scanner</div>
     </div>
 
 
@@ -74,7 +74,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">2. The three hooks</div>
+      <div class="sphx-glr-thumbnail-title">2. Sequence plugin hooks</div>
     </div>
 
 
@@ -91,7 +91,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">3. An evaluate() like a product</div>
+      <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
     </div>
 
 
@@ -108,7 +108,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">4. What the scanner plays</div>
+      <div class="sphx-glr-thumbnail-title">4. Scanner representation</div>
     </div>
 
 
@@ -125,7 +125,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">5. When one TR is too slow: 3D FSE</div>
+      <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
     </div>
 
 
@@ -142,7 +142,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">6. What your recon receives</div>
+      <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
     </div>
 
 
@@ -159,7 +159,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">7. Your recon plugin</div>
+      <div class="sphx-glr-thumbnail-title">7. Recon plugin</div>
     </div>
 
 
@@ -176,24 +176,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">8. Work as the readouts arrive</div>
-    </div>
-
-
-.. raw:: html
-
-    <div class="sphx-glr-thumbcontainer" tooltip="You now have a sequence plugin (lesson 3) and a recon plugin (lesson 8). On a scanner they are two files in two folders, and the operator uses them like any shipped sequence and reconstruction. In this lesson you put them in those files, load them into the virtual scanner as a scanner would, and scan with them. Then you check the images against the physics: if the flip angle, the timing or the reconstruction were wrong, the contrast would show it.">
-
-.. only:: html
-
-  .. image:: /generated/gallery/01-course/images/thumb/sphx_glr_09_testing_on_the_virtual_scanner_thumb.png
-    :alt:
-
-  :doc:`/generated/gallery/01-course/09_testing_on_the_virtual_scanner`
-
-.. raw:: html
-
-      <div class="sphx-glr-thumbnail-title">9. Test your pair on the virtual scanner</div>
+      <div class="sphx-glr-thumbnail-title">8. Online recon with receive()</div>
     </div>
 
 
@@ -224,7 +207,7 @@ Tours
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this Tour you resolve prescriptions of a 2D gradient echo the way a design call does for the scanner UI. You see two things the resolved protocol depends on: the receiver bandwidth the readout realizes on the sampling rasters, and the shortest echo time the readout admits.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This tour resolves prescriptions of a 2D gradient echo as a design call does for the scanner UI, and shows two values the resolved protocol depends on: the receiver bandwidth the readout achieves on the sampling rasters, and the minimum echo time of the readout.">
 
 .. only:: html
 
@@ -235,13 +218,13 @@ Tours
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">Protocol resolution for a 2D gradient echo</div>
+      <div class="sphx-glr-thumbnail-title">Bandwidth and minimum TE of a 2D GRE</div>
     </div>
 
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this Tour you convert shipped pypulseqpp sequences into the scanner representation and read what the conversion reduces them to: the repetition of each subsequence, the virtual segments it is cut into, and how those counts scale with the length of the scan.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This tour converts shipped pypulseqpp sequences into the scanner representation and reports the repetition of each subsequence, the virtual segments it is cut into, and how those counts scale with the scan length.">
 
 .. only:: html
 
@@ -252,13 +235,13 @@ Tours
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">Segmentation of a sequence for the scanner</div>
+      <div class="sphx-glr-thumbnail-title">Virtual segments of the shipped sequences</div>
     </div>
 
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this Tour you move the field of view of two designs away from the isocentre and see where the phase of the offset is applied. The scanner applies it as the frequency and phase offsets of each readout. The reconstruction proxy applies the part those offsets cannot carry when the readout gradient varies during sampling.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This tour moves the field of view of two designs away from the isocentre and shows where the phase of the offset is applied. The scanner applies it as the frequency and phase offsets of each readout. The reconstruction proxy applies the part those offsets cannot carry when the readout gradient varies during sampling.">
 
 .. only:: html
 
@@ -269,7 +252,7 @@ Tours
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">Field-of-view offset and the proxy phase</div>
+      <div class="sphx-glr-thumbnail-title">FOV offset in the IR cache and in the recon</div>
     </div>
 
 

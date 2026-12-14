@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Field-of-view offset and the proxy phase &#8212; pulserver documentation</title>
+    <title>FOV offset in the IR cache and in the recon &#8212; pulserver documentation</title>
   
   
   
@@ -69,7 +69,7 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="API reference" href="../../../api/index.html" />
-    <link rel="prev" title="Segmentation of a sequence for the scanner" href="02_segmentation.html" />
+    <link rel="prev" title="Virtual segments of the shipped sequences" href="02_segmentation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -239,21 +239,20 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/02_three_hooks.html">2. The three hooks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/08_receive.html">8. Work as the readouts arrive</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/08_receive.html">8. Online recon with receive()</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l3"><a class="reference internal" href="01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3 current active"><a class="current reference internal" href="#">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="02_segmentation.html">Virtual segments of the shipped sequences</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">FOV offset in the IR cache and in the recon</a></li>
 </ul>
 </details></li>
 </ul>
@@ -483,7 +482,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Field-of-view offset and the proxy phase</h1>
+    <h1>FOV offset in the IR cache and in the recon</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -493,9 +492,9 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-designs-at-an-offset">Two designs at an offset</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-designs-with-an-offset">Two designs with an offset</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisitions">Acquisitions</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-proxy-phase">The proxy phase</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#phase-applied-by-the-proxy">Phase applied by the proxy</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images">Images</a></li>
 </ul>
             </nav>
@@ -513,12 +512,12 @@
 <p><a class="reference internal" href="#sphx-glr-download-generated-gallery-02-tours-03-fov-offset-enrichment-py"><span class="std std-ref">Go to the end</span></a>
 to download the full example code.</p>
 </div>
-<section class="sphx-glr-example-title" id="field-of-view-offset-and-the-proxy-phase">
-<span id="sphx-glr-generated-gallery-02-tours-03-fov-offset-enrichment-py"></span><h1>Field-of-view offset and the proxy phase<a class="headerlink" href="#field-of-view-offset-and-the-proxy-phase" title="Link to this heading">#</a></h1>
+<section class="sphx-glr-example-title" id="fov-offset-in-the-ir-cache-and-in-the-recon">
+<span id="sphx-glr-generated-gallery-02-tours-03-fov-offset-enrichment-py"></span><h1>FOV offset in the IR cache and in the recon<a class="headerlink" href="#fov-offset-in-the-ir-cache-and-in-the-recon" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/latest/_colab/02-tours/03_fov_offset_enrichment.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this Tour you move the field of view of two designs away from the
-isocentre and see where the phase of the offset is applied. The scanner
+<p>This tour moves the field of view of two designs away from the isocentre and
+shows where the phase of the offset is applied. The scanner
 applies it as the frequency and phase offsets of each readout. The
 reconstruction proxy applies the part those offsets cannot carry when the
 readout gradient varies during sampling.</p>
@@ -529,8 +528,8 @@ readout gradient, <span class="math notranslate nohighlight">\(\mathbf{k}(t)\)</
 frequency and a phase offset. On a ramp-sampled readout it is not linear, and
 the IR cache carries no ADC phase modulation for the remainder
 (<a class="reference internal" href="../../../explanations/reconstruction.html"><span class="doc">Reconstruction plugins and calibration context</span></a>).</p>
-<section id="two-designs-at-an-offset">
-<h2>Two designs at an offset<a class="headerlink" href="#two-designs-at-an-offset" title="Link to this heading">#</a></h2>
+<section id="two-designs-with-an-offset">
+<h2>Two designs with an offset<a class="headerlink" href="#two-designs-with-an-offset" title="Link to this heading">#</a></h2>
 <p>The two designs are a 2D gradient echo, which samples the flat top of its
 readout gradient, and a 2D echo planar sequence, whose trains are ramp
 sampled. You convert each at the prescribed offset
@@ -587,8 +586,8 @@ logical ones.</p>
 </span><span class="p">}</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="the-proxy-phase">
-<h2>The proxy phase<a class="headerlink" href="#the-proxy-phase" title="Link to this heading">#</a></h2>
+<section id="phase-applied-by-the-proxy">
+<h2>Phase applied by the proxy<a class="headerlink" href="#phase-applied-by-the-proxy" title="Link to this heading">#</a></h2>
 <p><a class="reference internal" href="../../pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>, read at the offset the cache was
 converted at, gives the phase the proxy applies to each readout, in rad. It
 gives <code class="docutils literal notranslate"><span class="pre">None</span></code> where the scanner’s offsets carry the whole phase.</p>
@@ -683,7 +682,7 @@ states the object at another position, <code class="docutils literal notranslate
 difference, as
 <a class="reference internal" href="../../pulserver.proxy.SequenceTable.readout_phase_modulation.html#pulserver.proxy.SequenceTable.readout_phase_modulation" title="pulserver.proxy.SequenceTable.readout_phase_modulation"><code class="xref py py-meth docutils literal notranslate"><span class="pre">readout_phase_modulation()</span></code></a> states. This
 needs no new cache.</p>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.961 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.971 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-02-tours-03-fov-offset-enrichment-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/86e0b6219a6e85792356fbc96660c6dd/03_fov_offset_enrichment.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03_fov_offset_enrichment.ipynb</span></code></a></p>
@@ -716,7 +715,7 @@ needs no new cache.</p>
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Segmentation of a sequence for the scanner</p>
+        <p class="prev-next-title">Virtual segments of the shipped sequences</p>
       </div>
     </a>
     <a class="right-next"
@@ -746,9 +745,9 @@ needs no new cache.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-designs-at-an-offset">Two designs at an offset</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-designs-with-an-offset">Two designs with an offset</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisitions">Acquisitions</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-proxy-phase">The proxy phase</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#phase-applied-by-the-proxy">Phase applied by the proxy</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images">Images</a></li>
 </ul>
   </nav></div>

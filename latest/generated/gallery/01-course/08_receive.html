@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>8. Work as the readouts arrive &#8212; pulserver documentation</title>
+    <title>8. Online recon with receive() &#8212; pulserver documentation</title>
   
   
   
@@ -68,8 +68,8 @@
     <link rel="icon" href="../../../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="9. Test your pair on the virtual scanner" href="09_testing_on_the_virtual_scanner.html" />
-    <link rel="prev" title="7. Your recon plugin" href="07_recon_plugin.html" />
+    <link rel="next" title="Tours" href="../../../examples/tours.html" />
+    <link rel="prev" title="7. Recon plugin" href="07_recon_plugin.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -239,21 +239,20 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="02_three_hooks.html">2. The three hooks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. An evaluate() like a product</a></li>
-<li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="06_reconstruction_plugin.html">6. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="07_recon_plugin.html">7. Your recon plugin</a></li>
-<li class="toctree-l3 current active"><a class="current reference internal" href="#">8. Work as the readouts arrive</a></li>
-<li class="toctree-l3"><a class="reference internal" href="09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">8. Online recon with receive()</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
 </ul>
 </details></li>
 </ul>
@@ -483,7 +482,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>8. Work as the readouts arrive</h1>
+    <h1>8. Online recon with receive()</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -494,12 +493,12 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-series">The series</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-chain">The chain</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-own-gadget">Your own gadget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gadget-chain">Gadget chain</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-custom-gadget">A custom gadget</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-recon-plugin">The recon plugin</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-turn">Your turn</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#take-home">Take-home</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#specification">Specification</a></li>
 </ul>
             </nav>
         </div>
@@ -516,8 +515,8 @@
 <p><a class="reference internal" href="#sphx-glr-download-generated-gallery-01-course-08-receive-py"><span class="std std-ref">Go to the end</span></a>
 to download the full example code.</p>
 </div>
-<section class="sphx-glr-example-title" id="work-as-the-readouts-arrive">
-<span id="sphx-glr-generated-gallery-01-course-08-receive-py"></span><h1>8. Work as the readouts arrive<a class="headerlink" href="#work-as-the-readouts-arrive" title="Link to this heading">#</a></h1>
+<section class="sphx-glr-example-title" id="online-recon-with-receive">
+<span id="sphx-glr-generated-gallery-01-course-08-receive-py"></span><h1>8. Online recon with receive()<a class="headerlink" href="#online-recon-with-receive" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/latest/_colab/01-course/08_receive.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>In lesson 7 your recon plugin waited for the last line of the slice, then
@@ -537,8 +536,8 @@ builds that chain on a 32-channel head coil.</p>
 <li><p>Write a gadget of your own, and see what each stage hands on.</p></li>
 <li><p>Keep <code class="docutils literal notranslate"><span class="pre">recon</span></code> to the solve.</p></li>
 </ul>
-<p>Previous: <a class="reference internal" href="07_recon_plugin.html"><span class="doc">7. Your recon plugin</span></a>. Next: <a class="reference internal" href="09_testing_on_the_virtual_scanner.html"><span class="doc">9. Test your pair on the virtual scanner</span></a>,
-where your sequence and recon plugins scan together.</p>
+<p>Previous: <a class="reference internal" href="07_recon_plugin.html"><span class="doc">7. Recon plugin</span></a>. This is the last lesson of the course; the
+<a class="reference internal" href="../../../examples/tours.html"><span class="doc">tours</span></a> follow.</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>96
 </pre></div>
 </div>
@@ -563,8 +562,8 @@ each: 32 channels x 256 samples
 </pre></div>
 </div>
 </section>
-<section id="the-chain">
-<h2>The chain<a class="headerlink" href="#the-chain" title="Link to this heading">#</a></h2>
+<section id="gadget-chain">
+<h2>Gadget chain<a class="headerlink" href="#gadget-chain" title="Link to this heading">#</a></h2>
 <p>Three gadgets pulserver ships, in this order, each calling bartorch:</p>
 <ol class="arabic simple">
 <li><p><a class="reference internal" href="../../pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> collects the noise readouts and
@@ -586,8 +585,8 @@ to the field of view, 128 samples.</p></li>
 channels by signal over <em>white</em> noise; the crop comes after both, which
 act on all the samples.</p>
 </section>
-<section id="your-own-gadget">
-<h2>Your own gadget<a class="headerlink" href="#your-own-gadget" title="Link to this heading">#</a></h2>
+<section id="a-custom-gadget">
+<h2>A custom gadget<a class="headerlink" href="#a-custom-gadget" title="Link to this heading">#</a></h2>
 <p>A gadget is a class with a <code class="docutils literal notranslate"><span class="pre">__call__(acquisition,</span> <span class="pre">data)</span></code> that returns
 the samples to hand on, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to drop the readout. Here is one that
 changes nothing: it notes the shape of what passes, so you can put a copy
@@ -670,7 +669,7 @@ the crop with 128 samples.</p>
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">recon after the last line: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a><span class="p">[</span><span class="s1">'</span><span class="s1">recon</span><span class="s1">'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <img src="../../../_images/sphx_glr_08_receive_001.png" srcset="../../../_images/sphx_glr_08_receive_001.png" alt="noise, as received, noise, whitened, image, 8 virtual channels" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>buffer recon receives: (8, 64, 128), 0.52 MB
-recon after the last line: 0.14 s
+recon after the last line: 0.13 s
 </pre></div>
 </div>
 <p>Left, the correlation between the 32 channels’ noise as the scanner sends
@@ -702,8 +701,8 @@ on 8 channels.</p></li>
 use it to look inside the chain too.</p></li>
 </ul>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
+<section id="specification">
+<h2>Specification<a class="headerlink" href="#specification" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Write a pulserver recon plugin for the gre2d plugin of lesson 3 with
 gadgets, in order: Prewhiten(required=True) on the noise prescan,
 CompressChannels(8), RemoveReadoutOversampling(); trigger on
@@ -713,7 +712,7 @@ each gadget with a pass-through gadget, the channel noise correlation
 before and after whitening, and the size of the buffer recon receives.
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 7.393 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 6.798 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-08-receive-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/2200454540995d22ebd358ec40cc5bb8/08_receive.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">08_receive.ipynb</span></code></a></p>
@@ -746,15 +745,15 @@ before and after whitening, and the size of the buffer recon receives.
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">7. Your recon plugin</p>
+        <p class="prev-next-title">7. Recon plugin</p>
       </div>
     </a>
     <a class="right-next"
-       href="09_testing_on_the_virtual_scanner.html"
+       href="../../../examples/tours.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">9. Test your pair on the virtual scanner</p>
+        <p class="prev-next-title">Tours</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -777,12 +776,12 @@ before and after whitening, and the size of the buffer recon receives.
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-series">The series</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-chain">The chain</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-own-gadget">Your own gadget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gadget-chain">Gadget chain</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-custom-gadget">A custom gadget</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-recon-plugin">The recon plugin</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-turn">Your turn</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#take-home">Take-home</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#specification">Specification</a></li>
 </ul>
   </nav></div>
 

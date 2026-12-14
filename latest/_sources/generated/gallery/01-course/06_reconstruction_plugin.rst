@@ -18,9 +18,9 @@
 .. _sphx_glr_generated_gallery_01-course_06_reconstruction_plugin.py:
 
 
-============================
-6. What your recon receives
-============================
+=================================
+6. MRD data received by the recon
+=================================
 
 The scanner sends its raw data back the way Gadgetron expects it: as an
 ISMRMRD (MRD) stream, a header followed by one *acquisition* per readout. A
@@ -55,8 +55,8 @@ where your plugin reconstructs the image.
 
 .. GENERATED FROM PYTHON SOURCE LINES 40-48
 
-A series from the virtual scanner
----------------------------------
+The series
+----------
 
 The console generates ``gre2d`` at 64 by 64, as in
 lesson 1. :func:`~pulserver.virtual.simulate` plays it on a phantom of two
@@ -123,8 +123,8 @@ the samples of each readout.
 
 .. GENERATED FROM PYTHON SOURCE LINES 89-94
 
-As the scanner sends it
------------------------
+Raw data
+--------
 
 Open the file with the ``ismrmrd`` package, as a Gadgetron gadget would see
 the stream:
@@ -169,8 +169,8 @@ of slice 0, with no flags but the one that ends the measurement. Sorting these r
 impossible: the scanner played your sequence without knowing what each
 readout encodes.
 
-What pulserver fills in
------------------------
+Header enrichment
+-----------------
 
 The sequence carries this information. Its *labels*, the ``pp.make_label`` events of
 Pulseq (``LIN``, ``SLC``, ...), say which line and slice each readout
@@ -240,8 +240,8 @@ top. A sequence with another order, or with interleaved slices, is sorted
 the same way: the counters say where each readout goes, whatever the order
 it arrives in.
 
-A plugin that reconstructs nothing
-----------------------------------
+An empty recon plugin
+---------------------
 
 A recon plugin works like a Gadgetron chain, in two stages.
 
@@ -352,8 +352,8 @@ This is the k-space it received, one panel per coil:
 
 .. GENERATED FROM PYTHON SOURCE LINES 262-306
 
-If you know Gadgetron
----------------------
+Comparison with Gadgetron
+-------------------------
 
 The pieces map one to one:
 
@@ -382,8 +382,8 @@ own sequence writes them; here pulserver writes them from your Pulseq
 labels, and the sorting needs no sequence-specific code in the
 reconstruction.
 
-As a spec
----------
+Specification
+-------------
 
 What this lesson did, stated the way you would ask an agent for it:
 
@@ -400,7 +400,7 @@ What this lesson did, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.598 seconds)
+   **Total running time of the script:** (0 minutes 0.603 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_06_reconstruction_plugin.py:

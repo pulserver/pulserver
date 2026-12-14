@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Protocol resolution for a 2D gradient echo &#8212; pulserver documentation</title>
+    <title>Bandwidth and minimum TE of a 2D GRE &#8212; pulserver documentation</title>
   
   
   
@@ -66,7 +66,7 @@
     <link rel="icon" href="../../../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="Segmentation of a sequence for the scanner" href="02_segmentation.html" />
+    <link rel="next" title="Virtual segments of the shipped sequences" href="02_segmentation.html" />
     <link rel="prev" title="Tours" href="../../../examples/tours.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -237,21 +237,20 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/02_three_hooks.html">2. The three hooks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/08_receive.html">8. Work as the readouts arrive</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/08_receive.html">8. Online recon with receive()</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l3 current active"><a class="current reference internal" href="#">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Bandwidth and minimum TE of a 2D GRE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="02_segmentation.html">Virtual segments of the shipped sequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
 </ul>
 </details></li>
 </ul>
@@ -481,7 +480,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Protocol resolution for a 2D gradient echo</h1>
+    <h1>Bandwidth and minimum TE of a 2D GRE</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -491,10 +490,10 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-plugin">The plugin</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plugin">Plugin</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#receiver-bandwidth">Receiver bandwidth</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shortest-echo-time">Shortest echo time</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#infeasible-requests-and-repeated-resolution">Infeasible requests and repeated resolution</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#minimum-te">Minimum TE</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#refused-and-repeated-requests">Refused and repeated requests</a></li>
 </ul>
             </nav>
         </div>
@@ -511,14 +510,14 @@
 <p><a class="reference internal" href="#sphx-glr-download-generated-gallery-02-tours-01-protocol-resolution-py"><span class="std std-ref">Go to the end</span></a>
 to download the full example code.</p>
 </div>
-<section class="sphx-glr-example-title" id="protocol-resolution-for-a-2d-gradient-echo">
-<span id="sphx-glr-generated-gallery-02-tours-01-protocol-resolution-py"></span><h1>Protocol resolution for a 2D gradient echo<a class="headerlink" href="#protocol-resolution-for-a-2d-gradient-echo" title="Link to this heading">#</a></h1>
+<section class="sphx-glr-example-title" id="bandwidth-and-minimum-te-of-a-2d-gre">
+<span id="sphx-glr-generated-gallery-02-tours-01-protocol-resolution-py"></span><h1>Bandwidth and minimum TE of a 2D GRE<a class="headerlink" href="#bandwidth-and-minimum-te-of-a-2d-gre" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/latest/_colab/02-tours/01_protocol_resolution.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this Tour you resolve prescriptions of a 2D gradient echo the way a design
-call does for the scanner UI. You see two things the resolved protocol depends
-on: the receiver bandwidth the readout realizes on the sampling rasters, and
-the shortest echo time the readout admits.</p>
+<p>This tour resolves prescriptions of a 2D gradient echo as a design call does
+for the scanner UI, and shows two values the resolved protocol depends on: the
+receiver bandwidth the readout achieves on the sampling rasters, and the
+minimum echo time of the readout.</p>
 <p><strong>Prerequisites:</strong> lessons 1 and 2 of the <a class="reference internal" href="../../../examples/course.html"><span class="doc">course</span></a>.</p>
 <p>pulserver resolves a request by evaluating the protocol under the scanner
 limits and reading back the values the design achieved
@@ -526,8 +525,8 @@ limits and reading back the values the design achieved
 to five protocol entries. To keep the plugin short, its <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> designs
 the whole scan. The shipped plugins, and lesson 3, design one repetition, so
 the time an edit takes does not grow with the matrix.</p>
-<section id="the-plugin">
-<h2>The plugin<a class="headerlink" href="#the-plugin" title="Link to this heading">#</a></h2>
+<section id="plugin">
+<h2>Plugin<a class="headerlink" href="#plugin" title="Link to this heading">#</a></h2>
 <p>The plugin maps the interpreter’s parameter names to keyword arguments of
 <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>. Times are exchanged in integer microseconds and the field of view
 in mm. The <em>Minimum</em> preset of TE and TR asks for the shortest time the
@@ -655,8 +654,8 @@ requested  190.0 kHz -&gt; achieved  133.3 kHz
 </pre></div>
 </div>
 </section>
-<section id="shortest-echo-time">
-<h2>Shortest echo time<a class="headerlink" href="#shortest-echo-time" title="Link to this heading">#</a></h2>
+<section id="minimum-te">
+<h2>Minimum TE<a class="headerlink" href="#minimum-te" title="Link to this heading">#</a></h2>
 <p>The <em>Minimum</em> preset of TE resolves to the echo time of the design, in
 integer microseconds. Before the echo come the excitation, the
 slice-selection rephaser, the readout prewinder and the first half of the
@@ -676,8 +675,8 @@ the bandwidth.</p>
 </span><span class="p">}</span><span class="w">
 </span></pre></div></div>
 <img src="../../../_images/sphx_glr_01_protocol_resolution_002.png" srcset="../../../_images/sphx_glr_01_protocol_resolution_002.png" alt="01 protocol resolution" class = "sphx-glr-single-img"/></section>
-<section id="infeasible-requests-and-repeated-resolution">
-<h2>Infeasible requests and repeated resolution<a class="headerlink" href="#infeasible-requests-and-repeated-resolution" title="Link to this heading">#</a></h2>
+<section id="refused-and-repeated-requests">
+<h2>Refused and repeated requests<a class="headerlink" href="#refused-and-repeated-requests" title="Link to this heading">#</a></h2>
 <p>A prescription the design cannot realize is invalid. The reply carries the
 request unchanged and the message of the error the design raised. The
 interpreter shows that message to the operator.</p>
@@ -750,7 +749,7 @@ True scan time 41.0 s
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Segmentation of a sequence for the scanner</p>
+        <p class="prev-next-title">Virtual segments of the shipped sequences</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -772,10 +771,10 @@ True scan time 41.0 s
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-plugin">The plugin</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plugin">Plugin</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#receiver-bandwidth">Receiver bandwidth</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shortest-echo-time">Shortest echo time</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#infeasible-requests-and-repeated-resolution">Infeasible requests and repeated resolution</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#minimum-te">Minimum TE</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#refused-and-repeated-requests">Refused and repeated requests</a></li>
 </ul>
   </nav></div>
 

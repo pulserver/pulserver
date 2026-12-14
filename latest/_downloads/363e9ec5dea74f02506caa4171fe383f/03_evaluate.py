@@ -1,7 +1,7 @@
 """
-================================
-3. An evaluate() like a product
-================================
+=======================
+3. Efficient evaluate()
+=======================
 
 In lesson 2 your plugin scanned, but the operator saw nothing while editing:
 no TE, no TR, no scan time, and a TE the readout cannot reach was accepted
@@ -31,8 +31,8 @@ import matplotlib.pyplot as plt
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 # %%
-# Your plugin of lesson 2
-# -----------------------
+# The plugin from lesson 2
+# ------------------------
 #
 # The sequence functions of lesson 2, unchanged: the scan and the noise
 # scan.
@@ -88,6 +88,10 @@ def gre2d(
     spoiler = pp.make_trapezoid(
         "z", area=2 * n_readout / FOV, duration=2e-3, system=system
     )
+    # The largest phase encode, line 0; every line plays it scaled.
+    phase = pp.make_trapezoid(
+        "y", area=-n_lines / 2 / FOV, duration=1e-3, system=system
+    )
 
     # Shortest TE: from the RF centre to the centre of the readout.
     raster = system.block_duration_raster
@@ -129,10 +133,10 @@ def gre2d(
     seq = pp.Sequence(system)
     for line, rf_phase in zip(plays, rf_phases, strict=True):
         rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
-        area = 0.0 if line is None else (line - n_lines / 2) / FOV
-        phase = pp.make_trapezoid("y", area=area, duration=1e-3, system=system)
+        scale = 0.0 if line is None else 1 - 2 * line / n_lines
+        encode = pp.scale_grad(phase, scale)
         seq.add_block(rf, gz)  # excite the slice
-        seq.add_block(gz_rephase, prephase, phase)  # encode the line
+        seq.add_block(gz_rephase, prephase, encode)  # encode the line
         seq.add_block(te_fill)
         if line is None:
             seq.add_block(readout)  # dummy: no ADC
@@ -140,7 +144,7 @@ def gre2d(
             seq.add_block(
                 readout, adc, pp.make_label(type="SET", label="LIN", value=line)
             )
-        seq.add_block(spoiler, pp.scale_grad(phase, -1))  # rewind, spoil
+        seq.add_block(spoiler, pp.scale_grad(encode, -1))  # rewind, spoil
         seq.add_block(fill)
 
     seq.set_definition("FOV", [FOV, FOV, slice_thickness])
@@ -162,8 +166,8 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 
 
 # %%
-# Which TR to design
-# ------------------
+# Choice of the TR
+# ----------------
 #
 # ``evaluate()`` runs on every keystroke, and the operator waits for it: a
 # few tens of milliseconds is the budget, whatever the protocol. This small
@@ -183,8 +187,8 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 # The scan time is counted, not designed: the noise scan, then the dummies
 # and one TR per line.
 #
-# Your evaluate
-# -------------
+# ``evaluate()``
+# --------------
 #
 # ``evaluate()`` receives the limits and the protocol, and returns an
 # :class:`~pulserver.design.Evaluation`:
@@ -193,9 +197,10 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 #   so *Minimum* comes back as a number;
 # - the scan time, in seconds;
 # - ``rf_layout``, the RF of one TR, from which the scanner computes SAR and
-#   peak B1. With ``scaled=True`` each excitation scales with the flip angle;
+#   peak B1;
 # - ``grad_layout``, the gradients of one TR and the period they repeat at,
-#   from which the scanner computes gradient heating;
+#   from which the scanner computes gradient heating; ``control=UIParam.TR``
+#   marks that period as the operator's TR (see below);
 # - ``sequence``, the TR itself, on which pulserver checks nerve stimulation
 #   and slew rate before the scan is designed.
 #
@@ -262,8 +267,8 @@ class Gre2D(SequencePlugin):
 plugin = Gre2D()
 
 # %%
-# What the operator gets back
-# ---------------------------
+# Console values
+# --------------
 #
 # The edits of lesson 2, now answered by your ``evaluate()``. A preset
 # travels as a negative code (``TEPreset.MINIMUM.value``), which the scanner
@@ -290,8 +295,8 @@ for typed, value in (
 # and the TR as the shortest that TE allows. The scan time is on the console
 # before anything is designed.
 #
-# What the scanner gets back
-# --------------------------
+# RF and gradient layouts
+# -----------------------
 #
 # The operator never sees the layouts, but the scanner does. From the RF
 # layout it computes SAR and peak B1 for this protocol, and from the gradient
@@ -300,8 +305,8 @@ for typed, value in (
 # stretched, before the operator presses *Scan*.
 validation = plugin.validate(system, {UIParam.FLIP: 30})
 rf = validation.rf_layout
-print(f"RF layout: {len(rf.control)} pulse per TR of {rf.period * 1e3:.2f} ms")
-print(f"  each scaled by: {[str(control) for control in rf.control]}")
+n_pulses = len(rf.instances.definition)
+print(f"RF layout: {n_pulses} pulse per TR of {rf.period * 1e3:.2f} ms")
 for repetition in validation.grad_layout.repetitions:
     print(
         f"gradient layout: '{repetition.name}', one TR every "
@@ -309,12 +314,25 @@ for repetition in validation.grad_layout.repetitions:
     )
 
 # %%
-# One pulse per TR, whose amplitude follows the flip angle; one gradient
-# repetition, whose period is the TR. That is all a scanner needs to cost any
-# flip angle and TR, and it is why ``evaluate()`` never needs the scan.
+# One pulse per TR, at the amplitude of this protocol's flip angle, and one
+# gradient repetition, whose period is the TR. That is all a scanner needs to
+# cost the protocol, and it is why ``evaluate()`` never needs the scan.
 #
-# evaluate() and generate() agree
-# -------------------------------
+# ``control=UIParam.TR`` on the gradient repetition tells the scanner what
+# to lengthen when the gradient heating does not fit in the period:
+#
+# - with it, the period is the operator's TR. The scanner computes the TR at
+#   which the heating fits; with TR on *Minimum* it validates again at that
+#   TR, so the console shows the longer TR, as a product sequence does;
+# - without it, the period belongs to the subsequence, as for a prescan
+#   played at its own rate. No console TR lengthens it: at download the
+#   scanner lengthens the period the design states for that subsequence, or
+#   lowers the gradients.
+#
+# Here the only repetition is the imaging TR, so it carries the control.
+#
+# ``evaluate()`` vs ``generate()``
+# --------------------------------
 #
 # What ``evaluate()`` reports is your plugin's responsibility: pulserver
 # passes it on as it is. A preview that disagrees with the scan is worse than
@@ -353,8 +371,8 @@ for request in (
 # plugin's tests: it fails the day someone changes the sequence and forgets
 # ``evaluate()``.
 #
-# How fast
-# --------
+# Latency
+# -------
 #
 # Now time both hooks as the operator adds lines. ``plugin.validate`` is the
 # whole round pulserver runs on an edit, ``evaluate()`` included;
@@ -457,8 +475,8 @@ plt.show()
 # - Build the TR from the same functions the scan uses, and test that
 #   ``evaluate()`` and ``generate()`` agree.
 #
-# As a spec
-# ---------
+# Specification
+# -------------
 #
 # What this lesson built, stated the way you would ask an agent for it:
 #

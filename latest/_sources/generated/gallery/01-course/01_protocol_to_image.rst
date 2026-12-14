@@ -18,9 +18,9 @@
 .. _sphx_glr_generated_gallery_01-course_01_protocol_to_image.py:
 
 
-==================
-1. Your first scan
-==================
+====================================
+1. First scan on the virtual scanner
+====================================
 
 In this lesson you run a whole scan without writing any plugin. You use a
 sequence and a reconstruction that ship with pulserver (``gre2d``, a 2D
@@ -53,8 +53,8 @@ Next: :doc:`02_three_hooks`, where you write the sequence plugin yourself.
 
 .. GENERATED FROM PYTHON SOURCE LINES 37-49
 
-A scanner in your notebook
---------------------------
+The virtual scanner
+-------------------
 
 A :class:`~pulserver.virtual.Console` stands in for the scanner: it makes
 the same calls a scanner makes, plays the sequence on a phantom, and
@@ -97,8 +97,8 @@ defaults. The **store** is the folder where finished sequences are kept.
 
 .. GENERATED FROM PYTHON SOURCE LINES 68-75
 
-Step 1: the protocol
---------------------
+1. Protocol
+-----------
 
 When the operator opens a sequence, the scanner asks pulserver which
 parameters to show. This is the reply for ``gre2d``: one line per parameter,
@@ -142,8 +142,8 @@ it.
 
 .. GENERATED FROM PYTHON SOURCE LINES 82-89
 
-Step 2: an edit
----------------
+2. Editing a value
+------------------
 
 The operator changes the matrix to 64 by 64. The scanner sends the new values
 back, and pulserver asks the sequence what it can achieve with them. The
@@ -183,8 +183,8 @@ sequence had to change: here the receiver bandwidth.
 
 .. GENERATED FROM PYTHON SOURCE LINES 103-109
 
-Step 3: the sequence for the scanner
-------------------------------------
+3. Sequence design
+------------------
 
 The operator presses *Scan*. pulserver designs the whole sequence, checks it
 against the limits, converts it into the cache the scanner plays and keeps
@@ -207,7 +207,7 @@ both in the store, under the scan that plays them.
 
  .. code-block:: none
 
-    GENERATED eb08afa947ae5b7960
+    GENERATED 95a0399d10ffd6fbc4
 
     ['manifest.json', 'resolved.protocol', 'sequence.pseg', 'sequence.seq']
 
@@ -216,8 +216,8 @@ both in the store, under the scan that plays them.
 
 .. GENERATED FROM PYTHON SOURCE LINES 115-126
 
-Steps 4 to 6: scan and reconstruct
-----------------------------------
+4 to 6. Scan and reconstruction
+-------------------------------
 
 An exam puts a subject in the scanner. Here it is a phantom of eight vials,
 seven of water with different T1 and T2 and one of fat, in the body coil.
@@ -280,8 +280,8 @@ reconstructed from raw data the virtual scanner simulated, at the 64 x 64
 matrix you set. Both are drawn on the same millimetre scale: your image
 covers the protocol's 220 mm field of view, the localizer a wider one.
 
-What you just ran
------------------
+Summary
+-------
 
 Each call above was one step of a scan. The rest of the course opens them in
 the same order:
@@ -308,8 +308,8 @@ the same order:
   steps 5 and 6.
 - Lesson 6 puts your two plugins together on the virtual scanner: step 4.
 
-As a spec
----------
+Specification
+-------------
 
 What this lesson did, stated the way you would ask an agent for it:
 
@@ -323,7 +323,7 @@ What this lesson did, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.549 seconds)
+   **Total running time of the script:** (0 minutes 0.564 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_01_protocol_to_image.py:

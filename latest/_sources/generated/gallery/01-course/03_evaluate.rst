@@ -18,9 +18,9 @@
 .. _sphx_glr_generated_gallery_01-course_03_evaluate.py:
 
 
-================================
-3. An evaluate() like a product
-================================
+=======================
+3. Efficient evaluate()
+=======================
 
 In lesson 2 your plugin scanned, but the operator saw nothing while editing:
 no TE, no TR, no scan time, and a TE the readout cannot reach was accepted
@@ -51,13 +51,13 @@ plays it.
 
 .. GENERATED FROM PYTHON SOURCE LINES 34-39
 
-Your plugin of lesson 2
------------------------
+The plugin from lesson 2
+------------------------
 
 The sequence functions of lesson 2, unchanged: the scan and the noise
 scan.
 
-.. GENERATED FROM PYTHON SOURCE LINES 39-164
+.. GENERATED FROM PYTHON SOURCE LINES 39-168
 
 .. code-block:: Python
 
@@ -113,6 +113,10 @@ scan.
         spoiler = pp.make_trapezoid(
             "z", area=2 * n_readout / FOV, duration=2e-3, system=system
         )
+        # The largest phase encode, line 0; every line plays it scaled.
+        phase = pp.make_trapezoid(
+            "y", area=-n_lines / 2 / FOV, duration=1e-3, system=system
+        )
 
         # Shortest TE: from the RF centre to the centre of the readout.
         raster = system.block_duration_raster
@@ -154,10 +158,10 @@ scan.
         seq = pp.Sequence(system)
         for line, rf_phase in zip(plays, rf_phases, strict=True):
             rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
-            area = 0.0 if line is None else (line - n_lines / 2) / FOV
-            phase = pp.make_trapezoid("y", area=area, duration=1e-3, system=system)
+            scale = 0.0 if line is None else 1 - 2 * line / n_lines
+            encode = pp.scale_grad(phase, scale)
             seq.add_block(rf, gz)  # excite the slice
-            seq.add_block(gz_rephase, prephase, phase)  # encode the line
+            seq.add_block(gz_rephase, prephase, encode)  # encode the line
             seq.add_block(te_fill)
             if line is None:
                 seq.add_block(readout)  # dummy: no ADC
@@ -165,7 +169,7 @@ scan.
                 seq.add_block(
                     readout, adc, pp.make_label(type="SET", label="LIN", value=line)
                 )
-            seq.add_block(spoiler, pp.scale_grad(phase, -1))  # rewind, spoil
+            seq.add_block(spoiler, pp.scale_grad(encode, -1))  # rewind, spoil
             seq.add_block(fill)
 
         seq.set_definition("FOV", [FOV, FOV, slice_thickness])
@@ -193,10 +197,10 @@ scan.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 165-211
+.. GENERATED FROM PYTHON SOURCE LINES 169-216
 
-Which TR to design
-------------------
+Choice of the TR
+----------------
 
 ``evaluate()`` runs on every keystroke, and the operator waits for it: a
 few tens of milliseconds is the budget, whatever the protocol. This small
@@ -216,8 +220,8 @@ dummies, so the TR and the scan cannot drift apart.
 The scan time is counted, not designed: the noise scan, then the dummies
 and one TR per line.
 
-Your evaluate
--------------
+``evaluate()``
+--------------
 
 ``evaluate()`` receives the limits and the protocol, and returns an
 :class:`~pulserver.design.Evaluation`:
@@ -226,9 +230,10 @@ Your evaluate
   so *Minimum* comes back as a number;
 - the scan time, in seconds;
 - ``rf_layout``, the RF of one TR, from which the scanner computes SAR and
-  peak B1. With ``scaled=True`` each excitation scales with the flip angle;
+  peak B1;
 - ``grad_layout``, the gradients of one TR and the period they repeat at,
-  from which the scanner computes gradient heating;
+  from which the scanner computes gradient heating; ``control=UIParam.TR``
+  marks that period as the operator's TR (see below);
 - ``sequence``, the TR itself, on which pulserver checks nerve stimulation
   and slew rate before the scan is designed.
 
@@ -242,7 +247,7 @@ argument of ``gre2d`` keeps its default, in ``evaluate()`` as in
 The plugin of lesson 2 is unchanged but for ``evaluate()``, and the noise
 scan's size, now named once for both hooks.
 
-.. GENERATED FROM PYTHON SOURCE LINES 211-264
+.. GENERATED FROM PYTHON SOURCE LINES 216-269
 
 .. code-block:: Python
 
@@ -306,16 +311,16 @@ scan's size, now named once for both hooks.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 265-271
+.. GENERATED FROM PYTHON SOURCE LINES 270-276
 
-What the operator gets back
----------------------------
+Console values
+--------------
 
 The edits of lesson 2, now answered by your ``evaluate()``. A preset
 travels as a negative code (``TEPreset.MINIMUM.value``), which the scanner
 shows as *Minimum* in the menu.
 
-.. GENERATED FROM PYTHON SOURCE LINES 271-287
+.. GENERATED FROM PYTHON SOURCE LINES 276-292
 
 .. code-block:: Python
 
@@ -350,15 +355,15 @@ shows as *Minimum* in the menu.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 288-301
+.. GENERATED FROM PYTHON SOURCE LINES 293-306
 
 The 2 ms echo time is refused while the operator types it, with your
 function's own message. *Minimum* comes back as the TE the readout allows,
 and the TR as the shortest that TE allows. The scan time is on the console
 before anything is designed.
 
-What the scanner gets back
---------------------------
+RF and gradient layouts
+-----------------------
 
 The operator never sees the layouts, but the scanner does. From the RF
 layout it computes SAR and peak B1 for this protocol, and from the gradient
@@ -366,14 +371,14 @@ layout the heating of the gradient coil, the way a product sequence's
 timing calculation does. A protocol over a limit is then refused, or its TR
 stretched, before the operator presses *Scan*.
 
-.. GENERATED FROM PYTHON SOURCE LINES 301-311
+.. GENERATED FROM PYTHON SOURCE LINES 306-316
 
 .. code-block:: Python
 
     validation = plugin.validate(system, {UIParam.FLIP: 30})
     rf = validation.rf_layout
-    print(f"RF layout: {len(rf.control)} pulse per TR of {rf.period * 1e3:.2f} ms")
-    print(f"  each scaled by: {[str(control) for control in rf.control]}")
+    n_pulses = len(rf.instances.definition)
+    print(f"RF layout: {n_pulses} pulse per TR of {rf.period * 1e3:.2f} ms")
     for repetition in validation.grad_layout.repetitions:
         print(
             f"gradient layout: '{repetition.name}', one TR every "
@@ -389,20 +394,32 @@ stretched, before the operator presses *Scan*.
  .. code-block:: none
 
     RF layout: 1 pulse per TR of 6.92 ms
-      each scaled by: ['flip']
     gradient layout: 'main', one TR every 6.92 ms, period follows TR
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 312-324
+.. GENERATED FROM PYTHON SOURCE LINES 317-342
 
-One pulse per TR, whose amplitude follows the flip angle; one gradient
-repetition, whose period is the TR. That is all a scanner needs to cost any
-flip angle and TR, and it is why ``evaluate()`` never needs the scan.
+One pulse per TR, at the amplitude of this protocol's flip angle, and one
+gradient repetition, whose period is the TR. That is all a scanner needs to
+cost the protocol, and it is why ``evaluate()`` never needs the scan.
 
-evaluate() and generate() agree
--------------------------------
+``control=UIParam.TR`` on the gradient repetition tells the scanner what
+to lengthen when the gradient heating does not fit in the period:
+
+- with it, the period is the operator's TR. The scanner computes the TR at
+  which the heating fits; with TR on *Minimum* it validates again at that
+  TR, so the console shows the longer TR, as a product sequence does;
+- without it, the period belongs to the subsequence, as for a prescan
+  played at its own rate. No console TR lengthens it: at download the
+  scanner lengthens the period the design states for that subsequence, or
+  lowers the gradients.
+
+Here the only repetition is the imaging TR, so it carries the control.
+
+``evaluate()`` vs ``generate()``
+--------------------------------
 
 What ``evaluate()`` reports is your plugin's responsibility: pulserver
 passes it on as it is. A preview that disagrees with the scan is worse than
@@ -410,7 +427,7 @@ none. Check it the way pulserver's own tests check every shipped plugin:
 for a few protocols, evaluate, then generate, and compare the TE, the TR
 and the scan time of what was written.
 
-.. GENERATED FROM PYTHON SOURCE LINES 324-351
+.. GENERATED FROM PYTHON SOURCE LINES 342-369
 
 .. code-block:: Python
 
@@ -457,20 +474,20 @@ and the scan time of what was written.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 352-362
+.. GENERATED FROM PYTHON SOURCE LINES 370-380
 
 Same TR, same scan time, to the microsecond. Add a check like this to your
 plugin's tests: it fails the day someone changes the sequence and forgets
 ``evaluate()``.
 
-How fast
---------
+Latency
+-------
 
 Now time both hooks as the operator adds lines. ``plugin.validate`` is the
 whole round pulserver runs on an edit, ``evaluate()`` included;
 ``plugin.design`` is *Scan*.
 
-.. GENERATED FROM PYTHON SOURCE LINES 362-401
+.. GENERATED FROM PYTHON SOURCE LINES 380-419
 
 .. code-block:: Python
 
@@ -511,7 +528,7 @@ whole round pulserver runs on an edit, ``evaluate()`` included;
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 402-420
+.. GENERATED FROM PYTHON SOURCE LINES 420-438
 
 The edit costs the same however many lines are prescribed, because it
 designs one TR; *Scan* grows with the scan, and the operator pays it once.
@@ -532,7 +549,7 @@ Expose the readout matrix, ``UIParam.NX`` (``n_readout``, 64 to 256,
 even), and ask for the *Minimum* TE at 64, 128 and 256. Why does the
 minimum TE grow, and why does ``evaluate()`` need no change?
 
-.. GENERATED FROM PYTHON SOURCE LINES 422-475
+.. GENERATED FROM PYTHON SOURCE LINES 440-493
 
 .. raw:: html
 
@@ -572,8 +589,8 @@ Take-home
 - Build the TR from the same functions the scan uses, and test that
   ``evaluate()`` and ``generate()`` agree.
 
-As a spec
----------
+Specification
+-------------
 
 What this lesson built, stated the way you would ask an agent for it:
 
@@ -591,7 +608,7 @@ What this lesson built, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.218 seconds)
+   **Total running time of the script:** (0 minutes 0.174 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_03_evaluate.py:

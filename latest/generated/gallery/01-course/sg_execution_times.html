@@ -237,21 +237,20 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="02_three_hooks.html">2. The three hooks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. An evaluate() like a product</a></li>
-<li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="06_reconstruction_plugin.html">6. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="07_recon_plugin.html">7. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="08_receive.html">8. Work as the readouts arrive</a></li>
-<li class="toctree-l3"><a class="reference internal" href="09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="08_receive.html">8. Online recon with receive()</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
 </ul>
 </details></li>
 </ul>
@@ -495,7 +494,7 @@
                   
   <section id="computation-times">
 <span id="sphx-glr-generated-gallery-01-course-sg-execution-times"></span><h1>Computation times<a class="headerlink" href="#computation-times" title="Link to this heading">#</a></h1>
-<p><strong>00:39.492</strong> total execution time for 9 files <strong>from generated/gallery/01-course</strong>:</p>
+<p><strong>00:24.990</strong> total execution time for 8 files <strong>from generated/gallery/01-course</strong>:</p>
 <div class="docutils container">
 <style scoped>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet" />
@@ -516,40 +515,36 @@ $(document).ready( function () {
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="05_fse_evaluate.html#sphx-glr-generated-gallery-01-course-05-fse-evaluate-py"><span class="std std-ref">5. When one TR is too slow: 3D FSE</span></a> (<code class="docutils literal notranslate"><span class="pre">05_fse_evaluate.py</span></code>)</p></td>
-<td><p>00:15.569</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="05_fse_evaluate.html#sphx-glr-generated-gallery-01-course-05-fse-evaluate-py"><span class="std std-ref">5. 3D FSE with an approximate evaluate()</span></a> (<code class="docutils literal notranslate"><span class="pre">05_fse_evaluate.py</span></code>)</p></td>
+<td><p>00:15.626</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="09_testing_on_the_virtual_scanner.html#sphx-glr-generated-gallery-01-course-09-testing-on-the-virtual-scanner-py"><span class="std std-ref">9. Test your pair on the virtual scanner</span></a> (<code class="docutils literal notranslate"><span class="pre">09_testing_on_the_virtual_scanner.py</span></code>)</p></td>
-<td><p>00:13.939</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="08_receive.html#sphx-glr-generated-gallery-01-course-08-receive-py"><span class="std std-ref">8. Online recon with receive()</span></a> (<code class="docutils literal notranslate"><span class="pre">08_receive.py</span></code>)</p></td>
+<td><p>00:06.798</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="08_receive.html#sphx-glr-generated-gallery-01-course-08-receive-py"><span class="std std-ref">8. Work as the readouts arrive</span></a> (<code class="docutils literal notranslate"><span class="pre">08_receive.py</span></code>)</p></td>
-<td><p>00:07.393</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="07_recon_plugin.html#sphx-glr-generated-gallery-01-course-07-recon-plugin-py"><span class="std std-ref">7. Recon plugin</span></a> (<code class="docutils literal notranslate"><span class="pre">07_recon_plugin.py</span></code>)</p></td>
+<td><p>00:00.632</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="07_recon_plugin.html#sphx-glr-generated-gallery-01-course-07-recon-plugin-py"><span class="std std-ref">7. Your recon plugin</span></a> (<code class="docutils literal notranslate"><span class="pre">07_recon_plugin.py</span></code>)</p></td>
-<td><p>00:00.630</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="06_reconstruction_plugin.html#sphx-glr-generated-gallery-01-course-06-reconstruction-plugin-py"><span class="std std-ref">6. MRD data received by the recon</span></a> (<code class="docutils literal notranslate"><span class="pre">06_reconstruction_plugin.py</span></code>)</p></td>
+<td><p>00:00.603</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="06_reconstruction_plugin.html#sphx-glr-generated-gallery-01-course-06-reconstruction-plugin-py"><span class="std std-ref">6. What your recon receives</span></a> (<code class="docutils literal notranslate"><span class="pre">06_reconstruction_plugin.py</span></code>)</p></td>
-<td><p>00:00.598</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="01_protocol_to_image.html#sphx-glr-generated-gallery-01-course-01-protocol-to-image-py"><span class="std std-ref">1. First scan on the virtual scanner</span></a> (<code class="docutils literal notranslate"><span class="pre">01_protocol_to_image.py</span></code>)</p></td>
+<td><p>00:00.564</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="01_protocol_to_image.html#sphx-glr-generated-gallery-01-course-01-protocol-to-image-py"><span class="std std-ref">1. Your first scan</span></a> (<code class="docutils literal notranslate"><span class="pre">01_protocol_to_image.py</span></code>)</p></td>
-<td><p>00:00.549</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="04_scanner_representation.html#sphx-glr-generated-gallery-01-course-04-scanner-representation-py"><span class="std std-ref">4. Scanner representation</span></a> (<code class="docutils literal notranslate"><span class="pre">04_scanner_representation.py</span></code>)</p></td>
+<td><p>00:00.515</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="04_scanner_representation.html#sphx-glr-generated-gallery-01-course-04-scanner-representation-py"><span class="std std-ref">4. What the scanner plays</span></a> (<code class="docutils literal notranslate"><span class="pre">04_scanner_representation.py</span></code>)</p></td>
-<td><p>00:00.513</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="03_evaluate.html#sphx-glr-generated-gallery-01-course-03-evaluate-py"><span class="std std-ref">3. Efficient evaluate()</span></a> (<code class="docutils literal notranslate"><span class="pre">03_evaluate.py</span></code>)</p></td>
+<td><p>00:00.174</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="03_evaluate.html#sphx-glr-generated-gallery-01-course-03-evaluate-py"><span class="std std-ref">3. An evaluate() like a product</span></a> (<code class="docutils literal notranslate"><span class="pre">03_evaluate.py</span></code>)</p></td>
-<td><p>00:00.218</p></td>
-<td><p>0.0</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="02_three_hooks.html#sphx-glr-generated-gallery-01-course-02-three-hooks-py"><span class="std std-ref">2. The three hooks</span></a> (<code class="docutils literal notranslate"><span class="pre">02_three_hooks.py</span></code>)</p></td>
-<td><p>00:00.084</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="02_three_hooks.html#sphx-glr-generated-gallery-01-course-02-three-hooks-py"><span class="std std-ref">2. Sequence plugin hooks</span></a> (<code class="docutils literal notranslate"><span class="pre">02_three_hooks.py</span></code>)</p></td>
+<td><p>00:00.079</p></td>
 <td><p>0.0</p></td>
 </tr>
 </tbody>

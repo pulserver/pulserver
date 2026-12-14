@@ -18,14 +18,13 @@
 .. _sphx_glr_generated_gallery_02-tours_02_segmentation.py:
 
 
-==========================================
-Segmentation of a sequence for the scanner
-==========================================
+=========================================
+Virtual segments of the shipped sequences
+=========================================
 
-In this Tour you convert shipped pypulseqpp sequences into the scanner
-representation and read what the conversion reduces them to: the repetition
-of each subsequence, the virtual segments it is cut into, and how those counts
-scale with the length of the scan.
+This tour converts shipped pypulseqpp sequences into the scanner
+representation and reports the repetition of each subsequence, the virtual
+segments it is cut into, and how those counts scale with the scan length.
 
 **Prerequisites:** lessons 1 and 3 of the :doc:`course </examples/course>`.
 
@@ -34,7 +33,7 @@ as an execution stream of segment instances. The number of virtual segments,
 not the number of blocks, sets what the interpreter prepares.
 :doc:`/explanations/scanner-representation` describes the model.
 
-.. GENERATED FROM PYTHON SOURCE LINES 18-24
+.. GENERATED FROM PYTHON SOURCE LINES 17-23
 
 
 
@@ -43,17 +42,17 @@ not the number of blocks, sets what the interpreter prepares.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 25-32
+.. GENERATED FROM PYTHON SOURCE LINES 24-31
 
-Repetition of a spin echo
--------------------------
+Spin-echo repetition
+--------------------
 
 The sequence is pypulseqpp's shipped 2D spin echo at its shortest TR. You
 write it to a file and convert it under the scanner limits.
 :func:`~pulserver.ir.convert` writes the IR cache beside the sequence file;
 :func:`~pulserver.ir.summary` reports the segmentation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 32-66
+.. GENERATED FROM PYTHON SOURCE LINES 31-65
 
 .. code-block:: Python
 
@@ -107,7 +106,7 @@ write it to a file and convert it under the scanner limits.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 67-73
+.. GENERATED FROM PYTHON SOURCE LINES 66-72
 
 The repetition is cut only between a readout and the next RF pulse, at a
 block boundary where every gradient is at rest, so the excitation, the
@@ -116,7 +115,7 @@ segment. A pure delay at the edge of a segment has no events, so every such
 delay plays the one pure-delay virtual segment, each with its own duration.
 The execution stream gives the virtual segment of each block:
 
-.. GENERATED FROM PYTHON SOURCE LINES 73-110
+.. GENERATED FROM PYTHON SOURCE LINES 72-109
 
 .. code-block:: Python
 
@@ -142,7 +141,7 @@ The execution stream gives the virtual segment of each block:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-119
+.. GENERATED FROM PYTHON SOURCE LINES 110-118
 
 Scan length
 -----------
@@ -153,7 +152,7 @@ repetitions grow with the scan. The number of virtual segments does not,
 because every repetition plays the same base blocks with a different
 phase-encoding amplitude.
 
-.. GENERATED FROM PYTHON SOURCE LINES 119-139
+.. GENERATED FROM PYTHON SOURCE LINES 118-138
 
 .. code-block:: Python
 
@@ -186,7 +185,7 @@ phase-encoding amplitude.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 140-148
+.. GENERATED FROM PYTHON SOURCE LINES 139-147
 
 Subsequences
 ------------
@@ -197,7 +196,7 @@ and the imaging sequence. :func:`pypulseqpp.sequences.write` writes them as
 separate files linked by the ``NextSequence`` definition. The conversion
 reads the chain as the subsequences of one scan.
 
-.. GENERATED FROM PYTHON SOURCE LINES 148-163
+.. GENERATED FROM PYTHON SOURCE LINES 147-162
 
 .. code-block:: Python
 
@@ -234,7 +233,7 @@ reads the chain as the subsequences of one scan.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 164-168
+.. GENERATED FROM PYTHON SOURCE LINES 163-167
 
 Virtual segments are deduplicated across subsequences as well as within
 one. The reference prescan reverses the sign of the phase-encoding
@@ -244,7 +243,7 @@ base block, so both subsequences play the virtual segments printed above.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.459 seconds)
+   **Total running time of the script:** (0 minutes 0.464 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_02_segmentation.py:

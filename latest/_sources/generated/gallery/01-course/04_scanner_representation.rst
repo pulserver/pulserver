@@ -19,7 +19,7 @@
 
 
 =========================
-4. What the scanner plays
+4. Scanner representation
 =========================
 
 When the operator presses *Scan*, pulserver does three things before the
@@ -92,8 +92,8 @@ written to a Pulseq file as pulserver writes it.
 
 .. GENERATED FROM PYTHON SOURCE LINES 50-66
 
-The checks
-----------
+Hardware checks
+---------------
 
 A sequence designed under the scanner's limits can still break them, for
 example on a rotated slice, where two gradient axes add up on one physical
@@ -165,8 +165,8 @@ ramps fast enough to drive the nerve response just above its threshold.
 
 .. GENERATED FROM PYTHON SOURCE LINES 129-136
 
-Designing under gentler limits
-------------------------------
+Gentler limits
+--------------
 
 The remedy is a change of design, not of the check: design the sequence
 with a lower slew rate, and check it against the same scanner. A scanner can send
@@ -207,8 +207,8 @@ hands your sequence function the gentler ``system``.
 
 The same TE and TR, with the nerve response under its threshold.
 
-What the scanner prepares
--------------------------
+Segments
+--------
 
 The scanner does not read the Pulseq file block by block while it plays.
 pulserver first finds what repeats: the TR, here 6 blocks played once per
@@ -270,8 +270,8 @@ next TR. Every TR plays the two of them in turn, as the scanner will:
 
 .. GENERATED FROM PYTHON SOURCE LINES 227-244
 
-What changes from one TR to the next
-------------------------------------
+Changes between TRs
+-------------------
 
 Every TR plays the same segments, and what differs between TRs, such as the
 phase encoding, is carried by the segment instances. The scanner prepares a segment's timing and waveform shapes once. Each time it
@@ -322,8 +322,8 @@ length of the scan.
 Where the segment boundaries fall can be tuned to the scanner's interpreter;
 :doc:`/explanations/scanner-representation` explains the model.
 
-As a spec
----------
+Specification
+-------------
 
 What this lesson did, stated the way you would ask an agent for it:
 
@@ -339,7 +339,7 @@ What this lesson did, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.513 seconds)
+   **Total running time of the script:** (0 minutes 0.515 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_04_scanner_representation.py:

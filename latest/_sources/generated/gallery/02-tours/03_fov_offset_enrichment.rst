@@ -18,12 +18,12 @@
 .. _sphx_glr_generated_gallery_02-tours_03_fov_offset_enrichment.py:
 
 
-========================================
-Field-of-view offset and the proxy phase
-========================================
+===========================================
+FOV offset in the IR cache and in the recon
+===========================================
 
-In this Tour you move the field of view of two designs away from the
-isocentre and see where the phase of the offset is applied. The scanner
+This tour moves the field of view of two designs away from the isocentre and
+shows where the phase of the offset is applied. The scanner
 applies it as the frequency and phase offsets of each readout. The
 reconstruction proxy applies the part those offsets cannot carry when the
 readout gradient varies during sampling.
@@ -48,8 +48,8 @@ the IR cache carries no ADC phase modulation for the remainder
 
 .. GENERATED FROM PYTHON SOURCE LINES 28-36
 
-Two designs at an offset
-------------------------
+Two designs with an offset
+--------------------------
 
 The two designs are a 2D gradient echo, which samples the flat top of its
 readout gradient, and a 2D echo planar sequence, whose trains are ramp
@@ -134,8 +134,8 @@ logical ones.
 
 .. GENERATED FROM PYTHON SOURCE LINES 88-94
 
-The proxy phase
----------------
+Phase applied by the proxy
+--------------------------
 
 :class:`~pulserver.proxy.SequenceTable`, read at the offset the cache was
 converted at, gives the phase the proxy applies to each readout, in rad. It
@@ -313,7 +313,7 @@ needs no new cache.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.961 seconds)
+   **Total running time of the script:** (0 minutes 0.971 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_03_fov_offset_enrichment.py:

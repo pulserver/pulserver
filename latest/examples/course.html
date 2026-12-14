@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="1. Your first scan" href="../generated/gallery/01-course/01_protocol_to_image.html" />
+    <link rel="next" title="1. First scan on the virtual scanner" href="../generated/gallery/01-course/01_protocol_to_image.html" />
     <link rel="prev" title="Examples" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -237,21 +237,20 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 current active has-children"><a class="current reference internal" href="#">Course</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. The three hooks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Work as the readouts arrive</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
 </ul>
 </details></li>
 </ul>
@@ -495,15 +494,13 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="course">
 <h1>Course<a class="headerlink" href="#course" title="Link to this heading">#</a></h1>
-<p>Nine lessons that take you from a scan run with the shipped plugins to a scan
-run with your own sequence and your own reconstruction. The sequence side
-builds a 2D gradient echo up from the three hooks of a plugin to an
-<code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> that answers like a product, then a 3D fast spin echo whose
-<code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> has to approximate. The recon side goes from what arrives, to a
-plain reconstruction, to per-readout preprocessing. Read them in order.</p>
-<p>You need nothing installed: every lesson has an <em>Open in Colab</em> button that
-runs it in your browser. The scanner is the virtual scanner throughout, so
-everything you see is computed by the code on the page.</p>
+<p>Eight lessons, read in order. The sequence side builds a 2D gradient echo
+plugin: the three hooks, then an efficient <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code>, then a 3D fast spin
+echo whose <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> approximates. The recon side goes from the MRD data
+the recon receives, to a basic reconstruction, to per-readout processing in
+<code class="docutils literal notranslate"><span class="pre">receive()</span></code>.</p>
+<p>Every lesson runs in Colab (<em>Open in Colab</em>) on the virtual scanner: every
+value and figure on a page is computed by its code.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Lesson</p></th>
@@ -511,38 +508,35 @@ everything you see is computed by the code on the page.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html"><span class="doc">1. Your first scan</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html"><span class="doc">1. First scan on the virtual scanner</span></a></p></td>
 <td><p>Acquisition on the virtual scanner, from protocol to image</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html"><span class="doc">2. The three hooks</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html"><span class="doc">2. Sequence plugin hooks</span></a></p></td>
 <td><p>A 2D gradient echo written in Pulseq; <code class="docutils literal notranslate"><span class="pre">protocol</span></code>, <code class="docutils literal notranslate"><span class="pre">generate()</span></code> with a noise prescan, the default <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html"><span class="doc">3. An evaluate() like a product</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p></td>
 <td><p>One TR designed, scan time counted, RF and gradient layouts, parity with <code class="docutils literal notranslate"><span class="pre">generate()</span></code>, latency</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html"><span class="doc">4. What the scanner plays</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html"><span class="doc">4. Scanner representation</span></a></p></td>
 <td><p>Safety checks, repetition, virtual segments and segment instances</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html"><span class="doc">5. When one TR is too slow: 3D FSE</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p></td>
 <td><p>Busse train; <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> by bounding designs, checked against <code class="docutils literal notranslate"><span class="pre">generate()</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. What your recon receives</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p></td>
 <td><p>MRD enrichment: counters, flags, encoding spaces and trajectory</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html"><span class="doc">7. Your recon plugin</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html"><span class="doc">7. Recon plugin</span></a></p></td>
 <td><p>Reconstruction units, inverse FFT and <code class="docutils literal notranslate"><span class="pre">pics</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/08_receive.html"><span class="doc">8. Work as the readouts arrive</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/08_receive.html"><span class="doc">8. Online recon with receive()</span></a></p></td>
 <td><p>Gadgets: prewhitening on the noise prescan, compression to 8 virtual channels, oversampling</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/09_testing_on_the_virtual_scanner.html"><span class="doc">9. Test your pair on the virtual scanner</span></a></p></td>
-<td><p>Flip-angle series against the closed-form signal</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>By the end you have two files, a sequence plugin and a recon plugin, that run
-unchanged on a real scanner through its interpreter
+<p>The course ends with two files, a sequence plugin and a recon plugin, which
+run unchanged on a scanner through its interpreter
 (<a class="reference internal" href="../user-guide/running.html"><span class="doc">Services</span></a>).</p>
 <p>If you know Gadgetron, lessons 6 to 8 map each of its pieces to pulserver’s.</p>
 <div class="toctree-wrapper compound">
@@ -574,7 +568,7 @@ unchanged on a real scanner through its interpreter
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">1. Your first scan</p>
+        <p class="prev-next-title">1. First scan on the virtual scanner</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

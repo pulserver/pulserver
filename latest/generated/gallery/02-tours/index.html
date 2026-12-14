@@ -235,21 +235,20 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/02_three_hooks.html">2. The three hooks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/03_evaluate.html">3. An evaluate() like a product</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/04_scanner_representation.html">4. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/05_fse_evaluate.html">5. When one TR is too slow: 3D FSE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/06_reconstruction_plugin.html">6. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/07_recon_plugin.html">7. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/08_receive.html">8. Work as the readouts arrive</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../01-course/09_testing_on_the_virtual_scanner.html">9. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-course/08_receive.html">8. Online recon with receive()</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="02_segmentation.html">Virtual segments of the shipped sequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
 </ul>
 </details></li>
 </ul>
@@ -494,15 +493,15 @@
   <section id="tours">
 <span id="sphx-glr-generated-gallery-02-tours"></span><h1>Tours<a class="headerlink" href="#tours" title="Link to this heading">#</a></h1>
 <p>Standalone examples beyond the Course; each names the lessons it assumes.</p>
-<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this Tour you resolve prescriptions of a 2D gradient echo the way a design call does for the scanner UI. You see two things the resolved protocol depends on: the receiver bandwidth the readout realizes on the sampling rasters, and the shortest echo time the readout admits."><img alt="" src="../../../_images/sphx_glr_01_protocol_resolution_thumb.png" />
-<p><a class="reference internal" href="01_protocol_resolution.html"><span class="doc">Protocol resolution for a 2D gradient echo</span></a></p>
-  <div class="sphx-glr-thumbnail-title">Protocol resolution for a 2D gradient echo</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this Tour you convert shipped pypulseqpp sequences into the scanner representation and read what the conversion reduces them to: the repetition of each subsequence, the virtual segments it is cut into, and how those counts scale with the length of the scan."><img alt="" src="../../../_images/sphx_glr_02_segmentation_thumb.png" />
-<p><a class="reference internal" href="02_segmentation.html"><span class="doc">Segmentation of a sequence for the scanner</span></a></p>
-  <div class="sphx-glr-thumbnail-title">Segmentation of a sequence for the scanner</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this Tour you move the field of view of two designs away from the isocentre and see where the phase of the offset is applied. The scanner applies it as the frequency and phase offsets of each readout. The reconstruction proxy applies the part those offsets cannot carry when the readout gradient varies during sampling."><img alt="" src="../../../_images/sphx_glr_03_fov_offset_enrichment_thumb.png" />
-<p><a class="reference internal" href="03_fov_offset_enrichment.html"><span class="doc">Field-of-view offset and the proxy phase</span></a></p>
-  <div class="sphx-glr-thumbnail-title">Field-of-view offset and the proxy phase</div>
+<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="This tour resolves prescriptions of a 2D gradient echo as a design call does for the scanner UI, and shows two values the resolved protocol depends on: the receiver bandwidth the readout achieves on the sampling rasters, and the minimum echo time of the readout."><img alt="" src="../../../_images/sphx_glr_01_protocol_resolution_thumb.png" />
+<p><a class="reference internal" href="01_protocol_resolution.html"><span class="doc">Bandwidth and minimum TE of a 2D GRE</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Bandwidth and minimum TE of a 2D GRE</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="This tour converts shipped pypulseqpp sequences into the scanner representation and reports the repetition of each subsequence, the virtual segments it is cut into, and how those counts scale with the scan length."><img alt="" src="../../../_images/sphx_glr_02_segmentation_thumb.png" />
+<p><a class="reference internal" href="02_segmentation.html"><span class="doc">Virtual segments of the shipped sequences</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Virtual segments of the shipped sequences</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="This tour moves the field of view of two designs away from the isocentre and shows where the phase of the offset is applied. The scanner applies it as the frequency and phase offsets of each readout. The reconstruction proxy applies the part those offsets cannot carry when the readout gradient varies during sampling."><img alt="" src="../../../_images/sphx_glr_03_fov_offset_enrichment_thumb.png" />
+<p><a class="reference internal" href="03_fov_offset_enrichment.html"><span class="doc">FOV offset in the IR cache and in the recon</span></a></p>
+  <div class="sphx-glr-thumbnail-title">FOV offset in the IR cache and in the recon</div>
 </div></div><div class="toctree-wrapper compound">
 </div>
 </section>

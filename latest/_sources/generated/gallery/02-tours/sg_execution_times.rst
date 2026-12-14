@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:03.002** total execution time for 3 files **from generated/gallery/02-tours**:
+**00:03.018** total execution time for 3 files **from generated/gallery/02-tours**:
 
 .. container::
 
@@ -36,8 +36,8 @@ Computation times
      - 00:01.582
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_02-tours_03_fov_offset_enrichment.py` (``03_fov_offset_enrichment.py``)
-     - 00:00.961
+     - 00:00.971
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_02-tours_02_segmentation.py` (``02_segmentation.py``)
-     - 00:00.459
+     - 00:00.464
      - 0.0
