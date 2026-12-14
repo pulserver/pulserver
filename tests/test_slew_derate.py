@@ -307,7 +307,12 @@ def test_a_shipped_fse_at_the_hardware_slew_rate_is_designed_once_within_the_ner
     assert pp.safety.check_pns(sequence, model)[1].peak.value <= SEVEN_T["pns_limit"]
 
 
-@pytest.mark.parametrize("plugin", ["fse3d", "fse_pd3d"])
+@pytest.mark.parametrize(
+    "plugin",
+    [
+        "fse3d",
+    ],
+)
 def test_a_shipped_fse_is_lowered_at_validation_from_its_echo_train(tmp_path, plugin):
     """The evaluation's echo train is checked, and generate designs once where it left off.
 
@@ -429,7 +434,6 @@ def test_a_request_past_the_nerve_limit_is_evaluated_twice(tmp_path, plugins):
         ("fse3d", {"nx": 64, "ny": 64, "nslices": 32, "etl": 32}),
         ("gre_stack_of_stars3d", {"nx": 64, "nslices": 16}),
         ("gre_radial2d", {"nx": 64}),
-        ("se_propeller2d", {"nx": 64}),
         ("gre_spiral2d", {"nx": 64}),
     ],
 )

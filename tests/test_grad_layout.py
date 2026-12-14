@@ -378,27 +378,20 @@ def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
 
 #: The shipped plugins whose evaluation states a gradient layout.
 STATING = {
-    "bssfp3d",
     "epi2d",
     "epi3d",
     "gre2d",
     "gre3d",
     "gre_multiecho2d",
     "gre_multiecho3d",
-    "gre_propeller2d",
     "gre_radial2d",
     "gre_spiral2d",
-    "gre_stack_of_blades3d",
     "gre_stack_of_spirals3d",
     "gre_stack_of_stars3d",
     "se2d",
     "se3d",
-    "se_propeller2d",
     "se_radial2d",
     "se_spiral2d",
-    "se_stack_of_blades3d",
-    "se_stack_of_spirals3d",
-    "se_stack_of_stars3d",
 }
 SHIPPED = sorted(path.stem for path in _plugins.SEQUENCES.glob("*.py"))
 

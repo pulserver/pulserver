@@ -1,17 +1,29 @@
 """pypulseqpp's 2D radial spin echo bound to the scanner UI."""
 
+import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se_radial2D_sequence import se_radial2d
 
-from pulserver._zoo._evaluation import evaluation, radial_2d
-from pulserver._zoo._user import user_entries
 from pulserver.design import (
+    Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
     TimeParam,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    achieved,
+    arguments,
+    dummies,
+    grad_repetition,
+    nyquist_spokes,
+    packets,
+    rf_layout,
+    turned,
+    user_entries,
+)
 
 
 class SeRadial2D(SequencePlugin):
@@ -56,4 +68,30 @@ class SeRadial2D(SequencePlugin):
     protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, radial_2d)
+        # A shot plays one slice, and the shots of a packet fill one TR. One slice is
+        # designed at the shortest TR, its spokes in {DIRECTIONS} directions: the shot,
+        # the values it achieves and the largest encode the scan plays. The scan time
+        # follows from the spokes and from the packets the slices are dealt into.
+        a = arguments(self, protocol)
+        nyquist = nyquist_spokes(a["n"])
+        spokes = len(range(0, nyquist, a["ry"]))
+        one = {"n_dummy": 0, "n_slices": 1, "tr": None, "ry": turned(nyquist)}
+        shot = self.app(system, **(protocol.arguments | one))
+        duration = shot.definitions["TR"][0]
+        raster = system.block_duration_raster
+        if a["tr"] is not None and pp.round_to_raster(a["tr"] - duration, raster) < 0:
+            raise ValueError(
+                f"the requested TR of {a['tr'] * 1e3:.3f} ms is shorter than the "
+                f"{duration * 1e3:.3f} ms one slice takes"
+            )
+        sizes, cycles = packets(a["n_slices"], a["tr"], duration, raster)
+        tr, per_tr = max(cycles), max(sizes)
+        return Evaluation(
+            protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
+            (dummies(a, tr) + spokes) * sum(cycles),
+            rf_layout=rf_layout(shot, scaled=False, copies=per_tr, period=tr),
+            grad_layout=GradLayout.of(
+                [grad_repetition(shot, "main", tr, copies=per_tr, control=UIParam.TR)]
+            ),
+            sequence=shot,
+        )

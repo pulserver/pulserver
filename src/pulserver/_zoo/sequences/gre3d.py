@@ -2,14 +2,14 @@
 
 import functools
 
+import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre3D_sequence import gre3d
 
-from pulserver._zoo._evaluation import cartesian_3d, evaluation
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import OPTIONS, user_entries, wave_entries
 from pulserver.design import (
     ChoiceParam,
+    Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -17,6 +17,20 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    OPTIONS,
+    achieved,
+    arguments,
+    dummies,
+    extremes,
+    grad_repetition,
+    repetitions_of,
+    rf_layout,
+    slab,
+    user_entries,
+    wave_entries,
+    waved,
+)
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
@@ -74,4 +88,32 @@ class Gre3D(SequencePlugin):
     protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, cartesian_3d)
+        # A TR plays one view. The centre and edge views of both phase-encoding axes are
+        # designed: the TR, the values it achieves and the largest encodes the scan
+        # plays. The scan time counts the views, the wave-free calibration views among
+        # them under the wave.
+        a = arguments(self, protocol)
+        calibrating, imaging = pp.count_cartesian_plane_sampling(
+            (a["n_y"], a["n_z"]),
+            (a["ry"], a["rz"]),
+            (a["n_acs_y"], a["n_acs_z"]),
+            caipi_shift=a["caipi_shift"],
+            partial_fourier=(a["partial_fourier_y"], a["partial_fourier_z"]),
+            elliptical=a["elliptical_sampling"],
+            elliptical_acs=a["elliptical_acs"],
+            sampling=a.get("sampling", "lattice"),
+        )
+        views = (calibrating if waved(a) else 0) + calibrating + imaging
+        one = {"n_dummy": 0} | extremes(a, "y", "z")
+        main = self.app(system, **(protocol.arguments | one))
+        _, tr = repetitions_of(main)
+        values = achieved(self, main)
+        return Evaluation(
+            protocol.replace(values),
+            (dummies(a, tr) + views) * tr,
+            rf_layout=rf_layout(main, scaled=True),
+            grad_layout=GradLayout.of(
+                [grad_repetition(main, "main", values[UIParam.TR], control=UIParam.TR)]
+            ),
+            sequence=main,
+        )

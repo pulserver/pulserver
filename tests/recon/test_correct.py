@@ -283,7 +283,7 @@ def test_a_streams_corrections_build_the_unwarp_of_each_geometry_once(monkeypatc
     assert built == [(0.0, 0.0, 0.0), (0.0, 0.0, 10.0)]
 
 
-SHIPPED = ("pics", "pics_train", "nufft", "nufft_train", "epi", "pmc", "qsm")
+SHIPPED = ("pics", "pics_train", "nufft", "nufft_train", "epi", "qsm")
 
 
 @pytest.mark.parametrize("name", SHIPPED)

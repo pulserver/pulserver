@@ -1331,8 +1331,7 @@ def _any_rotation(limits: Mapping[str, Any], scanner: SequencePlugin) -> bool:
     """Whether ``scanner`` is designed for every rotation: the site follows poses and its sequence asks for them.
 
     A sequence function states that it sets ``EnablePmc`` by an
-    ``enable_pmc`` attribute, as :func:`pulserver._zoo._pmc.navigated` sets
-    it, on itself or on any function it wraps.
+    ``enable_pmc`` attribute, on itself or on any function it wraps.
     """
     if not follows_poses(limits):
         return False

@@ -11,7 +11,6 @@ from pulserver.recon.handlers.epi import EpiPhaseCorrection, EpiRecon
 from pulserver.recon.handlers.nufft import NufftRecon
 from pulserver.recon.handlers.nufft_train import NufftTrainRecon
 from pulserver.recon.handlers.pics import PicsRecon, averaged
-from pulserver.recon.handlers.pmc import PmcRecon
 
 LINES, COILS, SAMPLES = 4, 2, 8
 
@@ -87,16 +86,13 @@ def test_an_image_is_made_once_its_last_average_is_in_and_sums_them_all():
         EpiRecon,
         NufftRecon,
         NufftTrainRecon,
-        PmcRecon,
     ],
 )
 def test_a_shipped_reconstruction_leaves_receive_to_the_framework(handler):
     assert handler.receive is recon.ReconPlugin.receive
 
 
-@pytest.mark.parametrize(
-    "handler", [PicsRecon, EpiRecon, NufftRecon, NufftTrainRecon, PmcRecon]
-)
+@pytest.mark.parametrize("handler", [PicsRecon, EpiRecon, NufftRecon, NufftTrainRecon])
 def test_a_reconstruction_through_bartorch_whitens_first_and_takes_noise_readouts(
     handler,
 ):
@@ -106,7 +102,7 @@ def test_a_reconstruction_through_bartorch_whitens_first_and_takes_noise_readout
     assert mrd.AcquisitionFlag.IS_NOISE_MEASUREMENT not in plugin.reject_flags
 
 
-@pytest.mark.parametrize("handler", [PicsRecon, NufftRecon, NufftTrainRecon, PmcRecon])
+@pytest.mark.parametrize("handler", [PicsRecon, NufftRecon, NufftTrainRecon])
 def test_a_reconstruction_without_an_odd_even_correction_rejects_phase_reference_readouts(
     handler,
 ):

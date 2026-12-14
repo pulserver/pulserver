@@ -6,13 +6,12 @@ from pypulseqpp.sequences.sequence.gre_stack_of_spirals3D_sequence import (
     gre_stack_of_spirals3d,
 )
 
-from pulserver._zoo._evaluation import evaluation, stack_of_spirals
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import OPTIONS, OWN, user_entries
 from pulserver.design import (
     ChoiceParam,
     Description,
+    Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -20,6 +19,21 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    OPTIONS,
+    OWN,
+    achieved,
+    arguments,
+    axis_views,
+    dummies,
+    extremes,
+    grad_repetition,
+    repetitions_of,
+    rf_layout,
+    slab,
+    turned,
+    user_entries,
+)
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
@@ -78,4 +92,23 @@ class GreStackOfSpirals3D(SequencePlugin):
     protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, stack_of_spirals)
+        # A TR plays one interleaf. Interleaves in a few directions at the centre and
+        # edge partitions are designed: the TR, the values it achieves and the largest
+        # encodes the scan plays. The scan time counts the interleaves of every acquired
+        # partition.
+        a = arguments(self, protocol)
+        interleaves = len(range(0, a["n_shots"], a["ry"]))
+        partitions = axis_views(a["n_z"], a["rz"], a["n_acs_z"], a["partial_fourier_z"])
+        one = {"n_dummy": 0} | extremes(a, "z") | {"ry": turned(a["n_shots"])}
+        main = self.app(system, **(protocol.arguments | one))
+        _, tr = repetitions_of(main)
+        values = achieved(self, main)
+        return Evaluation(
+            protocol.replace(values),
+            (dummies(a, tr) + interleaves * partitions) * tr,
+            rf_layout=rf_layout(main, scaled=True),
+            grad_layout=GradLayout.of(
+                [grad_repetition(main, "main", values[UIParam.TR], control=UIParam.TR)]
+            ),
+            sequence=main,
+        )

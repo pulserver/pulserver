@@ -307,7 +307,14 @@ def test_a_sequencer_that_ends_segments_early_asks_the_design_for_their_quiet_ta
     assert quiet.segment_dead_time + quiet.segment_ringdown_time == 0.0
 
 
-@pytest.mark.parametrize("name", ["gre3d", "bssfp2d", "epi2d", "zte3d"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "gre3d",
+        "bssfp2d",
+        "epi2d",
+    ],
+)
 def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequencer_gap(
     name, tmp_path
 ):

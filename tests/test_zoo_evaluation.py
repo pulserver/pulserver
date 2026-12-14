@@ -1,6 +1,5 @@
 """The shipped scanner sequences' evaluations: their scan time, the values they read back and the RF they state."""
 
-import copy
 import dataclasses
 import functools
 import importlib.util
@@ -13,21 +12,10 @@ from types import SimpleNamespace
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from _host import LIMITS, shipped_options, value_block
+from _host import LIMITS, value_block
 
 from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
-from pulserver._zoo._evaluation import (
-    FIELD_PAIR,
-    achieved,
-    cartesian_2d,
-    rf_layout,
-)
-from pulserver._zoo._evaluation import arguments as app_arguments
-from pulserver._zoo._fse import bounding_train
-from pulserver._zoo._saturation import explicit_bands
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import LINE_SPACING, PLACED, SHARED
 from pulserver.design import Protocol, RfLayout, StatedParam, load_plugin
 from pulserver.host import call
 from pulserver.host._limits import design_system
@@ -39,6 +27,19 @@ from pulserver.protocol import (
     parse_rf_definitions,
     parse_rf_layout,
 )
+from pulserver.tools import (
+    FIELD_PAIR,
+    LINE_SPACING,
+    PLACED,
+    SHARED,
+    achieved,
+    axis_views,
+    bounding_train,
+    explicit_bands,
+    rf_layout,
+    slab,
+)
+from pulserver.tools import arguments as app_arguments
 
 #: The limits the service designs under: the scanner's, less the design margin.
 SYSTEM = design_system(LIMITS)
@@ -60,13 +61,9 @@ POWER_RTOL = 1e-3
 # echoes, whichever the sequence has; by wire name.
 CHANGED = {
     "bssfp2d": {"flip": 30.0, "ny": 48},
-    "bssfp3d": {"flip": 30.0, "ny": 32, "nslices": 8},
-    "coronary_mra3d": {"flip": 60.0, "ny": 32, "nslices": 8},
-    "inflow_mra3d": {"flip": 70.0, "ny": 32, "nslices": 8},
     "epi2d": {"flip": 60.0, "nx": 64, "ny": 32},
     "epi3d": {"flip": 60.0, "nx": 64, "ny": 32, "nslices": 8},
     "fse3d": {"nx": 64, "ny": 32, "nslices": 16, "etl": 16},
-    "fse_pd3d": {"nx": 64, "ny": 32, "nslices": 16, "etl": 16},
     "gre2d": {"flip": 20.0, "nx": 64, "ny": 48},
     "gre3d": {"flip": 20.0, "nx": 64, "ny": 32, "nslices": 16},
     "gre_multiecho2d": {"flip": 20.0, "num_echoes": 2, "nx": 64, "ny": 48},
@@ -77,10 +74,8 @@ CHANGED = {
         "ny": 32,
         "nslices": 16,
     },
-    "gre_propeller2d": {"flip": 20.0, "nx": 64},
     "gre_radial2d": {"flip": 20.0, "nx": 64},
     "gre_spiral2d": {"flip": 20.0, "nx": 64, "num_shots": 8},
-    "gre_stack_of_blades3d": {"flip": 20.0, "nx": 64, "nslices": 8},
     "gre_stack_of_spirals3d": {"flip": 20.0, "nx": 64, "nslices": 8},
     "gre_stack_of_stars3d": {"flip": 20.0, "nx": 64, "nslices": 8},
     "mprage3d": {"flip": 12.0, "nx": 64, "ny": 32, "nslices": 16},
@@ -93,14 +88,8 @@ CHANGED = {
     "mprage_stack_of_stars3d": {"flip": 20.0, "nx": 64, "nslices": 8},
     "se2d": {"nx": 64, "ny": 48},
     "se3d": {"nx": 64, "ny": 32, "nslices": 16},
-    "se_epi_propeller2d": {"nx": 64, "etl": 8},
-    "se_propeller2d": {"nx": 64},
     "se_radial2d": {"nx": 64},
     "se_spiral2d": {"nx": 64, "num_shots": 8},
-    "se_stack_of_blades3d": {"nx": 64, "nslices": 8},
-    "se_stack_of_spirals3d": {"nx": 64, "nslices": 8},
-    "se_stack_of_stars3d": {"nx": 64, "nslices": 8},
-    "zte3d": {"flip": 20.0, "nx": 64},
 }
 REQUESTS = (
     [pytest.param(name, {}, id=f"{name}-default") for name in SHIPPED]
@@ -114,10 +103,10 @@ REQUESTS = (
 )
 
 #: The toggled sequences whose refocusing trains blochsim designs.
-OPTIMIZED = ("fse3d+OPTIMIZED", "fse3d+DUAL_REGION")
+OPTIMIZED = ()
 #: The toggled sequences that design with blochsim: the optimized trains and a
 #: shuffled fse3d, which plays the Busse train.
-BLOCHSIM_DESIGNED = (*OPTIMIZED, "fse3d+SHUFFLING")
+BLOCHSIM_DESIGNED = (*OPTIMIZED, "fse3d", "fse3d+WAVE", "fse3d+SHUFFLING")
 WITH_BLOCHSIM = pytest.mark.skipif(
     importlib.util.find_spec("blochsim") is None, reason="needs blochsim"
 )
@@ -127,10 +116,15 @@ WITH_BLOCHSIM = pytest.mark.skipif(
 #: refocusing pulses at the RMS angle the solve gives but one at that angle
 #: (:func:`_solved`).
 PRESCRIBED = {
-    "fse_pd3d": "pd_maximum_angle_deg",
-    "fse_pd3d+PD_TARGET": "pd_target_maximum_angle_deg",
+    "fse3d": "busse_maximum_angle_deg",
+    "fse3d+WAVE": "busse_maximum_angle_deg",
     "fse3d+SHUFFLING": "busse_maximum_angle_deg",
 }
+
+#: The shipped sequences whose design fits the controls of the prescribed
+#: train (``busse_optimize``), and the TE tolerance of that fit, in us.
+FITTED = ("fse3d", "fse3d+WAVE")
+FIT_TE_US = 100
 
 # The defaults, and prescriptions that change what the repetitions of a scan
 # are counted from: slices in packets of unequal size at a requested TR or in
@@ -146,8 +140,6 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
     for name, label, changes in (
         ("bssfp2d", "slices", {"nslices": 3, "TR": 6000, "ny": 64}),
         ("bssfp2d", "frames", {"nslices": 2, "num_frames": 3, "ny": 32}),
-        ("bssfp3d", "longer-tr", {"TR": 9000, "nslices": 8, "ny": 32}),
-        ("bssfp3d", "undersampled", {"nslices": 12, "ny": 48, "Ry": 2, "Rz": 2}),
         ("epi2d", "undersampled", {"Ry": 2}),
         ("epi2d", "multiband", {"nslices": 6, "multiband": 2}),
         (
@@ -155,30 +147,6 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             "multiband-packets",
             {"nslices": 8, "multiband": 2, "TR": 900000, "num_shots": 2},
         ),
-        (
-            "fse3d+DUAL_REGION",
-            "periphery",
-            {
-                "nslices": 16,
-                "etl": 10,
-                "nx": 64,
-                "ny": 32,
-                "TR": 1000000,
-                "user12_value": 1500.0,
-                "user13_value": 14,
-            },
-        ),
-        (
-            "fse3d+OPTIMIZED",
-            "optimized",
-            {"nslices": 16, "etl": 10, "nx": 64, "ny": 32, "flip": 120.0},
-        ),
-        (
-            "fse3d+NAVIGATOR",
-            "navigator",
-            {"nslices": 16, "etl": 16, "nx": 64, "ny": 32},
-        ),
-        ("mprage3d+NAVIGATOR", "navigator", {"nslices": 16, "nx": 64, "ny": 32}),
         ("gre3d+WAVE", "wave", {"nslices": 24, "ny": 32, "Ry": 2, "Rz": 2}),
         (
             "gre_multiecho3d+WAVE",
@@ -286,8 +254,6 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             "caipi",
             {"nslices": 16, "ny": 32, "Ry": 2, "Rz": 2, "user9_value": 1},
         ),
-        ("bssfp3d", "phase-cycles", {"nslices": 8, "ny": 32, "user12_value": 2}),
-        ("gre_stack_of_blades3d", "undersampled", {"nslices": 8, "Ry": 2}),
         ("gre_multiecho2d+BIPOLAR", "bipolar", {"num_echoes": 3}),
         (
             "gre_multiecho3d+BIPOLAR",
@@ -321,8 +287,6 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             "shuffling",
             {"nslices": 32, "nx": 64, "ny": 64, "Ry": 2},
         ),
-        ("zte3d+SPIRAL", "spiral", {"nx": 64}),
-        ("zte3d+MERIDIAN", "meridian", {"nx": 64}),
         (
             "gre_multiecho2d",
             "shortest",
@@ -333,17 +297,7 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             "undersampled",
             {"nslices": 12, "Ry": 2, "Rz": 2, "num_echoes": 3, "nx": 64, "ny": 48},
         ),
-        (
-            "gre_propeller2d",
-            "packets",
-            {"nslices": 10, "TR": 40000, "nx": 64, "Ry": 2},
-        ),
         ("gre_radial2d", "packets", {"nslices": 10, "TR": 40000, "nx": 64}),
-        (
-            "gre_stack_of_blades3d",
-            "blades",
-            {"nslices": 5, "TR": 12000, "nx": 100, "bandwidth": 62500.0},
-        ),
         (
             "mprage3d",
             "shortest",
@@ -370,33 +324,13 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             {"nslices": 8, "nx": 64, "TR": TRPreset.MINIMUM},
         ),
         ("se2d", "packets", {"nslices": 7, "TR": 60000, "Ry": 3}),
-        (
-            "se_epi_propeller2d",
-            "passes",
-            {"nslices": 7, "TR": 300000, "nx": 64, "etl": 8},
-        ),
-        ("se_propeller2d", "packets", {"nslices": 7, "TR": 60000, "Ry": 3}),
         ("se_spiral2d", "packets", {"nslices": 25, "TR": 300000, "num_shots": 8}),
-        ("se_stack_of_blades3d", "blades", {"nslices": 5, "TR": 30000, "nx": 100}),
-        (
-            "se_stack_of_blades3d",
-            "shortest",
-            {"nslices": 8, "TR": TRPreset.MINIMUM, "nx": 64},
-        ),
-        (
-            "se_stack_of_stars3d",
-            "shortest",
-            {"nslices": 8, "TR": TRPreset.MINIMUM, "nx": 64},
-        ),
-        ("zte3d", "undersampled", {"Ry": 4, "nx": 64}),
-        ("zte3d", "longer", {"TR": 900, "Ry": 3, "nx": 48}),
     )
 ]
 
 # Requested TRs shorter than one slice, partition, echo train or shot takes,
 # and an EPI time series whose volume one TR cannot hold.
 REJECTED = [
-    pytest.param("bssfp3d", {"TR": 4000, "nslices": 8, "ny": 32}, id="bssfp3d-short"),
     pytest.param("epi2d", {"nslices": 5, "TR": 10000}, id="epi2d-short"),
     pytest.param(
         "epi2d", {"nslices": 12, "TR": 10000, "num_frames": 5}, id="epi2d-frames"
@@ -414,13 +348,7 @@ REJECTED = [
         {"TR": 8000, "num_echoes": 8, "nslices": 16, "nx": 64, "ny": 32},
         id="gre_multiecho3d-short",
     ),
-    pytest.param(
-        "gre_propeller2d", {"nslices": 4, "TR": 3000}, id="gre_propeller2d-short"
-    ),
     pytest.param("gre_radial2d", {"nslices": 4, "TR": 3000}, id="gre_radial2d-short"),
-    pytest.param(
-        "gre_stack_of_blades3d", {"TR": 3000}, id="gre_stack_of_blades3d-short"
-    ),
     pytest.param(
         "mprage3d",
         {"TR": 500000, "nslices": 16, "nx": 64, "ny": 32},
@@ -437,16 +365,6 @@ REJECTED = [
         id="mprage_stack_of_stars3d-short",
     ),
     pytest.param("se2d", {"nslices": 4, "TR": 12000}, id="se2d-short"),
-    pytest.param(
-        "se_epi_propeller2d", {"nslices": 4, "TR": 20000}, id="se_epi_propeller2d-short"
-    ),
-    pytest.param(
-        "se_propeller2d", {"nslices": 4, "TR": 12000}, id="se_propeller2d-short"
-    ),
-    pytest.param(
-        "se_stack_of_blades3d", {"TR": 10000}, id="se_stack_of_blades3d-short"
-    ),
-    pytest.param("zte3d", {"nx": 64, "TR": 300}, id="zte3d-short"),
 ]
 
 # Many slices, lines, partitions, interleaves and echoes, at the shortest TR;
@@ -466,18 +384,13 @@ TRAINS: dict[str, list[str]] = {
     # Fat saturation before the excitation of every shot.
     "epi2d": ["saturation", "excitation"],
     "epi3d": ["excitation"] * 40,
-    "fse3d": ["excitation"] + ["refocusing"] * 45,
-    "fse_pd3d": ["excitation"] + ["refocusing"] * 51,
+    "fse3d": ["excitation"] + ["refocusing"] * 51,
     "mprage3d": ["inversion"] + ["excitation"] * 256,
     "mprage_stack_of_spirals3d": ["inversion"] + ["excitation"] * 16,
     "mprage_stack_of_stars3d": ["inversion"] + ["excitation"] * 403,
     # One trigger period: T2 preparation, fat saturation, the catalyst ramp
     # and a segment of views.
-    "coronary_mra3d": ["preparation", "refocusing", "refocusing", "preparation"]
-    + ["saturation"]
-    + ["excitation"] * 40,
     # One breath: slab inversion, fat saturation, ramp and segment.
-    "inflow_mra3d": ["inversion", "saturation"] + ["excitation"] * 90,
 }
 
 #: Protocols at which the imaging train outweighs every prescan at its flip
@@ -509,11 +422,6 @@ TOGGLED = {
     "bssfp2d+RETROSPECTIVE": ("bssfp2d", {"retrospective": True}),
     "bssfp2d+GOLDEN": ("bssfp2d", {"ordering": "golden"}),
     "bssfp2d+INTERLEAVED": ("bssfp2d", {"ordering": "interleaved"}),
-    "fse3d+OPTIMIZED": ("fse3d", {"refocusing": "optimized"}),
-    "fse3d+DUAL_REGION": ("fse3d", {"refocusing": "dual_region"}),
-    "fse3d+NAVIGATOR": ("fse3d", {"navigator": True}),
-    "fse_pd3d+PD_TARGET": ("fse_pd3d", {"pd_target": True}),
-    "mprage3d+NAVIGATOR": ("mprage3d", {"navigator": True}),
     "epi2d+NAVIGATOR": ("epi2d", {"navigator": True}),
     "epi3d+REFERENCE": ("epi3d", {"navigator": False}),
     "epi2d+GRE_CALIBRATION": ("epi2d", {"calibration": "gre"}),
@@ -533,10 +441,6 @@ TOGGLED = {
     "gre3d+CARTESIAN": ("gre3d", {"elliptical": False}),
     "fse3d+SHUFFLING": ("fse3d", {"ordering": "shuffling"}),
     "mprage3d+SHUFFLING": ("mprage3d", {"ordering": "shuffling"}),
-    "zte3d+SPIRAL": ("zte3d", {"scheme": "spiral"}),
-    "zte3d+MERIDIAN": ("zte3d", {"scheme": "meridian"}),
-    "zte3d+GOLDEN": ("zte3d", {"ordering": "golden"}),
-    "zte3d+RAGA": ("zte3d", {"ordering": "raga"}),
 }
 
 
@@ -591,9 +495,13 @@ def _solved(plugin, protocol, peak):
     """The layout and amplitudes of the strongest train of :func:`_bounding` with each refocusing pulse at the RMS angle of the design's train, but the second at ``peak``.
 
     The angles are the ``RefocusingFlipAngles`` of the design of
-    ``protocol``, startup echoes among them.
+    ``protocol`` with the prescribed controls, startup echoes among them; a
+    fit of the controls keeps the RF energy within theirs.
     """
-    angles = np.asarray(_main(plugin, protocol).definitions["RefocusingFlipAngles"])
+    unfitted = protocol.arguments | {"busse_optimize": False}
+    angles = np.asarray(
+        _chain(plugin.app(SYSTEM, **unfitted))[-1].definitions["RefocusingFlipAngles"]
+    )
     rms = np.sqrt(np.mean(angles**2))
     layout, amplitude = _strongest_train(_bounding(plugin, protocol, peak))
     instances = layout.instances
@@ -710,7 +618,7 @@ def test_flip_entries_bind_excitation_or_explicit_refocusing_controls(
     assert SPIN_ECHO
     assert {name for name in SHIPPED if UIParam.FLIP in zoo[name].protocol} == {
         *FLIPPED,
-        "fse_pd3d",
+        "fse3d",
     }
 
 
@@ -722,7 +630,7 @@ def test_a_zoo_sequence_has_a_flip_entry_exactly_where_its_function_takes_a_flip
     app = plugin.app
     function = app.func if isinstance(app, functools.partial) else app
 
-    argument = "pd_maximum_angle_deg" if name == "fse_pd3d" else "flip_angle_deg"
+    argument = "busse_maximum_angle_deg" if name == "fse3d" else "flip_angle_deg"
     takes_flip = argument in inspect.signature(function).parameters
 
     assert (UIParam.FLIP in plugin.protocol) == takes_flip
@@ -740,8 +648,13 @@ def test_an_evaluation_states_the_values_and_the_scan_time_of_the_design(
     evaluation = plugin.evaluate(SYSTEM, protocol)
     chain = _chain(plugin.generate(SYSTEM, protocol))
 
-    expected = protocol.replace(achieved(plugin, chain[-1]))
-    assert evaluation.protocol.to_wire() == expected.to_wire()
+    expected = protocol.replace(achieved(plugin, chain[-1])).to_wire()
+    stated = evaluation.protocol.to_wire()
+    if name in FITTED:
+        # The evaluation states the TE of the prescribed train; the fit of its
+        # controls holds that TE within its tolerance.
+        assert stated.pop("TE") == pytest.approx(expected.pop("TE"), abs=FIT_TE_US)
+    assert stated == expected
     if "TriggerPeriod" in chain[-1].definitions:
         # A segment waits for its trigger after it ends: the scan lasts a
         # trigger period per segment however long the segment plays.
@@ -901,7 +814,7 @@ BLADES = {
 }
 
 
-@pytest.mark.parametrize("name", ["gre_stack_of_blades3d", "se_stack_of_blades3d"])
+@pytest.mark.parametrize("name", [])
 @pytest.mark.parametrize("bound", BLADES.values(), ids=BLADES)
 def test_a_stack_of_blades_evaluation_plays_every_repetition_of_the_design(
     zoo, name, bound, monkeypatch
@@ -1104,7 +1017,7 @@ def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_pro
     zoo,
 ):
     shuffled = zoo["fse3d+SHUFFLING"]
-    radial = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": "busse"})
+    radial = load_plugin(_plugins.SEQUENCES / "fse3d.py")
 
     layout = shuffled.evaluate(SYSTEM, _protocol(shuffled)).rf_layout
     expected = radial.evaluate(SYSTEM, _protocol(radial)).rf_layout
@@ -1155,65 +1068,11 @@ import sys
 from pulserver import _plugins
 from pulserver.design import load_plugin
 from pulserver.host._limits import design_system
-plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": sys.argv[1]})
+plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
 plugin.listing()
 assert plugin.validate(design_system(dict(LIMITS)), {}).valid
 print(plugin.app.keywords.get("flip_modulation"))
 """
-
-
-@WITH_BLOCHSIM
-@pytest.mark.parametrize("refocusing", ["optimized", "dual_region"])
-def test_listing_and_evaluating_an_fse_with_designed_trains_imports_no_torch(
-    tmp_path, refocusing
-):
-    """Only generating designs a train: torch, which blochsim imports, is imported then."""
-    (tmp_path / "torch.py").write_text("raise SystemExit('torch imported')\n")
-    probe = f"LIMITS = {LIMITS!r}\n{LIST_AND_EVALUATE}"
-    found = subprocess.run(
-        [sys.executable, "-c", probe, refocusing],
-        capture_output=True,
-        text=True,
-        env={**os.environ, "PYTHONPATH": str(tmp_path)},
-        check=False,
-    )
-    assert found.returncode == 0, found.stderr
-    assert found.stdout.strip() == "optimized"
-
-
-@WITH_BLOCHSIM
-def test_a_dual_region_fse_layout_plays_at_least_the_rf_power_of_every_train(zoo):
-    plugin = zoo["fse3d+DUAL_REGION"]
-    protocol = _protocol(
-        plugin,
-        {
-            "nslices": 16,
-            "etl": 10,
-            "nx": 64,
-            "ny": 32,
-            "TR": 1000000,
-            "user12_value": 300.0,
-            "user13_value": 20,
-            "flip": 180.0,
-        },
-    )
-
-    layout = plugin.evaluate(SYSTEM, protocol).rf_layout
-    main = _main(plugin, protocol)
-
-    instances = main.rf_instances()
-    uses = [instances.definitions[number].use for number in instances.definition]
-    pulses = np.flatnonzero(main.libraries().blocks[:, 0])
-    starts = [
-        int(block)
-        for block, use in zip(pulses, uses, strict=True)
-        if use == "excitation"
-    ]
-    ends = np.cumsum(main.libraries().block_durations)
-    for first, last in zip(starts, [*starts[1:], ends.size], strict=True):
-        duration = ends[last - 1] - (ends[first - 1] if first else 0.0)
-        power = main.calc_rf_power(block_range=(first + 1, last))[3] / duration
-        assert _layout_power(layout) >= power
 
 
 @pytest.mark.parametrize("name", SPIN_ECHO)
@@ -1247,7 +1106,7 @@ def test_the_listed_definitions_and_the_validated_layout_play_the_rf_power_of_th
     assert _wire_power(listed, layout) == pytest.approx(designed, rel=POWER_RTOL)
 
 
-@pytest.mark.parametrize("name", ["fse3d+NAVIGATOR", "mprage3d+NAVIGATOR"])
+@pytest.mark.parametrize("name", [])
 def test_a_sequence_with_navigators_asks_for_motion_correction(zoo, name):
     plugin = zoo[name]
     protocol = _protocol(plugin, {"nslices": 16, "nx": 64, "ny": 32})
@@ -1506,7 +1365,14 @@ def _output_starts(seq):
     return starts
 
 
-@pytest.mark.parametrize("name", ["epi2d", "epi3d", "fse3d", "fse_pd3d"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "epi2d",
+        "epi3d",
+        "fse3d",
+    ],
+)
 def test_an_echo_train_states_the_echo_spacing_of_its_design(zoo, name):
     plugin = zoo[name]
     protocol = _protocol(plugin, CHANGED[name])
@@ -1552,7 +1418,8 @@ def test_an_ungated_cine_states_a_frame_of_every_line(zoo):
 
     evaluation = plugin.evaluate(SYSTEM, protocol)
 
-    _, lines = cartesian_2d(app_arguments(plugin, protocol))
+    a = app_arguments(plugin, protocol)
+    lines = axis_views(a["n_y"], a["ry"], a["n_acs_y"], a["partial_fourier_y"])
     assert evaluation.frame_time == pytest.approx(
         lines * evaluation.protocol[UIParam.TR]
     )
@@ -1620,7 +1487,7 @@ def test_a_prospective_slice_is_one_train_from_its_trigger_on(zoo, delay_ms):
 
 
 def _arguments(plugin, protocol):
-    from pulserver._zoo._evaluation import arguments
+    from pulserver.tools import arguments
 
     return arguments(plugin, protocol)
 
@@ -1820,7 +1687,11 @@ def test_a_3d_sequence_achieves_the_thickness_of_one_location_whatever_their_num
 @pytest.mark.parametrize("name", SHIPPED)
 def test_every_shared_control_a_sequence_takes_is_named_at_its_own_user_cv(name, zoo):
     plugin = zoo[name]
-    taken = inspect.signature(plugin.app).parameters
+    taken = dict(inspect.signature(plugin.app).parameters)
+    if name == "fse3d":
+        # The Busse train's maximum angle is bound to FLIP in place of the
+        # constant train's angle.
+        taken.pop("refocusing_angle_deg")
     bound = {
         getattr(entry, "argument", None)
         for key, entry in plugin.protocol.items()
@@ -1922,7 +1793,7 @@ def test_poisson_disc_views_are_counted_as_the_draw_holds_them(zoo):
 
 def test_the_sampling_option_sits_on_an_own_entry_the_console_reaches(zoo):
     """user45 maps to no console entry on a GE scanner: the option is listed at the plugin's first own entry, whatever the other options."""
-    from pulserver._zoo._user import OWN
+    from pulserver.tools import OWN
 
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
         protocol = zoo[name].protocol
@@ -1935,8 +1806,8 @@ def test_the_sampling_option_sits_on_an_own_entry_the_console_reaches(zoo):
 
 def test_the_qsm_anatomy_option_sits_on_the_own_entry_after_the_sampling(zoo):
     """QSM anatomy is user13 (user12 is the view sampling), its choices phantom, brain and body in that order."""
-    from pulserver._zoo._user import OWN
     from pulserver._zoo.sequences.gre_multiecho3d import QSM_ANATOMIES
+    from pulserver.tools import OWN
 
     assert QSM_ANATOMIES == ("phantom", "brain", "body")
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
@@ -1965,7 +1836,7 @@ def test_the_main_sequence_states_the_qsm_anatomy_for_the_reconstruction():
 @pytest.mark.skipif(
     importlib.util.find_spec("blochsim") is None, reason="blochsim is not installed"
 )
-def test_an_optimized_fse3d_train_is_designed_with_blochsim_on_the_cpu(monkeypatch):
+def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeypatch):
     """A host card blochsim carries no kernels for must never be asked to design a train."""
     import contextlib
 
@@ -1981,7 +1852,7 @@ def test_an_optimized_fse3d_train_is_designed_with_blochsim_on_the_cpu(monkeypat
             yield
 
     monkeypatch.setattr(_execution, "execution", recording)
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": "optimized"})
+    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
     plugin.app(
         pp.Opts(),
         fov_x=0.2,
@@ -1997,9 +1868,8 @@ def test_an_optimized_fse3d_train_is_designed_with_blochsim_on_the_cpu(monkeypat
 
 
 @WITH_BLOCHSIM
-@pytest.mark.parametrize("mode", ["busse", "busse_dual_region"])
-def test_busse_evaluation_counts_startup_and_matches_generated_scan_time(mode):
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": mode})
+def test_busse_evaluation_counts_startup_and_matches_generated_scan_time():
+    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
     request = {
         "nx": 64,
         "ny": 32,
@@ -2008,8 +1878,6 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time(mode):
         "TR": 1800000,
         "user0_value": 0,
     }
-    if mode == "busse_dual_region":
-        request |= {"user12_value": 900.0, "user13_value": 28}
     protocol = _protocol(plugin, request)
     evaluation = plugin.evaluate(SYSTEM, protocol)
     chain = _chain(plugin.generate(SYSTEM, protocol))
@@ -2019,7 +1887,8 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time(mode):
         sum(s.duration()[0] for s in chain), abs=rounding + 1e-9
     )
     assert int(main.definitions["StartupEchoes"][0]) == 6
-    assert main.definitions["RefocusingFlipAngles"][0] == pytest.approx(120.0)
+    # The fit may lower the maximum angle, never raise it.
+    assert max(main.definitions["RefocusingFlipAngles"]) <= 120.0 + 1e-9
     assert main.check_timing()[0]
     for index, argument in (
         (14, "busse_minimum_angle_deg"),
@@ -2029,51 +1898,21 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time(mode):
         (19, "crusher_cycles"),
     ):
         assert plugin.protocol[UIParam.user_value(index)].argument == argument
-    # User 18 was the RF dead-time overlap, which every train now plays.
     assert UIParam.user_value(18) not in plugin.protocol
     assert plugin.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
 
 
 @WITH_BLOCHSIM
-def test_a_shuffled_fse3d_plays_the_busse_train_unless_another_train_is_chosen():
+def test_a_shuffled_fse3d_plays_the_busse_train_at_its_prescribed_controls():
     shuffled = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"ordering": "shuffling"})
-    assert shuffled.options["refocusing"] == "busse"
     assert shuffled.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
-    constant = load_plugin(
-        _plugins.SEQUENCES / "fse3d.py",
-        {"ordering": "shuffling", "refocusing": "constant"},
-    )
-    assert constant.options["refocusing"] == "constant"
-    assert (
-        load_plugin(_plugins.SEQUENCES / "fse3d.py").options["refocusing"] == "constant"
-    )
-
-
-@WITH_BLOCHSIM
-def test_a_request_stating_constant_refocusing_for_a_shuffled_fse3d_keeps_it():
-    from pulserver.host import _service as service
-
-    plugins = (_plugins.SEQUENCES,)
-    options = {
-        entry.name: (key, entry) for key, entry in shipped_options("fse3d").items()
-    }
-
-    def block(**chosen):
-        return value_block(
-            {options[n][0]: options[n][1].choices.index(c) for n, c in chosen.items()}
-        )
-
-    stated = service._variant(
-        plugins, "fse3d", block(ordering="shuffling", refocusing="constant")
-    )
-    assert dict(stated.options) == {"ordering": "shuffling", "refocusing": "constant"}
-    unstated = service._variant(plugins, "fse3d", block(ordering="shuffling"))
-    assert dict(unstated.options) == {"ordering": "shuffling"}
+    assert shuffled.app.keywords["busse_optimize"] is False
+    assert load_plugin(_plugins.SEQUENCES / "fse3d.py").app.keywords["busse_optimize"]
 
 
 @WITH_BLOCHSIM
 def test_busse_effective_te_selects_an_echo_and_explicit_echo_takes_precedence():
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": "busse"})
+    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
     common = {
         "nx": 64,
         "ny": 32,
@@ -2103,7 +1942,7 @@ def test_busse_effective_te_selects_an_echo_and_explicit_echo_takes_precedence()
     [
         (
             "fse3d",
-            {"refocusing": "busse"},
+            {},
             {
                 "user14_value": 40.0,
                 "user15_value": 50.0,
@@ -2112,18 +1951,7 @@ def test_busse_effective_te_selects_an_echo_and_explicit_echo_takes_precedence()
             },
             "do not give a feasible refocusing train",
         ),
-        ("fse3d", {"refocusing": "busse"}, {"user15_value": 20.0}, "minimum < centre"),
-        (
-            "fse_pd3d",
-            {},
-            {
-                "flip": 120.0,
-                "user14_value": 90.0,
-                "user15_value": 80.0,
-                "user22_value": 0.3,
-            },
-            "do not give a feasible signal envelope",
-        ),
+        ("fse3d", {}, {"user15_value": 20.0}, "minimum < centre"),
     ],
 )
 def test_a_prescription_no_train_realizes_is_refused_by_the_evaluation_as_by_the_design(
@@ -2145,9 +1973,7 @@ def test_a_prescription_no_train_realizes_is_refused_by_the_evaluation_as_by_the
 @pytest.mark.parametrize(
     ("name", "options", "changes", "refused"),
     [
-        ("fse3d", {}, {"TE": 44000}, "TE must be Minimum"),
-        ("fse3d", {"refocusing": "busse"}, {"user17_value": -1}, "must be 0"),
-        ("fse_pd3d", {}, {"TE": 44000, "user17_value": -1}, "must be 0"),
+        ("fse3d", {}, {"user17_value": -1}, "must be 0"),
     ],
 )
 def test_a_centre_echo_the_busse_radial_order_cannot_play_is_refused_by_the_evaluation_as_by_the_design(
@@ -2169,7 +1995,10 @@ def test_a_centre_echo_the_busse_radial_order_cannot_play_is_refused_by_the_eval
 
 
 @pytest.mark.parametrize(
-    ("name", "options"), [("fse3d", {"refocusing": "busse"}), ("fse_pd3d", {})]
+    ("name", "options"),
+    [
+        ("fse3d", {}),
+    ],
 )
 def test_the_shortest_te_of_a_prescribed_signal_train_is_replied_as_a_time(
     name, options
@@ -2189,12 +2018,9 @@ def test_the_shortest_te_of_a_prescribed_signal_train_is_replied_as_a_time(
 
 
 @WITH_BLOCHSIM
-@pytest.mark.parametrize("mode", ["busse", "busse_dual_region"])
-def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design(mode):
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": mode})
+def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design():
+    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
-    if mode == "busse_dual_region":
-        request |= {"user12_value": 900.0, "user13_value": 28}
     protocol = _protocol(plugin, request)
     evaluation = plugin.evaluate(SYSTEM, protocol)
     main = _main(plugin, protocol)
@@ -2213,8 +2039,8 @@ def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design
 
 
 def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server():
-    from pulserver._zoo._fse import SolvedTrain, solved_train
     from pulserver.host import _memo
+    from pulserver.tools import SolvedTrain, solved_train
 
     solved = []
 
@@ -2231,7 +2057,7 @@ def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server
 
     def found(etl):
         rms = np.sqrt(12.5) * etl
-        return SolvedTrain(1e-3 * etl, rms, rms)
+        return SolvedTrain(1e-3 * etl, rms)
 
     # A call answered in its own process keeps nothing.
     assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
@@ -2256,45 +2082,11 @@ def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server
 
 
 @WITH_BLOCHSIM
-@pytest.mark.parametrize(
-    ("name", "options", "changes"),
-    [
-        ("fse3d", {"refocusing": "busse_dual_region"}, {"user13_value": 28}),
-        ("fse_pd3d", {"dual_region": True}, {"etl": 28, "user23_value": 120}),
-        ("fse_pd3d", {"dual_region": True, "pd_target": True}, {"etl": 28}),
-    ],
-)
-def test_the_periphery_train_an_evaluation_solves_is_the_one_its_design_plays(
-    name, options, changes
-):
-    """The evaluation solves one centre train; the periphery's angles follow from the endpoint controls it states."""
-    from pulserver._zoo._fse import _periphery_angles
-
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
-    request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
-    request |= {"user12_value": 900.0, "user13_value": 20} | changes
-    protocol = _protocol(plugin, request)
-    unfitted = protocol.arguments | {"busse_optimize": False, "pd_optimize": False}
-    scan = plugin.app(SYSTEM, **unfitted)
-    one = {"ry": protocol.arguments["n_y"], "rz": protocol.arguments["n_z"]}
-    one |= {"n_acs_y": 0, "n_acs_z": 0, "n_dummy": 0}
-    centre = plugin.app(SYSTEM, **(unfitted | one))
-
-    found = _periphery_angles(plugin.app, centre.definitions, unfitted)
-
-    assert scan.definitions["NumShots"][0] > 1
-    assert found == pytest.approx(
-        scan.definitions["RefocusingFlipAnglesPeriphery"], abs=1e-6
-    )
-
-
-@WITH_BLOCHSIM
-@pytest.mark.parametrize("mode", ["busse", "busse_dual_region"])
-def test_busse_listing_and_evaluation_import_no_torch(tmp_path, mode):
+def test_busse_listing_and_evaluation_import_no_torch(tmp_path):
     (tmp_path / "torch.py").write_text("raise SystemExit('torch imported')\n")
     probe = f"LIMITS = {LIMITS!r}\n{LIST_AND_EVALUATE}"
     found = subprocess.run(
-        [sys.executable, "-S", "-c", probe, mode],
+        [sys.executable, "-S", "-c", probe],
         capture_output=True,
         text=True,
         env={**os.environ, "PYTHONPATH": os.pathsep.join([str(tmp_path), *sys.path])},
@@ -2305,32 +2097,23 @@ def test_busse_listing_and_evaluation_import_no_torch(tmp_path, mode):
 
 
 @WITH_BLOCHSIM
-@pytest.mark.parametrize(
-    "mode", ["constant", "dual_region", "busse", "busse_dual_region"]
-)
-def test_fse_ordering_choices_keep_their_indices_across_refocusing_modes(mode):
+def test_fse_ordering_choices_keep_their_released_indices():
     from pulserver.design import OptionParam
 
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": mode})
+    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
     ordering = next(
         entry
         for entry in plugin.protocol.values()
         if isinstance(entry, OptionParam) and entry.name == "ordering"
     )
-    assert ordering.choices == (
-        "radial",
-        "shuffling",
-        "busse_radial",
-        "pclo",
-        "buonincontri_golden",
-    )
+    assert ordering.choices == ("radial", "shuffling", "busse_radial")
 
 
 @WITH_BLOCHSIM
 def test_busse_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
     from pulserver.mrd import SequenceDefinitions
 
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"refocusing": "busse"})
+    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
     assert plugin.protocol[UIParam.TE].argument == "busse_effective_te"
     request = {
         "nx": 64,
@@ -2352,121 +2135,8 @@ def test_busse_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
     assert SequenceDefinitions.from_sequence(main).te == (effective,)
 
 
-def test_pd_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
-    from pulserver.mrd import SequenceDefinitions
-
-    plugin = load_plugin(_plugins.SEQUENCES / "fse_pd3d.py")
-    assert plugin.protocol[UIParam.TE].argument == "pd_effective_te"
-    assert plugin.protocol[UIParam.FLIP].argument == "pd_maximum_angle_deg"
-    request = {
-        "nx": 64,
-        "ny": 32,
-        "nslices": 8,
-        "etl": 20,
-        "TR": 1800000,
-        "TE": 28000,
-        "user0_value": 0,
-    }
-    evaluation = plugin.evaluate(SYSTEM, _protocol(plugin, request))
-    main = _chain(plugin.generate(SYSTEM, evaluation.protocol))[-1]
-    effective = float(main.definitions["EffectiveEchoTime"][0])
-    assert float(main.definitions["TE"][0]) > effective
-    assert effective == pytest.approx(
-        evaluation.protocol.arguments["pd_effective_te"], abs=1e-9
-    )
-    assert SequenceDefinitions.from_sequence(main).te == (effective,)
-
-
-@pytest.mark.parametrize("options", [{}, {"dual_region": True}, {"fit_controls": True}])
-def test_pd_listing_and_evaluation_import_no_torch(tmp_path, options):
-    (tmp_path / "torch.py").write_text("raise SystemExit('torch imported')\n")
-    probe = f"""LIMITS = {LIMITS!r}
-from pulserver import _plugins
-from pulserver.design import load_plugin
-from pulserver.host._limits import design_system
-plugin = load_plugin(_plugins.SEQUENCES / "fse_pd3d.py", {options!r})
-plugin.listing()
-assert plugin.validate(design_system(dict(LIMITS)), {{}}).valid
-print("pd")
-"""
-    found = subprocess.run(
-        [sys.executable, "-S", "-c", probe],
-        capture_output=True,
-        text=True,
-        env={**os.environ, "PYTHONPATH": os.pathsep.join([str(tmp_path), *sys.path])},
-        check=False,
-    )
-    assert found.returncode == 0, found.stderr
-    assert found.stdout.strip() == "pd"
-
-
-def test_pd_dual_region_duration_and_conservative_rf_cover_played_trains():
-    plugin = load_plugin(_plugins.SEQUENCES / "fse_pd3d.py", {"dual_region": True})
-    request = {
-        "nx": 64,
-        "ny": 32,
-        "nslices": 8,
-        "etl": 28,
-        "TR": 800000,
-        "user0_value": 0,
-        "user12_value": 400,
-        "user13_value": 20,
-        "user23_value": 140,
-    }
-    evaluation = plugin.evaluate(SYSTEM, _protocol(plugin, request))
-    main = _chain(plugin.generate(SYSTEM, evaluation.protocol))[-1]
-    assert main.check_timing()[0]
-    assert evaluation.duration == pytest.approx(
-        main.duration()[0], abs=SYSTEM.block_duration_raster * _excitations(main) + 1e-9
-    )
-    instances = main.rf_instances()
-    pulses = np.flatnonzero(main.libraries().blocks[:, 0])
-    starts = [
-        int(block)
-        for block, definition in zip(pulses, instances.definition, strict=True)
-        if instances.definitions[definition].use == "excitation"
-    ]
-    ends = np.cumsum(main.libraries().block_durations)
-    for first, last in zip(starts, [*starts[1:], ends.size], strict=True):
-        duration = ends[last - 1] - (ends[first - 1] if first else 0.0)
-        power = main.calc_rf_power(block_range=(first + 1, last))[3] / duration
-        assert _layout_power(evaluation.rf_layout) >= power
-
-
-@WITH_BLOCHSIM
-@pytest.mark.parametrize(
-    ("name", "options"),
-    [
-        ("fse3d", {"refocusing": "dual_region"}),
-        ("fse3d", {"refocusing": "busse_dual_region"}),
-        ("fse_pd3d", {"dual_region": True}),
-    ],
-)
-def test_a_peripheral_tr_shorter_than_the_longest_train_is_refused_by_evaluation(
-    name, options
-):
-    """The evaluation refuses what the generation would, with its message."""
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
-    request = {
-        "nx": 64,
-        "ny": 32,
-        "nslices": 8,
-        "etl": 28,
-        "TR": 800000,
-        "user0_value": 0,
-        "user12_value": 20,
-        "user13_value": 20,
-    }
-    protocol = _protocol(plugin, request)
-    with pytest.raises(ValueError, match=r"TR of 20\.0 ms is shorter than") as refused:
-        plugin.evaluate(SYSTEM, protocol)
-    with pytest.raises(ValueError) as generated:
-        plugin.generate(SYSTEM, protocol)
-    assert str(refused.value) == str(generated.value)
-
-
 def test_a_bandwidth_the_slew_rate_cannot_reach_is_stated_with_why():
-    from pulserver._zoo._evaluation import bandwidth_note
+    from pulserver.tools import bandwidth_note
 
     system = pp.Opts(adc_raster_time=2e-6)
 
@@ -2480,7 +2150,7 @@ def test_a_bandwidth_the_slew_rate_cannot_reach_is_stated_with_why():
 
 
 def test_a_bandwidth_off_the_adc_raster_is_stated_as_rounded_to_it():
-    from pulserver._zoo._evaluation import bandwidth_note
+    from pulserver.tools import bandwidth_note
 
     system = pp.Opts(adc_raster_time=2e-6)
 
@@ -2493,94 +2163,9 @@ def test_a_bandwidth_off_the_adc_raster_is_stated_as_rounded_to_it():
 
 
 def test_a_bandwidth_met_states_nothing():
-    from pulserver._zoo._evaluation import bandwidth_note
+    from pulserver.tools import bandwidth_note
 
     assert bandwidth_note(pp.Opts(adc_raster_time=2e-6), 250e3, 256, 4e-6) == ""
-
-
-@WITH_BLOCHSIM
-def test_golden_ordering_designs_a_dual_region_fse_with_that_ordering():
-    plugin = load_plugin(
-        _plugins.SEQUENCES / "fse3d.py",
-        {"refocusing": "dual_region", "ordering": "buonincontri_golden"},
-    )
-    protocol = _protocol(
-        plugin,
-        {
-            "nslices": 16,
-            "etl": 10,
-            "nx": 64,
-            "ny": 32,
-            "TR": 1000000,
-            "user12_value": 300.0,
-            "user13_value": 20,
-        },
-    )
-    designed = plugin.app(SYSTEM, **protocol.arguments)
-    seq = designed[-1] if isinstance(designed, list) else designed
-    assert seq.definitions["ResolvedViewOrdering"] == "buonincontri_golden"
-
-
-@WITH_BLOCHSIM
-@pytest.mark.parametrize("dual_region", [False, True])
-def test_a_pd_target_train_stays_within_its_flip_and_lasts_its_evaluation(
-    dual_region,
-):
-    plugin = load_plugin(
-        _plugins.SEQUENCES / "fse_pd3d.py",
-        {"pd_target": True, "dual_region": dual_region},
-    )
-    assert plugin.protocol[UIParam.FLIP].argument == "pd_target_maximum_angle_deg"
-    request = {
-        "nx": 64,
-        "ny": 32,
-        "nslices": 8,
-        "etl": 28,
-        "TR": 800000,
-        "flip": 140.0,
-        "user0_value": 0,
-    }
-    if dual_region:
-        request |= {"user12_value": 400, "user13_value": 20, "user32_value": 0.6}
-    evaluation = plugin.evaluate(SYSTEM, _protocol(plugin, request))
-    main = _chain(plugin.generate(SYSTEM, evaluation.protocol))[-1]
-    assert main.check_timing()[0]
-    assert main.definitions["FlipModulation"] == "pd_target"
-    assert evaluation.duration == pytest.approx(
-        main.duration()[0], abs=SYSTEM.block_duration_raster * _excitations(main) + 1e-9
-    )
-    angles = np.asarray(main.definitions["RefocusingFlipAngles"], dtype=float)
-    if dual_region:
-        periphery = main.definitions["RefocusingFlipAnglesPeriphery"]
-        angles = np.append(angles, np.asarray(periphery, dtype=float))
-    assert angles.max() <= 140.0 + 1e-6
-
-
-def test_pd_target_option_offers_no_control_fitting():
-    plugin = load_plugin(
-        _plugins.SEQUENCES / "fse_pd3d.py", {"pd_target": True, "fit_controls": True}
-    )
-    assert plugin.app.keywords["pd_optimize"] is False
-
-
-@pytest.mark.parametrize("field", [1.5, 3.0])
-def test_an_inflow_mra_inverts_to_null_venous_blood_at_the_scanners_field(zoo, field):
-    from pulserver._zoo.sequences.inflow_mra3d import BLOOD_T1_S
-
-    plugin = zoo["inflow_mra3d"]
-    system = copy.copy(SYSTEM)
-    system.B0 = field
-    nulled = _chain(plugin.generate(system, _protocol(plugin)))[-1]
-    chosen = _chain(
-        plugin.generate(
-            system, _protocol(plugin, {"user15_value": 0, "prep_time": 900_000})
-        )
-    )[-1]
-
-    assert nulled.definitions["InversionTime"][0] == pytest.approx(
-        np.log(2.0) * BLOOD_T1_S[field]
-    )
-    assert chosen.definitions["InversionTime"][0] == pytest.approx(0.9)
 
 
 #: EPI protocols that play a field pair, by name.

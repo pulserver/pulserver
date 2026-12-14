@@ -49,33 +49,21 @@ SMALL = {"nx": 32, "ny": 32, "fov": 220.0, "phase_fov": 220.0}
 NONCARTESIAN = {"ny": None, "phase_fov": None}
 SMALLER = {
     "bssfp2d": {"bandwidth": 25e3},
-    "bssfp3d": {"nslices": 8, "bandwidth": 25e3},
-    "coronary_mra3d": {"nslices": 8, "bandwidth": 25e3},
-    "inflow_mra3d": {"nslices": 8, "bandwidth": 25e3},
-    "gre_propeller2d": NONCARTESIAN,
     "gre_radial2d": NONCARTESIAN,
     "gre_spiral2d": {**NONCARTESIAN, "num_shots": 32},
-    "se_epi_propeller2d": {**NONCARTESIAN, "bandwidth": 50e3},
-    "se_propeller2d": NONCARTESIAN,
     "se_radial2d": NONCARTESIAN,
     "se_spiral2d": NONCARTESIAN,
     "epi2d": {"bandwidth": 50e3},
     "epi3d": {"nslices": 8},
     "fse3d": {"nslices": 8},
-    "fse_pd3d": {"nslices": 8},
     "gre3d": {"nslices": 8},
     "gre_multiecho3d": {"nslices": 8, "num_echoes": 2},
     "se3d": {"nslices": 8},
-    "gre_stack_of_blades3d": {**NONCARTESIAN, "nslices": 8},
     "gre_stack_of_stars3d": {**NONCARTESIAN, "nslices": 8},
     "gre_stack_of_spirals3d": {**NONCARTESIAN, "nslices": 8},
     "mprage3d": {"nslices": 8},
-    "se_stack_of_blades3d": {**NONCARTESIAN, "nslices": 8},
-    "se_stack_of_stars3d": {**NONCARTESIAN, "nslices": 8},
-    "se_stack_of_spirals3d": {**NONCARTESIAN, "nslices": 8},
     "mprage_stack_of_stars3d": {**NONCARTESIAN, "nslices": 8},
     "mprage_stack_of_spirals3d": {**NONCARTESIAN, "nslices": 8},
-    "zte3d": {**NONCARTESIAN, "bandwidth": 25e3},
 }
 
 
@@ -99,7 +87,6 @@ def shipped_options(name):
 #: a periphery whose trains are shorter than the centre's (``OPTION_CHANGES``).
 COMPANIONS = {
     ("fse3d", "ordering", "buonincontri_golden"): {"refocusing": "dual_region"},
-    ("fse_pd3d", "ordering", "buonincontri_golden"): {"dual_region": True},
 }
 
 #: Each shipped plugin with every other choice of each of its options, one

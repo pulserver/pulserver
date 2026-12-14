@@ -13,15 +13,6 @@ from pypulseqpp.sequences.sequence.bssfp2D_sequence import (
     prospective_starts,
 )
 
-from pulserver._zoo._bands import band_clear_tr
-from pulserver._zoo._evaluation import (
-    achieved,
-    arguments,
-    cartesian_2d,
-    edge,
-    rf_layout,
-)
-from pulserver._zoo._user import OPTIONS, OWN, user_entries
 from pulserver.design import (
     ChoiceParam,
     Description,
@@ -35,6 +26,18 @@ from pulserver.design import (
     recon_parameters,
 )
 from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam
+from pulserver.tools import (
+    OPTIONS,
+    OWN,
+    achieved,
+    arguments,
+    axis_views,
+    band_clear_tr,
+    edge,
+    extremes,
+    rf_layout,
+    user_entries,
+)
 
 #: ECG gating is retrospective: each segment cycled over ``RETROSPECTIVE_WINDOW``
 #: heartbeats, binned into cardiac phases by the reconstruction from the
@@ -149,7 +152,8 @@ class Bssfp2D(SequencePlugin):
         # centre and edge lines of one frame plays those repetitions of one
         # slice; ``once`` is the train of one line.
         a = arguments(self, protocol)
-        one, lines = cartesian_2d(a)
+        one = {"n_dummy": 0} | extremes(a, "y")
+        lines = axis_views(a["n_y"], a["ry"], a["n_acs_y"], a["partial_fourier_y"])
         if _ordering(protocol) == "golden":
             lines = len(_golden_lines(a))
         frames_lines = None
@@ -208,7 +212,7 @@ _ONE_TRAIN = {"n_slices": 1, "n_phases": 1, "ordering": "sequential"}
 
 
 def _designed_lines(a) -> list[int]:
-    """Return the lines the evaluation designs: the centre and edge lines of :func:`~pulserver._zoo._evaluation.extremes`."""
+    """Return the lines the evaluation designs: the centre and edge lines of :func:`~pulserver.tools.extremes`."""
     calibrating, imaging = pp.make_cartesian_axis_sampling(
         a["n_y"], edge(a["n_y"]), 0, partial_fourier=1.0
     )
@@ -335,6 +339,6 @@ def _gated(plugin, system, protocol) -> dict:
     if _gating(protocol) == "none":
         return arguments_
     a = arguments(plugin, protocol)
-    one, _ = cartesian_2d(a)
+    one = {"n_dummy": 0} | extremes(a, "y")
     line = plugin.app(system, **(arguments_ | one | _ONE_TRAIN))
     return arguments_ | _segmented(a, line.definitions["TR"][0], protocol)

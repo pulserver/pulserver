@@ -414,7 +414,7 @@ after it would work out again:
 - whether each plugin's TR may be padded, found by the first `validate`
   that asks, under its limits, so the default protocol is designed twice once
   per plugin file and options;
-- the effective TE of each Busse or PD echo train `fse3d` and `fse_pd3d`
+- the effective TE of the Busse echo train of `fse3d`
   evaluated, or why no train realizes it, so the inverse solve that finds it
   runs once per train and limits;
 - the SLR pulses pypulseqpp designs, which it caches only in the process
