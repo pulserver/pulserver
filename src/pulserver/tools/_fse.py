@@ -1,6 +1,5 @@
-"""Fast spin echo on the scanner: SAR burst limits, and the RF layout of trains that differ in length and TR."""
+"""Fast spin echo on the scanner: Busse trains in an evaluation, and the RF layout of trains that differ in length and TR."""
 
-import functools
 import json
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, NamedTuple
@@ -14,49 +13,30 @@ from pulserver.host import _memo
 from ._evaluation import rf_layout
 
 
-def sar_burst(app: Callable[..., Any]) -> Callable[..., Any]:
-    """Return ``app``, its main sequence setting ``EnableSarBurstMode``.
-
-    The definition asks the scanner to cost the scan under its SAR burst
-    limits, which a long refocusing train at a short TR reaches first; the
-    plugin declares the same to the console with
-    ``ConfigKey.ENABLE_SAR_BURST_MODE``.
-    """
-
-    @functools.wraps(app)
-    def design(*args: Any, **kwargs: Any) -> Any:
-        designed = app(*args, **kwargs)
-        main = designed if isinstance(designed, pp.Sequence) else designed[-1]
-        main.set_definition(key="EnableSarBurstMode", value=1)
-        return designed
-
-    return design
-
-
-def check_centre_first(a: Mapping[str, Any]) -> None:
+def check_centre_first(args: Mapping[str, Any]) -> None:
     """Refuse a request the ``busse_radial`` view order cannot play.
 
     The order acquires the centre of k-space at the first acquired echo of
     every train, and pypulseqpp's ``fse3d`` refuses any other centre echo when
     the sequence is designed; a Busse train must prescribe that echo as its
     centre. Checked in the evaluation, a request the design would refuse is
-    refused when it is prescribed rather than when it is downloaded. ``a``
+    refused when it is prescribed rather than when it is downloaded. ``args``
     holds the arguments of the full design.
 
     Raises
     ------
     ValueError
-        If ``a`` orders its views ``busse_radial`` and asks for another
+        If ``args`` orders its views ``busse_radial`` and asks for another
         centre echo.
     """
-    if a.get("ordering") == "busse_radial" and a.get("busse_centre_echo") != 0:
+    if args.get("ordering") == "busse_radial" and args.get("busse_centre_echo") != 0:
         raise ValueError(
             "the busse radial view order acquires the centre of k-space at "
             "the first echo: the centre acquired echo must be 0"
         )
 
 
-def bounding_train(a: Mapping[str, Any], peak_deg: float) -> dict[str, Any]:
+def bounding_train(args: Mapping[str, Any], peak_deg: float) -> dict[str, Any]:
     """Return the arguments that design the constant train standing for a Busse train.
 
     A Busse train plays its startup echoes and then its acquired ones at
@@ -66,13 +46,13 @@ def bounding_train(a: Mapping[str, Any], peak_deg: float) -> dict[str, Any]:
     evaluation designs it for its scan time, its gradients and the pulses
     its RF layout plays, and asks the solve for the effective TE and the
     angles' root mean square (:func:`solved_train`), which the layout plays
-    them at (:func:`echo_train_layout`). ``a`` holds the arguments of the
+    them at (:func:`echo_train_layout`). ``args`` holds the arguments of the
     full design.
     """
     return {
         "flip_modulation": "constant",
         "refocusing_angle_deg": peak_deg,
-        "etl": a["etl"] + a["busse_startup_echoes"],
+        "etl": args["etl"] + args["busse_startup_echoes"],
         "busse_centre_echo": None,
         "busse_effective_te": None,
         "busse_optimize": False,
@@ -83,7 +63,7 @@ def one_train(
     app: Callable[..., Any],
     system: pp.Opts,
     designed: Mapping[str, Any],
-    a: Mapping[str, Any],
+    args: Mapping[str, Any],
 ) -> tuple[pp.Sequence, pp.Sequence]:
     """Return one echo train of an FSE scan, and the representative sequence of its evaluation.
 
@@ -92,12 +72,12 @@ def one_train(
     the echoes for them: that train is both. Where they take more than one
     train, with few echoes, the trains are the representative
     sequence, and the centre view alone, designed again, is the one train.
-    ``a`` holds the arguments of the full design.
+    ``args`` holds the arguments of the full design.
     """
     trains = app(system, **designed)
     if round(trains.duration()[0] / trains.definitions["TR"][0]) == 1:
         return trains, trains
-    centre = dict(designed) | {"ry": a["n_y"], "rz": a["n_z"]}
+    centre = dict(designed) | {"ry": args["n_y"], "rz": args["n_z"]}
     return app(system, **centre), trains
 
 

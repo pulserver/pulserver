@@ -30,13 +30,11 @@ from pulserver.tools import (
     OPTIONS,
     OWN,
     achieved,
-    arguments,
     axis_views,
-    band_clear_tr,
+    band_clear_design,
     edge,
     extremes,
     rf_layout,
-    user_entries,
 )
 
 #: ECG gating is retrospective: each segment cycled over ``RETROSPECTIVE_WINDOW``
@@ -68,7 +66,7 @@ RESPIRATORY_WINDOW = 1.5
 
 
 class Bssfp2D(SequencePlugin):
-    app = band_clear_tr(bssfp2d)
+    app = bssfp2d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
         UIParam.FLIP: FloatParam(
@@ -130,17 +128,29 @@ class Bssfp2D(SequencePlugin):
             range_max=100.0,
             default=REALTIME_PHASE_RESOLUTION * 100,
         ),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(2): Description("Partial Fourier y"),
+        UIParam.user_value(2): FloatParam(
+            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(4): Description("ACS lines y"),
+        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        ),
     }
 
-    protocol |= user_entries(app, protocol)
-
     def generate(self, system, protocol):
-        designed = self.app(system, **_gated(self, system, protocol))
-        a = arguments(self, protocol)
+        designed = band_clear_design(bssfp2d, system, _gated(system, protocol))
+        args = protocol.arguments
         stated = {
             "Gating": _gating(protocol),
             "Ordering": _ordering(protocol),
-            "CardiacPhases": int(a["n_phases"]),
+            "CardiacPhases": int(args["n_phases"]),
         }
         for part in designed if isinstance(designed, list) else [designed]:
             recon_parameters(part, **stated)
@@ -151,45 +161,47 @@ class Bssfp2D(SequencePlugin):
         # ramping the flip angle up, ungated its lines once per frame. The design of the
         # centre and edge lines of one frame plays those repetitions of one
         # slice; ``once`` is the train of one line.
-        a = arguments(self, protocol)
-        one = {"n_dummy": 0} | extremes(a, "y")
-        lines = axis_views(a["n_y"], a["ry"], a["n_acs_y"], a["partial_fourier_y"])
+        args = protocol.arguments
+        one = {"n_dummy": 0} | extremes(args, "y")
+        lines = axis_views(
+            args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
+        )
         if _ordering(protocol) == "golden":
-            lines = len(_golden_lines(a))
+            lines = len(_golden_lines(args))
         frames_lines = None
         if _ordering(protocol) == "interleaved":
-            frames_lines = _interleaved_lines(a)
+            frames_lines = _interleaved_lines(args)
             lines = max(frames_lines)
-        line = self.app(system, **(_ungated(protocol) | one | _ONE_TRAIN))
+        line = band_clear_design(bssfp2d, system, _ungated(protocol) | one | _ONE_TRAIN)
         tr = line.definitions["TR"][0]
-        once = line.duration()[0] - (len(_designed_lines(a)) - 1) * tr
+        once = line.duration()[0] - (len(_designed_lines(args)) - 1) * tr
         gating = _gating(protocol)
-        n_dummy = _dummies(a, tr, gating)
-        frames = a["n_phases"] if gating == "none" else 1
+        n_dummy = _dummies(args, tr, gating)
+        frames = args["n_phases"] if gating == "none" else 1
         played = sum(frames_lines) if frames_lines else frames * lines
         train = once + (n_dummy + played - 1) * tr
         # A frame of an ungated cine plays every line once; a gated one's
         # cardiac phase plays the lines of a segment.
-        frame_time = lines * tr if a["n_phases"] > 1 else None
+        frame_time = lines * tr if args["n_phases"] > 1 else None
         if gating != "none":
-            g = _segmented(a, tr, protocol)
+            g = _segmented(args, tr, protocol)
             frame_time = g["views_per_segment"] * tr
-            segments = _segments(a, g["views_per_segment"])
-            rr = _period(a, protocol)
+            segments = _segments(args, g["views_per_segment"])
+            rr = _period(args, protocol)
             if gating == "prospective" and g["trigger_window"] > 0.0:
                 # Every heartbeat opens on its own trigger with the dummies:
                 # a heartbeat a segment.
-                lead = n_dummy + round(a["trigger_delay"] / tr)
-                last = lead + a["n_phases"] * segments[-1]
+                lead = n_dummy + round(args["trigger_delay"] / tr)
+                last = lead + args["n_phases"] * segments[-1]
                 train = (len(segments) - 1) * rr + once + (last - 1) * tr
             elif gating == "prospective":
                 # One trigger, on the first excitation, opens the slice; the trigger
                 # delay and the heartbeats after the first are repetitions
                 # that do not acquire.
                 starts = prospective_starts(
-                    segments, a["n_phases"], n_dummy, rr, tr, a["trigger_delay"]
+                    segments, args["n_phases"], n_dummy, rr, tr, args["trigger_delay"]
                 )
-                played = starts[-1] + a["n_phases"] * segments[-1]
+                played = starts[-1] + args["n_phases"] * segments[-1]
                 train = once + (played - 1) * tr
             else:
                 per_segment = math.ceil(
@@ -199,7 +211,7 @@ class Bssfp2D(SequencePlugin):
                 train = once + (n_dummy + cycles - 1) * tr
         return Evaluation(
             protocol.replace(achieved(self, line)),
-            a["n_slices"] * train,
+            args["n_slices"] * train,
             rf_layout=rf_layout(line, scaled=True, start=once - tr),
             sequence=line,
             frame_time=frame_time,
@@ -211,10 +223,10 @@ class Bssfp2D(SequencePlugin):
 _ONE_TRAIN = {"n_slices": 1, "n_phases": 1, "ordering": "sequential"}
 
 
-def _designed_lines(a) -> list[int]:
+def _designed_lines(args) -> list[int]:
     """Return the lines the evaluation designs: the centre and edge lines of :func:`~pulserver.tools.extremes`."""
     calibrating, imaging = pp.make_cartesian_axis_sampling(
-        a["n_y"], edge(a["n_y"]), 0, partial_fourier=1.0
+        args["n_y"], edge(args["n_y"]), 0, partial_fourier=1.0
     )
     return [*calibrating, *imaging]
 
@@ -234,51 +246,51 @@ def _ordering(protocol) -> str:
     return ORDERING if _gating(protocol) == "none" else "sequential"
 
 
-def _period(a, protocol) -> float:
+def _period(args, protocol) -> float:
     """Return the nominal interval between triggers (s): the heartbeat, or the breath under respiratory triggering."""
     if protocol.arguments["trigger_type"] == TriggerType.RESPIRATORY:
         return 60.0 / RESPIRATORY_RATE_BPM
-    return 60.0 / a["heart_rate_bpm"]
+    return 60.0 / args["heart_rate_bpm"]
 
 
-def _window(a, protocol) -> float:
+def _window(args, protocol) -> float:
     """Return the trigger window (s): the one asked for, at least :data:`RESPIRATORY_WINDOW` under respiratory triggering."""
     if protocol.arguments["trigger_type"] == TriggerType.RESPIRATORY:
-        return max(a["trigger_window"], RESPIRATORY_WINDOW)
-    return a["trigger_window"]
+        return max(args["trigger_window"], RESPIRATORY_WINDOW)
+    return args["trigger_window"]
 
 
-def _golden_lines(a) -> list[int]:
+def _golden_lines(args) -> list[int]:
     """Return the lines a golden free-running frame visits: every line of the grid partial Fourier keeps."""
     calibrating, imaging = pp.make_cartesian_axis_sampling(
-        a["n_y"], 1, 0, partial_fourier=a["partial_fourier_y"]
+        args["n_y"], 1, 0, partial_fourier=args["partial_fourier_y"]
     )
     return [*calibrating, *imaging]
 
 
-def _interleaved_lines(a) -> list[int]:
+def _interleaved_lines(args) -> list[int]:
     """Return the lines each frame of an ``interleaved`` free-running series plays: every ``ry``-th of the central ``phase_resolution`` of the grid."""
-    lines = sorted(_golden_lines(a))
-    kept = max(a["ry"], round(a["n_y"] * a["phase_resolution"]))
-    first = a["n_y"] // 2 - kept // 2
+    lines = sorted(_golden_lines(args))
+    kept = max(args["ry"], round(args["n_y"] * args["phase_resolution"]))
+    first = args["n_y"] // 2 - kept // 2
     central = [line for line in lines if first <= line < first + kept]
-    return [len(central[f % a["ry"] :: a["ry"]]) for f in range(a["n_phases"])]
+    return [len(central[f % args["ry"] :: args["ry"]]) for f in range(args["n_phases"])]
 
 
-def _dummies(a, tr: float, gating: str) -> int:
+def _dummies(args, tr: float, gating: str) -> int:
     """Return the dummy repetitions the app plays ahead of a slice's first readout."""
-    if a["n_dummy"] is not None:
-        return int(a["n_dummy"])
+    if args["n_dummy"] is not None:
+        return int(args["n_dummy"])
     if gating == "prospective":
         return PROSPECTIVE_DUMMIES
     n = sequences.steady_state_dummies(
         tr,
-        a["flip_angle_deg"],
+        args["flip_angle_deg"],
         t2_s=sequences.STEADY_STATE_T2_S,
         tolerance=STEADY_STATE_TOLERANCE,
     )
     if gating == "retrospective":
-        n = min(n, max(1, round(60.0 / a["heart_rate_bpm"] / tr)))
+        n = min(n, max(1, round(60.0 / args["heart_rate_bpm"] / tr)))
     return n
 
 
@@ -292,7 +304,7 @@ def _ungated(protocol) -> dict:
     return arguments_ | {"ordering": _ordering(protocol)}
 
 
-def _segmented(a, tr: float, protocol) -> dict:
+def _segmented(args, tr: float, protocol) -> dict:
     """Return the gating arguments: as many lines per segment as one cardiac phase of a heartbeat holds.
 
     Raises
@@ -300,22 +312,22 @@ def _segmented(a, tr: float, protocol) -> dict:
     ValueError
         If one line per cardiac phase does not fit the heartbeat.
     """
-    rr = _period(a, protocol)
+    rr = _period(args, protocol)
     gating = _gating(protocol)
-    window = _window(a, protocol) if gating == "prospective" else 0.0
-    leading = _dummies(a, tr, gating) * tr if gating == "prospective" else 0.0
-    free = rr - window - a["trigger_delay"] - leading
-    views = math.floor(free / (a["n_phases"] * tr) + 1e-9)
+    window = _window(args, protocol) if gating == "prospective" else 0.0
+    leading = _dummies(args, tr, gating) * tr if gating == "prospective" else 0.0
+    free = rr - window - args["trigger_delay"] - leading
+    views = math.floor(free / (args["n_phases"] * tr) + 1e-9)
     if views < 1:
         raise ValueError(
-            f"{a['n_phases']} cardiac phases of one line do not fit the "
+            f"{args['n_phases']} cardiac phases of one line do not fit the "
             f"{rr * 1e3:.0f} ms between triggers"
         )
     gated = {
         "gating": gating,
         "views_per_segment": views,
-        "n_phases": a["n_phases"],
-        "trigger_delay": a["trigger_delay"],
+        "n_phases": args["n_phases"],
+        "trigger_delay": args["trigger_delay"],
         "trigger_window": window,
         "trigger_channel": str(protocol.arguments["trigger_type"]),
     }
@@ -324,21 +336,24 @@ def _segmented(a, tr: float, protocol) -> dict:
     return gated
 
 
-def _segments(a, views: int) -> list[int]:
+def _segments(args, views: int) -> list[int]:
     """Return the lines of each segment of a slice."""
     calibrating, imaging = pp.make_cartesian_axis_sampling(
-        a["n_y"], a["ry"], a["n_acs_y"], partial_fourier=a["partial_fourier_y"]
+        args["n_y"],
+        args["ry"],
+        args["n_acs_y"],
+        partial_fourier=args["partial_fourier_y"],
     )
     lines = len(calibrating) + len(imaging)
     return [min(views, lines - i) for i in range(0, lines, views)]
 
 
-def _gated(plugin, system, protocol) -> dict:
+def _gated(system, protocol) -> dict:
     """Return the app's arguments of ``protocol``, gated as its trigger choice selects."""
     arguments_ = _ungated(protocol)
     if _gating(protocol) == "none":
         return arguments_
-    a = arguments(plugin, protocol)
-    one = {"n_dummy": 0} | extremes(a, "y")
-    line = plugin.app(system, **(arguments_ | one | _ONE_TRAIN))
-    return arguments_ | _segmented(a, line.definitions["TR"][0], protocol)
+    args = protocol.arguments
+    one = {"n_dummy": 0} | extremes(args, "y")
+    line = band_clear_design(bssfp2d, system, arguments_ | one | _ONE_TRAIN)
+    return arguments_ | _segmented(args, line.definitions["TR"][0], protocol)

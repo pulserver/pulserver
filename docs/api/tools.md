@@ -1,8 +1,8 @@
 # Plugin tools
 
 Small, independent tools a scanner-sequence plugin builds its protocol and its
-evaluation from: the shared user entries, wrappers that adapt a sequence
-function to the console's entries, and the measures an
+evaluation from: the user CVs of the shared options, the console's
+saturation bands, and the measures an
 {meth}`~pulserver.design.SequencePlugin.evaluate` reads off one designed
 repetition. Each shipped plugin imports the ones it uses by name.
 
@@ -15,30 +15,20 @@ repetition. Each shipped plugin imports the ones it uses by name.
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.tools.OWN` | First user CV of a plugin's own controls. |
-| {obj}`~pulserver.tools.SHARED` | Shared controls: the arguments each binds, its name and its entry. |
-| {obj}`~pulserver.tools.PLACED` | Shared controls at a user CV of their own, by user CV. |
-| {obj}`~pulserver.tools.WAVE` | User CV of the wave-encoding amplitude, followed by its cycles. |
 | {obj}`~pulserver.tools.OPTIONS` | User CV and console name of each shared option, as keyword arguments of {func}`~pulserver.design.option`. |
-| {obj}`~pulserver.tools.LINE_SPACING` | Name of the echo spacing of a gradient-echo train inside an inversion shot. |
-| {obj}`~pulserver.tools.user_entries` | Return the shared controls of the arguments ``app`` takes and ``protocol`` does not bind, each named, at its user CV. |
-| {obj}`~pulserver.tools.wave_entries` | Return the wave-CAIPI controls: the peak amplitude asked of the wave gradients and the wave periods across a readout. |
 | {obj}`~pulserver.tools.band_entries` | Return the entries of ``count`` explicit saturation bands, 1 to 6, none of them on. |
 
-## App wrappers
+## Saturation bands and forbidden bands
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.tools.slab` | Return ``app`` taking the thickness of one location, ``slice_thickness``, in place of the slab's, ``fov_z``. |
-| {obj}`~pulserver.tools.shortest_at_zero` | Return ``app`` taking 0 for ``argument`` where it takes ``None``, its shortest choice, which a user CV cannot hold. |
-| {obj}`~pulserver.tools.explicit_bands` | Return ``app`` taking the console's ``count`` bands, ``exsat<n>_*`` and ``exsat_mask``, in place of its ``sat<n>_*``. |
-| {obj}`~pulserver.tools.band_clear_tr` | Return ``app`` whose shortest TR is lengthened until its gradients drive no forbidden band. |
-| {obj}`~pulserver.tools.sar_burst` | Return ``app``, its main sequence setting ``EnableSarBurstMode``. |
+| {obj}`~pulserver.tools.band_arguments` | Return ``args`` with the console's ``count`` bands, ``exsat<n>_*`` and ``exsat_mask``, as the ``sat<n>_*`` a sequence function plays. |
+| {obj}`~pulserver.tools.band_clear_design` | Design ``app(system, **args)``, its shortest TR lengthened until its gradients drive no forbidden band. |
 
 ## Evaluation
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.tools.arguments` | Return the arguments the app designs ``protocol`` with, its defaults included. |
 | {obj}`~pulserver.tools.achieved` | Return the values the design achieved of the entries the plugin declares. |
 | {obj}`~pulserver.tools.extremes` | Return the arguments that play, on each phase-encoding axis of ``axes``, the centre line and the edge of k-space. |
 | {obj}`~pulserver.tools.edge` | Return the undersampling at which a lattice of ``n`` lines plays its centre line and its first. |

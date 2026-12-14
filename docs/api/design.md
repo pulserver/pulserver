@@ -22,7 +22,6 @@ control variable, are described in {doc}`../explanations/protocol`.
 | {obj}`~pulserver.design.SequencePlugin` | A sequence function bound to the scanner protocol. |
 | {obj}`~pulserver.design.Evaluation` | The outcome of evaluating a valid protocol: the protocol the design achieves, its scan time, a note and optionally its RF layout. |
 | {obj}`~pulserver.design.Protocol` | The values of a protocol in the units of the sequence function's arguments, convertible from and to the wire values. |
-| {obj}`~pulserver.design.ScannerSequence` | Deprecated name of {class}`~pulserver.design.SequencePlugin`. |
 | {obj}`~pulserver.design.load_plugin` | Import a plugin file and instantiate the sequence plugin it defines. |
 | {obj}`~pulserver.design.load_exam` | Open the cache of the current exam, given to a design hook as `exam`. |
 | {obj}`~pulserver.design.design_period` | The length a scanner asked back for a named period of the design, `None` where it asked none. |
@@ -84,7 +83,6 @@ and the period, the TR or the design's own
 | {obj}`~pulserver.design.IntParam` | Integer entry. |
 | {obj}`~pulserver.design.BoolParam` | Checkbox. |
 | {obj}`~pulserver.design.ChoiceParam` | Choice among the members of a `StrEnum`; the argument receives the member. |
-| {obj}`~pulserver.design.StringListParam` | Deprecated: a `ChoiceParam` over an enum built from option strings. |
 | {obj}`~pulserver.design.AveragesParam` | Number of signal averages, NEX, which every plugin lists unless it declares its own: the main sequence is played that many times in its block table. |
 | {obj}`~pulserver.design.FrequencyDirectionParam` | The console's phase/frequency swap, `swap_phase_freq`, which every plugin lists unless it declares its own; it reaches the design as the prescription rotation. |
 | {obj}`~pulserver.design.StatedParam` | Choice the sequence states, bound to no argument, such as a 3D sequence's `imaging_mode`; any other value is refused. |
