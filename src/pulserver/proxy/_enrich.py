@@ -777,7 +777,9 @@ def _set_trajectory(acquisition: Any, traj: np.ndarray) -> None:
         return
     data = np.array(acquisition.data)
     acquisition.resize(
-        int(acquisition.number_of_samples), int(acquisition.active_channels), traj.shape[1]
+        int(acquisition.number_of_samples),
+        int(acquisition.active_channels),
+        traj.shape[1],
     )
     acquisition.traj[:] = traj
     acquisition.data[:] = data
