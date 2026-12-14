@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import functools
-import inspect
-from collections.abc import Callable
+from collections.abc import Mapping
 from typing import Any
 
 from ..design import ConfigParam, FloatParam, IntParam
@@ -34,9 +32,15 @@ def band_entries(count: int) -> dict[ProtocolKey, Entry]:
         ),
     }
     for n in range(1, count + 1):
-        for key in UIParam.exsat_normal(n):
+        for key, component in zip(
+            UIParam.exsat_normal(n), _NORMALS[n - 1], strict=True
+        ):
             entries[key] = FloatParam(
-                key.value, range_min=-1.0, range_max=1.0, range_incr=1e-3
+                key.value,
+                range_min=-1.0,
+                range_max=1.0,
+                range_incr=1e-3,
+                default=component,
             )
         entries[UIParam.exsat_loc(n)] = FloatParam(
             f"exsat{n}_loc",
@@ -44,6 +48,7 @@ def band_entries(count: int) -> dict[ProtocolKey, Entry]:
             scale=1e-3,
             range_min=-500.0,
             range_max=500.0,
+            default=_POSITION_MM,
         )
         entries[UIParam.exsat_thickness(n)] = FloatParam(
             f"exsat{n}_thickness",
@@ -51,78 +56,47 @@ def band_entries(count: int) -> dict[ProtocolKey, Entry]:
             scale=1e-3,
             range_min=5.0,
             range_max=200.0,
+            default=_THICKNESS_MM,
         )
     return entries
 
 
-def explicit_bands(app: Callable[..., Any], count: int) -> Callable[..., Any]:
-    """Return ``app`` taking the console's ``count`` bands, ``exsat<n>_*`` and ``exsat_mask``, in place of its ``sat<n>_*``.
+def band_arguments(args: Mapping[str, Any], count: int) -> dict[str, Any]:
+    """Return ``args`` with the console's ``count`` bands, ``exsat<n>_*`` and ``exsat_mask``, as the ``sat<n>_*`` a sequence function plays.
 
-    A band is in the physical frame, as the console prescribes it and as
-    ``app`` plays it: its normal along the physical axes, its position from
-    the isocentre and its thickness, in metres. The position runs along the
-    band's axis in the direction its largest normal component is positive,
-    whichever way the console's normal points. The bands ``exsat_mask``
-    sets are played and the others are passed at zero thickness, which
-    ``app`` leaves off. A mask setting a band past ``count`` raises
-    ``ValueError``.
+    A band is in the physical frame, as the console prescribes it and as the
+    sequence function plays it: its normal along the physical axes, its
+    position from the isocentre and its thickness, in metres. The position
+    runs along the band's axis in the direction its largest normal component
+    is positive, whichever way the console's normal points. The bands
+    ``exsat_mask`` sets are played and the others are passed at zero
+    thickness, which the function leaves off.
+
+    Raises
+    ------
+    ValueError
+        If the mask sets a band past ``count``.
     """
-    signature = inspect.signature(app)
-    own = [p for p in signature.parameters.values() if not p.name.startswith("sat")]
-    given = []
+    values = dict(args)
+    mask = int(values.pop("exsat_mask"))
+    if mask >> count:
+        raise ValueError(
+            f"the console places explicit saturation bands past band {count}, "
+            f"the last this sequence plays (mask {mask})"
+        )
     for n in range(1, count + 1):
-        given += [
-            inspect.Parameter(
-                f"exsat{n}_normal_{axis}",
-                inspect.Parameter.KEYWORD_ONLY,
-                default=component,
-            )
-            for axis, component in zip("xyz", _NORMALS[n - 1], strict=True)
-        ]
-        given += [
-            inspect.Parameter(
-                f"exsat{n}_loc",
-                inspect.Parameter.KEYWORD_ONLY,
-                default=1e-3 * _POSITION_MM,
-            ),
-            inspect.Parameter(
-                f"exsat{n}_thickness",
-                inspect.Parameter.KEYWORD_ONLY,
-                default=1e-3 * _THICKNESS_MM,
-            ),
-        ]
-    given.append(
-        inspect.Parameter("exsat_mask", inspect.Parameter.KEYWORD_ONLY, default=0)
-    )
-    stated = signature.replace(parameters=[*own, *given])
-
-    @functools.wraps(app)
-    def banded(*args: Any, **kwargs: Any) -> Any:
-        bound = stated.bind(*args, **kwargs)
-        bound.apply_defaults()
-        values = dict(bound.arguments)
-        mask = int(values.pop("exsat_mask"))
-        if mask >> count:
-            raise ValueError(
-                f"the console places explicit saturation bands past band {count}, "
-                f"the last this sequence plays (mask {mask})"
-            )
-        for n in range(1, count + 1):
-            on = bool(mask >> (n - 1) & 1)
-            normal = [values.pop(f"exsat{n}_normal_{axis}") for axis in "xyz"]
-            # The console's location runs along the band's axis whatever way
-            # its normal points: a band whose normal points down its axis (a
-            # superior band with normal -S) is turned to point up it, so the
-            # location keeps its side.
-            dominant = max(range(3), key=lambda axis: abs(normal[axis]))
-            if normal[dominant] < 0:
-                normal = [-component for component in normal]
-            for axis, component in zip("xyz", normal, strict=True):
-                values[f"sat{n}_normal_{axis}"] = component
-            values[f"sat{n}_position"] = values.pop(f"exsat{n}_loc")
-            thickness = values.pop(f"exsat{n}_thickness")
-            values[f"sat{n}_thickness"] = thickness if on else 0.0
-        return app(**values)
-
-    banded.__signature__ = stated  # type: ignore[attr-defined]
-    return banded
+        on = bool(mask >> (n - 1) & 1)
+        normal = [values.pop(f"exsat{n}_normal_{axis}") for axis in "xyz"]
+        # The console's location runs along the band's axis whatever way its
+        # normal points: a band whose normal points down its axis (a superior
+        # band with normal -S) is turned to point up it, so the location keeps
+        # its side.
+        dominant = max(range(3), key=lambda axis: abs(normal[axis]))
+        if normal[dominant] < 0:
+            normal = [-component for component in normal]
+        for axis, component in zip("xyz", normal, strict=True):
+            values[f"sat{n}_normal_{axis}"] = component
+        values[f"sat{n}_position"] = values.pop(f"exsat{n}_loc")
+        thickness = values.pop(f"exsat{n}_thickness")
+        values[f"sat{n}_thickness"] = thickness if on else 0.0
+    return values

@@ -1,7 +1,5 @@
 """pypulseqpp's 3D MPRAGE on a stack of stars bound to the scanner UI, its partitions counted by the number of slices."""
 
-import functools
-
 import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage_stack_of_stars3D_sequence import (
@@ -10,6 +8,7 @@ from pypulseqpp.sequences.sequence.mprage_stack_of_stars3D_sequence import (
 
 from pulserver.design import (
     ChoiceParam,
+    Description,
     Evaluation,
     FloatParam,
     IntParam,
@@ -20,25 +19,19 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    LINE_SPACING,
     achieved,
-    arguments,
     axis_views,
     nyquist_spokes,
     rf_layout,
-    shortest_at_zero,
-    slab,
-    user_entries,
 )
+
+#: Every partition plays the same in-plane readouts, so that the
+#: reconstruction can Fourier transform along the partitions first.
+PARTITION_ANGLE_SHIFT = "none"
 
 
 class MprageStackOfStars3D(SequencePlugin):
-    # Every partition plays the same in-plane readouts, so that the
-    # reconstruction can Fourier transform along the partitions first.
-    app = shortest_at_zero(
-        slab(functools.partial(mprage_stack_of_stars3d, partition_angle_shift="none")),
-        "esp",
-    )
+    app = mprage_stack_of_stars3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(
@@ -67,6 +60,7 @@ class MprageStackOfStars3D(SequencePlugin):
         UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness",
+            default=1.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -75,9 +69,23 @@ class MprageStackOfStars3D(SequencePlugin):
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans"),
+        UIParam.user_value(0): IntParam("n_dummy", range_max=4096),
+        UIParam.user_name(3): Description("Partial Fourier z"),
+        UIParam.user_value(3): FloatParam(
+            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(5): Description("ACS lines z"),
+        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        ),
+        UIParam.user_name(7): Description("Line spacing (inner TR), 0 the shortest"),
+        UIParam.user_value(7): FloatParam(
+            "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
+        ),
     }
-
-    protocol |= user_entries(app, protocol, LINE_SPACING)
 
     def evaluate(self, system, protocol):
         # A TR is one inversion shot: the inversion, the wait that puts the
@@ -86,25 +94,31 @@ class MprageStackOfStars3D(SequencePlugin):
         # shortest TR, and the shot's duration follows from the spacing of its
         # excitations, its ``EchoSpacing``. The layout plays the inversion and
         # then the excitation once per spoke of a shot.
-        a = arguments(self, protocol)
-        nyquist = nyquist_spokes(a["n"])
-        excitations = len(range(0, nyquist, a["ry"]))
-        partitions = axis_views(a["n_z"], a["rz"], a["n_acs_z"], a["partial_fourier_z"])
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
+        if args["esp"] == 0:
+            args["esp"] = None
+        nyquist = nyquist_spokes(args["n"])
+        excitations = len(range(0, nyquist, args["ry"]))
+        partitions = axis_views(
+            args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
+        )
         one = {
             "n_dummy": 0,
             "ry": nyquist,
-            "rz": a["n_z"],
+            "rz": args["n_z"],
             "n_acs_z": 0,
             "partial_fourier_z": 1.0,
             "tr": None,
         }
-        main = self.app(system, **(protocol.arguments | one))
+        main = mprage_stack_of_stars3d(system, **(args | one))
         raster = system.block_duration_raster
         # The shot lasts until its last excitation has been played out, and
         # then the recovery of at least one raster.
         body = main.definitions["TR"][0] - raster
         body += (excitations - 1) * main.definitions["EchoSpacing"][0]
-        tr = body + raster if a["tr"] is None else a["tr"]
+        tr = body + raster if args["tr"] is None else args["tr"]
         if tr - body < raster - 1e-9:
             raise ValueError(
                 f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
@@ -117,7 +131,7 @@ class MprageStackOfStars3D(SequencePlugin):
         played = np.r_[0, np.tile(np.arange(1, len(instances.definition)), excitations)]
         return Evaluation(
             protocol.replace(achieved(self, main) | {UIParam.TR: repetition}),
-            (a["n_dummy"] + partitions) * repetition,
+            (args["n_dummy"] + partitions) * repetition,
             rf_layout=RfLayout(
                 pp.RfInstances(
                     instances.definitions,
@@ -129,3 +143,11 @@ class MprageStackOfStars3D(SequencePlugin):
             ),
             sequence=main,
         )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
+        if args["esp"] == 0:
+            args["esp"] = None
+        return mprage_stack_of_stars3d(system, **args)

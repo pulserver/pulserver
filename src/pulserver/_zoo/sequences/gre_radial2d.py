@@ -4,6 +4,7 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_radial2D_sequence import gre_radial2d
 
 from pulserver.design import (
+    Description,
     Evaluation,
     FloatParam,
     GradLayout,
@@ -15,14 +16,12 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
-    arguments,
     dummies,
     grad_repetition,
     nyquist_spokes,
     packets,
     rf_layout,
     turned,
-    user_entries,
 )
 
 
@@ -59,32 +58,41 @@ class GreRadial2D(SequencePlugin):
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
         ),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        ),
     }
-
-    protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
         # A shot plays one slice, and the shots of a packet fill one TR. One slice is
         # designed at the shortest TR, its spokes in {DIRECTIONS} directions: the shot,
         # the values it achieves and the largest encode the scan plays. The scan time
         # follows from the spokes and from the packets the slices are dealt into.
-        a = arguments(self, protocol)
-        nyquist = nyquist_spokes(a["n"])
-        spokes = len(range(0, nyquist, a["ry"]))
+        args = protocol.arguments
+        nyquist = nyquist_spokes(args["n"])
+        spokes = len(range(0, nyquist, args["ry"]))
         one = {"n_dummy": 0, "n_slices": 1, "tr": None, "ry": turned(nyquist)}
-        shot = self.app(system, **(protocol.arguments | one))
+        shot = gre_radial2d(system, **(args | one))
         duration = shot.definitions["TR"][0]
         raster = system.block_duration_raster
-        if a["tr"] is not None and pp.round_to_raster(a["tr"] - duration, raster) < 0:
+        if (
+            args["tr"] is not None
+            and pp.round_to_raster(args["tr"] - duration, raster) < 0
+        ):
             raise ValueError(
-                f"the requested TR of {a['tr'] * 1e3:.3f} ms is shorter than the "
+                f"the requested TR of {args['tr'] * 1e3:.3f} ms is shorter than the "
                 f"{duration * 1e3:.3f} ms one slice takes"
             )
-        sizes, cycles = packets(a["n_slices"], a["tr"], duration, raster)
+        sizes, cycles = packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
-            (dummies(a, tr) + spokes) * sum(cycles),
+            (dummies(args, tr) + spokes) * sum(cycles),
             rf_layout=rf_layout(shot, scaled=True, copies=per_tr, period=tr),
             grad_layout=GradLayout.of(
                 [grad_repetition(shot, "main", tr, copies=per_tr, control=UIParam.TR)]

@@ -1,12 +1,11 @@
 """pypulseqpp's 3D gradient echo bound to the scanner UI, its partitions counted by the number of slices."""
 
-import functools
-
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre3D_sequence import gre3d
 
 from pulserver.design import (
     ChoiceParam,
+    Description,
     Evaluation,
     FloatParam,
     GradLayout,
@@ -20,15 +19,11 @@ from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIPa
 from pulserver.tools import (
     OPTIONS,
     achieved,
-    arguments,
     dummies,
     extremes,
     grad_repetition,
     repetitions_of,
     rf_layout,
-    slab,
-    user_entries,
-    wave_entries,
     waved,
 )
 
@@ -42,8 +37,7 @@ ELLIPTICAL = option("elliptical", True, **OPTIONS["elliptical"])
 
 
 class Gre3D(SequencePlugin):
-    app = slab(gre3d)
-    app = functools.partial(app, elliptical_sampling=ELLIPTICAL)
+    app = gre3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(
@@ -72,6 +66,7 @@ class Gre3D(SequencePlugin):
         UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness",
+            default=2.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -80,40 +75,85 @@ class Gre3D(SequencePlugin):
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(1): Description("Partial echo"),
+        UIParam.user_value(1): FloatParam(
+            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(2): Description("Partial Fourier y"),
+        UIParam.user_value(2): FloatParam(
+            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(3): Description("Partial Fourier z"),
+        UIParam.user_value(3): FloatParam(
+            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(4): Description("ACS lines y"),
+        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
+        UIParam.user_name(5): Description("ACS lines z"),
+        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        ),
+        UIParam.user_name(9): Description("CAIPI shift"),
+        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
     }
 
     if WAVE:
-        protocol |= wave_entries()
-
-    protocol |= user_entries(app, protocol)
+        protocol |= {
+            UIParam.user_name(10): Description("Wave amplitude"),
+            UIParam.user_value(10): FloatParam(
+                "wave_amplitude",
+                unit="mT/m",
+                scale=0.001,
+                range_min=0.5,
+                range_max=40.0,
+                range_incr=0.1,
+                default=6.0,
+            ),
+            UIParam.user_name(11): Description("Wave cycles"),
+            UIParam.user_value(11): IntParam(
+                "wave_cycles", range_min=1, range_max=32, default=8
+            ),
+        }
 
     def evaluate(self, system, protocol):
         # A TR plays one view. The centre and edge views of both phase-encoding axes are
         # designed: the TR, the values it achieves and the largest encodes the scan
         # plays. The scan time counts the views, the wave-free calibration views among
         # them under the wave.
-        a = arguments(self, protocol)
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["elliptical_sampling"] = ELLIPTICAL
         calibrating, imaging = pp.count_cartesian_plane_sampling(
-            (a["n_y"], a["n_z"]),
-            (a["ry"], a["rz"]),
-            (a["n_acs_y"], a["n_acs_z"]),
-            caipi_shift=a["caipi_shift"],
-            partial_fourier=(a["partial_fourier_y"], a["partial_fourier_z"]),
-            elliptical=a["elliptical_sampling"],
-            elliptical_acs=a["elliptical_acs"],
-            sampling=a.get("sampling", "lattice"),
+            (args["n_y"], args["n_z"]),
+            (args["ry"], args["rz"]),
+            (args["n_acs_y"], args["n_acs_z"]),
+            caipi_shift=args["caipi_shift"],
+            partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
+            elliptical=args["elliptical_sampling"],
         )
-        views = (calibrating if waved(a) else 0) + calibrating + imaging
-        one = {"n_dummy": 0} | extremes(a, "y", "z")
-        main = self.app(system, **(protocol.arguments | one))
+        views = (calibrating if waved(args) else 0) + calibrating + imaging
+        one = {"n_dummy": 0} | extremes(args, "y", "z")
+        main = gre3d(system, **(args | one))
         _, tr = repetitions_of(main)
         values = achieved(self, main)
         return Evaluation(
             protocol.replace(values),
-            (dummies(a, tr) + views) * tr,
+            (dummies(args, tr) + views) * tr,
             rf_layout=rf_layout(main, scaled=True),
             grad_layout=GradLayout.of(
                 [grad_repetition(main, "main", values[UIParam.TR], control=UIParam.TR)]
             ),
             sequence=main,
         )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["elliptical_sampling"] = ELLIPTICAL
+        return gre3d(system, **args)

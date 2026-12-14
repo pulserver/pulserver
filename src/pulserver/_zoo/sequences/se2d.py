@@ -4,6 +4,7 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se2D_sequence import se2d
 
 from pulserver.design import (
+    Description,
     Evaluation,
     FloatParam,
     GradLayout,
@@ -15,16 +16,14 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
-    arguments,
     axis_views,
+    band_arguments,
     band_entries,
     dummies,
-    explicit_bands,
     extremes,
     grad_repetition,
     packets,
     rf_layout,
-    user_entries,
 )
 
 #: Explicit saturation bands the console may place, each played while it is
@@ -33,7 +32,7 @@ BANDS = 6
 
 
 class Se2D(SequencePlugin):
-    app = explicit_bands(se2d, BANDS) if BANDS else se2d
+    app = se2d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
         UIParam.TE: TimeParam(
@@ -73,12 +72,28 @@ class Se2D(SequencePlugin):
             "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(1): Description("Partial echo"),
+        UIParam.user_value(1): FloatParam(
+            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(2): Description("Partial Fourier y"),
+        UIParam.user_value(2): FloatParam(
+            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(4): Description("ACS lines y"),
+        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        ),
     }
 
     if BANDS:
         protocol |= band_entries(BANDS)
-
-    protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
         # A shot plays one slice, and the shots of a packet fill one TR. One slice is
@@ -86,22 +101,29 @@ class Se2D(SequencePlugin):
         # k-space: the shot, the values it achieves and the largest encode the scan
         # plays. The scan time follows from the lines and from the packets the slices
         # are dealt into.
-        a = arguments(self, protocol)
-        lines = axis_views(a["n_y"], a["ry"], a["n_acs_y"], a["partial_fourier_y"])
-        one = {"n_dummy": 0, "n_slices": 1, "tr": None} | extremes(a, "y")
-        shot = self.app(system, **(protocol.arguments | one))
+        args = protocol.arguments
+        if BANDS:
+            args = band_arguments(args, BANDS)
+        lines = axis_views(
+            args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
+        )
+        one = {"n_dummy": 0, "n_slices": 1, "tr": None} | extremes(args, "y")
+        shot = se2d(system, **(args | one))
         duration = shot.definitions["TR"][0]
         raster = system.block_duration_raster
-        if a["tr"] is not None and pp.round_to_raster(a["tr"] - duration, raster) < 0:
+        if (
+            args["tr"] is not None
+            and pp.round_to_raster(args["tr"] - duration, raster) < 0
+        ):
             raise ValueError(
-                f"the requested TR of {a['tr'] * 1e3:.3f} ms is shorter than the "
+                f"the requested TR of {args['tr'] * 1e3:.3f} ms is shorter than the "
                 f"{duration * 1e3:.3f} ms one slice takes"
             )
-        sizes, cycles = packets(a["n_slices"], a["tr"], duration, raster)
+        sizes, cycles = packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
-            (dummies(a, tr) + lines) * sum(cycles),
+            (dummies(args, tr) + lines) * sum(cycles),
             rf_layout=rf_layout(
                 shot, scaled=False, copies=per_tr, period=tr, banded=bool(BANDS)
             ),
@@ -110,3 +132,9 @@ class Se2D(SequencePlugin):
             ),
             sequence=shot,
         )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        if BANDS:
+            args = band_arguments(args, BANDS)
+        return se2d(system, **args)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import inspect
 import logging
 import math
 from collections.abc import Callable, Mapping
@@ -15,7 +14,6 @@ from pypulseqpp import sequences
 from ..design import (
     GradRepetition,
     GradShape,
-    Protocol,
     RfLayout,
     SequencePlugin,
     StatedParam,
@@ -40,7 +38,7 @@ def edge(n: int) -> int:
     return max(1, n // 2)
 
 
-def extremes(a: dict[str, Any], *axes: str) -> dict[str, Any]:
+def extremes(args: dict[str, Any], *axes: str) -> dict[str, Any]:
     """Return the arguments that play, on each phase-encoding axis of ``axes``, the centre line and the edge of k-space.
 
     The views a sequence function then designs are few, and hold the
@@ -61,13 +59,13 @@ def extremes(a: dict[str, Any], *axes: str) -> dict[str, Any]:
     one: dict[str, Any] = {}
     for axis in axes:
         one |= {
-            f"r{axis}": edge(a[f"n_{axis}"]),
+            f"r{axis}": edge(args[f"n_{axis}"]),
             f"n_acs_{axis}": 0,
             f"partial_fourier_{axis}": 1.0,
         }
-    if "caipi_shift" in a:
+    if "caipi_shift" in args:
         one["caipi_shift"] = 0
-    if "sampling" in a:
+    if "sampling" in args:
         one["sampling"] = "lattice"
     return one
 
@@ -158,22 +156,6 @@ _ACHIEVED: dict[ProtocolKey, Callable[[pp.Sequence], float]] = {
 def pixel_bandwidth(samples: int, dwell: float) -> float:
     """Return the nominal pixel bandwidth (Hz), the inverse ADC window duration."""
     return 1.0 / (samples * dwell)
-
-
-def arguments(plugin: SequencePlugin, protocol: Protocol) -> dict[str, Any]:
-    """Return the arguments the app designs ``protocol`` with, its defaults included.
-
-    An entry binding a name the app does not take is left out.
-    """
-    signature = inspect.signature(plugin.app)
-    taken = {
-        name: value
-        for name, value in protocol.arguments.items()
-        if name in signature.parameters
-    }
-    bound = signature.bind_partial(**taken)
-    bound.apply_defaults()
-    return bound.arguments
 
 
 def achieved(plugin: SequencePlugin, main: pp.Sequence) -> dict[ProtocolKey, float]:
@@ -402,7 +384,7 @@ def packets(
     ]
 
 
-def dummies(a: dict[str, Any], repetition_s: float) -> int:
+def dummies(args: dict[str, Any], repetition_s: float) -> int:
     """Return the dummy repetitions the sequence function plays before acquiring.
 
     Its ``n_dummy``, or where that is ``None`` as many as bring its steady
@@ -410,16 +392,16 @@ def dummies(a: dict[str, Any], repetition_s: float) -> int:
     (:func:`pypulseqpp.sequences.steady_state_dummies`), at its flip angle or,
     without one, a spin echo's 90 degrees.
     """
-    if a.get("n_dummy") is not None:
-        return int(a["n_dummy"])
+    if args.get("n_dummy") is not None:
+        return int(args["n_dummy"])
     return sequences.steady_state_dummies(
-        repetition_s, float(a.get("flip_angle_deg", 90.0))
+        repetition_s, float(args.get("flip_angle_deg", 90.0))
     )
 
 
-def waved(a: dict[str, Any]) -> bool:
+def waved(args: dict[str, Any]) -> bool:
     """Whether the arguments play wave-encoding gradients, under which the calibration region is acquired again without them first."""
-    return a.get("wave_amplitude", 0.0) > 0 and a.get("wave_cycles", 0) > 0
+    return args.get("wave_amplitude", 0.0) > 0 and args.get("wave_cycles", 0) > 0
 
 
 def axis_views(n: int, acceleration: int, n_acs: int, partial_fourier: float) -> int:
