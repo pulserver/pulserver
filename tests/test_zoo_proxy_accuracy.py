@@ -141,17 +141,7 @@ QUANTITIES = ("duration", "rf_energy", "rf_peak", "grad_energy", "grad_period")
 
 #: Proxies known to be off, by case and quantity, with the ratio each read
 #: when marked.
-_WEDGE = (
-    "the heaviest train of a radial ordering is the wedge along one phase-encoding "
-    "axis; the train an evaluation designs spreads its encodes over both"
-)
-KNOWN = {
-    ("fse3d-default", "grad_energy"): f"0.87: {_WEDGE}",
-    ("fse3d-changed", "grad_energy"): f"0.87: {_WEDGE}",
-    ("fse3d-shortest", "grad_energy"): f"0.89: {_WEDGE}",
-    ("mprage3d-changed", "grad_energy"): f"0.87: {_WEDGE}",
-    ("mprage3d-shortest", "grad_energy"): f"0.87: {_WEDGE}",
-}
+KNOWN = {}
 
 #: Quantities a plugin states as an upper bound of its design, by plugin: the
 #: fitted Busse train of fse3d plays at most the RF energy of the prescribed
@@ -375,3 +365,21 @@ def test_a_proxy_marked_off_states_what_its_design_plays_within_the_tolerance(
     ratios = _measured(key, tuple(sorted(changes.items())))
 
     assert not _off(ratios, quantity)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "fse3d-default",
+        "fse3d-changed",
+        "mprage3d-default",
+        "mprage3d-changed",
+    ],
+)
+def test_a_train_evaluation_states_the_gradient_energy_of_the_heaviest_train_designed(
+    case,
+):
+    key, changes = _changes(case)
+    ratios = _measured(key, tuple(sorted(changes.items())))
+
+    assert ratios["grad_energy:main"] == pytest.approx(1.0, rel=1e-3)

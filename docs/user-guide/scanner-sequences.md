@@ -770,9 +770,11 @@ repetition from the modules its function is built from.
   reads the scan's lines, without partial Fourier. Each is stated at its
   shortest, at the slew rate the evaluation is made at. The balanced SSFP
   cine states the heaviest TR of its centre and edge lines; the fast spin echo
-  its whole echo train, the packed train of its evaluation at the edges of
-  k-space; and the MPRAGEs their whole inversion shot, the shot of the centre
-  partition, over the shot TR. The SBRef states none.
+  its whole echo train and `mprage3d` its whole inversion shot, each the
+  train the evaluation designs with its phase encodes rescaled to those of
+  the scan's train of most encode energy ({func}`~pulserver.tools.heaviest_views`);
+  the stacks of stars and spirals the inversion shot of their edge
+  partition. Each is stated over the TR. The SBRef states none.
 - **Console values.** Every plugin states the bandwidth of a pixel of its
   readout, the inverse of the first readout's sampling window, which an
   oversampled readout needs: the console's own quotient of the receive

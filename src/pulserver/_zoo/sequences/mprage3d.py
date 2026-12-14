@@ -1,7 +1,14 @@
 """pypulseqpp's 3D MPRAGE bound to the scanner UI, its partitions counted by the number of slices."""
 
 import pypulseqpp as pp
-from pypulseqpp.sequences.sequence.mprage3D_sequence import ORDERINGS, mprage3d
+from pypulseqpp.sequences.sequence.mprage3D_sequence import (
+    ORDERINGS,
+    SHUFFLE_SEED,
+    mprage3d,
+)
+from pypulseqpp.sequences.sequence.mprage3D_sequence import (
+    trains as deal,
+)
 
 from pulserver.design import (
     ChoiceParam,
@@ -19,10 +26,10 @@ from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIPa
 from pulserver.tools import (
     OPTIONS,
     achieved,
-    edge,
     extremes,
     first_readout,
     grad_repetition,
+    heaviest_views,
     pixel_bandwidth,
     rf_layout,
     waved,
@@ -158,7 +165,7 @@ class Mprage3D(SequencePlugin):
         one = {
             "n_dummy": 0,
             "ordering": "radial",
-            "rz": edge(args["n_z"]),
+            "rz": args["n_z"],
             "n_acs_y": 0,
             "n_acs_z": 0,
             "caipi_shift": 0,
@@ -169,10 +176,22 @@ class Mprage3D(SequencePlugin):
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
         edges = mprage3d(system, **(args | one | extremes(args, "y", "z")))
+        # The gradient layout states the heaviest shot of the scan: the
+        # shot's encodes rescaled to the views of the heaviest train.
+        rf = rf_layout(shot)
+        heaviest_views(
+            shot,
+            lambda: _trains(args, length),
+            args["n_y"],
+            args["n_z"],
+            encodes=(-1, 1),
+            units_from=(edges,),
+            key=repr(("mprage3d", length, *(args[name] for name in _SAMPLING))),
+        )
         return Evaluation(
             protocol.replace(achieved(self, shot)),
             (args["n_dummy"] + references + trains) * shot.definitions["TR"][0],
-            rf_layout=rf_layout(shot),
+            rf_layout=rf,
             grad_layout=GradLayout.of(
                 [grad_repetition(shot, "main", shot.definitions["TR"][0])]
             ),
@@ -187,3 +206,36 @@ class Mprage3D(SequencePlugin):
         if args["esp"] == 0:
             args["esp"] = None
         return mprage3d(system, **args)
+
+
+#: The arguments the views of the trains depend on.
+_SAMPLING = (
+    "n_y",
+    "n_z",
+    "ry",
+    "rz",
+    "n_acs_y",
+    "n_acs_z",
+    "caipi_shift",
+    "partial_fourier_y",
+    "partial_fourier_z",
+    "ordering",
+)
+
+
+def _trains(args, length):
+    """Return the views of every shot of the scan, as the design deals them."""
+    calibrating, imaging = pp.make_cartesian_plane_sampling(
+        (args["n_y"], args["n_z"]),
+        (args["ry"], args["rz"]),
+        (args["n_acs_y"], args["n_acs_z"]),
+        caipi_shift=args["caipi_shift"],
+        partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
+        elliptical=True,
+        elliptical_acs=args.get("elliptical_acs", False),
+        sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
+        seed=SHUFFLE_SEED,
+        train_length=length,
+    )
+    views = sorted({*calibrating, *imaging})
+    return deal(views, length, args["n_y"], args["n_z"], args["ordering"])
