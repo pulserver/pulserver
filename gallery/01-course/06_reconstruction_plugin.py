@@ -1,6 +1,6 @@
 """
 ============================
-4. What your recon receives
+6. What your recon receives
 ============================
 
 The scanner sends its raw data back the way Gadgetron expects it: as an

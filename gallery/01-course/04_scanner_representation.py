@@ -1,6 +1,6 @@
 """
 =========================
-3. What the scanner plays
+4. What the scanner plays
 =========================
 
 When the operator presses *Scan*, pulserver does three things before the

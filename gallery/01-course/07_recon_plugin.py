@@ -1,6 +1,6 @@
 """
 ====================
-5. Your recon plugin
+7. Your recon plugin
 ====================
 
 In lesson 6 your plugin received the k-space of a slice and did nothing with
