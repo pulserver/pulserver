@@ -259,7 +259,7 @@ the crop with 128 samples.
  .. code-block:: none
 
     buffer recon receives: (8, 64, 128), 0.52 MB
-    recon after the last line: 0.16 s
+    recon after the last line: 0.15 s
 
 
 
@@ -312,7 +312,7 @@ As a spec
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 14.154 seconds)
+   **Total running time of the script:** (0 minutes 7.644 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_08_receive.py:
