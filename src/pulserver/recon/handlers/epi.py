@@ -64,11 +64,6 @@ from .pics import (
 
 _log = logging.getLogger("pulserver.recon")
 
-#: Odd/even correction operators an :class:`EpiPhaseCorrection` keeps, one per
-#: phase it has corrected lines by; a navigated scan fits a new phase per
-#: excitation.
-LINE_OPERATORS = 64
-
 
 class RampSampling(Gadget):
     """Resample each readout from the k-space positions it was sampled at onto its space's readout grid.
@@ -132,7 +127,6 @@ class RampSampling(Gadget):
                 )
             self.geometry.append(geometry)
         self.operators = {}
-        self.ramps = {}
 
     def __call__(self, acquisition, data):
         traj = getattr(acquisition, "traj", None)
@@ -218,19 +212,6 @@ class RampSampling(Gadget):
         delay = self.delay_s if delay_s is None else float(delay_s)
         k = np.asarray(traj, dtype=np.float64)[:, 0]
         dwell = acquisition_label(acquisition, "sample_time_us", None)
-        # The readouts of one polarity share their trajectory: the delay and
-        # the operator lookup run once per trajectory, not once per readout.
-        known = (k.tobytes(), delay, dwell, columns, fov)
-        ramps = self.__dict__.setdefault("ramps", {})
-        ramp = ramps.get(known)
-        if ramp is None:
-            if len(ramps) >= LINE_OPERATORS:
-                ramps.clear()
-            ramp = self._ramp_of(k, columns, fov, delay, dwell)
-            ramps[known] = ramp
-        return ramp
-
-    def _ramp_of(self, k, columns, fov, delay, dwell):
         if delay and dwell:
             k = delayed(k, delay / (1e-6 * float(dwell)))
         positions = k * fov / columns
@@ -360,7 +341,6 @@ class EpiPhaseCorrection(Gadget):
         }
         self.navigator = []
         self.navigator_profiles = {}
-        self.line_operators = {}
         stated = _navigator_echo_scale(getattr(context, "header", None))
         self.echo_scale = 1.0 if stated is None else stated
         self.echo_scale_stated = stated is not None
@@ -550,19 +530,8 @@ class EpiPhaseCorrection(Gadget):
             return data.astype(np.complex64, copy=False)
         if phase is None:
             return np.ascontiguousarray(data[..., ::-1], dtype=np.complex64)
-        # correct_lines is linear in the line: applied to the identity it
-        # gives the matrix every line corrected by this phase is multiplied by.
-        samples = data.shape[-1]
-        known = (np.asarray(phase, dtype=np.float64).tobytes(), samples)
-        operators = self.__dict__.setdefault("line_operators", {})
-        operator = operators.get(known)
-        if operator is None:
-            if len(operators) >= LINE_OPERATORS:
-                operators.clear()
-            identity = torch.eye(samples, dtype=torch.complex64)
-            operator = tools.correct_lines([(identity, True)], phase)[0].numpy()
-            operators[known] = operator
-        return data.astype(np.complex64, copy=False) @ operator
+        line = torch.from_numpy(np.ascontiguousarray(data))
+        return tools.correct_lines([(line, True)], phase)[0].numpy()
 
     def _excitation_phase(self, acquisition):
         """Return the coefficients removing the phase of the excitation whose navigator was just read, against the first of its navigator's encoding space and slice; ``None`` for the first, or where no encoding space is 3D."""
