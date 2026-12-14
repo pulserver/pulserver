@@ -359,38 +359,17 @@ def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
 
 
 #: The shipped plugins whose evaluation states a gradient layout.
-STATING = {
-    "epi2d",
-    "epi3d",
-    "gre2d",
-    "gre3d",
-    "gre_multiecho2d",
-    "gre_multiecho3d",
-    "gre_radial2d",
-    "gre_spiral2d",
-    "gre_stack_of_spirals3d",
-    "gre_stack_of_stars3d",
-    "se2d",
-    "se3d",
-    "se_radial2d",
-    "se_spiral2d",
-}
 SHIPPED = sorted(path.stem for path in _plugins.SEQUENCES.glob("*.py"))
 
 
 @pytest.mark.parametrize("name", SHIPPED)
-def test_a_shipped_plugin_states_its_heaviest_repetition_over_its_tr_where_it_can(
-    name,
-):
+def test_a_shipped_plugin_states_its_heaviest_repetition_over_its_tr(name):
     plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
     request = {key: p.value for key, p in plugin.listing().items() if p.editable}
 
     validation = plugin.validate(design_system(LIMITS), request)
 
     assert validation.valid, validation.info
-    if name not in STATING:
-        assert validation.grad_layout is None
-        return
     main = validation.grad_layout.repetitions[0]
     assert main.name == "main"
     assert main.period == pytest.approx(1e-6 * validation.values[UIParam.TR])

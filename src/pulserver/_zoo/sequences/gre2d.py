@@ -21,8 +21,10 @@ from pulserver.tools import (
     band_entries,
     dummies,
     extremes,
+    first_readout,
     grad_repetition,
     packets,
+    pixel_bandwidth,
     rf_layout,
 )
 
@@ -131,6 +133,7 @@ class Gre2D(SequencePlugin):
                 [grad_repetition(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
+            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
         )
 
     def generate(self, system, protocol):

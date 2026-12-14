@@ -11,6 +11,7 @@ from pulserver.design import (
     Description,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -34,7 +35,10 @@ from pulserver.tools import (
     dummies,
     echo_train_layout,
     extremes,
+    first_readout,
+    grad_repetition,
     one_train,
+    pixel_bandwidth,
     solved_train,
     waved,
 )
@@ -245,7 +249,9 @@ class Fse3D(SequencePlugin):
             rf_layout=echo_train_layout(
                 train, [args["etl"]], [tr], rms_deg=[found.rms_deg]
             ),
+            grad_layout=GradLayout.of([grad_repetition(train, "main", tr)]),
             echo_spacing=train.definitions["EchoSpacing"][0],
+            pixel_bandwidth=pixel_bandwidth(*first_readout(train)),
         )
 
     def generate(self, system, protocol):

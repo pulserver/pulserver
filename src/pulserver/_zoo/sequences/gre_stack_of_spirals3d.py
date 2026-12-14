@@ -24,7 +24,9 @@ from pulserver.tools import (
     axis_views,
     dummies,
     extremes,
+    first_readout,
     grad_repetition,
+    pixel_bandwidth,
     repetitions_of,
     rf_layout,
     turned,
@@ -115,6 +117,7 @@ class GreStackOfSpirals3D(SequencePlugin):
                 [grad_repetition(main, "main", values[UIParam.TR])]
             ),
             sequence=main,
+            pixel_bandwidth=pixel_bandwidth(*first_readout(main)),
         )
 
     def generate(self, system, protocol):

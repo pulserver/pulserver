@@ -17,9 +17,11 @@ from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
     dummies,
+    first_readout,
     grad_repetition,
     nyquist_spokes,
     packets,
+    pixel_bandwidth,
     rf_layout,
     turned,
 )
@@ -102,4 +104,5 @@ class SeRadial2D(SequencePlugin):
                 [grad_repetition(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
+            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
         )

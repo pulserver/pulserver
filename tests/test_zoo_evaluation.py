@@ -35,6 +35,7 @@ from pulserver.tools import (
     axis_views,
     band_arguments,
     bounding_train,
+    first_readout,
     rf_layout,
 )
 
@@ -1337,6 +1338,18 @@ def test_an_oversampled_epi_states_the_bandwidth_of_a_pixel_of_its_field_of_view
     assert evaluation.frame_time == pytest.approx(evaluation.protocol[UIParam.TR])
 
 
+@pytest.mark.parametrize("name", SHIPPED)
+def test_a_shipped_plugin_states_the_bandwidth_of_a_pixel_of_its_readout(zoo, name):
+    plugin = zoo[name]
+    protocol = _protocol(plugin, CHANGED[name])
+
+    evaluation = plugin.evaluate(SYSTEM, protocol)
+    main = _chain(plugin.generate(SYSTEM, protocol))[-1]
+
+    samples, dwell = first_readout(main)
+    assert evaluation.pixel_bandwidth == pytest.approx(1.0 / (dwell * samples))
+
+
 def test_a_single_frame_and_a_gradient_echo_state_no_frame_time_and_no_echo_spacing(
     zoo,
 ):
@@ -1344,7 +1357,7 @@ def test_a_single_frame_and_a_gradient_echo_state_no_frame_time_and_no_echo_spac
     gre = zoo["gre2d"].evaluate(SYSTEM, _protocol(zoo["gre2d"], CHANGED["gre2d"]))
 
     assert epi.frame_time is None
-    assert (gre.echo_spacing, gre.pixel_bandwidth, gre.frame_time) == (None, None, None)
+    assert (gre.echo_spacing, gre.frame_time) == (None, None)
 
 
 def test_an_ungated_cine_states_a_frame_of_every_line(zoo):

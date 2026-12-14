@@ -8,6 +8,7 @@ from pulserver.design import (
     Description,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -19,6 +20,9 @@ from pulserver.tools import (
     OPTIONS,
     achieved,
     extremes,
+    first_readout,
+    grad_repetition,
+    pixel_bandwidth,
     rf_layout,
     waved,
 )
@@ -168,7 +172,11 @@ class Mprage3D(SequencePlugin):
             protocol.replace(achieved(self, shot)),
             (args["n_dummy"] + references + trains) * shot.duration()[0],
             rf_layout=rf_layout(shot),
+            grad_layout=GradLayout.of(
+                [grad_repetition(shot, "main", shot.definitions["TR"][0])]
+            ),
             sequence=edges,
+            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
         )
 
     def generate(self, system, protocol):

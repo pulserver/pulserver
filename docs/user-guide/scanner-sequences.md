@@ -768,10 +768,17 @@ repetition from the modules its function is built from.
   shot leaves line 0 unsampled. And they state the field pair's shots over
   its own TR, named `field_pair`, where `epi3d`'s pair
   reads the scan's lines, without partial Fourier. Each is stated at its
-  shortest, at the slew rate the evaluation is made at. The
-  balanced SSFP cine, the fast spin echo and the MPRAGEs, whose shot is a
-  train the evaluation designs one excitation of, state none, and neither does
-  the SBRef.
+  shortest, at the slew rate the evaluation is made at. The balanced SSFP
+  cine states the heaviest TR of its centre and edge lines; the fast spin echo
+  its whole echo train, the packed train of its evaluation at the edges of
+  k-space; and the MPRAGEs their whole inversion shot, the shot of the centre
+  partition, over the shot TR. The SBRef states none.
+- **Console values.** Every plugin states the bandwidth of a pixel of its
+  readout, the inverse of the first readout's sampling window, which an
+  oversampled readout needs: the console's own quotient of the receive
+  bandwidth by the readout matrix is too large by the oversampling. The fast
+  spin echo and the EPIs state their echo spacing; the time series and the
+  cine their frame time.
 
 ## Logging
 
