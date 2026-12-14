@@ -534,7 +534,7 @@ def test_pypulseqpp_caches_the_design_the_server_keeps():
     assert hasattr(_slr._design, "cache_info")
 
 
-def test_an_rf_bandwidth_is_measured_once_for_the_calls_after_the_one_that_measured_it(
+def test_an_rf_spectrum_is_transformed_once_for_the_calls_after_the_one_that_transformed_it(
     serving, monkeypatch
 ):
     import importlib
@@ -545,7 +545,7 @@ def test_an_rf_bandwidth_is_measured_once_for_the_calls_after_the_one_that_measu
     from pulserver.host import _server
 
     bandwidths = importlib.import_module("pypulseqpp._calc_rf_bandwidth")
-    monkeypatch.setattr(bandwidths, "_WIDTHS", OrderedDict())
+    monkeypatch.setattr(bandwidths, "_SPECTRA", OrderedDict())
     measured = []
     upstream = bandwidths._upstream
 
@@ -557,15 +557,15 @@ def test_an_rf_bandwidth_is_measured_once_for_the_calls_after_the_one_that_measu
     _server.keep_designs()
     rf = pp.make_sinc_pulse(flip_angle=1.0, duration=2e-3, time_bw_product=4.0)
     first = pp.calc_rf_bandwidth(rf)
-    # A child starts without the widths its parent's earlier children measured.
-    bandwidths._WIDTHS.clear()
+    # A child starts without the spectra its parent's earlier children transformed.
+    bandwidths._SPECTRA.clear()
     again = pp.calc_rf_bandwidth(rf)
     assert len(measured) == 1
     assert again == first
     # Kept once: a second call wraps nothing.
-    kept = bandwidths._WIDTHS
+    kept = bandwidths._SPECTRA
     _server.keep_designs()
-    assert bandwidths._WIDTHS is kept
+    assert bandwidths._SPECTRA is kept
 
 
 def test_a_crusher_is_solved_once_for_the_calls_after_the_one_that_solved_it(
@@ -609,6 +609,6 @@ def test_pypulseqpp_holds_the_caches_the_server_keeps():
     from pypulseqpp import _gradients
 
     bandwidths = importlib.import_module("pypulseqpp._calc_rf_bandwidth")
-    assert isinstance(bandwidths._WIDTHS, dict)
-    assert callable(bandwidths._measured_width)
+    assert isinstance(bandwidths._SPECTRA, dict)
+    assert callable(bandwidths._spectrum)
     assert isinstance(_gradients._CRUSHERS, dict)
