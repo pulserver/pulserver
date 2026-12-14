@@ -18,6 +18,7 @@ __all__ = [
 ]
 
 import dataclasses
+import functools
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -215,8 +216,57 @@ class SequenceTable:
 
         ``(3, num_samples)``, absolute, with block rotations applied.
         """
+        last = self._last_k
+        if last and last[0] == index:
+            return last[1]
         file = int(np.searchsorted(self._first_rows, index, side="right")) - 1
-        return self._files[file].readout_k(index - int(self._first_rows[file]))
+        k = self._files[file].readout_k(index - int(self._first_rows[file]))
+        last[:] = [index, k]
+        return k
+
+    @functools.cached_property
+    def _last_k(self) -> list:
+        """``[index, k]`` of the readout :meth:`readout_k` returned last, which enrichment asks for twice."""
+        return []
+
+    @functools.cached_property
+    def _stamps(self) -> np.ndarray:
+        """Per row, the header fields :func:`enrich_acquisition` writes, laid out as the MRD acquisition header holds them."""
+        from ismrmrd.hdf5 import acquisition_header_dtype
+
+        rows = np.zeros(
+            len(self),
+            dtype=[
+                ("idx", acquisition_header_dtype["idx"]),
+                ("flags", acquisition_header_dtype["flags"]),
+                ("sample_time_us", acquisition_header_dtype["sample_time_us"]),
+                ("encoding_space_ref", acquisition_header_dtype["encoding_space_ref"]),
+            ],
+        )
+        for name, field in MRD_COUNTERS.items():
+            values = self.counters.get(name)
+            if values is None:
+                continue
+            if name.startswith("USER"):
+                rows["idx"]["user"][:, int(name.removeprefix("USER"))] = values
+            else:
+                rows["idx"][field] = values
+        rows["flags"] = self.flags
+        rows["sample_time_us"] = self.sample_time_us
+        rows["encoding_space_ref"] = self.encoding_space
+        return rows
+
+    @functools.cached_property
+    def _grid_offsets(self) -> tuple[np.ndarray, ...]:
+        """:meth:`grid_offset_m` of each encoding space, by its index."""
+        first = {
+            int(space): int(np.argmax(self.encoding_space == space))
+            for space in np.unique(self.encoding_space)
+        }
+        return tuple(
+            self._grid_offset_of(first[number]) if number in first else np.zeros(3)
+            for number in range(len(self.spaces))
+        )
 
     def grid_offset_m(self, index: int) -> np.ndarray:
         """Return where one readout's reconstruction grid puts its centre voxel, in m along the logical axes.
@@ -230,6 +280,9 @@ class SequenceTable:
         imaging space, so its readouts carry the phase of the readouts they
         navigate; any other such space is at zero.
         """
+        return self._grid_offsets[int(self.encoding_space[index])]
+
+    def _grid_offset_of(self, index: int) -> np.ndarray:
         number = int(self.encoding_space[index])
         space = self.spaces[number]
         if (space.matrix is None or space.fov_mm is None) and space.navigator:
@@ -667,39 +720,34 @@ def enrich_acquisition(
             f"the sequence plays {count}"
         )
 
-    counters = acquisition.idx
-    for name, field in MRD_COUNTERS.items():
-        values = table.counters.get(name)
-        value = 0 if values is None else int(values[index])
-        if name.startswith("USER"):
-            counters.user[int(name.removeprefix("USER"))] = value
-        else:
-            setattr(counters, field, value)
-    acquisition.flags = int(table.flags[index])
+    _stamp(acquisition, table, index)
     if table.center_sample[index] >= 0:
         acquisition.center_sample = int(table.center_sample[index])
-    acquisition.sample_time_us = float(table.sample_time_us[index])
-    acquisition.encoding_space_ref = int(table.encoding_space[index])
     offset_mm = 1e3 * float(table.slice_offset_m[index])
-    if offset_mm:
-        acquisition.position[:] = [
-            float(acquisition.position[axis])
-            + offset_mm * float(acquisition.slice_dir[axis])
-            for axis in range(3)
-        ]
-
     grid_m = table.grid_offset_m(index)
-    if grid_m.any():
-        directions = np.array(
-            [acquisition.read_dir, acquisition.phase_dir, acquisition.slice_dir],
-            dtype=np.float64,
-        )
-        acquisition.position[:] = (
-            np.asarray(acquisition.position, dtype=np.float64)
-            + 1e3 * grid_m @ directions
-        ).tolist()
-        stated = table.fov_offset_m if fov_offset_m is None else fov_offset_m
-        fov_offset_m = np.asarray(stated, dtype=np.float64) + grid_m
+    if offset_mm or grid_m.any():
+        record = _header_record(acquisition)
+        if record is not None:
+            position = record["position"][0].astype(np.float64)
+            directions = np.stack(
+                [record[name][0] for name in ("read_dir", "phase_dir", "slice_dir")]
+            ).astype(np.float64)
+        else:
+            position = np.array(acquisition.position, dtype=np.float64)
+            directions = np.array(
+                [acquisition.read_dir, acquisition.phase_dir, acquisition.slice_dir],
+                dtype=np.float64,
+            )
+        if offset_mm:
+            position = position + offset_mm * directions[2]
+        if grid_m.any():
+            position = position + 1e3 * grid_m @ directions
+            stated = table.fov_offset_m if fov_offset_m is None else fov_offset_m
+            fov_offset_m = np.asarray(stated, dtype=np.float64) + grid_m
+        if record is not None:
+            record["position"] = position
+        else:
+            acquisition.position[:] = position.tolist()
     modulation = table.readout_phase_modulation(index, fov_offset_m)
     if modulation is not None:
         if modulation.size != count:
@@ -707,18 +755,63 @@ def enrich_acquisition(
                 f"acquisition {index} carries {modulation.size} phase modulation "
                 f"values for {count} samples"
             )
-        acquisition.data[:] = np.asarray(acquisition.data) * np.exp(1j * modulation)
+        data = acquisition.data
+        data *= np.exp(1j * modulation).astype(data.dtype, copy=False)
 
     dimensions = int(table.trajectory_dimensions[index])
     if dimensions:
-        k = table.readout_k(index)
-        data = np.array(acquisition.data)
-        acquisition.resize(count, int(acquisition.active_channels), dimensions)
-        acquisition.traj[:] = k[:dimensions].T
-        acquisition.data[:] = data
+        _set_trajectory(acquisition, table.readout_k(index)[:dimensions].T)
 
 
 # %% private module subroutines
+
+
+def _set_trajectory(acquisition: Any, traj: np.ndarray) -> None:
+    """Give an acquisition the ``(samples, dimensions)`` trajectory ``traj``, its samples kept."""
+    record = _header_record(acquisition)
+    if record is not None and hasattr(acquisition, "_Acquisition__traj"):
+        # ismrmrd's resize copies the samples through np.resize to change
+        # the trajectory's shape alone.
+        acquisition._Acquisition__traj = np.ascontiguousarray(traj, dtype=np.float32)
+        record["trajectory_dimensions"] = traj.shape[1]
+        return
+    data = np.array(acquisition.data)
+    acquisition.resize(
+        int(acquisition.number_of_samples), int(acquisition.active_channels), traj.shape[1]
+    )
+    acquisition.traj[:] = traj
+    acquisition.data[:] = data
+
+
+def _header_record(acquisition: Any) -> np.ndarray | None:
+    """Return a writable one-record view of an ``ismrmrd.Acquisition``'s header; ``None`` for any other object."""
+    head = getattr(acquisition, "_head", None)
+    if head is None:
+        return None
+    from ismrmrd.hdf5 import acquisition_header_dtype
+
+    return np.frombuffer(head, dtype=acquisition_header_dtype)
+
+
+def _stamp(acquisition: Any, table: SequenceTable, index: int) -> None:
+    """Write the counters, flags, dwell and encoding space of row ``index`` on an acquisition."""
+    stamp = table._stamps[index]
+    record = _header_record(acquisition)
+    if record is not None:
+        for name in stamp.dtype.names:
+            record[name] = stamp[name]
+        return
+    counters = acquisition.idx
+    for name, field in MRD_COUNTERS.items():
+        if name.startswith("USER"):
+            counters.user[int(name.removeprefix("USER"))] = int(
+                stamp["idx"]["user"][int(name.removeprefix("USER"))]
+            )
+        else:
+            setattr(counters, field, int(stamp["idx"][field]))
+    acquisition.flags = int(stamp["flags"])
+    acquisition.sample_time_us = float(stamp["sample_time_us"])
+    acquisition.encoding_space_ref = int(stamp["encoding_space_ref"])
 
 
 def _map_readouts(
