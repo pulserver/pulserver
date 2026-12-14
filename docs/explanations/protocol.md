@@ -120,7 +120,7 @@ same protocol, and the same design ({doc}`architecture`).
 
 ## Examples
 
-* {doc}`../generated/gallery/01-course/02_sequence_plugin` — a plugin written one entry at a time, and its `evaluate`.
+* {doc}`../generated/gallery/01-course/02_three_hooks` — a plugin written one hook at a time; {doc}`../generated/gallery/01-course/03_evaluate` writes its `evaluate`.
 * {doc}`../user-guide/scanner-sequences` — writing a scanner sequence.
 * {doc}`../api/design` — the scanner-sequence interface and its UI entries.
 * {doc}`../api/protocol` — protocol entries and wire blocks.

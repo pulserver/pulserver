@@ -1,6 +1,6 @@
 """
 =========================
-3. What the scanner plays
+4. What the scanner plays
 =========================
 
 When the operator presses *Scan*, pulserver does three things before the
@@ -18,8 +18,8 @@ time and look at what each one produces.
 - See how a scan of hundreds of blocks becomes a couple of segments the
   scanner prepares once, and what changes each time it plays them.
 
-Previous: :doc:`02_sequence_plugin`. Next: :doc:`04_reconstruction_plugin`,
-where you follow the raw data on its way back.
+Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`, where
+``evaluate()`` approximates a sequence too slow to design one TR of.
 """
 
 # sphinx_gallery_start_ignore

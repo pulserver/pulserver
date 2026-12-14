@@ -92,7 +92,7 @@ rules are in {doc}`../developer-guide/internals/reconstruction-proxy`.
 
 ## Examples
 
-- {doc}`../generated/gallery/01-course/04_reconstruction_plugin`: the stream of
+- {doc}`../generated/gallery/01-course/06_reconstruction_plugin`: the stream of
   `gre2d` before and after enrichment.
 - {doc}`/generated/gallery/02-tours/03_fov_offset_enrichment`: enrichment and
   reconstruction of a simulated series at a field-of-view offset.

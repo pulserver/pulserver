@@ -139,6 +139,13 @@ class Console:
         How the subject moves during every scan, from each scan's start.
     girf : Girf, default=None
         The impulse response every scan's gradients play through.
+    noise : float, default=None
+        Standard deviation of the thermal receive noise of a channel, in the
+        units of the readouts, as :meth:`ReceiveNoise.of_tissue
+        <pulserver.virtual.ReceiveNoise.of_tissue>` takes it: the channels
+        of an array are correlated by the overlap of their sensitivities over
+        the subject. Every readout receives it, those of a noise scan included;
+        without it the readouts are noiseless.
     """
 
     def __init__(
@@ -157,6 +164,7 @@ class Console:
         device: str | None = None,
         motion: RigidMotion | None = None,
         girf: Girf | None = None,
+        noise: float | None = None,
     ) -> None:
         from ..host._blocks import parse_limits
         from ..proxy import LocalReconstruction
@@ -181,6 +189,7 @@ class Console:
         self.device = device
         self.motion = motion
         self.girf = girf
+        self.noise = noise
         self.field_t = float(parse_limits(limits)["B0"])
         self.fields = None if fields is None else Path(fields)
         self._coils = coils(self.fields, field_t=self.field_t)
@@ -373,6 +382,15 @@ class Console:
                     self._tissue = tissue
         return tissue
 
+    def _receive_noise(self, tissue: Any) -> Any:
+        from . import ReceiveNoise
+
+        if self.noise is None:
+            return None
+        if tissue.coils == 1:
+            return ReceiveNoise(np.eye(1), self.noise)
+        return ReceiveNoise.of_tissue(tissue, self.noise)
+
     def _limits(self) -> str:
         """Return the limits block of a design: the console's, with the VOP entries of the exam's coil."""
         from ..host._blocks import format_limits, parse_limits
@@ -452,6 +470,7 @@ class Console:
             device=self.device,
             motion=self.motion,
             girf=self.girf,
+            noise=self._receive_noise(tissue),
         )
         stopped = threading.Event()
 

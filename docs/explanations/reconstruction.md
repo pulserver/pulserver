@@ -130,7 +130,7 @@ was not used, a unit reaching outside the calibration volume among them. The mod
 
 ## Examples
 
-- {doc}`../generated/gallery/01-course/04_reconstruction_plugin`: a plugin over the units of `gre2d`.
+- {doc}`../generated/gallery/01-course/06_reconstruction_plugin`: a plugin over the units of `gre2d`.
 - {doc}`../user-guide/reconstruction-plugins`: writing a plugin, with prewhitening, compression and maps.
 - {doc}`reconstruction-session`: how a series reaches the plugin.
 - {doc}`../api/recon`: the plugin interface.
