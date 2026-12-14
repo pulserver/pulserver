@@ -51,11 +51,12 @@ bands and a fat saturation are the exception a console needs, since it places
 them without listing again: the listing's evaluation places every band the
 plugin offers and its fat saturation, and the shipped plugins number the
 saturation pulses after the others, so one placed or removed changes no other
-number. A prescan of the chain that repeats at its own TR, such as the
-calibration of the EPI plugins, is costed by a scanner over its own
-repetition; where it plays more RF power than a TR, beyond rounding, the layout
-is its pulses over the TR, the strongest first, each numbered as the pulse of
-the listing it plays, or else the first of its use.
+number. The layout is always one TR of the main sequence, the last of the
+chain, which the console's entries set. A prescan of the chain that repeats at
+its own TR, such as the calibration or the field pair of the EPI plugins, is
+costed by a scanner over its own repetition when the design is checked, never
+on the TR; a period of its own that the scanner may lengthen is stated in the
+`[Padding]` block ({ref}`padding-block`).
 
 The layout is an estimate for the prescription. An evaluation that states none
 states no estimate and is valid, and what the scanner checks before the scan is
@@ -292,6 +293,29 @@ read nothing out. Amplitudes, phases and frequencies are not compared. A
 plugin without an editable TR, or whose default protocol is invalid or cannot
 be designed, is `none`. The answer is kept with the loaded plugin, in the
 process and, under a warm server, for every call after the first that asks.
+
+A design may also state periods a scanner may lengthen without changing the
+TR: the repetition period of a prescan subsequence, such as the spin-echo
+field pair of an EPI chain, whose RF power is costed on its own span and not
+on the scan TR ({class}`~pulserver.protocol.DesignPeriod`). Each is one line
+after `tr_padding`:
+
+```text
+[Padding]
+tr_padding: allowed
+period field_pair 1,2 412000
+[Padding End]
+```
+
+`period <name> <subsequences> <period_us>`: the name, the zero-based indices of
+the files of the `NextSequence` chain that play it, separated by commas, and
+the period in µs as the protocol prescribes it, its shortest where it
+prescribes none, as a Minimum TR is the plugin's own. A scanner that lengthens
+one sends the longer period back as the design limit `design_period_<name>_us`,
+scaling from the stated period; the plugin reads it with
+{func}`~pulserver.design.design_period`, the design records it as
+`DesignPeriod<Name>` in s, and the evaluation states the same period and TR and
+a longer scan.
 
 (display-block)=
 ## Display figures

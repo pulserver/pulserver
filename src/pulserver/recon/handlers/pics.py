@@ -63,10 +63,12 @@ FISTA_STEP = 0.95
 #: Cartesian lines; the at-rest part is built once per series.
 POSED_ENCODING = "shear"
 
-#: Under ``POSED_ENCODING = "shear"``, ``"coil0"`` takes the phase of the
-#: first coil's sensitivity out of the maps and moves it with the object
-#: (``shot_sense(moving_phase=maps[0])``); ``None`` keeps the maps as given.
-POSED_MOVING_PHASE = "coil0"
+#: Under ``POSED_ENCODING = "shear"``, ``None`` keeps the maps as given, at
+#: rest; ``"coil0"`` takes the phase of the first coil's sensitivity out of
+#: the maps and moves it with the object (``shot_sense(moving_phase=maps[0])``),
+#: which a joint fit of an object turning in fixed coils reads as about a
+#: third less turn.
+POSED_MOVING_PHASE = None
 
 #: Least Tikhonov weight of the real-image conjugate-gradient solve, on data
 #: scaled as ``pics`` scales them. Two partial-Fourier axes leave out k-space
@@ -550,6 +552,7 @@ def pics_image(
     motion: Any = None,
     eigen: float | None = None,
     smooth: Any = None,
+    planes: bool = False,
 ) -> Any:
     """Return the complex image ``(z, y, x)`` of ``bart pics -S -R W`` over host k-space ``(coils, z, y, x)``.
 
@@ -592,6 +595,9 @@ def pics_image(
     With ``eigen``, the largest eigenvalue of the encoding's normal operator
     (:func:`pics_eigen`), the FISTA step is ``FISTA_STEP / eigen`` instead
     of ``FISTA_STEP``.
+
+    With ``planes``, the ``z`` entries are separate planes, as the bands of
+    a multiband unit, and the wavelet runs along ``y`` and ``x`` only.
     """
     import bartorch
     import torch
@@ -609,7 +615,9 @@ def pics_image(
     )
     scaling = scaling or 1.0
     if wavelet > 0:
-        axes = wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1)))
+        axes = wavelet_axes(
+            grid, (-1, -2) if planes else tuple(range(-1, -len(grid) - 1, -1))
+        )
         step = FISTA_STEP if eigen is None else FISTA_STEP / float(eigen)
         solve = optim.FISTA(
             priors.Wavelet(axes, wavelet), step=step, maxiter=iterations
@@ -703,7 +711,7 @@ def sense_encoding(maps, pattern, device, motion=None):
 
 
 def shot_sense_base(maps, masks, voxel, device):
-    """Return the at-rest shot SENSE base of a segmented slab (:func:`bartorch.tools.shot_sense`), posed per volume: the maps on ``device``, each shot's lines and their transforms, with the first coil's phase moving with the object under ``POSED_MOVING_PHASE = "coil0"``."""
+    """Return the at-rest shot SENSE base of a segmented slab (:func:`bartorch.tools.shot_sense`), posed per volume: the maps on ``device``, each shot's lines and their transforms, its maps at rest, or with the first coil's phase moving with the object under ``POSED_MOVING_PHASE = "coil0"``."""
     from bartorch import tools
 
     moving = maps[0] if POSED_MOVING_PHASE == "coil0" else None

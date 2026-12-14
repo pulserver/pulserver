@@ -106,5 +106,7 @@ ignore these.
 | {obj}`~pulserver.protocol.GradRepetitionRecord` | One repetition of a `[GradLayout]` block: its name, control, period, shape, amplitude and copies. |
 | {obj}`~pulserver.protocol.format_grad_layout` | Format the gradient layout of a validation, as the `validate` design call replies it. |
 | {obj}`~pulserver.protocol.parse_grad_layout` | Read the `[GradLayout]` block of a `validate` reply. |
-| {obj}`~pulserver.protocol.format_tr_padding` | Format the `[Padding]` block of a `validate` reply: whether the plugin's TR may be padded. |
+| {obj}`~pulserver.protocol.format_tr_padding` | Format the `[Padding]` block of a `validate` reply: whether the plugin's TR may be padded, and the periods a scanner may lengthen. |
 | {obj}`~pulserver.protocol.parse_tr_padding` | Read the `[Padding]` block of a `validate` reply. |
+| {obj}`~pulserver.protocol.DesignPeriod` | A period of the design that a scanner may lengthen: its name, the subsequences that play it and its length. |
+| {obj}`~pulserver.protocol.parse_design_periods` | Read the periods of the `[Padding]` block of a `validate` reply. |

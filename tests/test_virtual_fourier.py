@@ -1115,6 +1115,7 @@ def test_a_played_inversion_turns_each_group_by_its_profile_not_as_an_ideal_inve
         orders=np.zeros(3, dtype=np.int64),
         shift_us=np.zeros(3),
         readout=np.array([-1, -1, 0]),
+        definition=np.zeros(3, dtype=np.int64),
     )
 
     description = _fourier._description(stream, np.zeros((1, 1), dtype=np.int64), "cpu")
@@ -1159,6 +1160,56 @@ def test_an_inversion_far_off_the_water_resonance_leaves_the_water_signal_alone(
     plain = signal(None, "plain.seq")
     assert signal(-1500.0, "off.seq") / plain == pytest.approx(1.0, abs=0.02)
     assert (signal(0.0, "on.seq") / plain).real < -0.8
+
+
+def _inverted_under(tmp_path, scale, adiabatic):
+    """Signal after an inversion, over the signal without one, with the transmit field at ``scale`` of nominal."""
+    tissue = virtual.Phantom(
+        [virtual.Ellipse((0.0, 0.0, 0.0), (0.02, 0.02), t1=1e3, t2=0.1)]
+    ).tissue(4e-3)
+    weak = dataclasses.replace(
+        tissue, transmit=np.full(len(tissue.positions), scale, complex)
+    )
+    system = pp.Opts(
+        max_grad=30, grad_unit="mT/m", max_slew=120, slew_unit="T/m/s", B0=3.0
+    )
+
+    def read(name, inverted):
+        seq = pp.Sequence(system)
+        if inverted:
+            seq.add_block(
+                pp.make_adiabatic_pulse(
+                    "hypsec", duration=10e-3, beta=800.0, system=system
+                )
+                if adiabatic
+                else pp.make_block_pulse(
+                    np.pi, duration=1e-3, system=system, use="inversion"
+                )
+            )
+            seq.add_block(pp.make_trapezoid("x", area=4.0 / 1e-3, system=system))
+        seq.add_block(pp.make_delay(10e-3))
+        seq.add_block(pp.make_block_pulse(np.pi / 2, duration=2e-4, system=system))
+        seq.add_block(pp.make_adc(64, duration=3.2e-3, system=system))
+        path = tmp_path / name
+        seq.write(str(path))
+        ir.convert(path, SYSTEM)
+        (readout,) = virtual.simulate(path, weak, device="cpu")
+        return complex(np.asarray(readout).sum())
+
+    tag = f"{'adiabatic' if adiabatic else 'hard'}-{scale}"
+    return (read(f"inv-{tag}.seq", True) / read(f"plain-{tag}.seq", False)).real
+
+
+def test_an_adiabatic_inversion_still_inverts_where_the_transmit_field_is_weak(
+    tmp_path,
+):
+    assert _inverted_under(tmp_path, 0.7, adiabatic=True) < -0.9
+
+
+def test_a_hard_inversion_turns_by_its_flip_times_the_transmit_field(tmp_path):
+    assert _inverted_under(tmp_path, 0.7, adiabatic=False) == pytest.approx(
+        np.cos(0.7 * np.pi), abs=0.03
+    )
 
 
 def test_a_constant_physiological_field_shifts_the_readouts_as_a_frequency_offset_of_the_object_does(
@@ -1302,7 +1353,6 @@ def test_a_subject_moved_out_of_a_spectral_spatial_slab_is_no_longer_excited(
         n_dummy=0,
         excitation="spsp",
         field_pair=False,
-        full_k_reference=False,
     )[-1]
     path = tmp_path / "spsp.seq"
     sequences.write(path, main)
@@ -1347,3 +1397,244 @@ def test_readouts_transformed_one_image_term_at_a_time_match_those_transformed_a
     np.testing.assert_allclose(
         one_by_one, at_once, rtol=1e-4, atol=1e-6 * np.abs(at_once).max()
     )
+
+
+def test_a_multiband_pulses_profile_reaches_bands_farther_than_64_over_its_duration(
+    tmp_path,
+):
+    system = pp.Opts(
+        max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s", B0=7.0
+    )
+    duration = 3e-3
+    excitation = sequences.SmsExcitation(
+        system,
+        60.0,
+        thickness_m=2e-3,
+        slice_gap_m=40e-3,
+        n_bands=3,
+        duration_s=duration,
+    )
+    seq = pp.Sequence(system)
+    seq.add_block(excitation.rf, excitation.gz)
+    seq.add_block(pp.make_adc(64, duration=3.2e-3, system=system))
+    path = tmp_path / "multiband.seq"
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+
+    detuning, ratio = Timeline(path).pulses.profiles[0]
+    bands = np.asarray(excitation.band_positions_m) * excitation.gz.amplitude
+
+    assert np.abs(bands).max() * duration > 64.0
+    for band in bands:
+        assert ratio[np.argmin(np.abs(detuning - band))] > 0.5
+
+
+def test_an_inversion_recovery_with_one_dummy_nulls_a_long_t2_tissue_as_a_short_t2_one(
+    tmp_path,
+):
+    """Transverse magnetization a dummy excitation leaves is not refocused by the next inversion.
+
+    The fixture is pypulseqpp's ``epi2D_sequence`` over 4 interleaved slices
+    with an inversion (TR 1.3 s, TI 0.58 s, one dummy cycle, 24 x 24 matrix).
+    Its dummy excitation saturates a slice before its first inversion; the
+    transverse magnetization it leaves reaches that inversion, and the moments of the slices played in between dephase that
+    pathway, so the tissue sits at its null after one dummy whatever its T2.
+    """
+    path = tmp_path / "ir_epi_2d_4sl.seq"
+    shutil.copy(Path(__file__).parent / "fixtures" / "virtual" / path.name, path)
+    ir.convert(path, SYSTEM)
+
+    def peak(t2):
+        plane = virtual.Phantom(
+            [virtual.Ellipse((0.0, 0.0, 0.0), (0.02, 0.02), t1=4.3, t2=t2)]
+        ).tissue(2e-3)
+        heights = np.arange(-16e-3, 16e-3, 0.5e-3)
+        count = len(plane.positions)
+        slab = dataclasses.replace(
+            plane,
+            positions=np.concatenate(
+                [
+                    np.column_stack([plane.positions[:, :2], np.full(count, z)])
+                    for z in heights
+                ]
+            ),
+            **{
+                name: np.tile(getattr(plane, name), heights.size)
+                for name in ("density", "t1", "t2", "t2_prime", "frequency")
+            },
+        )
+        readouts = virtual.simulate(path, slab, device="cpu")
+        return max(np.abs(np.asarray(readout)).max() for readout in readouts)
+
+    assert peak(2.0) < 1.5 * peak(0.07)
+
+
+def _hard_pulse_then_kz(path, kz):
+    """A hard pulse, moments of ``kz`` (1/m) along z and 100 1/m along y, and a read along x, converted beside ``path``."""
+    seq = pp.Sequence(SYSTEM)
+    seq.add_block(pp.make_block_pulse(np.pi / 36, duration=5e-4, system=SYSTEM))
+    seq.add_block(
+        pp.make_trapezoid("z", area=kz, duration=1e-3, system=SYSTEM),
+        pp.make_trapezoid("y", area=100.0, duration=1e-3, system=SYSTEM),
+    )
+    seq.add_block(
+        pp.make_trapezoid("x", area=-8.0 / 0.064, duration=1e-3, system=SYSTEM)
+    )
+    read = pp.make_trapezoid(
+        "x", flat_area=16.0 / 0.064, flat_time=3.2e-4, system=SYSTEM
+    )
+    adc = pp.make_adc(16, duration=3.2e-4, delay=read.rise_time, system=SYSTEM)
+    seq.add_block(read, adc)
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+    return path
+
+
+@pytest.mark.parametrize("gap", [0.016, 0.026, 0.054])
+@pytest.mark.parametrize("kz", [2.6, 6.4, 20.0, 31.25])
+def test_two_slices_apart_along_an_axis_read_with_a_small_moment_add_up_as_each_alone(
+    tmp_path, device, kz, gap
+):
+    # Two discs ``gap`` apart along z, encoded along x and y, read with a
+    # fraction of a cycle along z across them, as the bands of a multiband
+    # group under a residual or CAIPI moment: the phase between them is kept
+    # to the cycles a grid may leave off, so the signal of both is the sum of
+    # each alone. The gaps keep the discs on the tissue's lattice.
+    def disc(x, z):
+        return virtual.Ellipse((x, 0.0, z), (3e-3, 3e-3), t1=1.5, t2=0.05)
+
+    discs = [disc(-0.01, -gap / 2), disc(0.01, gap / 2)]
+    path = _hard_pulse_then_kz(tmp_path / "kz.seq", kz)
+
+    def read(ellipses):
+        tissue = virtual.Phantom(ellipses).tissue(0.5e-3, field_t=3.0)
+        player = virtual.FourierPlayer(path, tissue, device=device)
+        return list(player.readouts(0, player.blocks))[-1].ravel()
+
+    both = read(discs)
+    each = read(discs[:1]) + read(discs[1:])
+
+    dropped = np.pi * _fourier._UNENCODED_CYCLES
+    assert np.linalg.norm(both - each) <= max(1e-2, dropped) * np.linalg.norm(each)
+
+
+@pytest.mark.parametrize("kz", [6.4, 20.0])
+def test_two_wide_slices_of_a_coarse_lattice_add_up_as_each_alone(tmp_path, device, kz):
+    # Discs wide against the lattice and a trajectory that needs no grid finer
+    # than it, as the bands of a 1.6 mm multiband group of a brain phantom:
+    # read off the lattice, the signal of both is the sum of each alone.
+    def disc(x, z):
+        return virtual.Ellipse((x, 0.0, z), (0.01, 0.01), t1=1.5, t2=0.05)
+
+    discs = [disc(-0.012, -0.013), disc(0.012, 0.013)]
+    path = _hard_pulse_then_kz(tmp_path / "kz.seq", kz)
+
+    def read(ellipses):
+        tissue = virtual.Phantom(ellipses).tissue(1e-3, field_t=3.0)
+        player = virtual.FourierPlayer(path, tissue, device=device)
+        return list(player.readouts(0, player.blocks))[-1].ravel()
+
+    both = read(discs)
+    each = read(discs[:1]) + read(discs[1:])
+
+    assert np.linalg.norm(both - each) <= 1e-2 * np.linalg.norm(each)
+
+
+def test_a_turned_phantom_read_along_three_axes_is_warned_of(tmp_path, caplog):
+    turn = np.array(
+        [
+            [1.0, 0.0, 0.0],
+            [0.0, np.cos(0.035), -np.sin(0.035)],
+            [0.0, np.sin(0.035), np.cos(0.035)],
+        ]
+    )
+    discs = [
+        virtual.Ellipse((x, 0.0, z), (0.01, 0.01), t1=1.5, t2=0.05)
+        for x, z in ((-0.012, -0.013), (0.012, 0.013))
+    ]
+    tissue = virtual.Phantom(discs, rotation=turn).tissue(1e-3, field_t=3.0)
+    path = _hard_pulse_then_kz(tmp_path / "kz.seq", 20.0)
+    with caplog.at_level("WARNING", logger="pulserver.virtual"):
+        player = virtual.FourierPlayer(path, tissue, device="cpu")
+        list(player.readouts(0, player.blocks))
+
+    assert "do not add up exactly" in caplog.text
+
+
+def test_the_same_play_of_the_same_tissue_reads_the_same_samples(tmp_path, device):
+    # Two plays of one cache on one tissue are one measurement: any
+    # difference between them is solver-visible noise that no scanner has.
+    discs = [
+        virtual.Ellipse((-0.01, 0.0, -0.013), (3e-3, 3e-3), t1=1.5, t2=0.05),
+        virtual.Ellipse((0.01, 0.0, 0.013), (3e-3, 3e-3), t1=1.0, t2=0.08),
+    ]
+    path = _hard_pulse_then_kz(tmp_path / "kz.seq", 6.4)
+    tissue = virtual.Phantom(discs).tissue(0.5e-3, field_t=7.0)
+
+    def play():
+        player = virtual.FourierPlayer(path, tissue, device=device)
+        return np.concatenate(
+            [np.asarray(r).ravel() for r in player.readouts(0, player.blocks)]
+        )
+
+    first, second = play(), play()
+    assert np.linalg.norm(second - first) <= 1e-6 * np.linalg.norm(first)
+
+
+def _thin_slice_gradient_echo(path, thickness_m, repetitions=12):
+    """A spoiled single-slice gradient echo of ``thickness_m``, written to ``path`` and converted."""
+    system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+    rf, gz, gz_rephase = pp.make_sinc_pulse(
+        flip_angle=np.radians(60.0),
+        duration=3e-3,
+        slice_thickness=thickness_m,
+        time_bw_product=4,
+        apodization=0.5,
+        system=system,
+        return_gz=True,
+    )
+    adc = pp.make_adc(64, duration=3.2e-3, system=system)
+    spoiler = pp.make_trapezoid("z", area=40.0 / thickness_m, system=system)
+    seq = pp.Sequence(system)
+    for _ in range(repetitions):
+        seq.add_block(rf, gz)
+        seq.add_block(gz_rephase)
+        seq.add_block(adc)
+        seq.add_block(spoiler)
+        seq.add_block(pp.make_delay(20e-3))
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+    return path
+
+
+@pytest.mark.parametrize("offset_m", [2.5e-4, 5e-4])
+def test_a_slice_thinner_than_the_tissues_cubes_moved_through_uniform_tissue_keeps_its_signal(
+    tmp_path, offset_m
+):
+    path = _thin_slice_gradient_echo(tmp_path / "thin.seq", 0.8e-3)
+    grid = np.arange(-4, 5) * 1e-3
+    positions = np.stack(np.meshgrid(grid, grid, grid, indexing="ij"), -1).reshape(
+        -1, 3
+    )
+    count = len(positions)
+    tissue = virtual.Tissue(
+        positions=positions,
+        density=np.full(count, 1e-9),
+        t1=np.full(count, 1.0),
+        t2=np.full(count, 0.05),
+        t2_prime=np.full(count, np.inf),
+        frequency=np.zeros(count),
+        spacing=1e-3,
+        axes=np.eye(3),
+        transmit=None,
+        receive=lambda points: None,
+        coils=1,
+    )
+
+    def last_echo(shift_m):
+        motion = virtual.RigidMotion(offset=lambda t: [0.0, 0.0, shift_m])
+        readouts = virtual.simulate(path, tissue, device="cpu", motion=motion)
+        return np.abs(readouts[-1]).max()
+
+    still = last_echo(0.0)
+    assert abs(last_echo(offset_m) / still - 1.0) < 0.05

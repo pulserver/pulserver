@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import SimpleNamespace
@@ -78,6 +79,58 @@ _DISPLAY_NAMES = {
 _DISPLAY = ("[Display]", "[Display End]")
 
 
+_PERIOD_NAME = re.compile(r"[A-Za-z0-9_]+")
+
+
+@dataclass(frozen=True)
+class DesignPeriod:
+    """A period of the design that a scanner may lengthen: the repetition time of a prescan the console does not set.
+
+    A scanner whose safety models find the subsequences at this period over
+    a limit asks a longer one back as the design limit
+    ``design_period_<name>_us``, which :func:`pulserver.design.design_period` reads from the
+    design limits; the protocol's TR is never one.
+
+    Attributes
+    ----------
+    name
+        Letters, digits and underscores.
+    subsequences
+        The files of the generated chain that repeat at this period, numbered
+        from 0 in chain order, prescans first.
+    period
+        The period in seconds the protocol prescribes, its shortest where it
+        prescribes none; a period asked back lengthens what is played, not
+        this.
+
+    Raises
+    ------
+    ValueError
+        If the name is not a token, no subsequence is given, a subsequence is
+        negative or the period is not positive.
+    """
+
+    name: str
+    subsequences: tuple[int, ...]
+    period: float
+
+    def __post_init__(self) -> None:
+        if not _PERIOD_NAME.fullmatch(self.name):
+            raise ValueError(
+                f"a period is named by letters, digits and underscores, not {self.name!r}"
+            )
+        if not self.subsequences or any(
+            int(i) != i or i < 0 for i in self.subsequences
+        ):
+            raise ValueError(
+                f"a period names one or more subsequences from 0, not {self.subsequences!r}"
+            )
+        if not self.period > 0:
+            raise ValueError(
+                f"the period {self.name} must be positive, not {self.period!r}"
+            )
+
+
 @dataclass(frozen=True)
 class Validation:
     """Reply of the ``validate`` design call.
@@ -104,6 +157,9 @@ class Validation:
         The gradient layout of a valid evaluation; ``None`` where the plugin
         states none, for an invalid request, and for a reply read from text.
         Excluded from equality and from the representation.
+    periods
+        The periods of a valid evaluation a scanner may lengthen; none for an
+        invalid request and for a reply read from text.
     """
 
     valid: bool
@@ -113,6 +169,7 @@ class Validation:
     rf_layout: RfLayout | None = field(default=None, compare=False, repr=False)
     display: Display = field(default_factory=Display)
     grad_layout: GradLayout | None = field(default=None, compare=False, repr=False)
+    periods: tuple[DesignPeriod, ...] = ()
 
 
 def _key(name: str) -> ProtocolKey | str:
@@ -316,7 +373,7 @@ def format_validation(
     gradient layout continues with its ``[GradLayout]`` block, as
     :func:`format_grad_layout` formats it. With ``tr_padding`` not ``None``,
     a valid reply continues with the ``[Padding]`` block
-    (:func:`format_tr_padding`). A valid reply whose evaluation states a figure for
+    (:func:`format_tr_padding`), with the evaluation's periods. A valid reply whose evaluation states a figure for
     display ends with a ``[Display]`` block of ``Name: value`` lines, one per
     figure stated: ``EchoSpacing`` and ``FrameTime`` in seconds,
     ``PixelBandwidth`` in Hz.
@@ -333,7 +390,7 @@ def format_validation(
     if grad_layout and validation.valid and validation.grad_layout is not None:
         text += format_grad_layout(validation.grad_layout)
     if tr_padding is not None and validation.valid:
-        text += format_tr_padding(tr_padding)
+        text += format_tr_padding(tr_padding, validation.periods)
     if validation.valid:
         text += _format_display(validation.display)
     return text
@@ -897,17 +954,21 @@ _PADDING = ("[Padding]", "[Padding End]")
 _TR_PADDING = {True: "allowed", False: "none"}
 
 
-def format_tr_padding(allowed: bool) -> str:
-    """Format the ``[Padding]`` block of a ``validate`` reply: one line, ``tr_padding: allowed`` or ``tr_padding: none``.
+def format_tr_padding(allowed: bool, periods: Sequence[DesignPeriod] = ()) -> str:
+    """Format the ``[Padding]`` block of a ``validate`` reply.
 
-    ``allowed`` where a longer TR lengthens only the pure delay that closes
-    each repetition of the plugin's design, so a scanner may pad the TR
-    without moving another timing.
+    The first line is ``tr_padding: allowed`` where a longer TR lengthens only
+    the pure delay that closes each repetition of the plugin's design, so a
+    scanner may pad the TR without moving another timing, else
+    ``tr_padding: none``. One line ``period <name> <subsequences> <period_us>``
+    follows per period a scanner may lengthen, the subsequences separated by
+    commas.
     """
-    return (
-        "\n".join([_PADDING[0], f"tr_padding: {_TR_PADDING[allowed]}", _PADDING[1]])
-        + "\n"
-    )
+    lines = [_PADDING[0], f"tr_padding: {_TR_PADDING[allowed]}"]
+    for period in periods:
+        files = ",".join(str(int(i)) for i in period.subsequences)
+        lines.append(f"period {period.name} {files} {round(1e6 * period.period)}")
+    return "\n".join([*lines, _PADDING[1]]) + "\n"
 
 
 def parse_tr_padding(text: str) -> bool | None:
@@ -916,16 +977,42 @@ def parse_tr_padding(text: str) -> bool | None:
     Raises
     ------
     ValueError
-        If the block is not closed or its line is not ``tr_padding: allowed``
-        or ``tr_padding: none``.
+        If the block is malformed (:func:`parse_design_periods`).
     """
+    found = _padding(text)
+    return None if found is None else found[0]
+
+
+def parse_design_periods(text: str) -> tuple[DesignPeriod, ...]:
+    """Read the periods of the ``[Padding]`` block of a ``validate`` reply; none where the text holds no block.
+
+    Raises
+    ------
+    ValueError
+        If the block is not closed, its first line is not ``tr_padding:
+        allowed`` or ``tr_padding: none``, or a later line is not a period.
+    """
+    found = _padding(text)
+    return () if found is None else found[1]
+
+
+def _padding(text: str) -> tuple[bool, tuple[DesignPeriod, ...]] | None:
     lines = _block(text, *_PADDING)
     if lines is None:
         return None
     entries = [line for line in lines if line]
     words = {value: allowed for allowed, value in _TR_PADDING.items()}
-    if len(entries) == 1:
-        name, _, value = entries[0].partition(": ")
-        if name == "tr_padding" and value in words:
-            return words[value]
-    raise ValueError(f"not a padding block: {entries!r}")
+    name, _, value = (entries[0] if entries else "").partition(": ")
+    if name != "tr_padding" or value not in words:
+        raise ValueError(f"not a padding block: {entries!r}")
+    periods = []
+    for line in entries[1:]:
+        fields = line.split()
+        try:
+            if len(fields) != 4 or fields[0] != "period":
+                raise ValueError
+            files = tuple(int(i) for i in fields[2].split(","))
+            periods.append(DesignPeriod(fields[1], files, 1e-6 * float(fields[3])))
+        except ValueError:
+            raise ValueError(f"not a period of a padding block: {line!r}") from None
+    return words[value], tuple(periods)

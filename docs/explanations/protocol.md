@@ -51,6 +51,9 @@ writes such a plugin.
 - **Replies, when asked, whether the plugin's TR may be padded.**
 
   Code: {func}`~pulserver.protocol.format_tr_padding`, `pulserver.host._padding`. Tests: *the padding block is sent only when asked*; *a shipped plugin pads its tr only where a closing delay absorbs it*; *a plugin without a tr pads none* (`test_tr_padding.py`).
+- **States the prescan periods a scanner may lengthen on their own, and designs them at the period asked back.**
+
+  Code: {class}`~pulserver.protocol.DesignPeriod`, {func}`~pulserver.design.design_period`. Tests: *the padding block states the periods a scanner may lengthen*; *an epi validation states its field pair period* (`test_tr_padding.py`); *a field pair period asked back lengthens the pair and the scan and not the tr* (`test_zoo_evaluation.py`).
 - **Ships evaluations that design a few TRs, however large the prescription.**
 
   Code: the shipped plugins, `src/pulserver/_zoo/sequences/`. Tests: *a zoo evaluation designs a few trs however large the prescription*; *an evaluation states the values and the scan time of the design* (`test_zoo_evaluation.py`).

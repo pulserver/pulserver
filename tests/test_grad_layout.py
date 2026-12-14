@@ -273,9 +273,10 @@ def test_a_period_following_the_tr_needs_the_tr_entry():
     assert "not an entry of the protocol" in validation.info
 
 
-def test_a_period_is_not_a_design_limit():
-    with pytest.raises(ValueError, match="not design limits"):
-        split_limits({**LIMITS, "design_period_calibration_us": 4000})
+@pytest.mark.parametrize("period", [0, -4000])
+def test_a_design_period_asked_back_is_positive(period):
+    with pytest.raises(ValueError, match="design_period_calibration_us"):
+        split_limits({**LIMITS, "design_period_calibration_us": period})
 
 
 def test_a_period_without_a_control_is_the_one_the_design_plays():

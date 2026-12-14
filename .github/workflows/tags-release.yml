@@ -30,7 +30,11 @@ jobs:
           pattern: "{wheels-*,sdist}"
           path: dist
           merge-multiple: true
+      # Attestations are off while Sigstore's transparency log rejects
+      # entries intermittently (HTTP 500), which fails the whole upload.
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          attestations: false
 
   github-release:
     needs: [publish-to-pypi]

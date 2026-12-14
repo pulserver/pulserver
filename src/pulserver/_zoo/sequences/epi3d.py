@@ -1,7 +1,6 @@
 """pypulseqpp's 3D gradient-echo EPI bound to the scanner UI, its partitions counted by the number of slices."""
 
 import functools
-import math
 
 import numpy as np
 import pypulseqpp as pp
@@ -10,46 +9,53 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     CALIBRATION_FLIP_DEG,
     CALIBRATIONS,
     FAT_SHIFT_PPM,
+    FIELD_PAIR_FAT_SATURATION,
     FLEET_DUMMY_SHOTS,
     HARD_PULSE_DURATION,
     MAX_GRAD,
     MAX_SLEW,
     NAVIGATOR_LINES,
     PULSE_DURATION,
-    SLAB_COVERAGE,
     SPOILING_CYCLES,
+    SPSP_SPATIAL_TIME_BW_PRODUCT,
+    SPSP_TIMING_THICKNESS,
     TIME_BW_PRODUCT,
+    _pair_matrix,
     caipi_shift,
     epi3d,
     fleet_lines,
     fleet_train,
     shell_bases,
+    slab_margin,
     train_lines,
 )
 
 from pulserver._zoo._evaluation import (
     arguments,
     bandwidth_note,
-    densest,
+    count_excitations,
     dummies,
     grad_repetition,
+    packets,
     pixel_bandwidth,
     rf_layout,
-    rf_of_shots,
+    stretched_pair,
 )
 from pulserver._zoo._slab import slab
-from pulserver._zoo._user import OPTIONS, OWN, user_entries
+from pulserver._zoo._user import OPTIONS, OWN, shortest_at_zero, user_entries
 from pulserver.design import (
     ChoiceParam,
+    Description,
+    DesignPeriod,
     Evaluation,
     FloatParam,
     GradLayout,
     IntParam,
-    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
     option,
+    recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 
@@ -61,12 +67,20 @@ from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIPa
 CALIBRATION = option(
     "calibration", "fleet", choices=CALIBRATIONS, user=OWN, label="Calibration"
 )
-#: The odd/even phase correction: off, the default, a blip-free reference
-#: train in the last dummy shot, the imaging train's own with every phase and
-#: partition encode at zero, which the reconstruction fits echo by echo; on,
-#: ``NAVIGATOR_LINES`` navigator lines at the start of every shot instead,
-#: which lengthen the minimum TE.
-NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
+#: The odd/even phase correction: on, the default, ``NAVIGATOR_LINES``
+#: navigator lines at the start of every shot, which also give each shot of a
+#: segmented slab its own phase and lengthen the minimum TE; off, a blip-free
+#: reference train in the last dummy shot, the imaging train's own with every
+#: phase and partition encode at zero, which the reconstruction fits echo by
+#: echo.
+NAVIGATOR = option("navigator", True, **OPTIONS["navigator"])
+#: The unfold of an undersampled slab, stated to the reconstruction as its
+#: ``EpiUnfold`` parameter: ``"sense"``, by the slab's coil maps; or
+#: ``"grappa"``, the samples the lattice skips filled first by lattice GRAPPA
+#: calibrated on the forward calibration.
+UNFOLD = option(
+    "unfold", "grappa", choices=("sense", "grappa"), user=OWN + 2, label="Unfold"
+)
 #: Navigator lines every shot reads.
 _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 
@@ -74,14 +88,17 @@ _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 class Epi3D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    app = slab(
-        functools.partial(
-            epi3d,
-            readout_oversampling=2.0,
-            calibration=CALIBRATION,
-            phase_reference=not NAVIGATOR,
-            navigator_lines=_NAVIGATOR_LINES,
-        )
+    app = shortest_at_zero(
+        slab(
+            functools.partial(
+                epi3d,
+                readout_oversampling=2.0,
+                calibration=CALIBRATION,
+                phase_reference=not NAVIGATOR,
+                navigator_lines=_NAVIGATOR_LINES,
+            )
+        ),
+        "slab_oversampling",
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
@@ -130,9 +147,21 @@ class Epi3D(SequencePlugin):
         UIParam.NUM_SHOTS: IntParam("n_shots", range_min=1, range_max=16),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(OWN + 1): Description(
+            "Slab oversampling, 0 to the slab profile's stopband"
+        ),
+        UIParam.user_value(OWN + 1): FloatParam(
+            "slab_oversampling", range_min=0.0, range_max=4.0, range_incr=0.01
+        ),
     }
 
     protocol |= user_entries(app, protocol)
+
+    def generate(self, system, protocol):
+        designed = self.app(system, **stretched_pair(system, protocol.arguments))
+        for part in designed if isinstance(designed, list) else [designed]:
+            recon_parameters(part, EpiUnfold=UNFOLD)
+        return designed
 
     def evaluate(self, system, protocol):
         # A TR is a volume: one shot of every shell, each an excitation, the
@@ -140,14 +169,14 @@ class Epi3D(SequencePlugin):
         # modules the function builds it from, at its prescription, and the
         # shots the scan plays, prescans included, are counted from the
         # function's own rules; no sequence of the chain is designed.
-        a = arguments(self, protocol)
-        # The function encodes a margin of partitions beyond the prescribed
-        # slab and excites SLAB_COVERAGE of the prescribed thickness.
+        own = arguments(self, protocol)
+        a = stretched_pair(system, own)
+        # The function excites the prescribed slab and encodes a margin of
+        # partitions beyond it, by default up to the excitation's stopband.
+        planes = a["n_z"]
         prescribed = a["n_z"] * a.pop("slice_thickness")
-        margin = math.ceil(a["n_z"] * a["z_oversampling"] / 2)
-        a["fov_z"] = prescribed * (a["n_z"] + 2 * margin) / a["n_z"]
-        a["n_z"] += 2 * margin
-        a["slab_thickness"] = SLAB_COVERAGE * prescribed
+        a["slab_thickness"] = prescribed
+        given = system
         system = pp.cap_system(system, max_grad=MAX_GRAD, max_slew=MAX_SLEW)
         raster = system.block_duration_raster
         exc = sequences.make_excitation(
@@ -157,21 +186,23 @@ class Epi3D(SequencePlugin):
             a["slab_thickness"],
             duration_s=PULSE_DURATION,
             time_bw_product=TIME_BW_PRODUCT,
+            spatial_time_bw_product=SPSP_SPATIAL_TIME_BW_PRODUCT,
+            spsp_timing_thickness_m=SPSP_TIMING_THICKNESS,
             hard_duration_s=HARD_PULSE_DURATION,
             fat_shift_ppm=FAT_SHIFT_PPM,
         )
+        if not a["slab_oversampling"]:
+            a["slab_oversampling"] = float(getattr(exc, "stopband_edge", 1.0))
+        if a["slab_oversampling"] < 1:
+            raise ValueError(
+                f"slab_oversampling must be at least 1, got {a['slab_oversampling']}"
+            )
+        margin = slab_margin(a["n_z"], a["slab_oversampling"])
+        a["fov_z"] = prescribed * (a["n_z"] + 2 * margin) / a["n_z"]
+        a["n_z"] += 2 * margin
         gz = [] if getattr(exc, "gz", None) is None else [exc.gz]
-        # Under partial Fourier the scan opens with a full-k reference volume,
-        # designed at the requested echo time, and every partial-Fourier
-        # volume is designed at the reference's.
-        partial = min(a["partial_fourier_y"], a["partial_fourier_z"]) < 1.0
-        full_k = None
-        te = a["te"]
-        if partial and a.get("full_k_reference", True):
-            full_k = _train(system, a, exc, 1.0, 1.0, te)
-            te = full_k[1].echo_time
         shells, epi = _train(
-            system, a, exc, a["partial_fourier_y"], a["partial_fourier_z"], te
+            system, a, exc, a["partial_fourier_y"], a["partial_fourier_z"], a["te"]
         )
         volume, shot = _timing(a, shells, epi, raster, "")
         tr = volume * shot
@@ -190,58 +221,51 @@ class Epi3D(SequencePlugin):
         calibration, calibrating, period, repeats = _calibration(system, a, exc, epi)
         if not (CALIBRATION == "fleet" and repeats):
             duration += (dummy + volume) * shot
-        prescans = []
         if repeats:
-            # Its pulse is the excitation's waveform at CALIBRATION_FLIP_DEG,
-            # so it times as the excitation does, and it repeats at the
-            # calibration's own TR, which the console's does not set: where
-            # it plays more RF power than a TR, the layout states its power.
             duration += repeats * period
-            pulse = RfLayout.of(excitation, None, period=period)
-            weak = CALIBRATION_FLIP_DEG / a["flip_angle_deg"]
-            prescans.append(
-                RfLayout(
-                    pp.RfInstances(
-                        pulse.instances.definitions,
-                        pulse.instances.definition,
-                        pulse.instances.amplitude * weak,
-                    ),
-                    pulse.control,
-                    pulse.period,
-                )
-            )
-        # The field pair, forward and reversed, and the full-k reference
-        # image the whole slab once, each after its dummies, the field pair
-        # at the full-k reference's echo time under partial Fourier.
-        stacked = []
-        if a.get("field_pair", True):
-            stacked += [
-                _timing(a, *full_k, raster, "the field pair: ")
-                if full_k
-                else (volume, shot)
-            ]
-            stacked *= 2
-            if a.get("field_pair_tr") is not None:
-                raise ValueError("a field pair TR of its own is not evaluated")
-        if full_k is not None:
-            stacked.append(
-                _timing(
-                    a,
-                    *full_k,
-                    raster,
-                    "the full-k phase reference cannot be designed: ",
-                )
-            )
-        for count, each in stacked:
-            played = _dummy_shots(a, each, 1, volume) + count
-            duration += played * each
-            prescans.append(rf_of_shots(excitation, 1, played, played * each))
-        # A TR plays the shots of a volume, each closed by its own wait; the
-        # field pair plays them too, over its own TR, where it reads the
-        # lines the scan does. Both are stated at the shortest shot.
+        # A TR plays the shots of a volume, each closed by its own wait,
+        # stated at the shortest shot.
         grad = [grad_repetition(edge, "main", tr, groups=volume, control=UIParam.TR)]
-        if a.get("field_pair", True) and not partial:
-            grad.append(grad_repetition(edge, "field_pair", tr, groups=volume))
+        # The field pair, forward and reversed, each images the whole slab
+        # once after its dummies, fully sampled at its own matrix and shots,
+        # at its shortest echo time and TR unless prescribed; its shots, as
+        # the scan's, each close with their own wait.
+        # The pair repeats at a period of its own, stated as prescribed, which
+        # a scanner lengthens where it is over a limit; no layout of the TR
+        # states it.
+        periods = ()
+        own_tr = own.get("field_pair_tr")
+        files = (2 if CALIBRATION == "gre" and calibration is not None else 1,)
+        files += (files[0] + 1,)
+        if a.get("field_pair", True) and a.get("field_pair_spin_echo", True):
+            each, pair_tr, pair_grad = _spin_echo_pair(
+                given, a, planes, prescribed, own_tr
+            )
+            duration += 2 * each
+            periods = (DesignPeriod("field_pair", files, pair_tr),)
+            grad.append(pair_grad)
+        elif a.get("field_pair", True):
+            pair = _field_pair(a, planes, prescribed)
+            pair_shells, pair_epi = _train(system, pair, exc, 1.0, 1.0, pair["te"])
+            count, each = _timing(
+                pair, pair_shells, pair_epi, raster, "the field pair: "
+            )
+            played = _dummy_shots(pair, each, 1, count) + count
+            duration += 2 * played * each
+            shortest = count * (pair_epi.duration + raster)
+            periods = (
+                DesignPeriod(
+                    "field_pair", files, shortest if own_tr is None else own_tr
+                ),
+            )
+            grad.append(
+                grad_repetition(
+                    _edge_shot(system, pair_epi, raster),
+                    "field_pair",
+                    count * each,
+                    groups=count,
+                )
+            )
         if repeats and calibration is not None:
             # The calibration as it plays, each shot one repetition, stated
             # at its shortest.
@@ -268,16 +292,95 @@ class Epi3D(SequencePlugin):
                 int(epi.adc.num_samples),
                 float(epi.adc.dwell),
             ),
-            rf_layout=densest(
-                rf_layout(excitation, scaled=True, copies=volume), *prescans
-            ),
+            rf_layout=rf_layout(excitation, scaled=True, copies=volume),
             grad_layout=GradLayout.of(grad),
             echo_spacing=epi.esp,
             pixel_bandwidth=pixel_bandwidth(
                 int(epi.adc.num_samples), float(epi.adc.dwell)
             ),
             frame_time=tr if a["n_frames"] > 1 else None,
+            periods=periods,
         )
+
+
+def _spin_echo_pair(
+    system: pp.Opts, a: dict, planes: int, prescribed: float, own: float | None = None
+):
+    """Return the duration (s) of one volume of the spin-echo field pair as the function plays it, its TR (s) at ``own`` (``None`` its shortest) and its gradient repetition.
+
+    The pair is ``epi2D_sequence``'s spin-echo field pair over the slab,
+    contiguous slices of ``prescribed / n_slices``; one slice designed alone
+    holds a shot of it, and the volume is counted from it by that function's
+    rules: a cycle plays one shot of every slice of a packet, its dummy
+    cycles first, settled at 90 degrees.
+    """
+    n_x = _pair_matrix(a["n_x"], a["fov_x"], a.get("field_pair_n_x"))
+    n_y = _pair_matrix(a["n_y"], a["fov_y"], a.get("field_pair_n_y"))
+    n_slices = _pair_matrix(planes, prescribed, a.get("field_pair_n_z"))
+    shots = a.get("field_pair_shots") or a["ry"] * a["n_shots"]
+    tr = a.get("field_pair_tr")
+    chain = sequences.epi2D_sequence(
+        system,
+        fov_x=a["fov_x"],
+        fov_y=a["fov_y"],
+        n_x=n_x,
+        n_y=n_y,
+        n_slices=1,
+        slice_thickness=prescribed / n_slices,
+        n_shots=shots,
+        readout_bandwidth_hz=a["readout_bandwidth_hz"],
+        readout_oversampling=a["readout_oversampling"],
+        n_dummy=0,
+        field_pair_n_x=n_x,
+        field_pair_n_y=n_y,
+        field_pair_spin_echo=True,
+        fat_saturation=FIELD_PAIR_FAT_SATURATION,
+        calibration="gre",
+        sbref=False,
+    )
+    (one,) = [s for s in chain if str(s.definitions["Name"]).endswith("_forward")]
+    raster = one.system.block_duration_raster
+    shot = one.definitions["TR"][0] / shots
+    cycle = None if tr is None else tr / shots
+    sizes, cycles = packets(n_slices, cycle, shot, raster)
+    dummy = a.get("field_pair_dummies")
+    settling = {"n_dummy": a["n_dummy"] if dummy is None else dummy}
+    played = dummies(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
+    duration = played * sum(cycles)
+    grad = None
+    if -(-one.num_blocks // one.repetition()[0]) == count_excitations(one):
+        grad = grad_repetition(
+            one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
+        )
+    if own is None:
+        own = shots * max(
+            cycles if tr is None else packets(n_slices, None, shot, raster)[1]
+        )
+    return duration, own, grad
+
+
+def _field_pair(a: dict, planes: int, prescribed: float) -> dict:
+    """Return the arguments of the field pair of a scan of arguments ``a`` whose slab is ``planes`` partitions over ``prescribed`` (m), as the function designs it."""
+    n_z = _pair_matrix(planes, prescribed, a.get("field_pair_n_z"))
+    edge = slab_margin(n_z, a["slab_oversampling"])
+    pair = {
+        **a,
+        "n_x": _pair_matrix(a["n_x"], a["fov_x"], a.get("field_pair_n_x")),
+        "n_y": _pair_matrix(a["n_y"], a["fov_y"], a.get("field_pair_n_y")),
+        "n_z": n_z + 2 * edge,
+        "fov_z": prescribed * (n_z + 2 * edge) / n_z,
+        "ry": a.get("field_pair_ry") or 1,
+        "rz": a.get("field_pair_rz") or 1,
+        "n_shots": a.get("field_pair_shots") or a["ry"] * a["n_shots"],
+        "partial_fourier_y": 1.0,
+        "partial_fourier_z": 1.0,
+        "te": a.get("field_pair_te"),
+        "tr": a.get("field_pair_tr"),
+        "n_frames": 1,
+    }
+    if a.get("field_pair_dummies") is not None:
+        pair["n_dummy"] = a["field_pair_dummies"]
+    return pair
 
 
 def _train(system: pp.Opts, a: dict, exc, partial_y: float, partial_z: float, te):
@@ -418,6 +521,8 @@ def _calibration(system: pp.Opts, a: dict, exc, epi):
         a["slab_thickness"],
         duration_s=held or PULSE_DURATION,
         time_bw_product=TIME_BW_PRODUCT,
+        spatial_time_bw_product=SPSP_SPATIAL_TIME_BW_PRODUCT,
+        spsp_timing_thickness_m=SPSP_TIMING_THICKNESS,
         hard_duration_s=held or HARD_PULSE_DURATION,
         fat_shift_ppm=FAT_SHIFT_PPM,
     )
@@ -440,20 +545,9 @@ def _calibration(system: pp.Opts, a: dict, exc, epi):
             reference = not NAVIGATOR and dummy == FLEET_DUMMY_SHOTS - 1
             _shot(seq, acs, a, starts[0], n_z // 2, 0, raster, reference=reference)
         for partition in extremes:
-            for polarity in (False, True):
-                for shot, line in enumerate(starts):
-                    _shot(
-                        seq,
-                        acs,
-                        a,
-                        line,
-                        partition,
-                        shot,
-                        raster,
-                        acquire=True,
-                        reversed_encode=polarity,
-                    )
-        repeats = FLEET_DUMMY_SHOTS + 2 * acs_shots * len(partitions)
+            for shot, line in enumerate(starts):
+                _shot(seq, acs, a, line, partition, shot, raster, acquire=True)
+        repeats = FLEET_DUMMY_SHOTS + acs_shots * len(partitions)
         return seq, calibrating, acs.duration + raster, repeats
     gre = sequences.LineReadout3D(
         system, weak.rf, *([] if weak_gz is None else [weak_gz]), **common

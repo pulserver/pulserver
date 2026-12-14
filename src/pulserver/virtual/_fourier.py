@@ -8,7 +8,7 @@ import copy
 import logging
 import math
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -105,6 +105,11 @@ _COIL_SPACING = 4e-3
 #: along each of its axes.
 _OVERSAMPLING, _FEWEST_POINTS = 1.25, 16
 
+#: Cycles of phase across the positions along an axis below which a station's
+#: trajectory leaves that axis off its grid; the phase dropped is at most half
+#: of it either side of the centre.
+_UNENCODED_CYCLES = 0.05
+
 #: Bytes of signals and of image batches held on the device at once.
 _BUDGET = 1 << 28
 
@@ -144,6 +149,12 @@ _B_STEP = 1e3
 _PERIODS = 64
 
 # The cache's RF uses.
+#: Points an entry holds across the thinnest slab an excitation selects, at
+#: least: a cube wider than a quarter of the slab is split along its normal, so
+#: that a subject moving through the slab by less than a cube is excited as
+#: continuous tissue rather than plane by plane.
+_SLAB_SAMPLES = 4
+
 _EXCITATION = 1
 _REFOCUSING = 2
 
@@ -161,7 +172,8 @@ class FourierPlayer:
     order where it dephases by more than :data:`SHIFT_CYCLES` cycles along the
     axes the tissue spans; its part that changes from one repetition to the
     next counts where the intervals between two pulses do not cancel it, and
-    anything less is taken as balanced.
+    anything less is taken as balanced. Transverse magnetization reaching a
+    pulse tagged as an inversion is taken as spoiled.
 
     Entries a pulse turns alike form a group, and the groups an excitation
     turns form a station. A station's signals are simulated by blochsim's
@@ -182,7 +194,9 @@ class FourierPlayer:
     seq_path : Path | str
         The first file of the sequence's chain, beside its cache.
     tissue : Tissue
-        The phantom's tissue.
+        The phantom's tissue. An entry wider than a quarter of the thinnest
+        slab an excitation selects is played as :data:`_SLAB_SAMPLES` points
+        across it.
     cache_ext : str, default='.pseg'
         The extension of the cache beside each file.
     rotation : np.ndarray, default=None
@@ -252,6 +266,7 @@ class FourierPlayer:
             None if physiology is None else _physiological(timeline, physiology)
         )
         events = _events(timeline)
+        tissue = _across_slab(tissue, timeline)
         everything = _Entries.of(tissue, self.device)
         voxel = _voxel(timeline, everything, tissue.spacing)
         _warn_if_coarse(tissue, timeline.readouts.reach.max(axis=0, initial=0.0))
@@ -387,7 +402,10 @@ class FourierPlayer:
         played = int(np.count_nonzero(stream.kind == 2))
         weigh, column = self._weighting(readouts, column, held)
         width = played if weigh is None else int(column.max()) + 1
-        description = _description(stream, self._groups[members], self.device)
+        description = _description(
+            stream, self._groups[members], self.device, self._timeline.pulses.waveforms
+        )
+        across = _across(description, held.b1[atoms])
         packed = pack_description(
             description, repetitions=1, record="all", device=self.device
         )
@@ -408,6 +426,7 @@ class FourierPlayer:
                         b1=held.b1[some],
                     ),
                     record="all",
+                    across_slice=across,
                     device=self.device,
                     events=packed,
                 )
@@ -526,9 +545,18 @@ class FourierPlayer:
         logical = self._entries.positions[basis.local] @ turn
         reach = timeline.readouts.reach[basis.readouts].max(axis=0)
         edges = tissue.axes @ rotation
-        grid = _Grid.of_lattice(logical, tissue.spacing, reach, edges) or _Grid.around(
-            logical, tissue.spacing, reach
-        )
+        grid = _Grid.of_lattice(logical, tissue.spacing, reach, edges)
+        if grid is None:
+            grid = _Grid.around(logical, tissue.spacing, reach)
+            if grid.axes.size > 2 and not getattr(self, "_around_logged", False):
+                self._around_logged = True
+                _log.warning(
+                    "a station off the phantom's lattice (an oblique prescription "
+                    "or a turned phantom) is read off an interpolated grid along "
+                    "%d axes: entries apart along an encoded axis, as the bands of "
+                    "a multiband group, do not add up exactly",
+                    grid.axes.size,
+                )
         cells, shared = torch.unique(grid.cells(logical), dim=0, return_inverse=True)
         del logical
         count = basis.local.numel()
@@ -1057,6 +1085,65 @@ def _events(timeline: Timeline) -> _Events:
     time_us = np.concatenate([pulses.time_us, readouts.echo_us])
     order = np.lexsort((kind, time_us))
     return _Events(kind[order], index[order], block[order], time_us[order])
+
+
+def _across_slab(tissue: Tissue, timeline: Timeline) -> Tissue:
+    """Return ``tissue`` with each entry split into points :data:`_SLAB_SAMPLES` to the thinnest slab an excitation selects.
+
+    The slab's width is its profile at half the flip on resonance, along the
+    physical normal of its selection gradient; non-selective pulses select
+    none. A cube wider than ``width / _SLAB_SAMPLES`` along that normal becomes
+    that many points evenly across it, each with an equal share of its proton
+    density and its other properties, frequency included. A tissue whose
+    entries do not span the normal, such as a planar phantom, is returned
+    unchanged.
+    """
+    pulses = timeline.pulses
+    width, normal = math.inf, None
+    for at in np.flatnonzero(pulses.use == _EXCITATION):
+        if pulses.trace[at] >= 0:
+            across = float(pulses.traces[pulses.trace[at]].width)
+            direction = np.asarray(pulses.direction[at], dtype=float)
+        else:
+            gradient = np.asarray(pulses.gradient[at], dtype=float)
+            strength = float(np.linalg.norm(gradient))
+            if strength == 0.0:
+                continue
+            detuning, ratio = pulses.profiles[pulses.profile[at]]
+            half = detuning[ratio >= 0.5]
+            across = float(half[-1] - half[0]) / strength if half.size else 0.0
+            direction = gradient / strength
+        if 0.0 < across < width:
+            width, normal = across, direction / np.linalg.norm(direction)
+    if normal is None or not np.any(np.abs(np.asarray(tissue.axes) @ normal) > 1e-6):
+        return tissue
+    count = math.ceil(_SLAB_SAMPLES * tissue.spacing / width * (1.0 - 1e-9))
+    if count < 2:
+        return tissue
+    steps = ((np.arange(count) + 0.5) / count - 0.5) * tissue.spacing
+    positions = np.asarray(tissue.positions, dtype=float)
+    split = (positions[:, None, :] + steps[None, :, None] * normal).reshape(-1, 3)
+
+    def repeated(values):
+        return None if values is None else np.repeat(np.asarray(values), count, axis=0)
+
+    _log.info(
+        "each tissue entry split into %d points across the %.3g mm slab it is "
+        "excited in",
+        count,
+        1e3 * width,
+    )
+    return replace(
+        tissue,
+        positions=split,
+        density=repeated(tissue.density) / count,
+        t1=repeated(tissue.t1),
+        t2=repeated(tissue.t2),
+        t2_prime=repeated(tissue.t2_prime),
+        frequency=repeated(tissue.frequency),
+        transmit=repeated(tissue.transmit),
+        diffusion=repeated(tissue.diffusion),
+    )
 
 
 def _warn_if_coarse(tissue: Tissue, reach: np.ndarray) -> bool:
@@ -1781,7 +1868,9 @@ class _Stream:
     ``selector`` is a pulse's selector and ``flip`` its nominal flip angle in
     rad, -1 and 0 for a readout; ``phase`` is a pulse's phase or a readout's
     receiver phase, in rad; ``orders`` shift the states at ``shift_us``;
-    ``readout`` is a readout's index among the timeline's, -1 for a pulse.
+    ``readout`` is a readout's index among the timeline's, -1 for a pulse;
+    ``definition`` is one plus the swept waveform a pulse plays, 0 for one
+    turned as a whole and for a readout.
     """
 
     kind: np.ndarray
@@ -1793,6 +1882,7 @@ class _Stream:
     orders: np.ndarray
     shift_us: np.ndarray
     readout: np.ndarray
+    definition: np.ndarray
 
     def subset(self, chosen: np.ndarray) -> _Stream:
         return _Stream(
@@ -1889,6 +1979,7 @@ def _stream(
         orders=orders,
         shift_us=shift_us,
         readout=readout,
+        definition=np.where(is_pulse, pulses.waveform[rf] + 1, 0),
     )
 
 
@@ -1921,7 +2012,7 @@ def _signatures(stream: _Stream) -> np.ndarray:
             stream.kind,
             stream.selector,
             np.round(stream.flip * 1e7).astype(np.int64),
-            stream.use,
+            stream.use + 16 * stream.definition,
             increase,
             stream.orders,
             step_ns,
@@ -2122,11 +2213,18 @@ def _periodic(stream: _Stream, settle_us: float) -> tuple[_Stream, np.ndarray]:
     return played, column
 
 
-def _description(stream: _Stream, groups: np.ndarray, device) -> object:
+def _description(
+    stream: _Stream,
+    groups: np.ndarray,
+    device,
+    waveforms: tuple[tuple[np.ndarray, float], ...] = (),
+) -> object:
     """Return a stream as a TorchSim description, a train per group.
 
     Each pulse turns a group through its flip angle times the group's profile
-    under the pulse's selector.
+    under the pulse's selector. A frequency-swept pulse plays its waveform
+    instead, scaled by the group's profile, and blochsim integrates it at each
+    atom's transmit field.
     """
     from blochsim.sequence import (
         AdcRole,
@@ -2136,11 +2234,19 @@ def _description(stream: _Stream, groups: np.ndarray, device) -> object:
         SequenceDescription,
         SequenceEvent,
         ideal_rf_definition,
+        rf_definition,
     )
 
     count = groups.shape[0]
     flips = _LEVELS[groups].astype(np.float32)
     amplitudes: dict[tuple[int, float], object] = {}
+    definitions = {0: ideal_rf_definition()}
+    areas = [0.0]
+    for number, (b1_hz, dwell_s) in enumerate(waveforms, start=1):
+        definitions[number] = rf_definition(
+            b1_hz, dwell_s=dwell_s, bandwidth_hz=1.0, definition_id=number
+        )
+        areas.append(2.0 * math.pi * abs(complex(np.sum(b1_hz))) * dwell_s)
 
     def amplitude(selector: int, flip: float):
         key = (selector, flip)
@@ -2158,7 +2264,7 @@ def _description(stream: _Stream, groups: np.ndarray, device) -> object:
     # profile gives, so a spectrally selective inversion leaves water alone.
     uses = {int(use) for use in RfUse} - {int(RfUse.INVERSION)}
     events = []
-    for kind, when, selector, flip, use, phase, orders, shift_us in zip(
+    for kind, when, selector, flip, use, phase, orders, shift_us, swept in zip(
         stream.kind.tolist(),
         stream.time_us.tolist(),
         stream.selector.tolist(),
@@ -2167,19 +2273,27 @@ def _description(stream: _Stream, groups: np.ndarray, device) -> object:
         stream.phase.tolist(),
         stream.orders.tolist(),
         stream.shift_us.tolist(),
+        stream.definition.tolist(),
         strict=True,
     ):
         if kind == 1:
+            # The states shift by one order per interval whatever its moment,
+            # so moments either side of an inversion would cancel here though
+            # those played around it do not: what reaches it is spoiled.
+            if use == RfUse.INVERSION:
+                events.append(
+                    SequenceEvent(EventType.WAIT, when, (), EventAction.SPOIL_AFTER)
+                )
             events.append(
                 SequenceEvent.rf(
                     when,
-                    0,
+                    swept,
                     RfUse(use)
                     if use in uses
                     else RfUse.OTHER
                     if use == RfUse.INVERSION
                     else RfUse.UNKNOWN,
-                    amplitude(selector, flip),
+                    amplitude(selector, areas[swept] if swept else flip),
                     phase,
                 )
             )
@@ -2193,7 +2307,26 @@ def _description(stream: _Stream, groups: np.ndarray, device) -> object:
         subsequence_index=0,
         tr_duration_us=float(stream.time_us[-1]) if stream.time_us.size else 0.0,
         events=tuple(events),
-        rf_definitions={0: ideal_rf_definition()},
+        rf_definitions=definitions,
+    )
+
+
+def _across(description, b1: torch.Tensor):
+    """Return where a description's swept pulses are integrated: at the centre of their band alone, over the effective flips the atoms' transmit fields drive them to; None when it has none."""
+    from blochsim.sequence import ExactSliceProfile
+
+    swept = [
+        event.params[2]
+        for event in description.events
+        if event.params and event.type.name == "RF" and event.params[0] != 0
+    ]
+    if not swept:
+        return None
+    largest = max(float(torch.as_tensor(amp).abs().max()) for amp in swept)
+    strongest = float(b1.max()) if b1.numel() else 1.0
+    return ExactSliceProfile(
+        points=torch.zeros(1),
+        theta_max=max(2.0 * math.pi, 1.05 * largest * strongest),
     )
 
 
@@ -2309,10 +2442,11 @@ class _ReadoutBasis:
 def _encoded(reach: np.ndarray, extent: np.ndarray) -> np.ndarray:
     """Return the logical axes a grid spans.
 
-    Those the trajectory encodes across the positions, and as many of the
-    widest others as make two, which a transform takes at the least.
+    Those along which the trajectory turns the positions by at least
+    :data:`_UNENCODED_CYCLES`, and as many of the widest others as make two,
+    which a transform takes at the least.
     """
-    axes = np.flatnonzero(reach * extent >= 0.5)
+    axes = np.flatnonzero(reach * extent >= _UNENCODED_CYCLES)
     others = [axis for axis in np.argsort(-extent, kind="stable") if axis not in axes]
     return np.sort(np.concatenate([axes, others[: max(0, 2 - axes.size)]])).astype(
         np.int64
@@ -2349,22 +2483,21 @@ class _Grid:
         reach: np.ndarray,
         edges: np.ndarray,
     ) -> _Grid | None:
-        """Return the grid of the lattice entries ``spacing`` apart lie on, where :meth:`around` would be finer along an axis; None where they do not lie on one along the logical axes.
+        """Return the grid of the lattice entries ``spacing`` apart lie on; None where they do not lie on one along the logical axes.
 
         The spectrum of cubes on a lattice repeats, but for the cube's own,
         every ``1 / spacing`` in k: no k reads more of them than the
-        lattice holds, however far it reaches.
+        lattice holds, however far it reaches. Read off the lattice, the
+        signal of entries apart along an axis, as the bands of a multiband
+        group, is the sum of each one's, which :meth:`around`'s periodic
+        interpolation between its frequencies does not hold.
         """
         low = logical.amin(0).double().cpu().numpy()
         high = logical.amax(0).double().cpu().numpy()
         extent = high - low + spacing
         axes = _encoded(reach, extent)
-        with np.errstate(divide="ignore"):
-            finest = np.minimum(
-                0.5 / (_OVERSAMPLING * reach[axes]), extent[axes] / _FEWEST_POINTS
-            )
         aligned = np.all((np.abs(edges) > 1e-6).sum(axis=1) == 1)
-        if not np.any(finest < spacing) or not aligned:
+        if not aligned:
             return None
         cells = (
             logical[:, axes].double()

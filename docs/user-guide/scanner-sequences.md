@@ -114,7 +114,7 @@ generated ({ref}`evaluating-a-protocol`).
 ...     }
 >>> listing = PulseAcquire().listing()
 >>> {key.value: listing[key].value for key in PulseAcquire.protocol}
-{'flip': 90.0, 'TR': 100000, 'nex': 8}
+{'flip': 90.0, 'TR': 100000, 'nex': 8, 'swap_phase_freq': True}
 
 ```
 
@@ -132,6 +132,7 @@ TR: int|dropdown|250000|1000|5000000|1|us|-1
 fov: float|typein|220.0|50.0|500.0|1.0|mm
 nx: int|typein|128|32|512|2|
 nex: float|typein|1.0|1.0|16.0|1.0|
+swap_phase_freq: bool|true
 fov_offset_x: float|off|0.0|-1000.0|1000.0|0.1|mm
 fov_offset_y: float|off|0.0|-1000.0|1000.0|0.1|mm
 fov_offset_z: float|off|0.0|-1000.0|1000.0|0.1|mm
@@ -159,6 +160,14 @@ its main sequence that many times, written into the block table once the
 sequence is designed, each repetition past the first numbered by `AVG`, and the
 scan time counts each. A plugin that binds `nex` to an argument of its sequence
 function, as `PulseAcquire` above does, plays its averages itself.
+
+`swap_phase_freq` is the console's phase/frequency swap, also listed by every
+plugin ({class}`~pulserver.design.FrequencyDirectionParam`). It exchanges the
+physical axes the readout and the phase encoding run along, and the
+interpreter states the result in the prescription rotation: the design stays in
+its logical frame, and the gradient
+checks, the readouts' directions in the MRD stream and the displayed images
+follow the rotation. A plugin binds no argument to it.
 
 {meth}`~pulserver.design.SequencePlugin.validate` evaluates a request under the
 scanner limits and returns the protocol the design plays. Entries the request
@@ -838,19 +847,13 @@ repetition from the modules their function is built from.
   excitation and refocusing pulses is that of the design. The prescans of
   `epi2d` and `epi3d` each repeat at their own shortest TR, which the console's
   TR does not set: the calibration, FLEET or gradient echo, and the volumes of
-  the whole stack or slab, the field pair and the full-k phase reference. A
-  scanner costs each sequence of the chain over its own repetition. Where a
-  prescan plays more RF power than a TR, as a slice a long TR apart, a few
-  long 3D shots, the fat saturation the FLEET calibration of `epi2d` plays
-  before every shot or a spin-echo field pair allow, the layout is its
-  pulses, the strongest first, as many as it plays in a TR, over the TR, with
-  no control: the console then refuses a protocol whose prescan exceeds the
-  RF limits, whatever its TR. A gradient-echo field pair at the shortest TR
-  plays a TR's power, and the layout is then the TR. The calibration plays
-  the excitation's waveform at `CALIBRATION_FLIP_DEG` of the sequence
-  function, 10 degrees, and the fat saturation of `epi2d` is numbered after
-  the excitation, so the excitation keeps the number the listing gives it
-  with the fat saturation on or off.
+  the whole stack or slab, the field pair and the SBRef. The layout is the
+  TR of the main sequence alone: a scanner costs each prescan over its own
+  repetition when it checks the design, lowering the peak B1 and, for the
+  field pair, lengthening the pair's own period (`field_pair` in the
+  `[Padding]` block), never the TR. The fat saturation of `epi2d` is
+  numbered after the excitation, so the excitation keeps the number the
+  listing gives it with the fat saturation on or off.
 - **Gradient layout.** The heaviest repetition of the representative design,
   repeated as the TR plays it, over the TR: once, or once per shot of the
   largest packet, for the plugins whose evaluation designs a few
@@ -870,7 +873,7 @@ repetition from the modules their function is built from.
   balanced SSFP cine and the
   segmented and gated plugins, the fast spin echoes, the MPRAGEs, whose shot
   is a train the evaluation designs one excitation of, `se_epi_propeller2d`
-  and `zte3d` state none, and neither does the full-k phase reference.
+  and `zte3d` state none, and neither does the SBRef.
 
 ## Logging
 
