@@ -10,12 +10,9 @@ import pytest
 
 from pulserver import _plugins
 from pulserver.design import (
-    AveragesParam,
     Evaluation,
-    FrequencyDirectionParam,
     IntParam,
     Protocol,
-    ScannerSequence,
     SequencePlugin,
     TimeParam,
     load_plugin,
@@ -291,47 +288,6 @@ def test_a_design_does_not_reuse_the_sequence_of_an_earlier_design(calls, tmp_pa
     assert len(calls) == 2
 
 
-def test_a_subclass_of_scanner_sequence_warns_at_its_class_statement(calls):
-    with pytest.warns(DeprecationWarning, match="ScannerSequence") as warned:
-
-        class Old(ScannerSequence):
-            app = _delays(calls)
-            protocol = ENTRIES
-
-    assert warned[0].filename == __file__
-    assert issubclass(Old, SequencePlugin)
-    assert Old().validate(SYSTEM, {}).valid
-
-
-def test_a_ui_declaration_warns_and_is_the_protocol(calls):
-    with pytest.warns(DeprecationWarning, match="ui") as warned:
-
-        class Declared(SequencePlugin):
-            app = _delays(calls)
-            ui = ENTRIES
-
-    assert warned[0].filename == __file__
-    assert (
-        Declared.protocol
-        == Declared.ui
-        == {
-            **ENTRIES,
-            UIParam.NEX: AveragesParam(),
-            UIParam.SWAP_PHASE_FREQ: FrequencyDirectionParam(),
-        }
-    )
-    assert list(Declared().listing())[:2] == [UIParam.TE, UIParam.NX]
-
-
-def test_a_class_declaring_protocol_and_ui_is_refused(calls):
-    with pytest.raises(ValueError, match="both protocol and ui"):
-
-        class Both(SequencePlugin):
-            app = _delays(calls)
-            protocol = ENTRIES
-            ui = ENTRIES
-
-
 def test_a_class_as_the_app_is_refused_at_its_class_statement():
     class Application:
         def __init__(self, system, **arguments):
@@ -345,32 +301,17 @@ def test_a_class_as_the_app_is_refused_at_its_class_statement():
             app = Application
 
 
-def test_a_plugin_file_may_subclass_the_deprecated_name(tmp_path):
-    path = tmp_path / "old.py"
-    path.write_text(
-        "from pulserver.design import ScannerSequence\n\n"
-        "def app(system):\n    raise AssertionError\n\n"
-        "class Old(ScannerSequence):\n    app = app\n"
-    )
-
-    with pytest.warns(DeprecationWarning, match="ScannerSequence"):
-        plugin = load_plugin(path)
-
-    assert isinstance(plugin, SequencePlugin)
-
-
 @pytest.mark.parametrize(
     "path",
     sorted([*_plugins.SEQUENCES.glob("*.py"), *PLUGINS.glob("*.py")]),
     ids=lambda path: path.stem,
 )
-def test_a_shipped_or_test_plugin_declares_no_deprecated_name(path):
+def test_a_shipped_or_test_plugin_loads_without_a_deprecation_warning(path):
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
         plugin = load_plugin(path)
 
     assert isinstance(plugin, SequencePlugin)
-    assert not {"ui", "recon", "follows"} & set(vars(type(plugin)))
 
 
 def _prepared(system, nx=3):

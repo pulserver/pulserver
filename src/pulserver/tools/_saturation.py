@@ -111,9 +111,9 @@ def explicit_bands(app: Callable[..., Any], count: int) -> Callable[..., Any]:
             on = bool(mask >> (n - 1) & 1)
             normal = [values.pop(f"exsat{n}_normal_{axis}") for axis in "xyz"]
             # The console's location runs along the band's axis whatever way
-            # its normal points: a band whose normal points down its axis
-            # (7 T, 2 Nov: a superior band, normal -S, location +37 mm) is
-            # turned to point up it, so the location keeps its side.
+            # its normal points: a band whose normal points down its axis (a
+            # superior band with normal -S) is turned to point up it, so the
+            # location keeps its side.
             dominant = max(range(3), key=lambda axis: abs(normal[axis]))
             if normal[dominant] < 0:
                 normal = [-component for component in normal]

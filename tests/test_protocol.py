@@ -11,7 +11,6 @@ from pulserver.design import (
     ChoiceParam,
     Protocol,
     SequencePlugin,
-    StringListParam,
     TimeParam,
     load_plugin,
 )
@@ -33,6 +32,7 @@ from pulserver.protocol import (
     parse_prescription,
     parse_values,
 )
+from pulserver.protocol._keys import StrEnum
 
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")
 
@@ -329,12 +329,9 @@ def test_a_requested_choice_that_names_no_member_is_refused(typed, text):
     assert "is not one of 2d, 3d" in reply.info
 
 
-def test_a_string_list_param_is_a_choice_param_over_an_enum_of_its_options(typed):
-    with pytest.warns(DeprecationWarning, match="ChoiceParam"):
-        entry = StringListParam("mode", options=("2d", "3d"), default="3d")
-    assert isinstance(entry, ChoiceParam)
-    assert [member.value for member in entry.choices] == ["2d", "3d"]
-    assert type(entry.default) is entry.choices
+def test_a_choice_param_lists_its_enum_members_and_passes_the_chosen_one(typed):
+    Mode = StrEnum("Mode", {"TWO_D": "2d", "THREE_D": "3d"})
+    entry = ChoiceParam("mode", Mode, default=Mode.THREE_D)
 
     listed = _bound(typed, {UIParam.IMAGING_MODE: entry})
     mode = listed.listing()[UIParam.IMAGING_MODE]

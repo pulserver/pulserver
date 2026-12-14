@@ -15,14 +15,12 @@ from ._entries import (
     OptionParam,
     Protocol,
     StatedParam,
-    StringListParam,
     TimeParam,
 )
 from ._grad import GradControl, GradLayout, GradRepetition, GradShape
 from ._options import OptionError, option
 from ._plugin import (
     Evaluation,
-    ScannerSequence,
     SequencePlugin,
     design_period,
     load_exam,
@@ -51,10 +49,8 @@ __all__ = [
     "Protocol",
     "RfControl",
     "RfLayout",
-    "ScannerSequence",
     "SequencePlugin",
     "StatedParam",
-    "StringListParam",
     "TimeParam",
     "design_period",
     "load_exam",

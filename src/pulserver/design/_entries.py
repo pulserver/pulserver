@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import warnings
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -204,32 +203,6 @@ Entry = (
     | Description
     | OptionParam
 )
-
-
-def StringListParam(
-    argument: str, options: tuple[str, ...], default: str | None = None
-) -> ChoiceParam:
-    """Return a :class:`ChoiceParam` over a ``StrEnum`` built from option strings.
-
-    Deprecated: declare the enum and use :class:`ChoiceParam`. The argument
-    receives the member of the chosen option, a ``str`` equal to it.
-    ``default`` is the option the protocol starts at; ``None`` starts it at the
-    sequence function's default.
-
-    Warns
-    -----
-    DeprecationWarning
-        On every call.
-    """
-    warnings.warn(
-        "StringListParam is deprecated; use ChoiceParam with a StrEnum",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    choices = StrEnum(
-        "Options", {f"OPTION_{n}": option for n, option in enumerate(options)}
-    )
-    return ChoiceParam(argument, choices, None if default is None else choices(default))
 
 
 def _ui_float(value: float) -> float:
