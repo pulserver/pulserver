@@ -102,11 +102,8 @@ REQUESTS = (
     ]
 )
 
-#: The toggled sequences whose refocusing trains blochsim designs.
-OPTIMIZED = ()
-#: The toggled sequences that design with blochsim: the optimized trains and a
-#: shuffled fse3d, which plays the Busse train.
-BLOCHSIM_DESIGNED = (*OPTIMIZED, "fse3d", "fse3d+WAVE", "fse3d+SHUFFLING")
+#: The sequences whose Busse refocusing train blochsim designs.
+BLOCHSIM_DESIGNED = ("fse3d", "fse3d+WAVE", "fse3d+SHUFFLING")
 WITH_BLOCHSIM = pytest.mark.skipif(
     importlib.util.find_spec("blochsim") is None, reason="needs blochsim"
 )
@@ -712,12 +709,7 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
 
     layout = plugin.evaluate(SYSTEM, protocol).rf_layout
 
-    if name in OPTIMIZED:
-        # The layout plays the train at a constant refocusing angle.
-        main = _chain(
-            plugin.app(SYSTEM, **(protocol.arguments | {"flip_modulation": "constant"}))
-        )[-1]
-    elif name in PRESCRIBED:
+    if name in PRESCRIBED:
         # The layout plays the train at its largest angle, its refocusing
         # pulses then at the RMS angle of the solved train.
         main = _bounding(plugin, protocol, PRESCRIBED[name])
@@ -729,17 +721,13 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
     # opens with its half-angle pulse, so its last TR is the regular one.
     balanced = name.startswith("bssfp")
     start = main.duration()[0] - main.definitions["TR"][0] if balanced else 0
-    # An optimized refocusing train is designed around its flip angle rather
-    # than scaled by it.
+    # A refocusing train is designed around its flip angle rather than scaled
+    # by it.
     scaled = UIParam.FLIP in plugin.protocol and not name.startswith("fse")
     banded = UIParam.EXSAT_MASK in plugin.protocol or UIParam.FAT_SAT in plugin.protocol
     expected = rf_layout(main, scaled, start=start, banded=banded)
     amplitude = expected.instances.amplitude.copy()
-    if name in OPTIMIZED:
-        # The layout is the train of the largest RF power, its pulses past its
-        # own length, at zero amplitude, left out.
-        expected, amplitude = _strongest_train(main)
-    elif name in PRESCRIBED:
+    if name in PRESCRIBED:
         expected, amplitude = _solved(plugin, protocol, PRESCRIBED[name])
     definition = layout.instances.definition.tolist()
     played = layout.instances.amplitude

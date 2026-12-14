@@ -5,8 +5,8 @@ import ismrmrd.xsd as xsd
 import numpy as np
 import pytest
 from test_zoo_evaluation import (
+    BLOCHSIM_DESIGNED,
     CHANGED,
-    OPTIMIZED,
     SCANS,
     SHIPPED,
     SYSTEM,
@@ -40,7 +40,7 @@ CASES = [
         key,
         CHANGED[key.partition("+")[0]],
         id=f"{key}-small",
-        marks=WITH_BLOCHSIM if key in OPTIMIZED else (),
+        marks=WITH_BLOCHSIM if key in BLOCHSIM_DESIGNED else (),
     )
     for key in [*SHIPPED, *TOGGLED]
 ] + [scan for scan in SCANS if scan.values[1]]
