@@ -178,8 +178,7 @@ class Mprage3D(SequencePlugin):
         edges = mprage3d(system, **(args | one | extremes(args, "y", "z")))
         # The gradient layout states the heaviest shot of the scan: the
         # shot's encodes rescaled to the views of the heaviest train.
-        rf = rf_layout(shot)
-        heaviest_views(
+        heaviest = heaviest_views(
             shot,
             lambda: _trains(args, length),
             args["n_y"],
@@ -191,9 +190,9 @@ class Mprage3D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, shot)),
             (args["n_dummy"] + references + trains) * shot.definitions["TR"][0],
-            rf_layout=rf,
+            rf_layout=rf_layout(shot),
             grad_layout=GradLayout.of(
-                [grad_repetition(shot, "main", shot.definitions["TR"][0])]
+                [grad_repetition(heaviest, "main", shot.definitions["TR"][0])]
             ),
             sequence=edges,
             pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
