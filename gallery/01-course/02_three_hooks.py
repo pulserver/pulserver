@@ -56,9 +56,12 @@ system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 # ^^^^^^^^^^^^^^^^^^^^^^^
 #
 # A scanner plays a small set of waveforms many times, changing only their
-# amplitude, the RF and ADC phase and the rotation. So the RF pulse, the
-# readout, the ADC, the prephaser and the spoiler are built once, before the
-# loop; inside it, only the phase encode changes with the line.
+# amplitude, the RF and ADC phase and the rotation. So every event is built
+# once, before the loop: the RF pulse, the readout, the ADC, the prephaser,
+# the spoiler and the phase encode, sized for line 0, the largest. Inside the
+# loop a line only scales the phase encode, by 1 at line 0 down to nearly -1
+# at the last line, and the rewinder plays the same encode reversed. Build an event inside the loop
+# and the scanner holds one waveform per line.
 #
 # Dummy TRs come first, to bring the magnetization to its steady state: they
 # play everything but the ADC. ``n_dummy=None`` plays as many as pypulseqpp's
@@ -119,6 +122,10 @@ def gre2d(
     spoiler = pp.make_trapezoid(
         "z", area=2 * n_readout / FOV, duration=2e-3, system=system
     )
+    # The largest phase encode, line 0; every line plays it scaled.
+    phase = pp.make_trapezoid(
+        "y", area=-n_lines / 2 / FOV, duration=1e-3, system=system
+    )
 
     # Shortest TE: from the RF centre to the centre of the readout.
     raster = system.block_duration_raster
@@ -160,10 +167,10 @@ def gre2d(
     seq = pp.Sequence(system)
     for line, rf_phase in zip(plays, rf_phases, strict=True):
         rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
-        area = 0.0 if line is None else (line - n_lines / 2) / FOV
-        phase = pp.make_trapezoid("y", area=area, duration=1e-3, system=system)
+        scale = 0.0 if line is None else 1 - 2 * line / n_lines
+        encode = pp.scale_grad(phase, scale)
         seq.add_block(rf, gz)  # excite the slice
-        seq.add_block(gz_rephase, prephase, phase)  # encode the line
+        seq.add_block(gz_rephase, prephase, encode)  # encode the line
         seq.add_block(te_fill)
         if line is None:
             seq.add_block(readout)  # dummy: no ADC
@@ -171,7 +178,7 @@ def gre2d(
             seq.add_block(
                 readout, adc, pp.make_label(type="SET", label="LIN", value=line)
             )
-        seq.add_block(spoiler, pp.scale_grad(phase, -1))  # rewind, spoil
+        seq.add_block(spoiler, pp.scale_grad(encode, -1))  # rewind, spoil
         seq.add_block(fill)
 
     seq.set_definition("FOV", [FOV, FOV, slice_thickness])
