@@ -60,6 +60,10 @@ CALIBRATION = option(
 #: which lengthen the minimum TE.
 NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
 
+#: CHESS passband (ppm). Wider than the fat peak so that fat moved by the
+#: head's field at 7 T is still saturated, while water on resonance is spared.
+FAT_SATURATION_BANDWIDTH_PPM = 3.0
+
 
 class Epi2D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
@@ -70,6 +74,7 @@ class Epi2D(SequencePlugin):
         calibration=CALIBRATION,
         phase_reference=not NAVIGATOR,
         navigator_lines=NAVIGATOR_LINES if NAVIGATOR else 0,
+        fat_saturation_bandwidth_ppm=FAT_SATURATION_BANDWIDTH_PPM,
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),

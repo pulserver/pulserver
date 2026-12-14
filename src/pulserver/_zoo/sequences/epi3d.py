@@ -1,7 +1,6 @@
 """pypulseqpp's 3D gradient-echo EPI bound to the scanner UI, its partitions counted by the number of slices."""
 
 import functools
-import math
 
 import numpy as np
 import pypulseqpp as pp
@@ -10,14 +9,16 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     CALIBRATION_FLIP_DEG,
     CALIBRATIONS,
     FAT_SHIFT_PPM,
+    FIELD_PAIR_FAT_SATURATION,
     FLEET_DUMMY_SHOTS,
     HARD_PULSE_DURATION,
     MAX_GRAD,
     MAX_SLEW,
     NAVIGATOR_LINES,
     PULSE_DURATION,
-    SLAB_COVERAGE,
     SPOILING_CYCLES,
+    SPSP_SPATIAL_TIME_BW_PRODUCT,
+    SPSP_TIMING_THICKNESS,
     TIME_BW_PRODUCT,
     _pair_matrix,
     caipi_shift,
@@ -25,6 +26,7 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     fleet_lines,
     fleet_train,
     shell_bases,
+    slab_margin,
     train_lines,
 )
 
@@ -40,9 +42,10 @@ from pulserver._zoo._evaluation import (
     stretched_pair,
 )
 from pulserver._zoo._slab import slab
-from pulserver._zoo._user import OPTIONS, OWN, user_entries
+from pulserver._zoo._user import OPTIONS, OWN, shortest_at_zero, user_entries
 from pulserver.design import (
     ChoiceParam,
+    Description,
     DesignPeriod,
     Evaluation,
     FloatParam,
@@ -52,6 +55,7 @@ from pulserver.design import (
     StatedParam,
     TimeParam,
     option,
+    recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 
@@ -70,6 +74,13 @@ CALIBRATION = option(
 #: phase and partition encode at zero, which the reconstruction fits echo by
 #: echo.
 NAVIGATOR = option("navigator", True, **OPTIONS["navigator"])
+#: The unfold of an undersampled slab, stated to the reconstruction as its
+#: ``EpiUnfold`` parameter: ``"sense"``, by the slab's coil maps; or
+#: ``"grappa"``, the samples the lattice skips filled first by lattice GRAPPA
+#: calibrated on the forward calibration.
+UNFOLD = option(
+    "unfold", "grappa", choices=("sense", "grappa"), user=OWN + 2, label="Unfold"
+)
 #: Navigator lines every shot reads.
 _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 
@@ -77,14 +88,17 @@ _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 class Epi3D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    app = slab(
-        functools.partial(
-            epi3d,
-            readout_oversampling=2.0,
-            calibration=CALIBRATION,
-            phase_reference=not NAVIGATOR,
-            navigator_lines=_NAVIGATOR_LINES,
-        )
+    app = shortest_at_zero(
+        slab(
+            functools.partial(
+                epi3d,
+                readout_oversampling=2.0,
+                calibration=CALIBRATION,
+                phase_reference=not NAVIGATOR,
+                navigator_lines=_NAVIGATOR_LINES,
+            )
+        ),
+        "slab_oversampling",
     )
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
@@ -133,12 +147,21 @@ class Epi3D(SequencePlugin):
         UIParam.NUM_SHOTS: IntParam("n_shots", range_min=1, range_max=16),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(OWN + 1): Description(
+            "Slab oversampling, 0 to the slab profile's stopband"
+        ),
+        UIParam.user_value(OWN + 1): FloatParam(
+            "slab_oversampling", range_min=0.0, range_max=4.0, range_incr=0.01
+        ),
     }
 
     protocol |= user_entries(app, protocol)
 
     def generate(self, system, protocol):
-        return self.app(system, **stretched_pair(system, protocol.arguments))
+        designed = self.app(system, **stretched_pair(system, protocol.arguments))
+        for part in designed if isinstance(designed, list) else [designed]:
+            recon_parameters(part, EpiUnfold=UNFOLD)
+        return designed
 
     def evaluate(self, system, protocol):
         # A TR is a volume: one shot of every shell, each an excitation, the
@@ -148,14 +171,11 @@ class Epi3D(SequencePlugin):
         # function's own rules; no sequence of the chain is designed.
         own = arguments(self, protocol)
         a = stretched_pair(system, own)
-        # The function encodes a margin of partitions beyond the prescribed
-        # slab and excites SLAB_COVERAGE of the prescribed thickness.
+        # The function excites the prescribed slab and encodes a margin of
+        # partitions beyond it, by default up to the excitation's stopband.
         planes = a["n_z"]
         prescribed = a["n_z"] * a.pop("slice_thickness")
-        margin = math.ceil(a["n_z"] * a["z_oversampling"] / 2)
-        a["fov_z"] = prescribed * (a["n_z"] + 2 * margin) / a["n_z"]
-        a["n_z"] += 2 * margin
-        a["slab_thickness"] = SLAB_COVERAGE * prescribed
+        a["slab_thickness"] = prescribed
         given = system
         system = pp.cap_system(system, max_grad=MAX_GRAD, max_slew=MAX_SLEW)
         raster = system.block_duration_raster
@@ -166,9 +186,20 @@ class Epi3D(SequencePlugin):
             a["slab_thickness"],
             duration_s=PULSE_DURATION,
             time_bw_product=TIME_BW_PRODUCT,
+            spatial_time_bw_product=SPSP_SPATIAL_TIME_BW_PRODUCT,
+            spsp_timing_thickness_m=SPSP_TIMING_THICKNESS,
             hard_duration_s=HARD_PULSE_DURATION,
             fat_shift_ppm=FAT_SHIFT_PPM,
         )
+        if not a["slab_oversampling"]:
+            a["slab_oversampling"] = float(getattr(exc, "stopband_edge", 1.0))
+        if a["slab_oversampling"] < 1:
+            raise ValueError(
+                f"slab_oversampling must be at least 1, got {a['slab_oversampling']}"
+            )
+        margin = slab_margin(a["n_z"], a["slab_oversampling"])
+        a["fov_z"] = prescribed * (a["n_z"] + 2 * margin) / a["n_z"]
+        a["n_z"] += 2 * margin
         gz = [] if getattr(exc, "gz", None) is None else [exc.gz]
         shells, epi = _train(
             system, a, exc, a["partial_fourier_y"], a["partial_fourier_z"], a["te"]
@@ -303,6 +334,7 @@ def _spin_echo_pair(
         field_pair_n_x=n_x,
         field_pair_n_y=n_y,
         field_pair_spin_echo=True,
+        fat_saturation=FIELD_PAIR_FAT_SATURATION,
         calibration="gre",
         sbref=False,
     )
@@ -330,7 +362,7 @@ def _spin_echo_pair(
 def _field_pair(a: dict, planes: int, prescribed: float) -> dict:
     """Return the arguments of the field pair of a scan of arguments ``a`` whose slab is ``planes`` partitions over ``prescribed`` (m), as the function designs it."""
     n_z = _pair_matrix(planes, prescribed, a.get("field_pair_n_z"))
-    edge = math.ceil(n_z * a["z_oversampling"] / 2)
+    edge = slab_margin(n_z, a["slab_oversampling"])
     pair = {
         **a,
         "n_x": _pair_matrix(a["n_x"], a["fov_x"], a.get("field_pair_n_x")),
@@ -489,6 +521,8 @@ def _calibration(system: pp.Opts, a: dict, exc, epi):
         a["slab_thickness"],
         duration_s=held or PULSE_DURATION,
         time_bw_product=TIME_BW_PRODUCT,
+        spatial_time_bw_product=SPSP_SPATIAL_TIME_BW_PRODUCT,
+        spsp_timing_thickness_m=SPSP_TIMING_THICKNESS,
         hard_duration_s=held or HARD_PULSE_DURATION,
         fat_shift_ppm=FAT_SHIFT_PPM,
     )

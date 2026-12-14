@@ -81,6 +81,7 @@ TYPED_LISTING = block(
         "user0_value: float|typein|5.0|1.0|50.0|1.0|mm",
         "enable_sar_burst_mode: config|1",
         "nex: float|typein|1.0|1.0|16.0|1.0|",
+        "swap_phase_freq: bool|true",
         *PRESCRIPTION_LISTING,
     ]
 )
@@ -93,6 +94,7 @@ TYPED_VALUES = block(
         "FatSat: true",
         "user0_value: 7.5",
         "nex: 1.0",
+        "swap_phase_freq: true",
         *PRESCRIPTION_VALUES,
     ]
 )
@@ -105,6 +107,7 @@ TYPED_INVALID_VALUES = block(
         "FatSat: false",
         "user0_value: 5.0",
         "nex: 1.0",
+        "swap_phase_freq: true",
         *PRESCRIPTION_VALUES,
     ]
 )
@@ -166,6 +169,7 @@ GRE2D_LISTING = block(
         "user6_name: description|Readout oversampling",
         "user6_value: float|typein|2.0|1.0|4.0|0.1|",
         "nex: float|typein|1.0|1.0|16.0|1.0|",
+        "swap_phase_freq: bool|true",
         *PRESCRIPTION_LISTING,
     ]
 )

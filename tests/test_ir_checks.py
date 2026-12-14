@@ -71,8 +71,8 @@ def test_a_gradient_train_in_a_forbidden_band_is_refused_on_the_axis_it_plays(tr
     # Every window of the train reads alike, so which one is worst is the FFT's
     # rounding; the window it names is not part of the claim.
     (problem,) = ir.check(train, SYSTEM, limits=ir.CheckLimits(bands=(BAND_X,)))
-    assert re.fullmatch(
-        r"gradient 15\.0 mT/m on x exceeds 5\.0 mT/m, band 900-1100 Hz at 17\.9 mT/m",
+    assert re.match(
+        r"gradient 15\.0 mT/m on x exceeds 5\.0 mT/m, band 900-1100 Hz at 17\.9 mT/m;",
         problem,
     )
     assert ir.check(train, SYSTEM, limits=ir.CheckLimits(bands=(BAND_Y,))) == []
@@ -450,3 +450,11 @@ def test_a_gradient_step_at_a_block_boundary_is_a_timing_problem(tmp_path):
         r"timing: gx steps 7\.0 mT/m into block 2, \d+ > 150 T/m/s", problem
     )
     assert len(problem) <= 79
+
+
+def test_a_band_refusal_names_the_periods_that_clear_it(tmp_path):
+    lobes = [(_mT("x", sign * 15, 100e-6, 300e-6),) for sign in (1, -1)]
+    path = _written(tmp_path, lobes * 16 + [(pp.make_delay(0.1),)])
+    band = safety.ForbiddenBand("x", 900.0, 1100.0, 0.0)
+    (problem,) = ir.check(path, SYSTEM, limits=ir.CheckLimits(bands=(band,)))
+    assert "below 0.91 ms or above 1.11 ms" in problem

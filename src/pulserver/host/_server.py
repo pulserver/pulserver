@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import functools
+import hashlib
 import importlib.util
 import json
 import logging
@@ -13,7 +14,8 @@ import signal
 import socket
 import tempfile
 import time
-from collections.abc import Mapping
+from collections import OrderedDict
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -121,9 +123,9 @@ class DesignServer:
     does outlives its child but the designs it stores and the entries it
     keeps for the calls after it (:mod:`pulserver.host._memo`) -- the replies
     of ``list`` and ``validate``, the RF a plugin lists, the slew rate each
-    request was lowered to, whether a plugin's TR may be padded and the SLR
-    pulses pypulseqpp designed
-    (:func:`keep_pulse_designs`) -- in a directory the server makes when it
+    request was lowered to, whether a plugin's TR may be padded, and the SLR
+    pulses, RF bandwidths and crushers pypulseqpp worked out
+    (:func:`keep_designs`) -- in a directory the server makes when it
     starts serving and removes when it stops. A child that ends without
     a reply, a crash of plugin code among them, is answered with an ``ERROR``
     line naming its exit status. Calls run concurrently, one child each.
@@ -170,7 +172,7 @@ class DesignServer:
         listener.settimeout(_POLL)
         _log.info("serving design calls on %s", self.socket_path)
         _log.info("keeping what the calls share in %s", _memo.start())
-        keep_pulse_designs()
+        keep_designs()
         try:
             while not self._stopping:
                 self._reap()
@@ -249,20 +251,29 @@ class DesignServer:
         self._children.clear()
 
 
-def keep_pulse_designs() -> None:
-    """Keep the SLR pulse designs of pypulseqpp among the entries the server's calls share.
+def keep_designs() -> None:
+    """Keep what pypulseqpp caches per process among the entries the server's calls share.
 
-    pypulseqpp caches each design, a least-squares or equiripple filter that
-    takes a tenth of a second or more, in the process that made it, and a
-    call's process ends with it: every evaluation of a sequence with a
-    selective spin echo, a saturation band or a fat saturation designed its
-    pulses again. From here on the first child that designs a pulse keeps it
-    (:mod:`pulserver.host._memo`) and the children after it read it. A design
+    pypulseqpp caches, in the process that worked them out, the SLR pulse
+    designs (a least-squares or equiripple filter, a tenth of a second or
+    more each), the RF bandwidths it measured (a transform of ``1 / (dw dt)``
+    samples, a few milliseconds per pulse) and the crushers it solved for, and
+    a call's process ends with them: every evaluation designed, measured and
+    solved them again. From here on the first child that works one out keeps
+    it (:mod:`pulserver.host._memo`) and the children after it read it. Each
     is a function of its arguments and of the pypulseqpp the server imported.
-    Does nothing where pypulseqpp no longer holds the cached design under
-    ``_slr._design``, or where it is kept already.
+    A cache pypulseqpp no longer holds under its name is left as it is, and
+    so is one kept already.
     """
-    import numpy as np
+    _keep_pulse_designs()
+    from pypulseqpp import _gradients
+
+    bandwidths = importlib.import_module("pypulseqpp._calc_rf_bandwidth")
+    _keep_cache(bandwidths, "_WIDTHS", _WIDTHS, float, float)
+    _keep_cache(_gradients, "_CRUSHERS", _CRUSHERS, _encoded_corners, _decoded_corners)
+
+
+def _keep_pulse_designs() -> None:
     from pypulseqpp import _slr
 
     design = getattr(_slr, "_design", None)
@@ -274,28 +285,97 @@ def keep_pulse_designs() -> None:
         key = repr((arguments, sorted(named.items())))
         found, entry = _memo.read(_DESIGNS, key)
         if found:
-            samples = np.frombuffer(
-                base64.b64decode(entry["samples"]), dtype=entry["dtype"]
-            )
-            return samples.reshape(entry["shape"]).copy()
+            return _decoded_array(entry)
         designed = design(*arguments, **named)
-        _memo.write(
-            _DESIGNS,
-            key,
-            {
-                "dtype": designed.dtype.str,
-                "shape": list(designed.shape),
-                "samples": base64.b64encode(designed.tobytes()).decode(),
-            },
-        )
+        _memo.write(_DESIGNS, key, _encoded_array(designed))
         return designed
 
     kept.kept = True
     _slr._design = kept
 
 
-# The entries of :mod:`pulserver.host._memo` the kept pulse designs are.
+class _KeptCache(OrderedDict):
+    """A pypulseqpp cache that also reads and writes the entries of one :mod:`pulserver.host._memo` kind.
+
+    An entry this process lacks is looked up among the kept entries by a
+    digest of its key; an entry set here is kept as well. Evicting an entry
+    removes it from this process only.
+    """
+
+    def __init__(
+        self,
+        kind: str,
+        encode: Callable[[Any], Any],
+        decode: Callable[[Any], Any],
+        entries: Mapping[Any, Any],
+    ) -> None:
+        super().__init__()
+        self.kind = kind
+        self.encode = encode
+        self.decode = decode
+        for key, value in entries.items():
+            super().__setitem__(key, value)
+
+    def get(self, key: Any, default: Any = None) -> Any:
+        if key in self:
+            return self[key]
+        found, entry = _memo.read(self.kind, _digest(key))
+        if not found:
+            return default
+        value = self.decode(entry)
+        super().__setitem__(key, value)
+        return value
+
+    def __setitem__(self, key: Any, value: Any) -> None:
+        super().__setitem__(key, value)
+        _memo.write(self.kind, _digest(key), self.encode(value))
+
+
+def _keep_cache(
+    module: Any,
+    name: str,
+    kind: str,
+    encode: Callable[[Any], Any],
+    decode: Callable[[Any], Any],
+) -> None:
+    cache = getattr(module, name, None)
+    if not isinstance(cache, dict) or isinstance(cache, _KeptCache):
+        return
+    setattr(module, name, _KeptCache(kind, encode, decode, cache))
+
+
+def _digest(key: Any) -> str:
+    return hashlib.sha256(repr(key).encode()).hexdigest()
+
+
+def _encoded_array(array: Any) -> dict[str, Any]:
+    return {
+        "dtype": array.dtype.str,
+        "shape": list(array.shape),
+        "samples": base64.b64encode(array.tobytes()).decode(),
+    }
+
+
+def _decoded_array(entry: Mapping[str, Any]) -> Any:
+    import numpy as np
+
+    samples = np.frombuffer(base64.b64decode(entry["samples"]), dtype=entry["dtype"])
+    return samples.reshape(entry["shape"]).copy()
+
+
+def _encoded_corners(corners: tuple[Any, Any]) -> list[dict[str, Any]]:
+    return [_encoded_array(array) for array in corners]
+
+
+def _decoded_corners(entry: list[Mapping[str, Any]]) -> tuple[Any, Any]:
+    times, amplitudes = (_decoded_array(array) for array in entry)
+    return times, amplitudes
+
+
+# The entries of :mod:`pulserver.host._memo` the kept pypulseqpp caches are.
 _DESIGNS = "pulse-design"
+_WIDTHS = "rf-bandwidth"
+_CRUSHERS = "crusher-corners"
 
 
 def _warm_design() -> None:

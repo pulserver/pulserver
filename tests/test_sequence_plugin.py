@@ -12,6 +12,7 @@ from pulserver import _plugins
 from pulserver.design import (
     AveragesParam,
     Evaluation,
+    FrequencyDirectionParam,
     IntParam,
     Protocol,
     ScannerSequence,
@@ -310,7 +311,15 @@ def test_a_ui_declaration_warns_and_is_the_protocol(calls):
             ui = ENTRIES
 
     assert warned[0].filename == __file__
-    assert Declared.protocol == Declared.ui == {**ENTRIES, UIParam.NEX: AveragesParam()}
+    assert (
+        Declared.protocol
+        == Declared.ui
+        == {
+            **ENTRIES,
+            UIParam.NEX: AveragesParam(),
+            UIParam.SWAP_PHASE_FREQ: FrequencyDirectionParam(),
+        }
+    )
     assert list(Declared().listing())[:2] == [UIParam.TE, UIParam.NX]
 
 

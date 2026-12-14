@@ -114,7 +114,7 @@ generated ({ref}`evaluating-a-protocol`).
 ...     }
 >>> listing = PulseAcquire().listing()
 >>> {key.value: listing[key].value for key in PulseAcquire.protocol}
-{'flip': 90.0, 'TR': 100000, 'nex': 8}
+{'flip': 90.0, 'TR': 100000, 'nex': 8, 'swap_phase_freq': True}
 
 ```
 
@@ -132,6 +132,7 @@ TR: int|dropdown|250000|1000|5000000|1|us|-1
 fov: float|typein|220.0|50.0|500.0|1.0|mm
 nx: int|typein|128|32|512|2|
 nex: float|typein|1.0|1.0|16.0|1.0|
+swap_phase_freq: bool|true
 fov_offset_x: float|off|0.0|-1000.0|1000.0|0.1|mm
 fov_offset_y: float|off|0.0|-1000.0|1000.0|0.1|mm
 fov_offset_z: float|off|0.0|-1000.0|1000.0|0.1|mm
@@ -159,6 +160,14 @@ its main sequence that many times, written into the block table once the
 sequence is designed, each repetition past the first numbered by `AVG`, and the
 scan time counts each. A plugin that binds `nex` to an argument of its sequence
 function, as `PulseAcquire` above does, plays its averages itself.
+
+`swap_phase_freq` is the console's phase/frequency swap, also listed by every
+plugin ({class}`~pulserver.design.FrequencyDirectionParam`). It exchanges the
+physical axes the readout and the phase encoding run along, and the
+interpreter states the result in the prescription rotation: the design stays in
+its logical frame, and the gradient
+checks, the readouts' directions in the MRD stream and the displayed images
+follow the rotation. A plugin binds no argument to it.
 
 {meth}`~pulserver.design.SequencePlugin.validate` evaluates a request under the
 scanner limits and returns the protocol the design plays. Entries the request

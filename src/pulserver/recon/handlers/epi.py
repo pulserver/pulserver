@@ -296,6 +296,10 @@ class EpiPhaseCorrection(Gadget):
     ``NavigatorEchoTime`` the header states (in s, as user parameters), the
     constant taken within half a turn of zero first. A header without them
     has the phase removed as the navigator reads it, and the log says so.
+    The readouts of a gradient-echo field pair (sets
+    :data:`FIELD_PAIR_SETS`) have it removed too, scaled by the
+    ``FieldPairEchoTime`` over the ``FieldPairNavigatorEchoTime``, so the two
+    polarities agree to the field alone; a spin-echo pair refocuses it.
 
     A delay of the read gradient moves every sample along the trajectory by
     the gradient times the delay, which on the ramps is not the shift a linear
@@ -312,7 +316,7 @@ class EpiPhaseCorrection(Gadget):
     ----------
     excitation_phase : bool, default=True
         Remove each excitation's navigator phase from the readouts of a 3D
-        encoding space.
+        encoding space and of a gradient-echo field pair.
 
     Attributes
     ----------
@@ -340,6 +344,7 @@ class EpiPhaseCorrection(Gadget):
         stated = _navigator_echo_scale(getattr(context, "header", None))
         self.echo_scale = 1.0 if stated is None else stated
         self.echo_scale_stated = stated is not None
+        self.pair_scale = _pair_navigator_scale(getattr(context, "header", None))
         self.excitation = None
         self.phase = None
         self.pending = {}
@@ -496,15 +501,25 @@ class EpiPhaseCorrection(Gadget):
                     "corrected, and the images will show an N/2 ghost"
                 )
         space = int(getattr(acquisition, "encoding_space_ref", 0) or 0)
-        if self.excitation is not None and space in self.slabs:
+        scale = self._excitation_scale(acquisition, space)
+        if self.excitation is not None and scale is not None:
+            excitation = self.excitation * scale
             if reverse:
-                phase = self.excitation if phase is None else phase + self.excitation
+                phase = excitation if phase is None else phase + excitation
             else:
                 # A forward line takes the phase correct_lines gives a
                 # reversed one, flipped back into its own order first.
                 line = (torch.flip(line[0], [-1]), True)
-                phase = self.excitation
+                phase = excitation
         return self._corrected(line[0].numpy(), line[1], phase)
+
+    def _excitation_scale(self, acquisition, space):
+        """Return the factor scaling an excitation's navigator phase to the readout's train; ``None`` where the phase is not removed."""
+        if self.pair_scale is not None and (
+            int(acquisition_label(acquisition, "set", 0) or 0) in FIELD_PAIR_SETS
+        ):
+            return self.pair_scale
+        return self.echo_scale if space in self.slabs else None
 
     def _corrected(self, data, reverse, phase):
         """Return ``data`` as :func:`bartorch.tools.correct_lines` corrects it."""
@@ -520,7 +535,7 @@ class EpiPhaseCorrection(Gadget):
 
     def _excitation_phase(self, acquisition):
         """Return the coefficients removing the phase of the excitation whose navigator was just read, against the first of its navigator's encoding space and slice; ``None`` for the first, or where no encoding space is 3D."""
-        if not self.excitation_phase or not self.slabs:
+        if not self.excitation_phase or not (self.slabs or self.pair_scale is not None):
             return None
         from bartorch import tools
 
@@ -551,7 +566,7 @@ class EpiPhaseCorrection(Gadget):
             return None
         phase = tools.estimate_epi_phase([first, profile, first])
         phase[0] = math.remainder(float(phase[0]), 2.0 * math.pi)
-        return phase * self.echo_scale
+        return phase
 
 
 def _navigator_echo_scale(header) -> float | None:
@@ -566,6 +581,26 @@ def _navigator_echo_scale(header) -> float | None:
     if train <= 0.0 or navigator <= 0.0:
         return None
     return train / navigator
+
+
+def _pair_navigator_scale(header) -> float | None:
+    """Return ``FieldPairEchoTime`` over ``FieldPairNavigatorEchoTime``: the factor scaling a gradient-echo field pair's navigator phase to its echo.
+
+    ``None`` where either is missing or not positive, or for a spin-echo pair
+    (``FieldPairSpinEcho``), whose echo refocuses an offset constant over the
+    excitation.
+    """
+    if header is None:
+        return None
+    try:
+        navigator = float(user_parameter(header, "FieldPairNavigatorEchoTime", 0.0))
+        echo = float(user_parameter(header, "FieldPairEchoTime", 0.0))
+        spin_echo = int(user_parameter(header, "FieldPairSpinEcho", 0) or 0)
+    except (TypeError, ValueError):
+        return None
+    if spin_echo or navigator <= 0.0 or echo <= 0.0:
+        return None
+    return echo / navigator
 
 
 def _inverted(header) -> bool:
@@ -590,6 +625,19 @@ EPI_SLAB_ITERATIONS, EPI_SLAB_START_ITERATIONS = 60, 30
 EPI_SOLVE = "linear"
 EPI_LINEAR_L2 = 1e-3
 EPI_LINEAR_ITERATIONS = 100
+
+#: Unfold of an undersampled slab without a shot-pose fit: ``"sense"``, by the
+#: slab's coil maps; ``"grappa"``, the samples its lattice skips filled first by
+#: lattice GRAPPA (:func:`bartorch.tools.grappa`) calibrated on the slab's
+#: forward calibration, whose kernels carry the coils' variation along the
+#: partitions that maps fitted on a few coarse partitions smooth away. The
+#: header's ``EpiUnfold`` user parameter states it for a scan.
+EPI_UNFOLD = "grappa"
+#: Kernel extent of the slab GRAPPA fill along the phase encode and the
+#: readout; along the partitions it spans one lattice period and the samples
+#: either side.
+EPI_GRAPPA_KERNEL = (9, 9)
+EPI_GRAPPA_LAMBDA = 1e-3
 
 #: Solver of an unposed, unsegmented linear unit: ``"unfold"``, the closed-form
 #: Tikhonov SENSE solution per aliasing set of the unit's sampling lattice
@@ -924,6 +972,10 @@ class EpiRecon(PicsRecon):
         self.pair_jacobian = {}
         self.pair_geometry = PairGeometry()
         self.shot_segments = None
+        self.unfold = EPI_UNFOLD
+        self.grappa_calibration = None
+        self.grappa_kernels = {}
+        self.single_band_kspace = []
         self.shot_poses = None
         self.posed_eigen = None
         self.phase_references = {}
@@ -963,6 +1015,14 @@ class EpiRecon(PicsRecon):
         self.calibrations = {}
         self.slice_calibrations = []
         self.receive_fields = {}
+        self.unfold = str(
+            user_parameter(context.header, "EpiUnfold", EPI_UNFOLD) or EPI_UNFOLD
+        ).lower()
+        if self.unfold not in ("sense", "grappa"):
+            raise ValueError(f"EpiUnfold is 'sense' or 'grappa', got {self.unfold!r}")
+        self.grappa_calibration = None
+        self.grappa_kernels = {}
+        self.single_band_kspace = []
         self.full_resolution_maps = {}
         self.field = None
         self.field_pair = {}
@@ -1074,6 +1134,15 @@ class EpiRecon(PicsRecon):
             else self._maps(context, data, volume, segmented=True)
         )
         location = int(data.counters.get("slice", 0))
+        unit_set = int(data.counters.get("set", 0))
+        if unit_set in SBREF_SETS and volume.shape[1] == 1 and data.data is not None:
+            self.single_band_kspace.append(
+                (unit_set, _along_slice(data.data.reference), volume[:, 0].numpy())
+            )
+        if self.unfold == "grappa" and shots is None and not slab:
+            filled = self._planes_grappa_filled(volume, data, in_plane, context.device)
+            if filled is not None:
+                volume = filled
         reference = self.phase_references.get(location)
         if in_plane:
             maps, reference = self._from_single_band_references(
@@ -1089,7 +1158,6 @@ class EpiRecon(PicsRecon):
                         self._pair_template(data, volume),
                     )
                 )
-        unit_set = int(data.counters.get("set", 0))
         motion = self._motion(context, data, volume) if slab else None
         image = self._solved(
             volume,
@@ -1201,7 +1269,10 @@ class EpiRecon(PicsRecon):
         its planes are distorted as the scan and its SBRef are,
         and its shot phases are fitted first, by the constant search: they are
         the image an SBRef of several shots, played before the scan,
-        has its shot phases fitted against (:meth:`_shot_phases`).
+        has its shot phases fitted against (:meth:`_shot_phases`). A pair read
+        at a coarser or finer matrix than the unit, over the same field of
+        view, is interpolated onto the unit's plane by zero-padding or
+        cropping its centred k-space (:func:`bartorch.resize`).
         """
         import torch
 
@@ -1219,7 +1290,7 @@ class EpiRecon(PicsRecon):
             ]
             if not found:
                 return None
-            planes.append(found[-1].reshape(1, *volume.shape[2:]))
+            planes.append(_on_plane(found[-1], tuple(volume.shape[2:]))[None])
         return torch.cat(planes).to(torch.complex64)
 
     def _band_positions(self, data, count):
@@ -1246,6 +1317,9 @@ class EpiRecon(PicsRecon):
             for unit in units:
                 maps = coil_maps(context, unit, estimate=epi_nlinv_estimate)
                 kspace = _zero_filled(unit.ref)
+                slab = int(np.prod(kspace.shape[1:-2])) > 1
+                if self.unfold == "grappa" and polarity == 0 and slab:
+                    self.grappa_calibration = _acquired_region(kspace)
                 if int(np.prod(kspace.shape[1:-2])) == 1 and polarity == 0:
                     self._measure_receive_field(context, unit, kspace, maps)
                 if int(np.prod(kspace.shape[1:-2])) == 1:
@@ -1383,6 +1457,11 @@ class EpiRecon(PicsRecon):
     ):
         """Return the image of ``(coils, z, y, x)`` k-space by the solve its sampling calls for, a partial-Fourier unit solved for a real image times its phase; ``bands`` marks the partitions as a multiband unit's (:meth:`_wavelet`), ``shots`` holds the ``(shots, z, y)`` lines of each segment of a segmented unit and ``templates`` the ``(name, image)`` its shot phases are fitted against, the SBRef ``reference`` alone where it is not given (:meth:`_shot_phases`); ``motion``, the ``(masks, voxel_size)`` of a segmented slab, has each shot's rigid pose fitted jointly with its image and encoded (:meth:`_shot_poses`), every solve from zero; a slab whose poses are dropped, or whose wavelet solve in them fits its data no better than no image (:func:`data_residual` of 1 or more), is solved again at rest from zero, with a warning."""
         sampled = volume.abs().sum(dim=0) > 0
+        if self.unfold == "grappa" and motion is None and not bands:
+            filled = self._grappa_filled(volume, sampled, context.device)
+            if filled is not None:
+                volume = filled
+                sampled = volume.abs().sum(dim=0) > 0
         partial = partial_fourier_axes(sampled.numpy())
         fills = _fills_acquired_range(sampled.numpy()) and not partial
         wavelet = self._wavelet(
@@ -1660,6 +1739,153 @@ class EpiRecon(PicsRecon):
         )
         return posed, image
 
+    def _grappa_filled(self, volume, sampled, device=None):
+        """Return a slab's ``(coils, z, y, x)`` k-space with the samples its lattice skips filled by GRAPPA within its acquired range, or ``None`` where it is no undersampled slab or no forward slab calibration is held.
+
+        The kernels of each lattice are fitted once (:func:`bartorch.tools.grappa_kernel`).
+        Fit and fill run on ``device`` (the volume's own where ``None``); the
+        filled k-space is returned on the volume's device.
+        """
+        import torch
+        from bartorch import tools
+
+        calibration = self.grappa_calibration
+        if calibration is None or volume.shape[1] < 2 or bool(sampled.all()):
+            return None
+        home = volume.device
+        on = torch.device(device) if device else home
+        cell = tools.lattice_cell(sampled.cpu())
+        key = (tuple(cell.shape), cell.numpy().tobytes(), str(on))
+        kernels = self.grappa_kernels.get(key)
+        if kernels is None:
+            size = (_partition_kernel(cell.shape[0]), *EPI_GRAPPA_KERNEL)
+            start = time.perf_counter()
+            kernels = tools.grappa_kernel(
+                torch.as_tensor(calibration).to(on, volume.dtype),
+                cell,
+                size,
+                EPI_GRAPPA_LAMBDA,
+            )
+            self.grappa_kernels[key] = kernels
+            _log.info(
+                "EPI slab unfolded by GRAPPA: lattice cell %s, %d kernels of %s "
+                "fitted in %.2f s",
+                tuple(cell.shape),
+                len(kernels),
+                size,
+                time.perf_counter() - start,
+            )
+        filled = tools.grappa(volume.to(on), kernels, cell)
+        filled *= _acquired_box(sampled).to(on)
+        return filled.to(home)
+
+    def _planes_grappa_filled(self, volume, data, bands, device=None):
+        """Return a slice's or a multiband unit's ``(coils, planes, y, x)`` k-space with every plane filled by GRAPPA, or ``None`` where it is fully sampled or its calibration is not held.
+
+        A multiband unit's bands are separated by split-slice GRAPPA trained on
+        their single-band references, read with the unit's own lines and train
+        (:func:`bartorch.tools.slice_grappa_kernel`), and returned on the
+        unit's centred unitary band axis. The lines each plane skips in plane
+        are then filled from its slice's calibration
+        (:func:`bartorch.tools.grappa_kernel`). Kernels are fitted once per
+        slice group and polarity, on ``device``; the k-space returns on the
+        volume's device.
+        """
+        import torch
+        from bartorch import fft, tools
+
+        sampled = volume.abs().sum(dim=0) > 0
+        if bool(sampled.all()) or data.data is None:
+            return None
+        home = volume.device
+        on = torch.device(device) if device else home
+        reversed_ = int(data.counters.get("set", 0)) in REVERSED_SETS
+        positions = plane_positions(
+            data.data.reference, data.data.space, volume.shape[1]
+        )
+        planes = volume.to(on)
+        if bands:
+            planes = self._bands_separated(planes, sampled, positions, reversed_, on)
+            if planes is None:
+                return None
+        filled = []
+        for index, position in enumerate(positions):
+            plane = planes[:, index]
+            acquired = plane.abs().sum(dim=0) > 0
+            if bool(acquired.all()):
+                filled.append(plane)
+                continue
+            calibration = _slice_calibration(
+                self.slice_calibrations, position, 1 if reversed_ else 0
+            )
+            if calibration is None:
+                return None
+            cell = tools.lattice_cell(acquired.cpu())
+            key = ("plane", position, reversed_, cell.numpy().tobytes(), str(on))
+            kernels = self.grappa_kernels.get(key)
+            if kernels is None:
+                kernels = tools.grappa_kernel(
+                    torch.as_tensor(_acquired_region(calibration)).to(on, volume.dtype),
+                    cell,
+                    EPI_GRAPPA_KERNEL,
+                    EPI_GRAPPA_LAMBDA,
+                )
+                self.grappa_kernels[key] = kernels
+            plane = tools.grappa(plane, kernels, cell)
+            filled.append(plane * _acquired_box(acquired).to(on))
+        volume = torch.stack(filled, dim=1)
+        if bands:
+            volume = fft(volume, (1,), unitary=True)
+        return volume.to(home)
+
+    def _bands_separated(self, volume, sampled, positions, reversed_, device):
+        """Return a multiband unit's ``(coils, bands, y, x)`` band planes in k-space, separated by split-slice GRAPPA on the lines it acquires; ``None`` where a band's single-band reference is not held."""
+        import torch
+        from bartorch import fft, tools
+
+        lines = sampled.any(dim=(0, 2)).nonzero().flatten()
+        partitions = sampled[:, lines].any(dim=2).to(torch.int8).argmax(dim=0)
+        count = volume.shape[1]
+        weights = fft(
+            torch.eye(count, dtype=volume.dtype, device=device), (0,), unitary=True
+        )
+        encoding = weights[partitions.to(device)].T
+        key = (
+            "bands",
+            tuple(positions),
+            reversed_,
+            tuple(lines.tolist()),
+            tuple(partitions.tolist()),
+            str(device),
+        )
+        kernels = self.grappa_kernels.get(key)
+        if kernels is None:
+            references = []
+            for position in positions:
+                reference = _slice_calibration(
+                    [(s - SBREF_SET, a, k) for s, a, k in self.single_band_kspace],
+                    position,
+                    1 if reversed_ else 0,
+                )
+                if reference is None or reference.shape[-2:] != tuple(
+                    volume.shape[-2:]
+                ):
+                    return None
+                references.append(torch.as_tensor(reference)[:, lines.cpu()])
+            kernels = tools.slice_grappa_kernel(
+                torch.stack(references).to(device, volume.dtype),
+                encoding,
+                EPI_GRAPPA_KERNEL,
+                EPI_GRAPPA_LAMBDA,
+            )
+            self.grappa_kernels[key] = kernels
+        collapsed = volume[:, partitions.to(device), lines.to(device)]
+        separated = tools.slice_grappa(collapsed, kernels, EPI_GRAPPA_KERNEL)
+        separated = separated / encoding[:, None, :, None]
+        planes = torch.zeros_like(volume)
+        planes[:, :, lines.to(device)] = separated.transpose(0, 1)
+        return planes
+
     def _unfolded(self, volume, maps, sampled, context, l2):
         """Return the unit's image by :class:`bartorch.apps.SenseUnfolding`, kept for later units of the same maps and sampling, or ``None`` where ``EPI_LINEAR_SOLVER`` or the lattice calls for conjugate gradients."""
         import collections
@@ -1669,7 +1895,7 @@ class EpiRecon(PicsRecon):
         grid = tuple(volume.shape[2:] if volume.shape[1] == 1 else volume.shape[1:])
         pattern = sampled.reshape(grid)
         key = (
-            maps.data_ptr(),
+            _fingerprint(maps),
             tuple(maps.shape),
             hash(pattern.numpy().tobytes()),
             float(l2),
@@ -2535,6 +2761,58 @@ def fully_encoded_maps(kspace, radius=None):
     )
 
 
+def _partition_kernel(period):
+    """Return the GRAPPA kernel extent along the partition axis of a lattice with ``period`` partitions per cell: one where every partition is read."""
+    return 1 if period == 1 else period + 1 + period % 2
+
+
+def _slice_calibration(stored, position, polarity):
+    """Return the ``(coils, y, x)`` k-space of ``stored`` ``(polarity, position, k-space)`` at a plane's position, of the given polarity or else the forward one; ``None`` where none is held."""
+    for wanted in (polarity, 0):
+        for entry, along, kspace in stored:
+            if entry == wanted and abs(along - position) <= BAND_TOLERANCE_MM:
+                return kspace
+    return None
+
+
+def _fingerprint(maps):
+    """Return a hash of the values of ``maps``, at most 65536 of them evenly spaced.
+
+    Identifies the maps an unfolding was built for by their contents: the
+    storage of a unit's maps is freed after the unit, and the next unit's maps,
+    another slice's, can be allocated at the same address.
+    """
+    flat = maps.reshape(-1)
+    step = max(1, flat.numel() // 65536)
+    return hash(flat[::step].detach().cpu().numpy().tobytes())
+
+
+def _acquired_box(sampled):
+    """Return the box of a ``(z, y, x)`` sampling mask's acquired range along every axis, as a mask."""
+    import torch
+
+    box = torch.ones(sampled.shape, dtype=torch.bool)
+    for axis in range(sampled.ndim):
+        others = tuple(a for a in range(sampled.ndim) if a != axis)
+        lines = sampled.cpu().any(dim=others).nonzero().flatten()
+        index = torch.arange(sampled.shape[axis])
+        shape = [1] * sampled.ndim
+        shape[axis] = -1
+        box &= ((index >= lines.min()) & (index <= lines.max())).reshape(shape)
+    return box
+
+
+def _acquired_region(kspace):
+    """Return ``(coils, *grid)`` calibration k-space cropped to the box its samples span."""
+    acquired = np.abs(kspace).sum(axis=0) > 0
+    spans = []
+    for axis in range(acquired.ndim):
+        others = tuple(a for a in range(acquired.ndim) if a != axis)
+        lines = np.flatnonzero(acquired.any(axis=others))
+        spans.append(slice(int(lines[0]), int(lines[-1]) + 1))
+    return np.ascontiguousarray(kspace[(slice(None), *spans)])
+
+
 def epi_nlinv_estimate(kspace):
     """Return the coil maps of EPI calibration k-space by :func:`~pulserver.recon.handlers.pics.nlinv_estimate` at ``EPI_SOBOLEV``.
 
@@ -2688,6 +2966,18 @@ EPI_BAND_MAPS_FROM_REFERENCE = True
 
 #: Distance (mm) within which a stored slice's position is a band's.
 BAND_TOLERANCE_MM = 0.01
+
+
+def _on_plane(image, shape):
+    """Return a 2D complex ``image`` on a plane of ``shape``, Fourier-interpolated over the same field of view where its matrix differs."""
+    import bartorch
+
+    image = image.reshape(image.shape[-2:]) if image.dim() > 2 else image
+    if tuple(image.shape) == tuple(shape):
+        return image
+    axes = (-2, -1)
+    kspace = bartorch.resize(bartorch.fft(image, axes), tuple(shape))
+    return bartorch.ifft(kspace, axes)
 
 
 def _along_slice(acquisition) -> float:
@@ -3266,6 +3556,9 @@ SBREF_SET = 4
 #: calibration's second polarity, the field pair's and the reference's. They
 #: are distorted the other way, and no forward image is their template.
 REVERSED_SETS = (1, FIELD_PAIR_SETS[1], SBREF_SET + 1)
+
+#: ``SET`` of the single-band references of each polarity.
+SBREF_SETS = (SBREF_SET, SBREF_SET + 1)
 
 #: How a partial-Fourier unit with a phase is filled: ``"constrained"``, its
 #: image solved as a real image times the phase; ``"margosian"``, the solve

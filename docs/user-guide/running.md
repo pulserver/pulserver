@@ -148,6 +148,25 @@ explicitly that a longer pulse no longer fits makes the protocol invalid.
 Spectral, spectral-spatial, two-dimensional, multiband, saturation and
 diffusion-preparation pulses are designed as given.
 
+With `design_b1_by_role`, the floor of the scanner's peak-B1 search as a
+fraction of `max_b1`, a `design_max_b1` below `max_b1` is split across the
+module roles of the request. Each role whose pulses, fitted to the floor of
+their own peak, change no value the plugin reports but the scan time (TE,
+TE2, TR, TI, echo train; a prescan's own period may grow) is in slack; the
+others, and pulses of no module, are critical. As `design_max_b1` falls from
+`max_b1` to the floor, the slack roles are lowered first, each from its own
+peak to the floor of it, over their share of the evaluation's RF energy, and
+the critical roles over the rest, to the floor of `max_b1`. The cap of the
+critical roles, which pulses of no module take too, is never below
+`design_max_b1`: a prescan pulse the evaluation does not play is derated at
+most as without the split. Each cap falls
+with `design_max_b1`, so a search over it stays a search over one value, and
+at the floor every role is at least as low as a scan-wide `design_max_b1`
+there would leave it. A role whose pulses a peak-B1 ceiling does not lengthen
+is in neither group. The roles are found by evaluating the request once per
+role: once per request a design call designs, while a validation of a request
+not planned before takes the last plan of its plugin variant.
+
 `max_grad` and `max_slew` are the limits of the gradient coils, to which the
 checks hold every physical axis. Logical axes played together add on one
 physical axis, so under an oblique prescription a design held to `max_grad` and
@@ -165,6 +184,9 @@ limits for the prescription's rotation:
 | `design_rf_ringdown_time` | Least time from the end of an RF pulse to the end of its block, in s |
 | `design_adc_dead_time` | Least delay of a readout in its block, and least time after it, in s |
 | `design_max_b1` | Peak B1 the pulses are designed to, in µT, below `max_b1` |
+| `design_module_<role>_max_grad`, `design_module_<role>_max_b1` | Gradient amplitude, in the `grad_unit` of `max_grad`, and peak B1, in µT, of the sequence modules of one role (a module's class name or the `role` it is built with), below the scan-wide limits |
+| `design_b1_by_role` | Floor of the scanner's peak-B1 search as a fraction of `max_b1`, which splits a `design_max_b1` below `max_b1` across module roles; `0` or absent keeps it scan-wide |
+| `plan_b1_roles` | `1` on a validation that plans its request's module roles afresh, as an interpreter warms the plan; otherwise a validation takes the last plan of its plugin variant |
 | `design_period_<name>_us` | Length in µs a scanner asks for the period `<name>` of the `[Padding]` block, longer than the one the evaluation states; the plugin reads it with {func}`~pulserver.design.design_period` |
 
 A sequence that sets `EnablePmc`, as the navigator option of `fse3d` and
@@ -298,8 +320,8 @@ and the design, naming the segment, the file block it ends on and the silence
 missing, and so does a digital output whose busy time runs past the end of
 its segment, naming the output's file block. Under a sequencer that ends segments early, a design ends each
 repetition its readout builds on that silence, the gap, the tail and the
-margin after the RF and readout busy times, and its shortest TR includes it
-(`pypulseqpp.Opts.quiet_time`, set from these limits). A train marked with the `PACK_START` and `PACK_END` labels plays as one
+margin after the RF and readout SSP clearances, and its shortest TR includes it
+(`pypulseqpp.Opts.segment_dead_time` and `segment_ringdown_time`, set from these limits). A train marked with the `PACK_START` and `PACK_END` labels plays as one
 segment, so only its end needs the silence or the delay
 ({doc}`../explanations/scanner-representation`).
 
@@ -424,6 +446,14 @@ plugin, its exit status, its duration and the processor time it took. A request 
 JSON carries `log`, a file path, has its child append everything else it logs
 and prints to that file, so an interpreter can keep the design calls of one
 scan beside the rest of that scan's log.
+
+With the `PULSERVER_MODULE_COSTS` environment variable set to anything but
+`0`, every evaluation also logs the load of each sequence-module role
+(`pypulseqpp.module_costs`): one `module cost` line per role for the RF of
+the representative sequence's first repetition, with the RF layout's period,
+and one per role for each subsequence of the gradient layout, over its
+heaviest repetition, with its share of the period. Energies are in Hz² s
+and (Hz/m)² s per channel axis.
 
 ## Reconstruction proxy
 
