@@ -197,7 +197,7 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 #   so *Minimum* comes back as a number;
 # - the scan time, in seconds;
 # - ``rf_layout``, the RF of one TR, from which the scanner computes SAR and
-#   peak B1. With ``scaled=True`` each excitation scales with the flip angle;
+#   peak B1;
 # - ``grad_layout``, the gradients of one TR and the period they repeat at,
 #   from which the scanner computes gradient heating. ``control=UIParam.TR``
 #   says that period is the protocol's TR, so the scanner may lengthen it;
@@ -305,8 +305,8 @@ for typed, value in (
 # stretched, before the operator presses *Scan*.
 validation = plugin.validate(system, {UIParam.FLIP: 30})
 rf = validation.rf_layout
-print(f"RF layout: {len(rf.control)} pulse per TR of {rf.period * 1e3:.2f} ms")
-print(f"  each scaled by: {[str(control) for control in rf.control]}")
+n_pulses = len(rf.instances.definition)
+print(f"RF layout: {n_pulses} pulse per TR of {rf.period * 1e3:.2f} ms")
 for repetition in validation.grad_layout.repetitions:
     print(
         f"gradient layout: '{repetition.name}', one TR every "
@@ -314,18 +314,16 @@ for repetition in validation.grad_layout.repetitions:
     )
 
 # %%
-# One pulse per TR, whose amplitude follows the flip angle; one gradient
-# repetition, whose period is the TR. That is all a scanner needs to cost any
-# flip angle and TR, and it is why ``evaluate()`` never needs the scan.
+# One pulse per TR, at the amplitude of this protocol's flip angle, and one
+# gradient repetition, whose period is the TR. That is all a scanner needs to
+# cost the protocol, and it is why ``evaluate()`` never needs the scan.
 #
-# Each layout says which console value it follows, its *control*. The RF
-# control is the flip angle: the scanner scales the pulse amplitude with it,
-# so a flip angle edit is costed without a new evaluation. The gradient
-# control is the TR: it says the period is the operator's TR, so when the
-# gradient heating does not fit, the scanner raises the minimum TR, as a
-# product does. A repetition whose period the design fixes, such as a prescan
-# played at its own rate, has no control: the scanner cannot lengthen it, and
-# the design has to keep it within the limits itself.
+# The gradient repetition has a *control*, the TR: it says the period is the
+# operator's TR, so when the gradient heating does not fit, the scanner raises
+# the minimum TR, as a product does. A repetition whose period the design
+# fixes, such as a prescan played at its own rate, has no control: the
+# scanner cannot lengthen it, and the design has to keep it within the limits
+# itself.
 #
 # ``evaluate()`` vs ``generate()``
 # --------------------------------
