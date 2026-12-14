@@ -47,6 +47,9 @@ logging.disable(logging.WARNING)
 # SAR of 180° pulses. pypulseqpp finds the angles with an inverse
 # extended-phase-graph solve, then refines them with a fit through blochsim's
 # differentiable EPG simulation.
+#
+# The plugin fixes what the operator does not edit, by name: full sampling,
+# its calibration region, and the startup echoes of the Busse train.
 import functools
 import time
 
@@ -56,7 +59,17 @@ from pypulseqpp.sequences.sequence.fse3D_sequence import fse3d
 
 system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 
-busse = functools.partial(fse3d, te=None, flip_modulation="busse", busse_optimize=True)
+SAMPLING = {"ry": 1, "rz": 1, "n_acs_y": 24, "n_acs_z": 16}
+STARTUP_ECHOES = 6
+
+busse = functools.partial(
+    fse3d,
+    te=None,
+    flip_modulation="busse",
+    busse_optimize=True,
+    busse_startup_echoes=STARTUP_ECHOES,
+    **SAMPLING,
+)
 
 # %%
 # One echo train, as ``generate()`` designs it: the default protocol, a
@@ -127,10 +140,10 @@ plt.show()
 # Busse maximum angle as the flip angle. The two approximations are two
 # calls of the same function with different arguments.
 #
-# Three tools of :mod:`pulserver.tools` keep it short: ``arguments`` (lesson
-# 3), ``extremes``, the arguments that design only the centre and edge views
-# of the phase- and partition-encoding axes, and ``echo_train_layout``, the
-# RF layout of an echo train with its refocusing pulses at a given RMS angle.
+# Two tools of :mod:`pulserver.tools` keep it short: ``extremes``, the
+# arguments that design only the centre and edge views of the phase- and
+# partition-encoding axes, and ``echo_train_layout``, the RF layout of an echo
+# train with its refocusing pulses at a given RMS angle.
 from pulserver.design import (
     Evaluation,
     FloatParam,
@@ -140,7 +153,7 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import TEPreset, UIParam
-from pulserver.tools import arguments, echo_train_layout, extremes, grad_repetition
+from pulserver.tools import echo_train_layout, extremes, grad_repetition
 
 
 class Fse3D(SequencePlugin):
@@ -162,53 +175,58 @@ class Fse3D(SequencePlugin):
     }
 
     def evaluate(self, system, protocol):
-        a = arguments(self, protocol)
+        args = protocol.arguments  # TE, TR, angle, etl, n_y, n_z: arguments of fse3d
+        etl, n_y, n_z = args["etl"], args["n_y"], args["n_z"]
         one_train = {"n_dummy": 0, "busse_optimize": False}
 
         # 1. Timing and gradients: a constant train at the maximum angle, as
         #    many pulses as the Busse train, at the centre and edge views.
-        bounding = self.app(
+        bound = busse(
             system,
-            **protocol.arguments
+            **args
             | one_train
-            | extremes(a, "y", "z")
+            | extremes(args, "y", "z")
             | {
                 "flip_modulation": "constant",
-                "refocusing_angle_deg": a["busse_maximum_angle_deg"],
-                "etl": a["etl"] + a["busse_startup_echoes"],
+                "refocusing_angle_deg": args["busse_maximum_angle_deg"],
+                "etl": etl + STARTUP_ECHOES,
                 "busse_effective_te": None,
             },
         )
-        tr = bounding.definitions["TR"][0]
+        tr = bound.definitions["TR"][0]
 
         # 2. Effective TE and RF energy: the Busse solve, without the fit, on
         #    the centre view alone.
-        centre = {"ry": a["n_y"], "rz": a["n_z"], "n_acs_y": 0, "n_acs_z": 0}
-        solved = self.app(system, **protocol.arguments | one_train | centre)
+        centre = {"ry": n_y, "rz": n_z, "n_acs_y": 0, "n_acs_z": 0}
+        solved = busse(system, **args | one_train | centre)
         te = solved.definitions["EffectiveEchoTime"][0]
         rms = np.sqrt(np.mean(np.square(solved.definitions["RefocusingFlipAngles"])))
 
-        # The scan time, counted: whole trains of views, plus dummies.
+        # Scan time: whole trains of views, plus dummies.
         calibrating, imaging = pp.count_cartesian_plane_sampling(
-            (a["n_y"], a["n_z"]),
-            (a["ry"], a["rz"]),
-            (a["n_acs_y"], a["n_acs_z"]),
+            (n_y, n_z),
+            (SAMPLING["ry"], SAMPLING["rz"]),
+            (SAMPLING["n_acs_y"], SAMPLING["n_acs_z"]),
             elliptical=True,
-            train_length=a["etl"],
+            train_length=etl,
         )
-        trains = -(-(calibrating + imaging) // a["etl"])
+        trains = -(-(calibrating + imaging) // etl)
         dummies = pp.sequences.steady_state_dummies(tr, 90.0)
 
-        return Evaluation(
-            protocol.replace({UIParam.TE: te, UIParam.TR: tr}),
-            (dummies + trains) * tr,
-            rf_layout=echo_train_layout(bounding, [a["etl"]], [tr], rms_deg=[rms]),
-            grad_layout=GradLayout.of(
-                [grad_repetition(bounding, "train", tr, control=UIParam.TR)]
+        return Evaluation(  # the reply to the console
+            protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
+            (dummies + trains) * tr,  # scan time on the console
+            rf_layout=echo_train_layout(bound, [etl], [tr], rms_deg=[rms]),  # SAR
+            grad_layout=GradLayout.of(  # gradient heating
+                [grad_repetition(bound, "train", tr, control=UIParam.TR)]
             ),
-            sequence=bounding,
-            echo_spacing=bounding.definitions["EchoSpacing"][0],
+            sequence=bound,  # PNS and slew, checked before generate()
+            echo_spacing=bound.definitions["EchoSpacing"][0],
         )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        return busse(system, **args)
 
 
 plugin = Fse3D()
