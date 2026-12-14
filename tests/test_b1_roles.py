@@ -64,6 +64,20 @@ def test_with_only_slack_roles_the_rest_takes_the_scan_wide_peak_b1():
     assert rest == 18.75
 
 
+@pytest.mark.parametrize("b1", [24.75, 22.0, 18.0, 12.5])
+def test_the_rest_is_never_capped_below_the_scan_wide_peak_b1(b1):
+    """Its cap also bounds prescan pulses the evaluation does not play."""
+    quiet_rest = _b1_roles.Plan(
+        {"FatSaturation": 3.06},
+        ("SpatialSelectiveExcitation",),
+        share=0.59,
+        rest_peak=6.66,
+    )
+    for plan in (quiet_rest, SPIN_ECHO):
+        _, rest = _b1_roles.caps(plan, b1, 25.0, 0.5)
+        assert rest >= b1
+
+
 @pytest.mark.parametrize(
     "limits",
     [
