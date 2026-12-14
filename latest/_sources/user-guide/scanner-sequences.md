@@ -75,10 +75,7 @@ offers an initial protocol that a scanner with weaker gradients than the
 function's default assumes can play.
 
 The class names no reconstruction: the reconstruction client, or the scan on a
-console, names it ({doc}`reconstruction-plugins`). A `recon` or `follows`
-attribute has no effect and raises a `DeprecationWarning`, as do `ui` and
-`ScannerSequence`, the deprecated names of `protocol` and `SequencePlugin`, and
-{func}`~pulserver.design.StringListParam`.
+console, names it ({doc}`reconstruction-plugins`).
 
 (sequence-functions)=
 ## Sequence functions

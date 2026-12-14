@@ -428,9 +428,8 @@
                 <article class="bd-article">
                   
   <h1>Source code for pulserver.tools._fse</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Fast spin echo on the scanner: SAR burst limits, and the RF layout of trains that differ in length and TR."""</span>
+<span></span><span class="sd">"""Fast spin echo on the scanner: Busse trains in an evaluation, and the RF layout of trains that differ in length and TR."""</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span>
@@ -444,47 +443,25 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">._evaluation</span><span class="w"> </span><span class="kn">import</span> <span class="n">rf_layout</span>
 
 
-<div class="viewcode-block" id="sar_burst">
-<a class="viewcode-back" href="../../../generated/pulserver.tools.sar_burst.html#pulserver.tools.sar_burst">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">sar_burst</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return ``app``, its main sequence setting ``EnableSarBurstMode``.</span>
-
-<span class="sd">    The definition asks the scanner to cost the scan under its SAR burst</span>
-<span class="sd">    limits, which a long refocusing train at a short TR reaches first; the</span>
-<span class="sd">    plugin declares the same to the console with</span>
-<span class="sd">    ``ConfigKey.ENABLE_SAR_BURST_MODE``.</span>
-<span class="sd">    """</span>
-
-    <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">design</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-        <span class="n">designed</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="n">main</span> <span class="o">=</span> <span class="n">designed</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">designed</span><span class="p">,</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="k">else</span> <span class="n">designed</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-        <span class="n">main</span><span class="o">.</span><span class="n">set_definition</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"EnableSarBurstMode"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">designed</span>
-
-    <span class="k">return</span> <span class="n">design</span></div>
-
-
-
 <div class="viewcode-block" id="check_centre_first">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.check_centre_first.html#pulserver.tools.check_centre_first">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">check_centre_first</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_centre_first</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Refuse a request the ``busse_radial`` view order cannot play.</span>
 
 <span class="sd">    The order acquires the centre of k-space at the first acquired echo of</span>
 <span class="sd">    every train, and pypulseqpp's ``fse3d`` refuses any other centre echo when</span>
 <span class="sd">    the sequence is designed; a Busse train must prescribe that echo as its</span>
 <span class="sd">    centre. Checked in the evaluation, a request the design would refuse is</span>
-<span class="sd">    refused when it is prescribed rather than when it is downloaded. ``a``</span>
+<span class="sd">    refused when it is prescribed rather than when it is downloaded. ``args``</span>
 <span class="sd">    holds the arguments of the full design.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If ``a`` orders its views ``busse_radial`` and asks for another</span>
+<span class="sd">        If ``args`` orders its views ``busse_radial`` and asks for another</span>
 <span class="sd">        centre echo.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ordering"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"busse_radial"</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"busse_centre_echo"</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ordering"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"busse_radial"</span> <span class="ow">and</span> <span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"busse_centre_echo"</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
             <span class="s2">"the busse radial view order acquires the centre of k-space at "</span>
             <span class="s2">"the first echo: the centre acquired echo must be 0"</span>
@@ -494,7 +471,7 @@
 
 <div class="viewcode-block" id="bounding_train">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.bounding_train.html#pulserver.tools.bounding_train">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">bounding_train</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">peak_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">bounding_train</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">peak_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Return the arguments that design the constant train standing for a Busse train.</span>
 
 <span class="sd">    A Busse train plays its startup echoes and then its acquired ones at</span>
@@ -504,13 +481,13 @@
 <span class="sd">    evaluation designs it for its scan time, its gradients and the pulses</span>
 <span class="sd">    its RF layout plays, and asks the solve for the effective TE and the</span>
 <span class="sd">    angles' root mean square (:func:`solved_train`), which the layout plays</span>
-<span class="sd">    them at (:func:`echo_train_layout`). ``a`` holds the arguments of the</span>
+<span class="sd">    them at (:func:`echo_train_layout`). ``args`` holds the arguments of the</span>
 <span class="sd">    full design.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="p">{</span>
         <span class="s2">"flip_modulation"</span><span class="p">:</span> <span class="s2">"constant"</span><span class="p">,</span>
         <span class="s2">"refocusing_angle_deg"</span><span class="p">:</span> <span class="n">peak_deg</span><span class="p">,</span>
-        <span class="s2">"etl"</span><span class="p">:</span> <span class="n">a</span><span class="p">[</span><span class="s2">"etl"</span><span class="p">]</span> <span class="o">+</span> <span class="n">a</span><span class="p">[</span><span class="s2">"busse_startup_echoes"</span><span class="p">],</span>
+        <span class="s2">"etl"</span><span class="p">:</span> <span class="n">args</span><span class="p">[</span><span class="s2">"etl"</span><span class="p">]</span> <span class="o">+</span> <span class="n">args</span><span class="p">[</span><span class="s2">"busse_startup_echoes"</span><span class="p">],</span>
         <span class="s2">"busse_centre_echo"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
         <span class="s2">"busse_effective_te"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
         <span class="s2">"busse_optimize"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
@@ -524,7 +501,7 @@
     <span class="n">app</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span>
     <span class="n">designed</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
-    <span class="n">a</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">args</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Return one echo train of an FSE scan, and the representative sequence of its evaluation.</span>
 
@@ -533,12 +510,12 @@
 <span class="sd">    the echoes for them: that train is both. Where they take more than one</span>
 <span class="sd">    train, with few echoes, the trains are the representative</span>
 <span class="sd">    sequence, and the centre view alone, designed again, is the one train.</span>
-<span class="sd">    ``a`` holds the arguments of the full design.</span>
+<span class="sd">    ``args`` holds the arguments of the full design.</span>
 <span class="sd">    """</span>
     <span class="n">trains</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="n">designed</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">round</span><span class="p">(</span><span class="n">trains</span><span class="o">.</span><span class="n">duration</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">trains</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TR"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">trains</span><span class="p">,</span> <span class="n">trains</span>
-    <span class="n">centre</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">designed</span><span class="p">)</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"ry"</span><span class="p">:</span> <span class="n">a</span><span class="p">[</span><span class="s2">"n_y"</span><span class="p">],</span> <span class="s2">"rz"</span><span class="p">:</span> <span class="n">a</span><span class="p">[</span><span class="s2">"n_z"</span><span class="p">]}</span>
+    <span class="n">centre</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">designed</span><span class="p">)</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"ry"</span><span class="p">:</span> <span class="n">args</span><span class="p">[</span><span class="s2">"n_y"</span><span class="p">],</span> <span class="s2">"rz"</span><span class="p">:</span> <span class="n">args</span><span class="p">[</span><span class="s2">"n_z"</span><span class="p">]}</span>
     <span class="k">return</span> <span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="n">centre</span><span class="p">),</span> <span class="n">trains</span></div>
 
 

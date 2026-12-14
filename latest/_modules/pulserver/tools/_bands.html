@@ -432,9 +432,8 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
@@ -449,48 +448,46 @@
 <span class="n">_STEPS</span> <span class="o">=</span> <span class="mi">3</span>
 
 
-<div class="viewcode-block" id="band_clear_tr">
-<a class="viewcode-back" href="../../../generated/pulserver.tools.band_clear_tr.html#pulserver.tools.band_clear_tr">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">band_clear_tr</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return ``app`` whose shortest TR is lengthened until its gradients drive no forbidden band.</span>
+<div class="viewcode-block" id="band_clear_design">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.band_clear_design.html#pulserver.tools.band_clear_design">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">band_clear_design</span><span class="p">(</span>
+    <span class="n">app</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Design ``app(system, **args)``, its shortest TR lengthened until its gradients drive no forbidden band.</span>
 
-<span class="sd">    Applies where ``tr`` is ``None`` (the shortest) and the system carries</span>
-<span class="sd">    ``forbidden_bands``. The main sequence's first blocks, repeated over two</span>
-<span class="sd">    resonance windows, are checked as the validation's resonance check reads</span>
-<span class="sd">    them, against every band on every axis, which holds under any prescription</span>
-<span class="sd">    rotation; a band they drive moves ``1 / TR`` below it, and the design is</span>
-<span class="sd">    made again at that TR, rounded up to the block raster. A prescribed TR is</span>
-<span class="sd">    designed as given and left to the validation's resonance check.</span>
+<span class="sd">    Applies where ``args["tr"]`` is ``None`` (the shortest) and the system</span>
+<span class="sd">    carries ``forbidden_bands``. The main sequence's first blocks, repeated</span>
+<span class="sd">    over two resonance windows, are checked as the validation's resonance</span>
+<span class="sd">    check reads them, against every band on every axis, which holds under any</span>
+<span class="sd">    prescription rotation; a band they drive moves ``1 / TR`` below it, and the</span>
+<span class="sd">    design is made again at that TR, rounded up to the block raster. A</span>
+<span class="sd">    prescribed TR is designed as given and left to the validation's resonance</span>
+<span class="sd">    check.</span>
 <span class="sd">    """</span>
-
-    <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">stepped</span><span class="p">(</span><span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-        <span class="n">designed</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="n">bands</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="s2">"forbidden_bands"</span><span class="p">,</span> <span class="p">()))</span>
-        <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tr"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">bands</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">designed</span>
-        <span class="n">every_axis</span> <span class="o">=</span> <span class="p">[</span><span class="n">band</span><span class="o">.</span><span class="n">_replace</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span> <span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="n">bands</span> <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="s2">"xyz"</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">_STEPS</span><span class="p">):</span>
-            <span class="n">main</span> <span class="o">=</span> <span class="n">designed</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">designed</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="n">designed</span>
-            <span class="n">_</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">check_mech_resonance</span><span class="p">(</span>
-                <span class="n">played_over</span><span class="p">(</span><span class="n">main</span><span class="p">,</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">RESONANCE_WINDOW</span><span class="p">),</span>
-                <span class="n">every_axis</span><span class="p">,</span>
-                <span class="n">window_width</span><span class="o">=</span><span class="n">RESONANCE_WINDOW</span><span class="p">,</span>
-                <span class="n">min_threshold</span><span class="o">=</span><span class="n">RESONANCE_FLOOR</span><span class="p">,</span>
-                <span class="n">tolerance_limits</span><span class="o">=</span><span class="s2">"gradient"</span><span class="p">,</span>
-                <span class="n">system</span><span class="o">=</span><span class="n">system</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">driven</span> <span class="o">=</span> <span class="p">[</span><span class="n">band</span> <span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="n">found</span><span class="o">.</span><span class="n">bands</span> <span class="k">if</span> <span class="n">band</span><span class="o">.</span><span class="n">violations</span><span class="p">]</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">driven</span><span class="p">:</span>
-                <span class="k">break</span>
-            <span class="n">tr</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">main</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TR"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
-            <span class="n">allowed</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">allowed_frequency</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">tr</span><span class="p">,</span> <span class="n">driven</span><span class="p">,</span> <span class="n">harmonics</span><span class="o">=</span><span class="n">_HARMONICS</span><span class="p">)</span>
-            <span class="n">raster</span> <span class="o">=</span> <span class="n">system</span><span class="o">.</span><span class="n">block_duration_raster</span>
-            <span class="n">longer</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">((</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">allowed</span><span class="p">)</span> <span class="o">/</span> <span class="n">raster</span> <span class="o">-</span> <span class="mf">1e-9</span><span class="p">)</span> <span class="o">*</span> <span class="n">raster</span>
-            <span class="n">designed</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="n">kwargs</span><span class="p">,</span> <span class="s2">"tr"</span><span class="p">:</span> <span class="n">longer</span><span class="p">})</span>
+    <span class="n">designed</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
+    <span class="n">bands</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="s2">"forbidden_bands"</span><span class="p">,</span> <span class="p">()))</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tr"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">bands</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">designed</span>
-
-    <span class="k">return</span> <span class="n">stepped</span></div>
+    <span class="n">every_axis</span> <span class="o">=</span> <span class="p">[</span><span class="n">band</span><span class="o">.</span><span class="n">_replace</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span> <span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="n">bands</span> <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="s2">"xyz"</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">_STEPS</span><span class="p">):</span>
+        <span class="n">main</span> <span class="o">=</span> <span class="n">designed</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">designed</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="n">designed</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">check_mech_resonance</span><span class="p">(</span>
+            <span class="n">played_over</span><span class="p">(</span><span class="n">main</span><span class="p">,</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">RESONANCE_WINDOW</span><span class="p">),</span>
+            <span class="n">every_axis</span><span class="p">,</span>
+            <span class="n">window_width</span><span class="o">=</span><span class="n">RESONANCE_WINDOW</span><span class="p">,</span>
+            <span class="n">min_threshold</span><span class="o">=</span><span class="n">RESONANCE_FLOOR</span><span class="p">,</span>
+            <span class="n">tolerance_limits</span><span class="o">=</span><span class="s2">"gradient"</span><span class="p">,</span>
+            <span class="n">system</span><span class="o">=</span><span class="n">system</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">driven</span> <span class="o">=</span> <span class="p">[</span><span class="n">band</span> <span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="n">found</span><span class="o">.</span><span class="n">bands</span> <span class="k">if</span> <span class="n">band</span><span class="o">.</span><span class="n">violations</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">driven</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">tr</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">main</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TR"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">allowed</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">allowed_frequency</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">tr</span><span class="p">,</span> <span class="n">driven</span><span class="p">,</span> <span class="n">harmonics</span><span class="o">=</span><span class="n">_HARMONICS</span><span class="p">)</span>
+        <span class="n">raster</span> <span class="o">=</span> <span class="n">system</span><span class="o">.</span><span class="n">block_duration_raster</span>
+        <span class="n">longer</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">((</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">allowed</span><span class="p">)</span> <span class="o">/</span> <span class="n">raster</span> <span class="o">-</span> <span class="mf">1e-9</span><span class="p">)</span> <span class="o">*</span> <span class="n">raster</span>
+        <span class="n">designed</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="n">args</span><span class="p">,</span> <span class="s2">"tr"</span><span class="p">:</span> <span class="n">longer</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">designed</span></div>
 
 </pre></div>
 

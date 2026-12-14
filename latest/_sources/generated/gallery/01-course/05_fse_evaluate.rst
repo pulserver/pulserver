@@ -134,7 +134,7 @@ the views of a single train.
 
  .. code-block:: none
 
-    one fitted train: 9.9 s, 51 refocusing pulses
+    one fitted train: 9.7 s, 51 refocusing pulses
 
 
 
@@ -321,7 +321,7 @@ An edit of the TE, as the operator makes it:
 
  .. code-block:: none
 
-    validate: 22 ms, valid: True
+    validate: 21 ms, valid: True
     TE 70.5 ms, TR 1800 ms, echo spacing 5.88 ms, scan time 30.3 min
 
 
@@ -474,7 +474,7 @@ As a spec
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 15.809 seconds)
+   **Total running time of the script:** (0 minutes 15.569 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_05_fse_evaluate.py:

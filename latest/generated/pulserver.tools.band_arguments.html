@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>ScannerSequence.evaluate &#8212; pulserver documentation</title>
+    <title>band_arguments &#8212; pulserver documentation</title>
   
   
   
@@ -52,7 +52,7 @@
     <script src="../_static/copybutton.js?v=f281be69"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/pulserver.design.ScannerSequence.evaluate';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/pulserver.tools.band_arguments';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
@@ -62,7 +62,7 @@
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <script src="../_static/capabilities.js?v=421ebb92"></script>
-    <link rel="canonical" href="https://pulserver.github.io/pulserver/latest/generated/pulserver.design.ScannerSequence.evaluate.html" />
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/latest/generated/pulserver.tools.band_arguments.html" />
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -349,7 +349,7 @@
       
       
       
-      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/generated/pulserver.design.ScannerSequence.evaluate.rst" target="_blank"
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/generated/pulserver.tools.band_arguments.rst" target="_blank"
    class="btn btn-sm btn-source-edit-button dropdown-item"
    title="Suggest edit"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -366,7 +366,7 @@
       
       
       
-      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fgenerated/pulserver.design.ScannerSequence.evaluate.html&body=Your%20issue%20content%20here." target="_blank"
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fgenerated/pulserver.tools.band_arguments.html&body=Your%20issue%20content%20here." target="_blank"
    class="btn btn-sm btn-source-issues-button dropdown-item"
    title="Open an issue"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -396,7 +396,7 @@
       
       
       
-      <li><a href="../_sources/generated/pulserver.design.ScannerSequence.evaluate.rst" target="_blank"
+      <li><a href="../_sources/generated/pulserver.tools.band_arguments.rst" target="_blank"
    class="btn btn-sm btn-download-source-button dropdown-item"
    title="Download source file"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -479,7 +479,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>ScannerSequence.evaluate</h1>
+    <h1>band_arguments</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -489,7 +489,7 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.ScannerSequence.evaluate"><code class="docutils literal notranslate"><span class="pre">ScannerSequence.evaluate()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.tools.band_arguments"><code class="docutils literal notranslate"><span class="pre">band_arguments()</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -501,35 +501,22 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="scannersequence-evaluate">
-<h1>ScannerSequence.evaluate<a class="headerlink" href="#scannersequence-evaluate" title="Link to this heading">#</a></h1>
-<dl class="py method">
-<dt class="sig sig-object py" id="pulserver.design.ScannerSequence.evaluate">
-<span class="sig-prename descclassname"><span class="pre">ScannerSequence.</span></span><span class="sig-name descname"><span class="pre">evaluate</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pulserver.design.ScannerSequence.evaluate" title="Link to this definition">#</a></dt>
-<dd><p>Evaluate a requested protocol, or refuse it by raising.</p>
-<p>The hook a subclass overrides to check a protocol and to state what the
-console shows with it. Returning <code class="docutils literal notranslate"><span class="pre">None</span></code> is returning
-<code class="docutils literal notranslate"><span class="pre">Evaluation(protocol)</span></code>. An exception makes the protocol invalid, as
-<a class="reference internal" href="pulserver.design.ScannerSequence.validate.html#pulserver.design.ScannerSequence.validate" title="pulserver.design.ScannerSequence.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> describes.</p>
-<p>The default accepts the protocol unchanged with no scan time estimate,
-and does not call the sequence function.</p>
-<p>A console waits for each evaluation, so an override is a simplified
-design: it states the scan time exactly, an upper bound of the RF
-and a repetition whose gradients stand for the scan’s, and leaves to
-<a class="reference internal" href="pulserver.design.ScannerSequence.generate.html#pulserver.design.ScannerSequence.generate" title="pulserver.design.ScannerSequence.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a> what takes a solve, an optimization or the whole
-scan.</p>
+  <section id="band-arguments">
+<h1>band_arguments<a class="headerlink" href="#band-arguments" title="Link to this heading">#</a></h1>
+<dl class="py function">
+<dt class="sig sig-object py" id="pulserver.tools.band_arguments">
+<span class="sig-prename descclassname"><span class="pre">pulserver.tools.</span></span><span class="sig-name descname"><span class="pre">band_arguments</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/tools/_saturation.html#band_arguments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.tools.band_arguments" title="Link to this definition">#</a></dt>
+<dd><p>Return <code class="docutils literal notranslate"><span class="pre">args</span></code> with the console’s <code class="docutils literal notranslate"><span class="pre">count</span></code> bands, <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_*</span></code> and <code class="docutils literal notranslate"><span class="pre">exsat_mask</span></code>, as the <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_*</span></code> a sequence function plays.</p>
+<p>A band is in the physical frame, as the console prescribes it and as the
+sequence function plays it: its normal along the physical axes, its
+position from the isocentre and its thickness, in metres. The position
+runs along the band’s axis in the direction its largest normal component
+is positive, whichever way the console’s normal points. The bands
+<code class="docutils literal notranslate"><span class="pre">exsat_mask</span></code> sets are played and the others are passed at zero
+thickness, which the function leaves off.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – The scanner limits the sequence is designed under.</p></li>
-<li><p><strong>protocol</strong> (<a class="reference internal" href="pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><em>Protocol</em></a>) – The requested protocol, in the units of the sequence function’s arguments.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The protocol to show back, the scan time and a note.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation">Evaluation</a> or None</p>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the mask sets a band past <code class="docutils literal notranslate"><span class="pre">count</span></code>.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -565,7 +552,7 @@ scan.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.ScannerSequence.evaluate"><code class="docutils literal notranslate"><span class="pre">ScannerSequence.evaluate()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.tools.band_arguments"><code class="docutils literal notranslate"><span class="pre">band_arguments()</span></code></a></li>
 </ul>
   </nav></div>
 

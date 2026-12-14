@@ -17,7 +17,6 @@ from.
    SequencePlugin
    Evaluation
    Protocol
-   ScannerSequence
    load_plugin
    load_exam
    design_period
@@ -37,7 +36,6 @@ from.
    IntParam
    BoolParam
    ChoiceParam
-   StringListParam
    AveragesParam
    FrequencyDirectionParam
    StatedParam
@@ -260,20 +258,10 @@ from.
    :nosignatures:
 
    OWN
-   SHARED
-   PLACED
-   WAVE
    OPTIONS
-   LINE_SPACING
-   user_entries
-   wave_entries
    band_entries
-   slab
-   shortest_at_zero
-   explicit_bands
-   band_clear_tr
-   sar_burst
-   arguments
+   band_arguments
+   band_clear_design
    achieved
    extremes
    edge

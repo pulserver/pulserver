@@ -432,7 +432,6 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span>
@@ -445,7 +444,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">..design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">GradRepetition</span><span class="p">,</span>
     <span class="n">GradShape</span><span class="p">,</span>
-    <span class="n">Protocol</span><span class="p">,</span>
     <span class="n">RfLayout</span><span class="p">,</span>
     <span class="n">SequencePlugin</span><span class="p">,</span>
     <span class="n">StatedParam</span><span class="p">,</span>
@@ -475,7 +473,7 @@
 
 <div class="viewcode-block" id="extremes">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.extremes.html#pulserver.tools.extremes">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">extremes</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="n">axes</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">extremes</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="n">axes</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Return the arguments that play, on each phase-encoding axis of ``axes``, the centre line and the edge of k-space.</span>
 
 <span class="sd">    The views a sequence function then designs are few, and hold the</span>
@@ -496,13 +494,13 @@
     <span class="n">one</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">:</span>
         <span class="n">one</span> <span class="o">|=</span> <span class="p">{</span>
-            <span class="sa">f</span><span class="s2">"r</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">edge</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="sa">f</span><span class="s2">"n_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">]),</span>
+            <span class="sa">f</span><span class="s2">"r</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">edge</span><span class="p">(</span><span class="n">args</span><span class="p">[</span><span class="sa">f</span><span class="s2">"n_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">]),</span>
             <span class="sa">f</span><span class="s2">"n_acs_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
             <span class="sa">f</span><span class="s2">"partial_fourier_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
         <span class="p">}</span>
-    <span class="k">if</span> <span class="s2">"caipi_shift"</span> <span class="ow">in</span> <span class="n">a</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"caipi_shift"</span> <span class="ow">in</span> <span class="n">args</span><span class="p">:</span>
         <span class="n">one</span><span class="p">[</span><span class="s2">"caipi_shift"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="k">if</span> <span class="s2">"sampling"</span> <span class="ow">in</span> <span class="n">a</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"sampling"</span> <span class="ow">in</span> <span class="n">args</span><span class="p">:</span>
         <span class="n">one</span><span class="p">[</span><span class="s2">"sampling"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"lattice"</span>
     <span class="k">return</span> <span class="n">one</span></div>
 
@@ -608,25 +606,6 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">pixel_bandwidth</span><span class="p">(</span><span class="n">samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">dwell</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the nominal pixel bandwidth (Hz), the inverse ADC window duration."""</span>
     <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">samples</span> <span class="o">*</span> <span class="n">dwell</span><span class="p">)</span></div>
-
-
-
-<div class="viewcode-block" id="arguments">
-<a class="viewcode-back" href="../../../generated/pulserver.tools.arguments.html#pulserver.tools.arguments">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">arguments</span><span class="p">(</span><span class="n">plugin</span><span class="p">:</span> <span class="n">SequencePlugin</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="n">Protocol</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the arguments the app designs ``protocol`` with, its defaults included.</span>
-
-<span class="sd">    An entry binding a name the app does not take is left out.</span>
-<span class="sd">    """</span>
-    <span class="n">signature</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">plugin</span><span class="o">.</span><span class="n">app</span><span class="p">)</span>
-    <span class="n">taken</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">name</span><span class="p">:</span> <span class="n">value</span>
-        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">protocol</span><span class="o">.</span><span class="n">arguments</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">signature</span><span class="o">.</span><span class="n">parameters</span>
-    <span class="p">}</span>
-    <span class="n">bound</span> <span class="o">=</span> <span class="n">signature</span><span class="o">.</span><span class="n">bind_partial</span><span class="p">(</span><span class="o">**</span><span class="n">taken</span><span class="p">)</span>
-    <span class="n">bound</span><span class="o">.</span><span class="n">apply_defaults</span><span class="p">()</span>
-    <span class="k">return</span> <span class="n">bound</span><span class="o">.</span><span class="n">arguments</span></div>
 
 
 
@@ -885,7 +864,7 @@
 
 <div class="viewcode-block" id="dummies">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.dummies.html#pulserver.tools.dummies">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">dummies</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">repetition_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">dummies</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">repetition_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the dummy repetitions the sequence function plays before acquiring.</span>
 
 <span class="sd">    Its ``n_dummy``, or where that is ``None`` as many as bring its steady</span>
@@ -893,19 +872,19 @@
 <span class="sd">    (:func:`pypulseqpp.sequences.steady_state_dummies`), at its flip angle or,</span>
 <span class="sd">    without one, a spin echo's 90 degrees.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"n_dummy"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="s2">"n_dummy"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"n_dummy"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">args</span><span class="p">[</span><span class="s2">"n_dummy"</span><span class="p">])</span>
     <span class="k">return</span> <span class="n">sequences</span><span class="o">.</span><span class="n">steady_state_dummies</span><span class="p">(</span>
-        <span class="n">repetition_s</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"flip_angle_deg"</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">))</span>
+        <span class="n">repetition_s</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"flip_angle_deg"</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">))</span>
     <span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="waved">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.waved.html#pulserver.tools.waved">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">waved</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">waved</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Whether the arguments play wave-encoding gradients, under which the calibration region is acquired again without them first."""</span>
-    <span class="k">return</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wave_amplitude"</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wave_cycles"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span></div>
+    <span class="k">return</span> <span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wave_amplitude"</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wave_cycles"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span></div>
 
 
 

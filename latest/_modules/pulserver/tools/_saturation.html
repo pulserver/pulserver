@@ -432,9 +432,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..design</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConfigParam</span><span class="p">,</span> <span class="n">FloatParam</span><span class="p">,</span> <span class="n">IntParam</span>
@@ -466,9 +464,15 @@
         <span class="p">),</span>
     <span class="p">}</span>
     <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
-        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">UIParam</span><span class="o">.</span><span class="n">exsat_normal</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">component</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+            <span class="n">UIParam</span><span class="o">.</span><span class="n">exsat_normal</span><span class="p">(</span><span class="n">n</span><span class="p">),</span> <span class="n">_NORMALS</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">):</span>
             <span class="n">entries</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">FloatParam</span><span class="p">(</span>
-                <span class="n">key</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">range_min</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">range_max</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">range_incr</span><span class="o">=</span><span class="mf">1e-3</span>
+                <span class="n">key</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">range_min</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span>
+                <span class="n">range_max</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+                <span class="n">range_incr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
+                <span class="n">default</span><span class="o">=</span><span class="n">component</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="n">entries</span><span class="p">[</span><span class="n">UIParam</span><span class="o">.</span><span class="n">exsat_loc</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span> <span class="o">=</span> <span class="n">FloatParam</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_loc"</span><span class="p">,</span>
@@ -476,6 +480,7 @@
             <span class="n">scale</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
             <span class="n">range_min</span><span class="o">=-</span><span class="mf">500.0</span><span class="p">,</span>
             <span class="n">range_max</span><span class="o">=</span><span class="mf">500.0</span><span class="p">,</span>
+            <span class="n">default</span><span class="o">=</span><span class="n">_POSITION_MM</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">entries</span><span class="p">[</span><span class="n">UIParam</span><span class="o">.</span><span class="n">exsat_thickness</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span> <span class="o">=</span> <span class="n">FloatParam</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_thickness"</span><span class="p">,</span>
@@ -483,84 +488,53 @@
             <span class="n">scale</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
             <span class="n">range_min</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
             <span class="n">range_max</span><span class="o">=</span><span class="mf">200.0</span><span class="p">,</span>
+            <span class="n">default</span><span class="o">=</span><span class="n">_THICKNESS_MM</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">return</span> <span class="n">entries</span></div>
 
 
 
-<div class="viewcode-block" id="explicit_bands">
-<a class="viewcode-back" href="../../../generated/pulserver.tools.explicit_bands.html#pulserver.tools.explicit_bands">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">explicit_bands</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return ``app`` taking the console's ``count`` bands, ``exsat&lt;n&gt;_*`` and ``exsat_mask``, in place of its ``sat&lt;n&gt;_*``.</span>
+<div class="viewcode-block" id="band_arguments">
+<a class="viewcode-back" href="../../../generated/pulserver.tools.band_arguments.html#pulserver.tools.band_arguments">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">band_arguments</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return ``args`` with the console's ``count`` bands, ``exsat&lt;n&gt;_*`` and ``exsat_mask``, as the ``sat&lt;n&gt;_*`` a sequence function plays.</span>
 
-<span class="sd">    A band is in the physical frame, as the console prescribes it and as</span>
-<span class="sd">    ``app`` plays it: its normal along the physical axes, its position from</span>
-<span class="sd">    the isocentre and its thickness, in metres. The position runs along the</span>
-<span class="sd">    band's axis in the direction its largest normal component is positive,</span>
-<span class="sd">    whichever way the console's normal points. The bands ``exsat_mask``</span>
-<span class="sd">    sets are played and the others are passed at zero thickness, which</span>
-<span class="sd">    ``app`` leaves off. A mask setting a band past ``count`` raises</span>
-<span class="sd">    ``ValueError``.</span>
+<span class="sd">    A band is in the physical frame, as the console prescribes it and as the</span>
+<span class="sd">    sequence function plays it: its normal along the physical axes, its</span>
+<span class="sd">    position from the isocentre and its thickness, in metres. The position</span>
+<span class="sd">    runs along the band's axis in the direction its largest normal component</span>
+<span class="sd">    is positive, whichever way the console's normal points. The bands</span>
+<span class="sd">    ``exsat_mask`` sets are played and the others are passed at zero</span>
+<span class="sd">    thickness, which the function leaves off.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the mask sets a band past ``count``.</span>
 <span class="sd">    """</span>
-    <span class="n">signature</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
-    <span class="n">own</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">signature</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"sat"</span><span class="p">)]</span>
-    <span class="n">given</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"exsat_mask"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">mask</span> <span class="o">&gt;&gt;</span> <span class="n">count</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"the console places explicit saturation bands past band </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2">, "</span>
+            <span class="sa">f</span><span class="s2">"the last this sequence plays (mask </span><span class="si">{</span><span class="n">mask</span><span class="si">}</span><span class="s2">)"</span>
+        <span class="p">)</span>
     <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
-        <span class="n">given</span> <span class="o">+=</span> <span class="p">[</span>
-            <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_normal_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">KEYWORD_ONLY</span><span class="p">,</span>
-                <span class="n">default</span><span class="o">=</span><span class="n">component</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="k">for</span> <span class="n">axis</span><span class="p">,</span> <span class="n">component</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="s2">"xyz"</span><span class="p">,</span> <span class="n">_NORMALS</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="p">]</span>
-        <span class="n">given</span> <span class="o">+=</span> <span class="p">[</span>
-            <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_loc"</span><span class="p">,</span>
-                <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">KEYWORD_ONLY</span><span class="p">,</span>
-                <span class="n">default</span><span class="o">=</span><span class="mf">1e-3</span> <span class="o">*</span> <span class="n">_POSITION_MM</span><span class="p">,</span>
-            <span class="p">),</span>
-            <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_thickness"</span><span class="p">,</span>
-                <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">KEYWORD_ONLY</span><span class="p">,</span>
-                <span class="n">default</span><span class="o">=</span><span class="mf">1e-3</span> <span class="o">*</span> <span class="n">_THICKNESS_MM</span><span class="p">,</span>
-            <span class="p">),</span>
-        <span class="p">]</span>
-    <span class="n">given</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-        <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span><span class="s2">"exsat_mask"</span><span class="p">,</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">KEYWORD_ONLY</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="p">)</span>
-    <span class="n">stated</span> <span class="o">=</span> <span class="n">signature</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">parameters</span><span class="o">=</span><span class="p">[</span><span class="o">*</span><span class="n">own</span><span class="p">,</span> <span class="o">*</span><span class="n">given</span><span class="p">])</span>
-
-    <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">banded</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-        <span class="n">bound</span> <span class="o">=</span> <span class="n">stated</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="n">bound</span><span class="o">.</span><span class="n">apply_defaults</span><span class="p">()</span>
-        <span class="n">values</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">bound</span><span class="o">.</span><span class="n">arguments</span><span class="p">)</span>
-        <span class="n">mask</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"exsat_mask"</span><span class="p">))</span>
-        <span class="k">if</span> <span class="n">mask</span> <span class="o">&gt;&gt;</span> <span class="n">count</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"the console places explicit saturation bands past band </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2">, "</span>
-                <span class="sa">f</span><span class="s2">"the last this sequence plays (mask </span><span class="si">{</span><span class="n">mask</span><span class="si">}</span><span class="s2">)"</span>
-            <span class="p">)</span>
-        <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
-            <span class="n">on</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">mask</span> <span class="o">&gt;&gt;</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mi">1</span><span class="p">)</span>
-            <span class="n">normal</span> <span class="o">=</span> <span class="p">[</span><span class="n">values</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_normal_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="s2">"xyz"</span><span class="p">]</span>
-            <span class="c1"># The console's location runs along the band's axis whatever way</span>
-            <span class="c1"># its normal points: a band whose normal points down its axis</span>
-            <span class="c1"># (7 T, 2 Nov: a superior band, normal -S, location +37 mm) is</span>
-            <span class="c1"># turned to point up it, so the location keeps its side.</span>
-            <span class="n">dominant</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">abs</span><span class="p">(</span><span class="n">normal</span><span class="p">[</span><span class="n">axis</span><span class="p">]))</span>
-            <span class="k">if</span> <span class="n">normal</span><span class="p">[</span><span class="n">dominant</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">normal</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="n">component</span> <span class="k">for</span> <span class="n">component</span> <span class="ow">in</span> <span class="n">normal</span><span class="p">]</span>
-            <span class="k">for</span> <span class="n">axis</span><span class="p">,</span> <span class="n">component</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="s2">"xyz"</span><span class="p">,</span> <span class="n">normal</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-                <span class="n">values</span><span class="p">[</span><span class="sa">f</span><span class="s2">"sat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_normal_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">component</span>
-            <span class="n">values</span><span class="p">[</span><span class="sa">f</span><span class="s2">"sat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_position"</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_loc"</span><span class="p">)</span>
-            <span class="n">thickness</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_thickness"</span><span class="p">)</span>
-            <span class="n">values</span><span class="p">[</span><span class="sa">f</span><span class="s2">"sat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_thickness"</span><span class="p">]</span> <span class="o">=</span> <span class="n">thickness</span> <span class="k">if</span> <span class="n">on</span> <span class="k">else</span> <span class="mf">0.0</span>
-        <span class="k">return</span> <span class="n">app</span><span class="p">(</span><span class="o">**</span><span class="n">values</span><span class="p">)</span>
-
-    <span class="n">banded</span><span class="o">.</span><span class="n">__signature__</span> <span class="o">=</span> <span class="n">stated</span>  <span class="c1"># type: ignore[attr-defined]</span>
-    <span class="k">return</span> <span class="n">banded</span></div>
+        <span class="n">on</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">mask</span> <span class="o">&gt;&gt;</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">normal</span> <span class="o">=</span> <span class="p">[</span><span class="n">values</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_normal_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="s2">"xyz"</span><span class="p">]</span>
+        <span class="c1"># The console's location runs along the band's axis whatever way its</span>
+        <span class="c1"># normal points: a band whose normal points down its axis (a superior</span>
+        <span class="c1"># band with normal -S) is turned to point up it, so the location keeps</span>
+        <span class="c1"># its side.</span>
+        <span class="n">dominant</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">abs</span><span class="p">(</span><span class="n">normal</span><span class="p">[</span><span class="n">axis</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">normal</span><span class="p">[</span><span class="n">dominant</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">normal</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="n">component</span> <span class="k">for</span> <span class="n">component</span> <span class="ow">in</span> <span class="n">normal</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">axis</span><span class="p">,</span> <span class="n">component</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="s2">"xyz"</span><span class="p">,</span> <span class="n">normal</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">values</span><span class="p">[</span><span class="sa">f</span><span class="s2">"sat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_normal_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">component</span>
+        <span class="n">values</span><span class="p">[</span><span class="sa">f</span><span class="s2">"sat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_position"</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_loc"</span><span class="p">)</span>
+        <span class="n">thickness</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="sa">f</span><span class="s2">"exsat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_thickness"</span><span class="p">)</span>
+        <span class="n">values</span><span class="p">[</span><span class="sa">f</span><span class="s2">"sat</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">_thickness"</span><span class="p">]</span> <span class="o">=</span> <span class="n">thickness</span> <span class="k">if</span> <span class="n">on</span> <span class="k">else</span> <span class="mf">0.0</span>
+    <span class="k">return</span> <span class="n">values</span></div>
 
 </pre></div>
 

@@ -125,8 +125,6 @@ the two, and the formatting and parsing functions of
 the text of a block. A value block that names no option of a choice is refused
 when it is parsed, and a request that names none is invalid when it is given
 to {meth}`~pulserver.design.SequencePlugin.validate` as a mapping.
-{func}`~pulserver.design.StringListParam`, which builds the enum from option
-strings, is deprecated: declare the enum and use `ChoiceParam`.
 
 ## Listing and value blocks
 

@@ -438,7 +438,6 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Hashable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">MutableMapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Real</span>
@@ -577,31 +576,6 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_warn_deprecated</span><span class="p">(</span><span class="bp">cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="n">declared</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__dict__</span>
-    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"_deprecated_alias"</span><span class="p">)</span> <span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__bases__</span><span class="p">):</span>
-        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> subclasses ScannerSequence, which is deprecated; "</span>
-            <span class="s2">"subclass SequencePlugin"</span><span class="p">,</span>
-            <span class="ne">DeprecationWarning</span><span class="p">,</span>
-            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="s2">"recon"</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
-        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> sets recon, which has no effect: the reconstruction "</span>
-            <span class="s2">"is named by the reconstruction client or by the scan"</span><span class="p">,</span>
-            <span class="ne">DeprecationWarning</span><span class="p">,</span>
-            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="s2">"follows"</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
-        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> sets follows, which has no effect: return an "</span>
-            <span class="s2">"RfLayout from evaluate"</span><span class="p">,</span>
-            <span class="ne">DeprecationWarning</span><span class="p">,</span>
-            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-        <span class="p">)</span>
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">_keyed_entries</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">entries</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Entry</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Entry</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Return ``entries`` by protocol key.</span>
 
@@ -730,31 +704,18 @@
 <span class="sd">        When a subclass is defined with a ``protocol`` key the interpreter does</span>
 <span class="sd">        not know, which its parser would drop, with one of the prescription</span>
 <span class="sd">        entries, which pulserver applies itself, or with an entry at the user</span>
-<span class="sd">        entry of an option; or with both ``protocol`` and ``ui``.</span>
+<span class="sd">        entry of an option.</span>
 <span class="sd">    TypeError</span>
 <span class="sd">        When a subclass is defined with a class as ``app``.</span>
-
-<span class="sd">    Warns</span>
-<span class="sd">    -----</span>
-<span class="sd">    DeprecationWarning</span>
-<span class="sd">        When a subclass sets ``recon``, which has no effect: the reconstruction</span>
-<span class="sd">        is named by the reconstruction client or, on a console, by the scan.</span>
-<span class="sd">        When a subclass sets ``follows``, which has no effect: the RF a scanner</span>
-<span class="sd">        scales is the :class:`RfLayout` an evaluation returns.</span>
-<span class="sd">        When a subclass sets ``ui``, the deprecated name of ``protocol``, or</span>
-<span class="sd">        subclasses :class:`ScannerSequence`, the deprecated name of this class.</span>
 <span class="sd">    """</span>
 
     <span class="n">app</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span>
     <span class="n">protocol</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Entry</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">strict_limits</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
 
-    <span class="n">_deprecated_alias</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
-
     <span class="k">def</span><span class="w"> </span><span class="nf">__init_subclass__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__init_subclass__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="n">declared</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__dict__</span>
-        <span class="n">_warn_deprecated</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span>
         <span class="n">app</span> <span class="o">=</span> <span class="n">declared</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"app"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">inspect</span><span class="o">.</span><span class="n">isclass</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
@@ -765,19 +726,7 @@
             <span class="bp">cls</span><span class="o">.</span><span class="n">app</span> <span class="o">=</span> <span class="nb">staticmethod</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
         <span class="n">module</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__module__</span><span class="p">)</span>
         <span class="n">options</span> <span class="o">=</span> <span class="n">declared_options</span><span class="p">(</span><span class="nb">vars</span><span class="p">(</span><span class="n">module</span><span class="p">))</span> <span class="k">if</span> <span class="n">module</span> <span class="k">else</span> <span class="p">{}</span>
-        <span class="k">if</span> <span class="s2">"ui"</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
-            <span class="k">if</span> <span class="s2">"protocol"</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> declares both protocol and ui, the deprecated "</span>
-                    <span class="s2">"name of protocol"</span>
-                <span class="p">)</span>
-            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> sets ui, which is deprecated; declare protocol"</span><span class="p">,</span>
-                <span class="ne">DeprecationWarning</span><span class="p">,</span>
-                <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">entries</span> <span class="o">=</span> <span class="n">declared</span><span class="p">[</span><span class="s2">"ui"</span><span class="p">]</span>
-        <span class="k">elif</span> <span class="s2">"protocol"</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s2">"protocol"</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
             <span class="n">entries</span> <span class="o">=</span> <span class="n">declared</span><span class="p">[</span><span class="s2">"protocol"</span><span class="p">]</span>
         <span class="k">elif</span> <span class="n">options</span><span class="p">:</span>
             <span class="n">entries</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">protocol</span>
@@ -788,8 +737,6 @@
         <span class="n">keyed</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">UIParam</span><span class="o">.</span><span class="n">NEX</span><span class="p">,</span> <span class="n">AveragesParam</span><span class="p">())</span>
         <span class="n">keyed</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">UIParam</span><span class="o">.</span><span class="n">SWAP_PHASE_FREQ</span><span class="p">,</span> <span class="n">FrequencyDirectionParam</span><span class="p">())</span>
         <span class="bp">cls</span><span class="o">.</span><span class="n">protocol</span> <span class="o">=</span> <span class="n">keyed</span>
-        <span class="k">if</span> <span class="s2">"ui"</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
-            <span class="bp">cls</span><span class="o">.</span><span class="n">ui</span> <span class="o">=</span> <span class="n">keyed</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">options</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">OptionValue</span><span class="p">]:</span>
@@ -1090,21 +1037,6 @@
 
 
 
-<div class="viewcode-block" id="ScannerSequence">
-<a class="viewcode-back" href="../../../generated/pulserver.design.ScannerSequence.html#pulserver.design.ScannerSequence">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">ScannerSequence</span><span class="p">(</span><span class="n">SequencePlugin</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Deprecated name of :class:`SequencePlugin`.</span>
-
-<span class="sd">    Warns</span>
-<span class="sd">    -----</span>
-<span class="sd">    DeprecationWarning</span>
-<span class="sd">        When a class subclasses it.</span>
-<span class="sd">    """</span>
-
-    <span class="n">_deprecated_alias</span> <span class="o">=</span> <span class="kc">True</span></div>
-
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">requested_options</span><span class="p">(</span>
     <span class="n">protocol</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Entry</span><span class="p">],</span> <span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">OptionValue</span><span class="p">]:</span>
@@ -1310,8 +1242,7 @@
 <span class="w">    </span><span class="sd">"""Import a plugin file and instantiate the one SequencePlugin it defines.</span>
 
 <span class="sd">    The module is registered as ``pulserver_plugin_&lt;file stem&gt;``; loading</span>
-<span class="sd">    another file with the same stem replaces it. A subclass of</span>
-<span class="sd">    :class:`ScannerSequence` is a plugin too. ``options`` are the values the</span>
+<span class="sd">    another file with the same stem replaces it. ``options`` are the values the</span>
 <span class="sd">    plugin's :func:`~pulserver.design.option` calls return in place of their</span>
 <span class="sd">    defaults, by option name; the module is executed again for each load, so</span>
 <span class="sd">    each combination of options is a plugin of its own.</span>

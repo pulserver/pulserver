@@ -1,6 +1,6 @@
-﻿explicit\_bands
+﻿band\_arguments
 ===============
 
 .. currentmodule:: pulserver.tools
 
-.. autofunction:: explicit_bands
+.. autofunction:: band_arguments
