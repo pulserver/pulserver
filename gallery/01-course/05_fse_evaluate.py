@@ -134,8 +134,8 @@ plt.show()
 # 3. **Gradient heating: the heaviest train.** Heating follows the gradient
 #    energy over a whole train, not its largest gradient. Every train plays
 #    the same events; only the phase-encode amplitudes differ, set by the
-#    views it reads. So the train of point 1 is designed once more and its
-#    phase encodes are rescaled to the views of the scan's heaviest train,
+#    views it reads. So a copy of the train of point 1 has its phase
+#    encodes rescaled to the views of the scan's heaviest train,
 #    the one of most phase-encode energy. The views come from the same
 #    pypulseqpp sampling and ordering functions the scan is dealt with, so
 #    no train of the scan is heavier, and nothing is added to ``fse3d``.
@@ -242,16 +242,15 @@ class Fse3D(SequencePlugin):
         te = solved.definitions["EffectiveEchoTime"][0]
         rms = np.sqrt(np.mean(np.square(solved.definitions["RefocusingFlipAngles"])))
 
-        # 3. Gradient heating: the same train, its phase encodes rescaled to
-        #    the views of the scan's heaviest train.
+        # 3. Gradient heating: a copy of that train, its phase encodes
+        #    rescaled to the views of the scan's heaviest train.
         centre_echo = int(solved.definitions["BusseCentreEcho"][0])
         heaviest = heaviest_views(
-            busse(system, **bounding),
+            bound,
             lambda: train_views(args, centre_echo),
             n_y,
             n_z,
             encodes=(-1, 1, 2),  # blocks around each echo that hold its encodes
-            units_from=(bound,),
             # What the views depend on: a warm design server works the
             # heaviest train out once per key and keeps it.
             key=repr((n_y, n_z, etl, centre_echo, STARTUP_ECHOES, SAMPLING)),
@@ -304,7 +303,7 @@ print(
 
 # %%
 # A fraction of the fitted train's time, for a protocol whose scan lasts
-# more than half an hour: three short designs and some arithmetic. The
+# more than half an hour: two short designs and some arithmetic. The
 # largest share of a first call is dealing every train's views to find the
 # heaviest; the scanner's warm design server keeps that train for the edits
 # after it, as long as matrix, train length and sampling stay the same, so a
@@ -430,8 +429,8 @@ plt.show()
 #    partitions. In evaluate(), never fit: design a constant train at the
 #    Busse maximum angle with etl + startup echoes, at the centre and edge
 #    views (pulserver.tools.extremes), for TR, echo spacing and the
-#    representative sequence; design it again and rescale its phase encodes
-#    to the heaviest train of the scan (pulserver.tools.heaviest_views, views
+#    representative sequence; rescale the phase encodes of a copy of it to
+#    the heaviest train of the scan (pulserver.tools.heaviest_views, views
 #    from make_cartesian_plane_sampling and make_pclo_order) for the
 #    gradient layout; take the effective TE and the RMS refocusing angle
 #    from the unfitted solve on the centre view; count the
