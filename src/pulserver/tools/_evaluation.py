@@ -308,39 +308,42 @@ def heaviest_views(
     units_from: tuple[pp.Sequence, ...] = (),
     key: str | None = None,
 ) -> pp.Sequence:
-    """Return ``train`` with its phase encodes rescaled to those of the heaviest of ``trains``.
+    """Return a copy of ``train`` with its phase encodes rescaled to those of the heaviest of ``trains``.
 
     ``train`` is one train of the scan as its sequence function designs it,
     the ``k``-th ADC block reading the ``k``-th echo of a train. A view
     ``(line, partition)`` encodes ``ky = (line - n_y // 2) / (n_y / 2)`` and
     ``kz`` alike; ``None`` encodes the centre. The y and z gradients of the
-    blocks at ``encodes``, offsets from each ADC block, are that echo's
-    encodes: each is the same event scaled by the echo's ``ky`` or ``kz``.
-    The unit encodes are read on ``train`` and on ``units_from``, designs of
-    the same sequence function, where an echo carries its view as ``LIN``
-    and ``PAR``. The heaviest train is the one of most phase-encoding
-    gradient energy: each axis' unit encode energy times the sum of its
-    squared encodes. ``trains`` returns the views of every train of the
-    scan; under a warm design server the heaviest is kept for the calls
-    after this one under ``key``, which names what the trains depend on, and
-    the unit energies (:mod:`pulserver.host._memo`). ``train`` is changed in
-    place; its timing and RF are kept.
+    blocks at ``encodes``, offsets from each ADC block, are read as that
+    echo's encodes: an event is one where events of its shape at that offset
+    play in the echoes read on ``train`` and ``units_from`` (designs of the
+    same sequence function whose echoes carry their views as ``LIN`` and
+    ``PAR``), most of them at one amplitude per unit encode, and it plays
+    that amplitude or none. An event of a shape read only on the other side
+    of the ADC, the rewinder of the last echo, takes that unit negated. Every other gradient is kept as designed. The heaviest train is
+    the one of most phase-encoding gradient energy: each axis' unit encode
+    energy times the sum of its squared encodes. ``trains`` returns the views
+    of every train of the scan; under a warm design server the heaviest is
+    kept for the calls after this one under ``key``, which names what the
+    trains depend on, and the unit energies (:mod:`pulserver.host._memo`).
+    The rescaled train is a new sequence, of the timing and RF of ``train``,
+    which is left as designed.
 
     Raises
     ------
     ValueError
-        If a train holds more views than ``train`` has echoes, or an encode
-        of ``train`` has no unit, being played at zero by every echo read.
+        If a train holds more views than ``train`` has echoes.
     """
-    adcs = _adc_blocks(train)
-    # One unit event per encode block, axis and shape: the event of the echo
-    # that plays it largest, over that echo's encode.
-    found: dict[tuple, tuple[Any, float]] = {}
+    read: dict[tuple, list[tuple[Any, float]]] = {}
     for designed in (train, *units_from):
-        _collect_units(designed, n_y, n_z, encodes, found)
-    units = {
-        key: pp.scale_grad(event, 1.0 / scale) for key, (event, scale) in found.items()
-    }
+        for _k, _adc, offset, axis, event, scale in _encode_events(
+            designed, n_y, n_z, encodes
+        ):
+            if scale != 0.0 and event.amplitude != 0.0:
+                read.setdefault((offset, axis, _shape_key(event)), []).append(
+                    (event, scale)
+                )
+    units = {key_: _unit(found) for key_, found in read.items()}
     energy = {"gy": 0.0, "gz": 0.0}
     for (_, axis, _), unit in units.items():
         energy[axis] += _grad_energy(unit)
@@ -357,55 +360,79 @@ def heaviest_views(
         heaviest = _heaviest(trains(), n_y, n_z, energy["gy"], energy["gz"])
         if memo is not None:
             _memo.write(_HEAVIEST, memo, heaviest)
+    adcs = _adc_blocks(train)
     if len(heaviest) > len(adcs):
         raise ValueError(
             f"a train of {len(heaviest)} views is longer than the {len(adcs)} echoes designed"
         )
-    views = list(heaviest) + [None] * (len(adcs) - len(heaviest))
-    for adc, view in zip(adcs, views, strict=True):
-        ky, kz = _view_encode(view, n_y, n_z)
+    targets = [_view_encode(view, n_y, n_z) for view in heaviest]
+    targets += [(0.0, 0.0)] * (len(adcs) - len(heaviest))
+    replaced: dict[int, dict[str, Any]] = {}
+    for k, adc, offset, axis, event, scale in _encode_events(train, n_y, n_z, encodes):
+        unit = _unit_at(units, offset, axis, _shape_key(event))
+        if unit is None or not (
+            event.amplitude == 0.0 or _same(event.amplitude, unit.amplitude * scale)
+        ):
+            continue
+        target = targets[k][0 if axis == "gy" else 1]
+        replaced.setdefault(adc + offset, {})[axis] = pp.scale_grad(unit, target)
+    heaviest_train = pp.Sequence(train.system)
+    for index in range(1, train.libraries().blocks.shape[0] + 1):
+        block = train.get_block(index)
+        if index in replaced:
+            heaviest_train.add_block(*_block_events(block, replaced[index]))
+        else:
+            heaviest_train.add_block(block)
+    heaviest_train.copy_definitions(train)
+    return heaviest_train
+
+
+def _encode_events(sequence, n_y, n_z, encodes):
+    """Yield the echo, ADC block, offset, axis, y or z event and the echo's encode on that axis, of each block at ``encodes``."""
+    labels = sequence.evaluate_labels(evolution="adc")
+    lines, partitions = labels.get("LIN"), labels.get("PAR")
+    for k, adc in enumerate(_adc_blocks(sequence)):
+        scales = (
+            _encode(lines, k, n_y) if lines is not None else 0.0,
+            _encode(partitions, k, n_z) if partitions is not None else 0.0,
+        )
         for offset in encodes:
-            block = train.get_block(adc + offset)
-            replaced = {}
-            for axis, scale in (("gy", ky), ("gz", kz)):
+            block = sequence.get_block(adc + offset)
+            for axis, scale in zip(("gy", "gz"), scales, strict=True):
                 event = getattr(block, axis)
-                if event is None:
-                    continue
-                unit = units.get((offset, axis, _shape_key(event)))
-                if unit is None and axis == "gz":
-                    unit = _from_other_axis(units, offset, _shape_key(event))
-                if unit is None:
-                    if scale == 0.0:
-                        continue
-                    raise ValueError(
-                        f"the {axis} encode {offset:+d} blocks from an echo plays at "
-                        "zero in every echo read"
-                    )
-                replaced[axis] = pp.scale_grad(unit, scale)
-            if replaced:
-                train.set_block(adc + offset, *_block_events(block, replaced))
-    return train
+                if event is not None:
+                    yield k, adc, offset, axis, event, scale
 
 
-def _from_other_axis(units: dict[tuple, Any], offset: int, key: tuple) -> Any:
-    """Return the z unit of a block shape no echo read encodes on z: its y unit, at the z-to-y amplitude ratio of the block's other shapes.
+def _unit(found: list[tuple[Any, float]]) -> Any:
+    """Return the event of one unit encode that most of ``found`` play at their encode."""
+    ratios = np.array([event.amplitude / scale for event, scale in found])
+    agreeing = max(
+        ([i for i, r in enumerate(ratios) if _same(r, ratio)] for ratio in ratios),
+        key=len,
+    )
+    event, scale = max((found[i] for i in agreeing), key=lambda f: abs(f[1]))
+    return pp.scale_grad(event, 1.0 / scale)
 
-    The y and z encodes of a block are one waveform each scaled by its
-    axis' encode, so a shape's z unit is its y unit at the ratio the
-    block's z and y units have wherever both are read. ``None`` where the
-    block has no shape read on both axes, or this one not on y.
+
+def _unit_at(units: dict[tuple, Any], offset: int, axis: str, shape: tuple) -> Any:
+    """Return the unit encode of ``axis`` of ``shape`` at ``offset`` from the ADC, else that at another offset.
+
+    An encode after the echo rewinds the one before it: a unit read on the
+    other side of the ADC is negated. ``None`` where no offset has one.
     """
-    y = units.get((offset, "gy", key))
-    ratios = [
-        units[(o, "gz", k)].amplitude / unit.amplitude
-        for (o, axis, k), unit in units.items()
-        if o == offset and axis == "gy" and (o, "gz", k) in units and unit.amplitude
-    ]
-    if y is None or not ratios:
-        return None
-    z = pp.scale_grad(y, ratios[0])
-    z.channel = "z"
-    return z
+    if (offset, axis, shape) in units:
+        return units[(offset, axis, shape)]
+    for (other, other_axis, other_shape), unit in sorted(
+        units.items(), key=lambda item: (item[0][0] * offset < 0, abs(item[0][0]))
+    ):
+        if other_axis == axis and other_shape == shape:
+            return unit if other * offset > 0 else pp.scale_grad(unit, -1.0)
+    return None
+
+
+def _same(a: float, b: float) -> bool:
+    return abs(a - b) <= 1e-6 * max(abs(a), abs(b))
 
 
 def _heaviest(trains, n_y, n_z, unit_y, unit_z) -> list[tuple[int, int] | None]:
@@ -432,26 +459,6 @@ def _adc_blocks(sequence: pp.Sequence) -> list[int]:
     return [int(b) + 1 for b in np.nonzero(sequence.libraries().blocks[:, 4] > 0)[0]]
 
 
-def _collect_units(sequence, n_y, n_z, encodes, found) -> None:
-    """Keep in ``found`` the largest encode of ``sequence`` per block offset, axis and shape, with its scale."""
-    labels = sequence.evaluate_labels(evolution="adc")
-    lines, partitions = labels.get("LIN"), labels.get("PAR")
-    for k, adc in enumerate(_adc_blocks(sequence)):
-        scales = (
-            _encode(lines, k, n_y) if lines is not None else 0.0,
-            _encode(partitions, k, n_z) if partitions is not None else 0.0,
-        )
-        for offset in encodes:
-            block = sequence.get_block(adc + offset)
-            for axis, scale in zip(("gy", "gz"), scales, strict=True):
-                event = getattr(block, axis)
-                if event is None or scale == 0.0 or event.amplitude == 0.0:
-                    continue
-                key = (offset, axis, _shape_key(event))
-                if key not in found or abs(scale) > abs(found[key][1]):
-                    found[key] = (event, scale)
-
-
 def _encode(values, k: int, n: int) -> float:
     return (int(values[k]) - n // 2) / (n / 2)
 
@@ -466,7 +473,8 @@ def _view_encode(
 
 def _shape_key(event) -> tuple:
     if event.type == "trap":
-        return ("trap", event.delay, event.rise_time, event.flat_time, event.fall_time)
+        times = (event.delay, event.rise_time, event.flat_time, event.fall_time)
+        return ("trap", *np.round(np.asarray(times) * 1e7).astype(int).tolist())
     return (
         "grad",
         event.delay,

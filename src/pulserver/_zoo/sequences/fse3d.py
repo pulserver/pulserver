@@ -246,7 +246,7 @@ class Fse3D(SequencePlugin):
         found = solved_train(fse3d, system, solved)
         # The gradient layout states the heaviest train of the scan: the
         # train's encodes rescaled to the views of the heaviest one.
-        heaviest_views(
+        heaviest = heaviest_views(
             train,
             lambda: _trains(args, found.centre_echo),
             args["n_y"],
@@ -271,7 +271,7 @@ class Fse3D(SequencePlugin):
             rf_layout=echo_train_layout(
                 train, [args["etl"]], [tr], rms_deg=[found.rms_deg]
             ),
-            grad_layout=GradLayout.of([grad_repetition(train, "main", tr)]),
+            grad_layout=GradLayout.of([grad_repetition(heaviest, "main", tr)]),
             echo_spacing=train.definitions["EchoSpacing"][0],
             pixel_bandwidth=pixel_bandwidth(*first_readout(train)),
         )
