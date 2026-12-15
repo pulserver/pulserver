@@ -170,10 +170,9 @@ coil_images = nufft.adjoint(torch.from_numpy(buffer.kspace))
 
 Partitions of a stack of spokes or spirals are placed by
 `kspace_encode_step_2` and carry no kz. Partition `p` of `n` is kz encode
-`p - n // 2`. With that kz the stack is one 3D encoding, which
-`bartorch.linop.NoncartesianSense` decouples by an FFT along the partitions
-when they share the in-plane trajectory. `pics_noncart` fits the maps once in
-3D and solves the volume at once.
+`p - n // 2`. With that kz the stack is one 3D encoding that
+`bartorch.linop.NoncartesianSense` solves at once when the partitions share
+the in-plane trajectory, as `pics_noncart` does.
 
 ## Coil sensitivities, noise and compression
 
@@ -256,9 +255,8 @@ def recon(self, context, branch, data):
 `what` logs the computation once at `INFO` with its time.
 
 `apps.pics` computes where the maps are. An encoding built with
-`device=context.device`, such as `bartorch.linop.CartesianSense`, runs on
-the GPU and streams k-space, maps and solver vectors from the host one coil at
-a time. Non-Cartesian `apps.pics` computes where the trajectory is.
+`device=context.device`, such as `bartorch.linop.CartesianSense`, runs on the
+GPU with the data kept on the host.
 
 A calibration unit (`data.data` is `None`) stores maps for its slice. A
 calibration series leaves maps to the exam through
