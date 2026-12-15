@@ -336,14 +336,14 @@ above govern docstrings.
 | `docs/misc/` | Licensing, related projects, contributors | |
 
 The prose style of one type is not carried into another. An explanation page
-is a TL;DR, a short introduction, *Capabilities* (a list, one
-bold line each, with its code and tests behind a toggle), *Division of
-responsibility* (what the scanner or the engines do), *Method* (a figure and
-a few short subsections) and *Examples*; every heading names a concept; `docs/developer-guide/documentation.md` states the layout.
-Explanations are conceptual:
-implementation design, file layouts, tolerances and test inventories go to
-`docs/developer-guide/internals/`. The explanations are one flat list, in the
-order of the data flow.
+teaches one concept from zero: an opening that states the problem, sections in
+teaching order with every equation followed by its symbol list, a worked
+example, figures, one note box naming the API objects and one tip box naming
+the gallery example; every heading names a concept, and the index is a bare
+toctree. `docs/developer-guide/documentation.md` states the layout.
+Explanations are conceptual: implementation design, file layouts, tolerances
+and test inventories go to `docs/developer-guide/internals/`. The explanations
+are one flat list, in the order of the data flow.
 
 The IR is described in PulSeg's vocabulary: *base block*, *virtual segment*,
 *segment instance*, *execution stream*. *Repetition* is the period
@@ -361,11 +361,8 @@ applications, advanced branches or specialised workflows that are not
 necessary for that core competence. `docs/examples/index.md` carries a Course
 table and a Tours table, which `tests/test_docs.py` holds to the gallery.
 
-An explanation page with more than one `##` section opens with a TL;DR
-admonition (```` ```{admonition} TL;DR ```` with `:class: tldr`) directly
-under its title, at most three one-line bullets stating only what the page
-establishes; landing, API and
-example pages have none, and `tests/test_docs.py` holds both.
+`tests/test_docs.py` holds every explanation page to that layout: no TL;DR, no
+Capabilities list, no second person, one note and one tip.
 
 Figures take their typography, size and layout from `docs/figure_style.py`,
 which sphinx-gallery applies before each script: no script sets font sizes,
