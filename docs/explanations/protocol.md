@@ -43,7 +43,7 @@ where $N_{\text{rep}}$ is the number of repetitions the prescription requires an
 
 A preset is a negative time shown as a word, such as *Minimum* ({class}`~pulserver.protocol.TEPreset`, {class}`~pulserver.protocol.TRPreset`). The plugin maps it to `None` (the shortest), a time, or a function of the limits, and the reply carries the achieved time.
 
-Times travel as integer microseconds and other floats to six significant digits. Resolving a resolved protocol therefore changes nothing, and it gives the same design ({doc}`architecture`).
+Echo, repetition, recovery and preparation times travel as integer microseconds, and other floats to six significant digits. Resolving a resolved protocol therefore changes nothing, and it gives the same design ({doc}`architecture`).
 
 Worked example. The gradient echo receives $T_E$ = *Minimum* with a matrix of 64. The sequence function designs one repetition and reports its shortest echo time, 2760 µs, and a repetition time of 250 000 µs, and the reply carries both. Sending that reply back as a request resolves to $T_E$ = 2760 µs again, because the value is already an integer number of microseconds. A request of 1000 µs is refused with the sequence function's message that the shortest echo time this readout achieves is 2.760 ms.
 
