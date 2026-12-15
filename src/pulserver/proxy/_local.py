@@ -31,7 +31,7 @@ class LocalReconstruction:
     ----------
     store : Path | str
         Design store, one directory per scan, as the design calls write it; read only.
-    plugins : PluginPath
+    plugins : ``PluginPath``
         Directories of reconstruction plugin files, ``<plugin>.py``, in search
         order.
 

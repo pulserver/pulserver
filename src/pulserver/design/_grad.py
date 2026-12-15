@@ -184,7 +184,7 @@ class GradRepetition:
         groups: int = 1,
         duration: float | None = None,
     ) -> GradRepetition | None:
-        """Return the heaviest repetition of ``sequence`` (:meth:`GradShape.heaviest`), ``groups`` groups of ``copies`` a period.
+        """Return the heaviest repetition of ``sequence`` (``GradShape.heaviest``), ``groups`` groups of ``copies`` a period.
 
         A repetition that lasts up to one block raster more than its share of
         the period, the rounding of the delay closing it, is costed over its

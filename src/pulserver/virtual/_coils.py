@@ -28,21 +28,21 @@ _SAMPLES = 32
 HELMET = "HELMET"
 
 #: Semi-axes, in m, left-right, anterior-posterior and head-foot, of the
-#: ellipsoid the loop centres of :data:`HELMET` lie on, centred on the
+#: ellipsoid the loop centres of ``HELMET`` lie on, centred on the
 #: isocentre; loops sit no lower than ``HELMET_LOWEST`` of the head-foot
 #: semi-axis below the centre.
 HELMET_SEMI_AXES = (0.095, 0.115, 0.12)
 HELMET_LOWEST = 0.45
 
-#: Radius, in m, of each loop of :data:`HELMET`.
+#: Radius, in m, of each loop of ``HELMET``.
 HELMET_LOOP_RADIUS = 0.035
 
-#: Samples per axis of the grid :data:`HELMET` is evaluated on: a pitch of
-#: 4 mm over :data:`MODEL_FOV`, fine against the centimetre scale on which a
+#: Samples per axis of the grid ``HELMET`` is evaluated on: a pitch of
+#: 4 mm over ``MODEL_FOV``, fine against the centimetre scale on which a
 #: loop's field varies inside the head.
 _HELMET_SAMPLES = 64
 
-#: Straight segments each loop of :data:`HELMET` is integrated over.
+#: Straight segments each loop of ``HELMET`` is integrated over.
 _HELMET_SEGMENTS = 48
 
 #: Distance, in m, below which the field of a segment is evaluated as at this
@@ -73,12 +73,12 @@ class Coil:
 
     ``name`` is ``transmit/receive``, or one coil's name where it does both.
     Each side is a coil model and the number of its channels the coil takes,
-    or the file of the coil's field maps :func:`coils` reads; a side without
+    or the file of the coil's field maps ``coils`` reads; a side without
     either is one channel of unit sensitivity everywhere, as a body coil is
     taken to be. A model is BART's ``HEAD_2D_8CH`` or ``HEAD_3D_64CH``, of
     which the coil takes the first channels, as ``phantom -S`` selects them,
-    or :data:`HELMET`, an array of that many loops close about the head. A
-    model is sampled on first use over :data:`MODEL_FOV` along the physical
+    or ``HELMET``, an array of that many loops close about the head. A
+    model is sampled on first use over ``MODEL_FOV`` along the physical
     axes and interpolated linearly; ``HEAD_2D_8CH`` is constant along z.
 
     Receive sensitivities are scaled to a root sum of squares of 1 at the
@@ -201,7 +201,7 @@ class Coil:
 
         Returns
         -------
-        dict of str to str
+        dict[str, str]
             Empty unless the transmit maps ``<coil>.npz`` have
             ``<coil>_vops.npz`` beside them. Otherwise: ``vop_file``, the VOP
             file; ``vop_drive_per_hz``, the drive of every channel, in the unit
@@ -210,8 +210,8 @@ class Coil:
             pulse's nominal amplitude at the isocentre through the
             :attr:`default_shim`; ``vop_default_shim``, that shim, a magnitude
             and a phase per channel; and ``vop_head_limit`` and
-            ``vop_local_limit``, :data:`HEAD_SAR_LIMIT` and
-            :data:`LOCAL_SAR_LIMIT`.
+            ``vop_local_limit``, ``HEAD_SAR_LIMIT`` and
+            ``LOCAL_SAR_LIMIT``.
 
         Examples
         --------
@@ -358,7 +358,7 @@ def _sampled(model: str, channels: int) -> np.ndarray:
 
 
 def _helmet_centres(channels: int) -> tuple[np.ndarray, np.ndarray]:
-    """Return the ``(channels, 3)`` centres and outward unit normals of the loops of :data:`HELMET`.
+    """Return the ``(channels, 3)`` centres and outward unit normals of the loops of ``HELMET``.
 
     The centres are spread over the helmet's cap by farthest-point sampling of
     a dense golden-angle spiral, starting from its vertex.
@@ -383,7 +383,7 @@ def _helmet_centres(channels: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _helmet(channels: int) -> np.ndarray:
-    """Return the receive sensitivities of :data:`HELMET` of ``channels`` loops: ``(channels, z, y, x)``.
+    """Return the receive sensitivities of ``HELMET`` of ``channels`` loops: ``(channels, z, y, x)``.
 
     Each is ``Bx + j By`` of a unit current around its loop, by the
     Biot-Savart law over straight segments, at the points of a grid of

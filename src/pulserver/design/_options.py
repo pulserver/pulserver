@@ -81,7 +81,7 @@ def declare_option(
 
     Raises
     ------
-    OptionError
+    ValueError
         If a flag is given choices, any other option is not, ``default`` is
         not among them, there are more than five or ``user`` is not a user
         entry; or, while a plugin loads, if ``name`` or ``user`` is declared
@@ -156,7 +156,7 @@ def loading_options(given: Mapping[str, Any]) -> Iterator[dict[str, OptionValue]
 
     Raises
     ------
-    OptionError
+    ValueError
         On leaving, if ``given`` names an option the module does not declare.
     """
     loading = _Loading(given)

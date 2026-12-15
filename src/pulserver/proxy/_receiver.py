@@ -72,7 +72,7 @@ class DicomReceiver:
 
         Parameters
         ----------
-        images : Sequence[DicomWithName]
+        images : Sequence[``DicomWithName``]
             Images to send; those without a dataset are skipped.
 
         Returns

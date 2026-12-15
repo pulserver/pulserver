@@ -621,7 +621,7 @@ class Protocol(Mapping[ProtocolKey, Any]):
     offset, unitless for the rotation.
 
     The wire carries integer microseconds for a time and the entry's own unit
-    for a float, to six significant digits. :meth:`from_wire` and
+    for a float, to six significant digits. :meth:`~pulserver.design.Protocol.from_wire` and
     :meth:`to_wire` are the only conversions between the two.
 
     Examples
@@ -641,12 +641,12 @@ class Protocol(Mapping[ProtocolKey, Any]):
 
     Parameters
     ----------
-    entries : Mapping[ProtocolKey, Entry]
+    entries : Mapping[``ProtocolKey``, ``Entry``]
         The declared entries the values belong to, as
         :attr:`SequencePlugin.protocol` holds them.
-    values : Mapping[ProtocolKey, Any]
+    values : Mapping[``ProtocolKey``, Any]
         The value of each key, in argument units.
-    presets : Mapping[ProtocolKey, TEPreset | TRPreset], default=None
+    presets : Mapping[``ProtocolKey``, TEPreset | TRPreset], default=None
         The preset each time key shows, by the key its entry declares it with.
     """
 
@@ -684,9 +684,9 @@ class Protocol(Mapping[ProtocolKey, Any]):
 
         Parameters
         ----------
-        entries : Mapping[ProtocolKey, Entry]
+        entries : Mapping[``ProtocolKey``, ``Entry``]
             The declared entries: :attr:`SequencePlugin.protocol`.
-        values : Mapping[ProtocolKey, Any]
+        values : Mapping[``ProtocolKey``, Any]
             Wire values by key: integer microseconds or a preset code for a
             time, the entry's unit for a float, an option for a choice. A key
             of a config or description entry, which holds no value, is left
@@ -749,7 +749,7 @@ class Protocol(Mapping[ProtocolKey, Any]):
         return cls(entries, converted, presets)
 
     def to_wire(self) -> dict[ProtocolKey, float | int | bool | str]:
-        """Return the wire values of the protocol, the inverse of :meth:`from_wire`.
+        """Return the wire values of the protocol, the inverse of :meth:`~pulserver.design.Protocol.from_wire`.
 
         A time showing a preset is its preset code. A float is rounded to six
         significant digits, the precision of a float32 parameter, and a time
@@ -812,7 +812,7 @@ class Protocol(Mapping[ProtocolKey, Any]):
 
         Parameters
         ----------
-        key : ProtocolKey
+        key : ``ProtocolKey``
             A time entry's key.
 
         Returns
@@ -842,7 +842,7 @@ class Protocol(Mapping[ProtocolKey, Any]):
 
         Parameters
         ----------
-        changes : Mapping[ProtocolKey, Any]
+        changes : Mapping[``ProtocolKey``, Any]
             New values by key, in argument units.
 
         Returns

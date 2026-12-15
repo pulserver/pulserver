@@ -45,7 +45,7 @@ def plan_waves(
 
     Returns
     -------
-    dict of str to Any
+    dict[str, Any]
         - ``budget``: the budget it is laid out for, as :class:`WaveBudget`
           fields;
         - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``;
@@ -66,7 +66,7 @@ def plan_waves(
         A region holds ``samples`` samples on each axis it drives, from
         ``offset`` in that axis's memory, -1 on another, sampled at the
         centres of the raster intervals from ``start_us``, in µs from the
-        block's start, as :func:`sample_wave` samples them.
+        block's start, as ``sample_wave`` samples them.
 
     Raises
     ------
@@ -200,7 +200,7 @@ def gradient_stretch(
 
     Returns
     -------
-    dict of str to Any
+    dict[str, Any]
         - ``first_position``, ``num_positions``: execution-stream position of
           its first block, and the positions it spans;
         - ``duration_us``: its played duration, in µs;
@@ -253,7 +253,7 @@ def heaviest_repetitions(
 
     Returns
     -------
-    list of dict of str to Any
+    list[dict[str, Any]]
         One per sequence, as :func:`gradient_stretch` returns a stretch,
         without samples: ``first_position`` and ``num_positions``, the
         execution-stream positions of the repetition; ``duration_us``;

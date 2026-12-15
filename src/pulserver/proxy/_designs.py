@@ -76,7 +76,7 @@ class Design:
     def sequence_waveforms(self) -> list[Any]:
         """The ISMRMRD waveforms describing the chain to a simulation.
 
-        See :func:`~pulserver.proxy._seqdesc.waveforms`. Built on first use and
+        See ``waveforms``. Built on first use and
         kept with the design.
         """
         return waveforms(

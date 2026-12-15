@@ -241,7 +241,7 @@ def format_listing(parameters: Mapping[ProtocolKey, Parameter]) -> str:
 
     Parameters
     ----------
-    parameters : mapping of ProtocolKey to Parameter
+    parameters : dict[str, ``Parameter``]
         The entries in reply order.
 
     Returns
@@ -281,12 +281,12 @@ def parse_listing(text: str) -> dict[ProtocolKey, Parameter]:
     Parameters
     ----------
     text : str
-        A block as :func:`format_listing` writes it; lines may be commented
+        A block as :func:`~pulserver.protocol.format_listing` writes it; lines may be commented
         out with ``#``. A name outside the interpreter's table is kept as text.
 
     Returns
     -------
-    dict of ProtocolKey to Parameter
+    dict[str, ``Parameter``]
         The entries in block order.
 
     Examples
@@ -340,9 +340,9 @@ def format_values(
 
     Parameters
     ----------
-    values : mapping of ProtocolKey to float, int, bool or str
+    values : dict[str, float | int | bool | str]
         Values to send; each key must be in ``listing``.
-    listing : mapping of ProtocolKey to Parameter
+    listing : dict[str, ``Parameter``]
         The schema that gives each value its kind and options.
 
     Returns
@@ -404,15 +404,15 @@ def parse_values(
     Parameters
     ----------
     text : str
-        A block as :func:`format_values` writes it.
-    listing : mapping of ProtocolKey to Parameter
+        A block as :func:`~pulserver.protocol.format_values` writes it.
+    listing : dict[str, ``Parameter``]
         The schema the values are read against.
-    unlisted : {"refuse", "skip"}
-        What to do with a line naming a parameter ``listing`` does not declare.
+    unlisted : str
+        ``"refuse"`` or ``"skip"``: what to do with a line naming a parameter ``listing`` does not declare.
 
     Returns
     -------
-    dict of ProtocolKey to float, int, bool or str
+    dict[str, float | int | bool | str]
         Values of the editable entries named in ``text``.
 
     Raises
@@ -494,21 +494,21 @@ def format_validation(
 
     Whitespace in the info text, newlines included, is folded to single spaces.
     With ``rf_layout``, a valid reply that holds an RF layout continues with
-    its ``[RfLayout]`` block, as :func:`format_rf_layout` formats it over
+    its ``[RfLayout]`` block, as ``format_rf_layout`` formats it over
     ``listed_peak_hz``. With ``grad_layout``, a valid reply that holds a
     gradient layout continues with its ``[GradLayout]`` block, as
-    :func:`format_grad_layout` formats it. With ``tr_padding`` not ``None``,
+    ``format_grad_layout`` formats it. With ``tr_padding`` not ``None``,
     a valid reply continues with the ``[Padding]`` block
-    (:func:`format_tr_padding`), with the evaluation's periods. A valid reply whose evaluation states a figure for
+    (``format_tr_padding``), with the evaluation's periods. A valid reply whose evaluation states a figure for
     display ends with a ``[Display]`` block of ``Name: value`` lines, one per
     figure stated: ``EchoSpacing`` and ``FrameTime`` in seconds,
     ``PixelBandwidth`` in Hz.
 
     Parameters
     ----------
-    validation : Validation
+    validation : ``Validation``
         The reply to format.
-    listing : mapping of ProtocolKey to Parameter
+    listing : dict[str, ``Parameter``]
         The schema of ``validation.values``.
     rf_layout : bool
         Append the ``[RfLayout]`` block.
@@ -602,20 +602,20 @@ def parse_validation(text: str, listing: Mapping[ProtocolKey, Parameter]) -> Val
     r"""Read a ``validate`` reply.
 
     The ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]`` blocks are left
-    to :func:`parse_rf_layout`, :func:`parse_grad_layout` and
-    :func:`parse_tr_padding`; the ``[Display]`` block is read into
-    :attr:`Validation.display`.
+    to ``parse_rf_layout``, ``parse_grad_layout`` and
+    ``parse_tr_padding``; the ``[Display]`` block is read into
+    ``Validation.display``.
 
     Parameters
     ----------
     text : str
-        A reply as :func:`format_validation` writes it.
-    listing : mapping of ProtocolKey to Parameter
+        A reply as :func:`~pulserver.protocol.format_validation` writes it.
+    listing : dict[str, ``Parameter``]
         The schema the value block is read against.
 
     Returns
     -------
-    Validation
+    ``Validation``
         ``duration`` is ``None`` for ``VALID ?``; ``rf_layout``,
         ``grad_layout`` and ``periods`` are not read.
 
@@ -1172,7 +1172,7 @@ def parse_tr_padding(text: str) -> bool | None:
     Raises
     ------
     ValueError
-        If the block is malformed (:func:`parse_design_periods`).
+        If the block is malformed (``parse_design_periods``).
     """
     found = _padding(text)
     return None if found is None else found[0]

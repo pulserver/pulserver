@@ -245,10 +245,10 @@ class SequencePlugin:
     float32 parameter, so a reply stored in scanner parameters and sent back
     evaluates to itself.
 
-    :meth:`validate` evaluates a request with :meth:`evaluate`, and
-    :meth:`design` generates and writes it with :meth:`generate`. A subclass
-    overrides the hooks :meth:`evaluate` and :meth:`generate`, and does not
-    override :meth:`validate` or :meth:`design`.
+    :meth:`~pulserver.design.SequencePlugin.validate` evaluates a request with :meth:`~pulserver.design.SequencePlugin.evaluate`, and
+    :meth:`~pulserver.design.SequencePlugin.design` generates and writes it with :meth:`~pulserver.design.SequencePlugin.generate`. A subclass
+    overrides the hooks :meth:`~pulserver.design.SequencePlugin.evaluate` and :meth:`~pulserver.design.SequencePlugin.generate`, and does not
+    override :meth:`~pulserver.design.SequencePlugin.validate` or :meth:`~pulserver.design.SequencePlugin.design`.
 
     Attributes
     ----------
@@ -259,9 +259,9 @@ class SequencePlugin:
         :class:`pypulseqpp.Sequence` or a list of them, which is a chain: the
         prescans first and the main sequence last. The defaults the listing
         shows are those of its signature, so a :func:`functools.partial` is a
-        sequence function too. :meth:`generate` calls it, and so does an
-        :meth:`evaluate` that designs the sequence; the default
-        :meth:`evaluate` does not.
+        sequence function too. :meth:`~pulserver.design.SequencePlugin.generate` calls it, and so does an
+        :meth:`~pulserver.design.SequencePlugin.evaluate` that designs the sequence; the default
+        :meth:`~pulserver.design.SequencePlugin.evaluate` does not.
     protocol : mapping
         The entries the operator edits, by key: the interpreter's parameter
         names, which are the members of
@@ -269,10 +269,10 @@ class SequencePlugin:
         :class:`~pulserver.protocol.UIParam` collects. A plain string naming an
         entry is stored as its member. Empty by default. An entry that states
         its ``default`` may bind a name the app does not take; it is then read
-        by the plugin's own :meth:`evaluate` and :meth:`generate`, which do
+        by the plugin's own :meth:`~pulserver.design.SequencePlugin.evaluate` and :meth:`~pulserver.design.SequencePlugin.generate`, which do
         not pass it to the app. The options the plugin module declares with
         :func:`~pulserver.design.declare_option` are added, each an
-        :class:`OptionParam` at its user entry, named in the user entry's
+        ``OptionParam`` at its user entry, named in the user entry's
         name.
     strict_limits : bool
         Whether a design that exceeds a limit is refused as designed. By
@@ -353,14 +353,14 @@ class SequencePlugin:
         """Return the protocol with its schema, at the sequence function's defaults.
 
         An argument defaulting to ``None`` shows the preset that requests
-        ``None``. The ``PRESCRIPTION`` entries of :mod:`pulserver.protocol`
+        ``None``. The ``PRESCRIPTION`` entries of ``pulserver.protocol``
         follow the declared ones, not editable in the UI: the offset at zero
         (mm), the rotation at the identity.
 
         Returns
         -------
         dict
-            :class:`~pulserver.protocol.Parameter` by key, in the order the
+            ``pulserver.protocol.Parameter`` by key, in the order the
             interpreter lists them.
 
         Examples
@@ -407,7 +407,7 @@ class SequencePlugin:
         The hook a subclass overrides to check a protocol and to state what the
         console shows with it. Returning ``None`` is returning
         ``Evaluation(protocol)``. An exception makes the protocol invalid, as
-        :meth:`validate` describes.
+        :meth:`~pulserver.design.SequencePlugin.validate` describes.
 
         The default accepts the protocol unchanged with no scan time estimate,
         and does not call the sequence function.
@@ -415,7 +415,7 @@ class SequencePlugin:
         A console waits for each evaluation, so an override is a simplified
         design: it states the scan time exactly, an upper bound of the RF
         and a repetition whose gradients stand for the scan's, and leaves to
-        :meth:`generate` what takes a solve, an optimization or the whole
+        :meth:`~pulserver.design.SequencePlugin.generate` what takes a solve, an optimization or the whole
         scan.
 
         Parameters
@@ -453,7 +453,7 @@ class SequencePlugin:
     def generate(
         self, system: pp.Opts, protocol: Protocol
     ) -> pp.Sequence | list[pp.Sequence]:
-        """Return what :meth:`design` writes for a protocol.
+        """Return what :meth:`~pulserver.design.SequencePlugin.design` writes for a protocol.
 
         The hook a subclass overrides to build the sequence. The default
         returns ``app(system, **protocol.arguments)``.
@@ -501,7 +501,7 @@ class SequencePlugin:
 
         The request is in wire values, completed with the initial values of the
         entries it omits. It is converted to a :class:`Protocol`, its
-        prescription rotation is checked to be orthonormal, and :meth:`evaluate`
+        prescription rotation is checked to be orthonormal, and :meth:`~pulserver.design.SequencePlugin.evaluate`
         runs; nothing is generated. This is the one boundary between a request
         and the code of a plugin.
 
@@ -522,21 +522,21 @@ class SequencePlugin:
         ``info`` is ``"<ExceptionType> in <Plugin>.evaluate"``.
 
         ``exam``, the directory of the current exam's cache, is passed to
-        :meth:`evaluate` as its ``exam`` argument where it takes one, and read
+        :meth:`~pulserver.design.SequencePlugin.evaluate` as its ``exam`` argument where it takes one, and read
         with :func:`load_exam`.
 
         Parameters
         ----------
         system : pypulseqpp.Opts
             The scanner limits the sequence is designed under.
-        request : Mapping[ProtocolKey, Any]
+        request : Mapping[``ProtocolKey``, Any]
             Wire values by key; keys it omits keep their initial values.
         exam : Path or str, optional
             Directory of the current exam's cache.
 
         Returns
         -------
-        Validation
+        ``Validation``
             The evaluated protocol in wire values, scan time, note and
             layouts where valid; the request and the reason where not.
 
@@ -575,7 +575,7 @@ class SequencePlugin:
     ) -> tuple[Validation, list[str]]:
         """Write the sequence of a request into ``directory`` as signed binary Pulseq.
 
-        The request is evaluated as in :meth:`validate`, :meth:`generate`
+        The request is evaluated as in :meth:`~pulserver.design.SequencePlugin.validate`, :meth:`~pulserver.design.SequencePlugin.generate`
         builds the sequence of the requested protocol, and each sequence is
         written into ``directory``, which must exist. The request is designed
         as it stands: a request that evaluates to other values is designed
@@ -592,15 +592,15 @@ class SequencePlugin:
         ``sequence_prescan<n>.seq``, ``n`` counting from 2, or
         ``sequence_main.seq`` for the last, and each file names the next as its
         ``NextSequence`` definition, so the chain is one scan. ``exam`` is
-        passed to :meth:`evaluate` and :meth:`generate` as :meth:`validate`
+        passed to :meth:`~pulserver.design.SequencePlugin.evaluate` and :meth:`~pulserver.design.SequencePlugin.generate` as :meth:`~pulserver.design.SequencePlugin.validate`
         passes it.
 
         Parameters
         ----------
         system : pypulseqpp.Opts
             The scanner limits the sequence is designed under.
-        request : Mapping[ProtocolKey, Any]
-            Wire values by key, as :meth:`validate` takes them.
+        request : Mapping[``ProtocolKey``, Any]
+            Wire values by key, as :meth:`~pulserver.design.SequencePlugin.validate` takes them.
         directory : Path or str
             Existing directory the files are written into.
         exam : Path or str, optional
@@ -608,8 +608,8 @@ class SequencePlugin:
 
         Returns
         -------
-        Validation
-            As :meth:`validate` returns it.
+        ``Validation``
+            As :meth:`~pulserver.design.SequencePlugin.validate` returns it.
         list of str
             Written paths in play order, prescans first; empty for an invalid
             request, for which nothing is written.
@@ -650,7 +650,7 @@ class SequencePlugin:
         exam: Path | str | None = None,
         definitions: Mapping[str, Any] | None = None,
     ) -> tuple[Validation, list[str], list[tuple[Path, pp.Sequence]]]:
-        """Return what :meth:`design` returns, with each written path and its sequence as written.
+        """Return what :meth:`~pulserver.design.SequencePlugin.design` returns, with each written path and its sequence as written.
 
         Each file also sets ``definitions``, where given.
         """
@@ -679,7 +679,7 @@ class SequencePlugin:
 
     @property
     def reads_exam(self) -> bool:
-        """Whether :meth:`evaluate` or :meth:`generate` takes ``exam``."""
+        """Whether :meth:`~pulserver.design.SequencePlugin.evaluate` or :meth:`~pulserver.design.SequencePlugin.generate` takes ``exam``."""
         return any(_takes_exam(hook) for hook in (self.evaluate, self.generate))
 
     def _validated(
@@ -967,9 +967,8 @@ def load_sequence_plugin(
     Raises
     ------
     ValueError
-        If the file defines no SequencePlugin subclass, or more than one.
-    OptionError
-        If ``options`` names an option the plugin does not declare, or gives
+        If the file defines no SequencePlugin subclass, or more than one; or
+        if ``options`` names an option the plugin does not declare, or gives
         one a value it does not take.
 
     Examples

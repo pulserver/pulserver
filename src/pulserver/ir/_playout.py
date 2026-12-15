@@ -73,14 +73,14 @@ def playout(
         Also return what each block plays, under the keys of :func:`played_blocks`.
     pulses : bool, default=True
         With ``waveforms``, include the RF pulses.
-    prescan : Prescan, default=None
+    prescan : ``Prescan``, default=None
         Play this receive-gain calibration instead of the scan.
     cache_ext : str, default='.pseg'
         Extension of the cache, dot included.
 
     Returns
     -------
-    dict of str to Any
+    dict[str, Any]
         - ``mode``, ``memory_samples``, ``slots``: how :func:`plan_waves`
           holds the waves, the samples per axis it reserves, and the slots
           of a position's ring;
@@ -181,7 +181,7 @@ def channel_drives(
     ----------
     seq_path : Path | str
         The first file of the chain; the cache is the file beside it.
-    prescan : Prescan, default=None
+    prescan : ``Prescan``, default=None
         The prescan to read the drives of; None reads the scan's.
     cache_ext : str, default='.pseg'
         Extension of the cache, dot included.
@@ -221,7 +221,7 @@ def receive_calibration(
 
     Returns
     -------
-    dict of str to Any
+    dict[str, Any]
         ``generated`` (True for the generated, prescan-only subsequence),
         ``lead`` (the prescan-only subsequence played before it, -1 for
         none),

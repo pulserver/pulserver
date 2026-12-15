@@ -152,7 +152,7 @@ class DesignIntake:
         return int(self._server.server_address[1])
 
     def start(self) -> None:
-        """Serve requests in a thread of its own until :meth:`close`.
+        """Serve requests in a thread of its own until :meth:`~pulserver.proxy.DesignIntake.close`.
 
         Examples
         --------

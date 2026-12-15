@@ -305,14 +305,14 @@ class CompressChannels(Gadget):
     ``grid`` every readout is taken as sampled on its grid. A readout whose
     grid is of another length than the basis's, as that of a field pair
     sampled on its own matrix, is projected by the basis resampled onto its
-    grid by physical position (:func:`geometric_basis_on`), the two grids'
+    grid by physical position (``geometric_basis_on``), the two grids'
     ``(columns, fov)`` given by ``geometry(space)`` for their encoding
     spaces; without ``geometry`` it cannot be projected.
 
     With ``batch`` above 1, readouts after the basis are held and given on
     projected together, in the order they arrived, by one product on the
     reconstruction's device (``context.device``, the host where ``None``;
-    :func:`projected_readouts`): once ``batch`` are held, and at a readout
+    ``projected_readouts``): once ``batch`` are held, and at a readout
     that ends an image or a segment (``LAST_IN_SLICE``, ``CONTRAST``,
     ``PHASE``, ``REPETITION``, ``SET``, ``AVERAGE``, ``SEGMENT`` or
     ``MEASUREMENT``), so a unit closing at any of them waits for none. A

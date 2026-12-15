@@ -86,7 +86,7 @@ class ReceiveNoise:
 
         Parameters
         ----------
-        tissue : Tissue
+        tissue : ``Tissue``
             The sampled phantom, received by an array.
         std : float
             Standard deviation of the real and of the imaginary part of a

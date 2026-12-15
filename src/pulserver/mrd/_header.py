@@ -76,7 +76,7 @@ class EncodingSpace:
         Extent along ``kspace_encode_step_1`` and ``kspace_encode_step_2``.
     loops
         Counters that vary in this space and are laid out as axes, outermost
-        first: those of :data:`LOOP_COUNTERS`, and ``segment`` when
+        first: those of ``LOOP_COUNTERS``, and ``segment`` when
         :meth:`from_header` was asked for it.
     loop_sizes
         Extent of each counter in ``loops``.
@@ -152,8 +152,8 @@ class EncodingSpace:
             Position in the header's encoding list.
         loops : Iterable[str], default=None
             Counters to lay out as axes where the header gives them more than one
-            value, in the order of :data:`LOOP_COUNTERS` followed by ``segment``;
-            ``None`` takes every counter of :data:`LOOP_COUNTERS`.
+            value, in the order of ``LOOP_COUNTERS`` followed by ``segment``;
+            ``None`` takes every counter of ``LOOP_COUNTERS``.
 
         Raises
         ------
@@ -329,6 +329,6 @@ class EncodingSpace:
 
     @property
     def shape(self) -> tuple[int, ...]:
-        """Shape of a buffer of this space, named by :attr:`axes`."""
+        """Shape of a buffer of this space, named by :attr:`~pulserver.mrd.EncodingSpace.axes`."""
         varying = tuple(extent for _, extent in self.extents if extent > 1)
         return (self.coils, *varying, self.readout)

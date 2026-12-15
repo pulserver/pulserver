@@ -186,7 +186,7 @@ class ReadoutTable:
         ``int32`` samples per readout.
     dwell : ndarray
         ``float64`` dwell time, in seconds.
-    labels : dict of str to ndarray
+    labels : dict[str, ndarray]
         Every label the sequence writes, with the ``int32`` value in force at
         each readout. Labels the sequence never writes are absent.
     center_sample : ndarray

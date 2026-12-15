@@ -48,7 +48,7 @@ class CheckLimits:
     """Limits and models checked on a chain beyond those of ``pypulseqpp.Opts``.
 
     Nerve stimulation, mechanical resonance and acoustic limits, and the VOPs
-    and SAR limits of :func:`sar_ratios`.
+    and SAR limits of ``sar_ratios``.
 
     Attributes
     ----------
@@ -62,7 +62,7 @@ class CheckLimits:
         axes. Without any, the resonance check is left out.
     vops
         VOPs and the global SAR matrices of their body models, or the ``.mat``
-        or ``.npz`` file holding them, which :func:`sar_ratios` reads. The
+        or ``.npz`` file holding them, which ``sar_ratios`` reads. The
         ratios are reported, never refused on their value; VOPs written for
         another transmit configuration are refused.
     drive_per_hz
@@ -77,7 +77,7 @@ class CheckLimits:
         file's ``metadata["transmit"]`` must name the same one.
     vop_head_limit, vop_local_limit
         The scanner's head and local SAR limits, W/kg, in its current
-        operating mode; :func:`sar_ratios` needs both.
+        operating mode; ``sar_ratios`` needs both.
     adc_gap
         Least time in s from the end of one ADC to the start of the next: the
         receiver's start packet for a readout must not fall inside, or just
@@ -245,7 +245,7 @@ def check_limits(
     trigger's delay and duration), or a raster that is neither a whole
     multiple nor a whole fraction of the scanner's, is a problem naming its
     block, which :func:`convert` refuses. VOPs are not checked here: see
-    :func:`sar_ratios`.
+    ``sar_ratios``.
 
     Parameters
     ----------
@@ -262,8 +262,8 @@ def check_limits(
         ``(path, sequence)`` pairs of the chain as ``mrd._sequence.designed_chain``
         returns them, checked in place of reading the files and rotated in
         place.
-    spl_levels : Sequence[SplLevels], default=None
-        One per file of the chain, as :func:`spl_levels` returns them for
+    spl_levels : Sequence[``SplLevels``], default=None
+        One per file of the chain, as ``spl_levels`` returns them for
         ``rotation``, held to the limits in place of computing them.
     readings : dict, default=None
         Filled, where given, with the largest reading over the chain of the
@@ -733,7 +733,7 @@ def spl_levels(
 
     Returns
     -------
-    list of SplLevels
+    list of ``SplLevels``
         One per file, in play order.
 
     Raises
@@ -780,7 +780,7 @@ def sar_ratios(
 
     Returns
     -------
-    list of SarRatio
+    list of ``SarRatio``
         One per file, in play order.
 
     Raises

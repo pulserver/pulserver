@@ -96,7 +96,7 @@ class DesignStore:
     scanner names it after the scan, and the reconstruction finds a series'
     design from the scan and the identifier its header carries. A design
     directory holds the Pulseq files of its chain, its IR cache and
-    :data:`MANIFEST`. It is written in a stage and renamed into place, so a
+    ``MANIFEST``. It is written in a stage and renamed into place, so a
     reader sees a design whole or not at all, and two processes writing one
     design leave one directory. A scan plays one design, so committing a
     design removes the scan's others. A design whose sequence sets
@@ -367,7 +367,7 @@ class DesignStore:
         return buffer.getvalue()
 
     def receive(self, bundle: bytes, design: str | None = None) -> str:
-        """Store a bundle :meth:`pack` made, after checking it; return its identifier.
+        """Store a bundle :meth:`~pulserver.host.DesignStore.pack` made, after checking it; return its identifier.
 
         The bundle's manifest must name a SHA-256 identity and the identifier
         of that identity, which must be ``design`` when one is given; every
@@ -378,7 +378,7 @@ class DesignStore:
         Parameters
         ----------
         bundle : bytes
-            Output of :meth:`pack`.
+            Output of :meth:`~pulserver.host.DesignStore.pack`.
         design : str, default=None
             Identifier the bundle must hold.
 
@@ -390,7 +390,7 @@ class DesignStore:
         Raises
         ------
         ValueError
-            If the bundle is not a design :meth:`pack` makes, is not
+            If the bundle is not a design :meth:`~pulserver.host.DesignStore.pack` makes, is not
             ``design``, or a file differs from its manifest.
 
         Examples

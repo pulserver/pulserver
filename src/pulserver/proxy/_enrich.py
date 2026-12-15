@@ -140,7 +140,7 @@ class SequenceTable:
 
     Attributes
     ----------
-    counters : dict of str to ndarray
+    counters : dict[str, ndarray]
         Every label of ``MRD_COUNTERS`` some file of the chain writes, one
         ``int32`` value per readout, 0 in a file that never writes it. A
         counter no file writes is absent, and 0 on every readout.
@@ -156,7 +156,7 @@ class SequenceTable:
         ``int8`` axes of k a readout carries as its trajectory: every axis its
         encoding space varies along, up to the last, including those constant
         across the readout; 0 for a readout whose k does not move and for
-        every readout of a Cartesian space not :attr:`TableSpace.ramp_sampled`.
+        every readout of a Cartesian space not ``TableSpace.ramp_sampled``.
     sample_time_us : ndarray
         ``float32`` dwell, in µs.
     encoding_space : ndarray
@@ -165,11 +165,11 @@ class SequenceTable:
         ``float64`` centre of each readout's slice along the logical slice
         axis from the field-of-view centre, in m: the ``SlicePositions`` entry
         its ``SLC`` indexes, in a file whose readouts are slices of a stack
-        (:class:`TableSpace`), and 0 elsewhere.
+        (``TableSpace``), and 0 elsewhere.
     spaces : tuple of TableSpace
         Numbered in chain order: each subsequence's primary space, then its
         navigator space when it has ``NAV`` readouts.
-    sequence_parameters : dict of str to list of float
+    sequence_parameters : dict[str, list[float]]
         From the ``SequenceDefinitions`` of the main
         sequence, the last of the chain, so that a prescan, such as the
         gradient-echo calibration ahead of an accelerated EPI, does not
@@ -186,7 +186,7 @@ class SequenceTable:
         ``(b, g)`` read from the table file the first file of the chain to
         name one names (:func:`pypulseqpp.io.get_diffusion_table`); None when
         no file names one or the table cannot be read.
-    recon_parameters : dict of str to str
+    recon_parameters : dict[str, str]
         The definitions the chain's files list in ``ReconParameters``
         (:func:`pulserver.design.set_recon_parameters`), by name, their values as
         written; a later file's value replaces an earlier one's.
@@ -689,8 +689,8 @@ def enrich_header(header: Any, table: SequenceTable) -> None:
     For every space, sets ``reconSpace`` from the sequence's matrix and field
     of view when defined, and ``encodedSpace`` from them with the readout of a
     Cartesian space widened to the samples of its full echo
-    (:attr:`TableSpace.readout_samples`) and its partitions to those its
-    readouts encode where they exceed the matrix (:attr:`TableSpace.partitions`),
+    (``TableSpace.readout_samples``) and its partitions to those its
+    readouts encode where they exceed the matrix (``TableSpace.partitions``),
     the field of view along each growing in proportion, so that the ratio of
     the encoded to the reconstructed field of view is the oversampling. ``encodingLimits`` are the extremes of
     the counters of its readouts, with the centre the sequence defines for
@@ -701,7 +701,7 @@ def enrich_header(header: Any, table: SequenceTable) -> None:
     becomes the ``diffusion_table`` user parameter string, one ``x y z b`` row
     per volume (:func:`pulserver.mrd.diffusion_table`). Each recon parameter
     of the table becomes a user parameter string of its name, and
-    :func:`acceleration_per_solve` the ``ACCELERATION_PER_SOLVE`` one.
+    ``acceleration_per_solve`` the ``ACCELERATION_PER_SOLVE`` one.
 
     Parameters
     ----------
@@ -1103,7 +1103,7 @@ def _map_readouts(
 def _encoded_partitions(
     partitions: np.ndarray | None, members: Any, centre: int | None
 ) -> int | None:
-    """Return :attr:`TableSpace.partitions` of the readouts ``members``."""
+    """Return ``TableSpace.partitions`` of the readouts ``members``."""
     if partitions is None or centre is None:
         return None
     written = np.asarray(partitions)[members]
@@ -1316,7 +1316,7 @@ def _encoding_space(space: TableSpace, current: Any, *, widened: bool = False) -
 
     With ``widened``, a defined matrix has as many samples along the readout as
     the space's full echo, and as many partitions as its readouts encode where
-    those are more than it states (:attr:`TableSpace.partitions`); a defined
+    those are more than it states (``TableSpace.partitions``); a defined
     field of view grows along each axis in the same proportion.
     """
     grown = 1.0

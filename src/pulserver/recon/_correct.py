@@ -152,7 +152,7 @@ def gradient_unwarped(
     return corrected if isinstance(image, torch.Tensor) else corrected.cpu().numpy()
 
 
-#: Voxels the corrections a stream keeps (:func:`gradient_unwarped`'s
+#: Voxels the corrections a stream keeps (``gradient_unwarped``'s
 #: ``cache``) may span together, about two whole-head volumes; the oldest
 #: are dropped beyond it. A correction holds about 60 bytes a voxel, its
 #: displacement field and sample positions: some 0.7 GB for a 176 x 256 x 256
@@ -269,7 +269,7 @@ def fermi_filtered(image: Any, axes: tuple[int, ...] | None = None) -> np.ndarra
 
 
 def fermi_profile(extent: tuple[int, ...], axis: int) -> np.ndarray:
-    """Return the Fermi window of :func:`fermi_filtered` over ``extent`` along ``axis``, through the centre of the other axes."""
+    """Return the Fermi window of ``fermi_filtered`` over ``extent`` along ``axis``, through the centre of the other axes."""
     import bartorch
 
     window = bartorch.fermi_window(tuple(int(n) for n in extent))
@@ -291,7 +291,7 @@ SWITCH_WORDS = {
 
 
 def _stated(header: Any, name: str, default: bool) -> bool:
-    """Whether the recon parameter ``name`` of ``header`` turns its correction on; ``default`` where it is absent or neither a number nor one of :data:`SWITCH_WORDS`."""
+    """Whether the recon parameter ``name`` of ``header`` turns its correction on; ``default`` where it is absent or neither a number nor one of ``SWITCH_WORDS``."""
     from ..mrd._metadata import user_parameter
 
     value = user_parameter(header, name, None)
@@ -328,16 +328,16 @@ class Corrections:
     In order:
 
     1. the Fermi filter of the k-space of each complex image the solve returns
-       (:func:`fermi_filtered`), history ``FERMI``;
-    2. gradient nonlinearity correction (:func:`gradient_unwarped`), history
+       (``fermi_filtered``), history ``FERMI``;
+    2. gradient nonlinearity correction (``gradient_unwarped``), history
        ``GRADUNWARP``, where the header states the coil's table;
     3. the division of the magnitude images by the receive field
-       (:class:`IntensityCorrection`), history ``N4``; real, imaginary and
+       (``IntensityCorrection``), history ``N4``; real, imaginary and
        phase images are sent as reconstructed.
 
     The header's recon parameter ``KSpaceFilter``, ``GradientUnwarp`` or
     ``IntensityCorrection`` turns its step off where it is 0 or one of the
-    off words of :data:`SWITCH_WORDS`, and on where it is any other number or
+    off words of ``SWITCH_WORDS``, and on where it is any other number or
     an on word; where the header states none, or a value of neither kind, the
     argument decides.
     Which steps are on, and why any is off, is logged when the stream starts;
@@ -410,14 +410,14 @@ class Corrections:
         )
 
     def filtered(self, image: Any, axes: tuple[int, ...] | None = None) -> Any:
-        """Return ``image`` Fermi filtered (:func:`fermi_filtered`) where the filter is on; ``image`` itself otherwise or where it fails.
+        """Return ``image`` Fermi filtered (``fermi_filtered``) where the filter is on; ``image`` itself otherwise or where it fails.
 
         Parameters
         ----------
         image : array_like
             Complex image, the last axes the image plane or volume.
         axes : tuple of int, default=None
-            Axes the filter acts over; ``None`` is :func:`fermi_filtered`'s default.
+            Axes the filter acts over; ``None`` is ``fermi_filtered``'s default.
 
         Returns
         -------
@@ -453,7 +453,7 @@ class Corrections:
         return filtered
 
     def unwarped(self, image: Any, context: Any, data: Any, planes: Any = None) -> Any:
-        """Return ``image`` corrected for gradient nonlinearity (:func:`gradient_unwarped`, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream.
+        """Return ``image`` corrected for gradient nonlinearity (``gradient_unwarped``, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream.
 
         Parameters
         ----------
@@ -464,7 +464,7 @@ class Corrections:
         data : ReconData
             The unit the image was reconstructed from, for its geometry.
         planes : Any, default=None
-            Per-plane geometries of a stack of slices, as :func:`gradient_unwarped` takes them.
+            Per-plane geometries of a stack of slices, as ``gradient_unwarped`` takes them.
 
         Returns
         -------
@@ -499,7 +499,7 @@ class Corrections:
     def intensity_corrected(
         self, results: Any, data: Any, by_plane: bool = False
     ) -> Any:
-        """Return ``results`` with their magnitude images divided by the receive field (:class:`IntensityCorrection`, of each plane where ``by_plane``) where the correction is on.
+        """Return ``results`` with their magnitude images divided by the receive field (``IntensityCorrection``, of each plane where ``by_plane``) where the correction is on.
 
         Parameters
         ----------

@@ -152,12 +152,12 @@ class AcquisitionBucket:
     data
         Imaging acquisitions.
     datastats
-        One :class:`AcquisitionBucketStats` per encoding space in ``data``.
+        One ``AcquisitionBucketStats`` per encoding space in ``data``.
     ref
         Parallel-imaging calibration acquisitions. One flagged as calibration and
         imaging appears in both ``data`` and ``ref``.
     refstats
-        One :class:`AcquisitionBucketStats` per encoding space in ``ref``.
+        One ``AcquisitionBucketStats`` per encoding space in ``ref``.
     waveforms
         Waveforms received with the stream.
     acquisitions
@@ -310,7 +310,7 @@ class AcquisitionBucket:
         return _stack_or_tuple(tuple(acquisition.data for acquisition in acquisitions))
 
     def trajectory(self, *, reference: bool = False) -> Any | None:
-        """Stack trajectories as :meth:`kspace` stacks data.
+        """Stack trajectories as :meth:`~pulserver.mrd.AcquisitionBucket.kspace` stacks data.
 
         ``None`` when no acquisition carries one; a tuple holding ``None`` entries
         when only some do.

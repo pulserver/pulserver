@@ -5,7 +5,7 @@
 .. autoclass:: {{ objname }}
    :show-inheritance:
 
-{% set public = methods | reject("eq", "__init__") | list %}
+{% set public = own_members(module, objname, methods | reject("eq", "__init__") | list) %}
 {% if public %}
 .. rubric:: {{ _("Methods") }}
 

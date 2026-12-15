@@ -104,8 +104,8 @@ class ReconResult:
         attributes ``ArrayMinimum`` and ``ArrayMaximum``.
     reference
         Acquisition the image takes its geometry from, such as an element of
-        :attr:`ReconBuffer.headers`. ``None`` is the unit's reference
-        acquisition, :attr:`ReconBuffer.reference`. An integer indexes the
+        ``headers``. ``None`` is the unit's reference
+        acquisition, :attr:`~pulserver.recon.ReconBuffer.reference`. An integer indexes the
         imaging acquisitions of the unit, negative values counting from the
         end, and is deprecated.
     series_index
@@ -115,7 +115,7 @@ class ReconResult:
     image_type
         ``"magnitude"``, ``"phase"``, ``"real"``, ``"imaginary"``,
         ``"complex"`` or ``"rgb"``. An RGB result is a ``(y, x, 3)`` array of
-        values from 0 to 255, such as :func:`figure_rgb` draws, and becomes a
+        values from 0 to 255, such as ``figure_rgb`` draws, and becomes a
         DICOM secondary capture.
     attributes
         MRD meta attributes, merged over the runtime's defaults. In a DICOM
@@ -190,7 +190,7 @@ class ExamCache(MutableMapping[Hashable, Any]):
     A value is disposed when replaced by another object, deleted, cleared, or
     when the cache closes: through the ``cleanup`` stored with it, else its
     ``close()`` method when it has one. Disposal errors are logged, not raised.
-    Reads and writes after :meth:`close` raise ``RuntimeError``.
+    Reads and writes after :meth:`~pulserver.recon.ExamCache.close` raise ``RuntimeError``.
 
     With a ``directory``, every value stored is also written there with
     pickle, and a key this cache does not hold is read from there, so the
@@ -228,7 +228,7 @@ class ExamCache(MutableMapping[Hashable, Any]):
 
     @property
     def closed(self) -> bool:
-        """Whether :meth:`close` has run."""
+        """Whether :meth:`~pulserver.recon.ExamCache.close` has run."""
         with self._lock:
             return self._closed
 
@@ -534,18 +534,18 @@ class ReconContext:
     """Scan context passed to every hook of a plugin.
 
     The maps the series of an exam share are attributes of the context: a hook
-    reads :attr:`b0_map`, :attr:`b1_map` and :attr:`coil_sensitivities` from it
+    reads ``b0_map``, ``b1_map`` and ``coil_sensitivities`` from it
     and assigns to them what it measures, and a later series of the exam reads
     what was assigned, whichever proxy reconstructs it. Each is ``None`` until
     some series of the exam has measured it.
 
     Those three names are the whole vocabulary, so a misspelt one raises
     instead of being stored where nothing looks for it. A plugin carrying an
-    artifact of its own puts it in :attr:`exam` under a key it chooses.
+    artifact of its own puts it in :attr:`~pulserver.recon.ReconContext.exam` under a key it chooses.
 
     The calibration helpers keep the state of one stream on the context, empty
     when the stream starts and not shared with other series. :attr:`coil_maps`
-    maps a slice counter to the :class:`CoilSensitivities` the stream holds for
+    maps a slice counter to the ``CoilSensitivities`` the stream holds for
     it, and ``(slice, set)`` to those estimated from calibration readouts of a
     later set, such as a FLEET calibration's reversed phase encode;
     :attr:`noise` is the prewhitening a :class:`Prewhiten` applies,
@@ -555,7 +555,7 @@ class ReconContext:
     hook may assign them.
 
     The scan context itself does not change once built: assigning to
-    :attr:`header`, :attr:`exam`, :attr:`config` or :attr:`device` raises.
+    :attr:`header`, :attr:`~pulserver.recon.ReconContext.exam`, :attr:`config` or :attr:`device` raises.
 
     Parameters
     ----------
@@ -707,7 +707,7 @@ class ReconContext:
 
     @property
     def exam_id(self) -> Hashable:
-        """Identifier of :attr:`exam`."""
+        """Identifier of :attr:`~pulserver.recon.ReconContext.exam`."""
         return self.exam.exam_id
 
 
@@ -816,7 +816,7 @@ class ReconPlugin(ABC):
 
     The runtime drives one MRD stream through three hooks: :meth:`startup`
     once, before any acquisition; :meth:`recon` for each reconstruction unit as
-    it closes; and :meth:`finish` once, after the last unit. Only :meth:`recon`
+    it closes; and :meth:`~pulserver.recon.ReconPlugin.finish` once, after the last unit. Only :meth:`recon`
     is abstract; the framework method :meth:`receive` is not overridden.
 
     A *unit* is the set of readouts reconstructed together: those of one
@@ -839,7 +839,7 @@ class ReconPlugin(ABC):
     one unit at a time in the order they closed, while the readouts that
     follow run through the gadgets and into their units. What a unit returns
     is emitted, in that order, by the first :meth:`receive` after it is done,
-    or by :meth:`flush`, which waits for every unit before :meth:`finish`
+    or by :meth:`flush`, which waits for every unit before :meth:`~pulserver.recon.ReconPlugin.finish`
     runs. At most ``RECON_BACKLOG`` closed units wait for the worker; one
     closing beyond them waits for the oldest. An exception raised in
     :meth:`recon` is raised by the :meth:`receive` or :meth:`flush` that
@@ -878,7 +878,7 @@ class ReconPlugin(ABC):
         are the header's encoding limits.
     require_flags : tuple[int | str, ...] | AcquisitionFlag, default=()
         Flags an acquisition must all carry to be accepted. A combined
-        :class:`AcquisitionFlag` counts as its members.
+        :class:`~pulserver.mrd.AcquisitionFlag` counts as its members.
     reject_flags : tuple[int | str, ...] | AcquisitionFlag, default=()
         Flags any one of which excludes an acquisition.
     buffered : bool, default=True
@@ -1245,10 +1245,10 @@ class ReconPlugin(ABC):
         self._waveforms.append(waveform)
 
     def flush(self, context: ReconContext) -> list[tuple[ReconData | None, Any]]:
-        """Reconstruct every unit still open under its own branch, then call :meth:`finish`.
+        """Reconstruct every unit still open under its own branch, then call :meth:`~pulserver.recon.ReconPlugin.finish`.
 
         :meth:`receive` calls it at ``LAST_IN_MEASUREMENT`` and the runtime at
-        the end of the stream; :meth:`finish` runs the first time only.
+        the end of the stream; :meth:`~pulserver.recon.ReconPlugin.finish` runs the first time only.
 
         Parameters
         ----------
@@ -1258,7 +1258,7 @@ class ReconPlugin(ABC):
         Returns
         -------
         list
-            As :meth:`receive`; the output of :meth:`finish`, if any, comes last
+            As :meth:`receive`; the output of :meth:`~pulserver.recon.ReconPlugin.finish`, if any, comes last
             and with ``None`` for ``data``.
 
         Examples
@@ -1678,7 +1678,7 @@ def _copy_acquisition(acquisition: Any) -> Any:
 
 
 def _flag_members(flags: Any) -> tuple[Any, ...]:
-    """Return flags as a tuple, a combined :class:`AcquisitionFlag` split into its members.
+    """Return flags as a tuple, a combined :class:`~pulserver.mrd.AcquisitionFlag` split into its members.
 
     The members are read from the class because iterating a combined ``Flag``
     needs Python 3.11.

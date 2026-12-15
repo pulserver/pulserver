@@ -271,20 +271,20 @@ class BrainWeb:
         """Return the T1, T2 and T2', in s, of each tissue class at ``field_t`` T.
 
         T1 of white, grey, glial matter and connective tissue is Rooney et al.'s
-        fit (:data:`T1_FITS`); of CSF and skin, :data:`CSF_T1` at every field;
+        fit (``T1_FITS``); of CSF and skin, ``CSF_T1`` at every field;
         of muscle and fat, BrainWeb's at 1.5 T times ``(field_t / 1.5)**b``
-        (:data:`T1_EXPONENTS`). T2 of the brain's tissue classes is Cox and
+        (``T1_EXPONENTS``). T2 of the brain's tissue classes is Cox and
         Gowland's, interpolated linearly in field between the fields they
         measured at and held at the nearer end outside them
-        (:data:`T2_MEASURED`); of CSF, Daoust et al.'s, interpolated alike
-        (:data:`CSF_T2_MEASURED`); of the other classes, BrainWeb's. T2' of the
+        (``T2_MEASURED``); of CSF, Daoust et al.'s, interpolated alike
+        (``CSF_T2_MEASURED``); of the other classes, BrainWeb's. T2' of the
         brain's tissue classes is the one their T2 and Peters et al.'s T2*
         leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is
-        (:data:`T2_STAR_MEASURED`); CSF has no mesoscopic inhomogeneity, so
+        (``T2_STAR_MEASURED``); CSF has no mesoscopic inhomogeneity, so
         its T2' is infinite; of the other classes, the one BrainWeb's T2 and
         T2* leave at 1.5 T times ``1.5 / field_t``, as the static dephasing
         regime makes R2' proportional to the field (Yablonskiy and Haacke,
-        Magn Reson Med 32:749, 1994). :attr:`t2_prime` overrides any class;
+        Magn Reson Med 32:749, 1994). ``t2_prime`` overrides any class;
         T2' is infinite for a class without T2 or T2*.
 
         Parameters
@@ -294,7 +294,7 @@ class BrainWeb:
 
         Returns
         -------
-        dict of str to tuple of float
+        dict[str, tuple[float, ...]]
             ``(T1, T2, T2')`` in s, by tissue class.
 
         Raises
@@ -415,7 +415,7 @@ class BrainWeb:
 
         Returns
         -------
-        Tissue
+        ``Tissue``
             One entry per tissue of each cube holding any.
 
         Examples

@@ -253,7 +253,7 @@ def heaviest_encoding(
     energy times the sum of its squared encodes. ``views`` returns the views
     of every train of the scan; under a warm design server the heaviest is
     kept for the calls after this one under ``key``, which names what the
-    trains depend on, and the unit energies (:mod:`pulserver.host._memo`).
+    trains depend on, and the unit energies (``_memo``).
     The rescaled train is a new sequence, of the timing and RF of ``repetition``,
     which is left as designed.
 
@@ -426,7 +426,7 @@ def _heaviest(trains, n_y, n_z, unit_y, unit_z) -> list[tuple[int, int] | None]:
     ]
 
 
-#: The entries of :mod:`pulserver.host._memo` the heaviest trains are.
+#: The entries of ``_memo`` the heaviest trains are.
 _HEAVIEST = "heaviest-train"
 
 

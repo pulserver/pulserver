@@ -206,7 +206,7 @@ class Phantom:
 
         Returns
         -------
-        Tissue
+        ``Tissue``
             One entry per grid point inside an ellipse.
 
         Raises

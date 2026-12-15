@@ -466,9 +466,9 @@ def played_time(
         The sequencer's segment timing.
     vendor : int, default=0
         ``PULSEG_VENDOR_*`` code, as for :func:`convert`.
-    label_column_map : Sequence[int], default=(0, 1, 2)
-        Label state indices of the three readout label columns, as for
-        :func:`convert`.
+    label_column_map : Sequence[int]
+        Label state indices of the three readout label columns, ``(0, 1, 2)``
+        by default, as for :func:`convert`.
     profile : VendorProfile, default=None
         What the cache holds its numbers as, as for :func:`convert`.
     grouping : Grouping, default=None
@@ -605,7 +605,7 @@ def convert(
     raster.
 
     The files are expected in the logical frame, and each is moved to
-    ``fov_offset`` with :func:`prescribe` before it is segmented. The
+    ``fov_offset`` with ``prescribe`` before it is segmented. The
     prescription's rotation is not applied here: the scanner plays the cache
     through its rotation matrix, composed after each block's own rotation.
 
@@ -626,19 +626,19 @@ def convert(
         designed.
     vendor : int, default=0
         ``PULSEG_VENDOR_*`` code; 0 is vendor-neutral.
-    label_column_map : Sequence[int], default=(0, 1, 2)
-        Pulseq label state indices filling the three ADC label columns:
+    label_column_map : Sequence[int]
+        Pulseq label state indices filling the three ADC label columns, ``(0, 1, 2)`` by default:
         0 SLC, 1 PHS, 2 REP, 3 AVG, 4 SEG, 5 SET, 6 ECO, 7 PAR, 8 LIN, 9 ACQ.
     cache_ext : str, default='.pseg'
         Extension of the cache file, dot included.
     verify_signature : bool, default=True
         Refuse a file whose contents do not match the signature it carries. A
         file carrying none is read either way.
-    sar_ratios : Sequence[SarRatio], default=None
-        One per file of the chain, as :func:`sar_ratios` returns them, written
+    sar_ratios : Sequence[``SarRatio``], default=None
+        One per file of the chain, as ``sar_ratios`` returns them, written
         into each subsequence of the cache; zero when None.
-    spl_levels : Sequence[SplLevels], default=None
-        One per file of the chain, as :func:`spl_levels` returns them, written
+    spl_levels : Sequence[``SplLevels``], default=None
+        One per file of the chain, as ``spl_levels`` returns them, written
         into each subsequence of the cache, 0 dB for a file without
         gradients; -1 when None.
     profile : VendorProfile, default=None
@@ -833,13 +833,13 @@ def segmentation(
         cache is loaded instead of the chain being read and segmented again;
         this build loads only vendor-neutral caches, and only when the size
         recorded in the cache matches the file.
-    label_column_map : Sequence[int], default=(0, 1, 2)
-        Label state indices of the three readout label columns, as for
-        :func:`convert`; unused with ``cache_ext``.
+    label_column_map : Sequence[int]
+        Label state indices of the three readout label columns, ``(0, 1, 2)``
+        by default, as for :func:`convert`; unused with ``cache_ext``.
 
     Returns
     -------
-    dict of str to Any
+    dict[str, Any]
         ``num_subsequences``, ``num_segments``, ``max_adc_samples``,
         ``total_readouts``, ``total_duration_us`` (µs), and the per-subsequence
         and per-segment reports ``subsequences`` and ``segments``, as above.
@@ -911,7 +911,7 @@ def prescribe(sequence: pp.Sequence, fov_offset: Sequence[float]) -> pp.Sequence
 
 
 def _translation(fov_offset: Sequence[float]) -> pp.TransformFOV | None:
-    """Return the translation :func:`prescribe` applies; None for none.
+    """Return the translation ``prescribe`` applies; None for none.
 
     Applied to the files of a chain in play order, it counts the gradient area
     on from the end of the file before.
@@ -946,7 +946,7 @@ def played_blocks(
 
     Returns
     -------
-    dict of str to ndarray
+    dict[str, ndarray]
         One entry per played block in each:
 
         - ``subsequence``, ``segment``: chain file and cache segment indices;

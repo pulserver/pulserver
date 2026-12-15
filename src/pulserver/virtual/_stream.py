@@ -71,7 +71,7 @@ class Scan:
     ----------
     seq_path : Path | str
         The first file of the sequence's chain, beside its cache.
-    tissue : Tissue
+    tissue : ``Tissue``
         The phantom's tissue.
     cache_ext : str, default='.pseg'
         The extension of the cache beside each file.
@@ -198,7 +198,7 @@ class Scan:
             with the wall-clock time left before it does, in s, or None before
             a stretch that acquires has been simulated. An exception
             it raises ends the scan, and is raised where the spans are taken.
-        heard : Callable[[Chunk], None], default=None
+        heard : Callable[[``Chunk``], None], default=None
             Called with each span as its sound starts to play: at a speed,
             once the clock reaches the span's start, a span before the span is
             yielded; without one, just before it is yielded.
@@ -210,7 +210,7 @@ class Scan:
 
         Returns
         -------
-        Iterator[Chunk]
+        Iterator[``Chunk``]
             The spans in scan order, each carrying its ``start`` and ``stop``
             in s, its ``readouts`` and its ``sound``.
 

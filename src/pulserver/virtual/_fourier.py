@@ -193,7 +193,7 @@ class FourierPlayer:
     ----------
     seq_path : Path | str
         The first file of the sequence's chain, beside its cache.
-    tissue : Tissue
+    tissue : ``Tissue``
         The phantom's tissue. An entry wider than a quarter of the thinnest
         slab an excitation selects is played as :data:`_SLAB_SAMPLES` points
         across it.
@@ -818,14 +818,14 @@ def simulate(
     r"""Return every readout the cache beside a sequence file acquires of a phantom's tissue.
 
     One ``(coils, samples)`` complex64 array per readout, in play order,
-    demodulated, as :class:`FourierPlayer` acquires them with the same
+    demodulated, as ``FourierPlayer`` acquires them with the same
     arguments.
 
     Parameters
     ----------
     seq_path : Path | str
         The first file of the sequence's chain, beside its cache.
-    tissue : Tissue
+    tissue : ``Tissue``
         The phantom's tissue.
     cache_ext : str, default='.pseg'
         The extension of the cache beside each file.
@@ -2692,7 +2692,7 @@ class _Grid:
         ).contiguous()
 
     def sensitivity(self, coarse: torch.Tensor, first: int, last: int) -> torch.Tensor:
-        """Return the sensitivities of coils ``first`` to before ``last`` on the grid, from those on its coarse points, ``coarse`` as :meth:`coils` gives them."""
+        """Return the sensitivities of coils ``first`` to before ``last`` on the grid, from those on its coarse points, ``coarse`` as ``coils`` gives them."""
         held = coarse[first:last]
         if held.shape[1:] == self.shape:
             return held

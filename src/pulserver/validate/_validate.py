@@ -48,7 +48,7 @@ def validate(
     second rendering: a recording of a machine playing it, where one is given
     or can be made, and otherwise the waveforms its own cache holds.
 
-    :attr:`Comparison.reference` says which was compared. A recording
+    ``Comparison.reference`` says which was compared. A recording
     establishes that the machine plays the sequence. The cache establishes only
     that the conversion kept it: a conversion and a playout that are wrong in
     the same way agree.
@@ -58,7 +58,7 @@ def validate(
     seq_path : Path | str
         The sequence file.
     vendor : str, default=None
-        Which machine ``played`` came from, one of :data:`VENDORS`. ``None``
+        Which machine ``played`` came from, one of ``VENDORS``. ``None``
         compares against the cache and ignores ``played``.
     played : Path | str, default=None
         A recording to compare against. Absent, and with a vendor named, one is
@@ -73,7 +73,7 @@ def validate(
     tolerance_mt_per_m : float, default=None
         The largest gradient difference that still counts as agreement, in
         mT/m. Three raster steps of the slew rate of ``system`` when given
-        (:func:`gradient_tolerance_mt_per_m`); 0.05 otherwise.
+        (``gradient_tolerance_mt_per_m``); 0.05 otherwise.
     rf_tolerance_percent : float, default=1.0
         The largest transmit difference, as a percentage of the peak.
     cache_ext : str, default='.pseg'
@@ -84,7 +84,7 @@ def validate(
 
     Returns
     -------
-    Comparison
+    ``Comparison``
 
     Raises
     ------

@@ -17,7 +17,7 @@ def read_vendor(path: Path | str) -> tuple[VendorProfile, Grouping]:
     closed by its ``[... End]`` line, with one ``name: value`` line per field
     and every field stated; blank lines and lines starting with ``#`` are
     skipped. A grouping field is a number or ``true``/``false``; a profile
-    field is a :class:`Format` name and the SI value of one integer step,
+    field is a ``Format`` name and the SI value of one integer step,
     ``0`` for a float::
 
         [Grouping]

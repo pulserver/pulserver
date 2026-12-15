@@ -4,7 +4,7 @@ A call returns the reply the interpreter parses: the text blocks of
 :mod:`pulserver.protocol` and one status line. Nothing outlives a call but
 the designs it adds to a :class:`~pulserver.host.DesignStore` and, under a
 warm server, what the server keeps for the calls after it
-(:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the
+(``_memo``): the replies of ``list`` and ``validate``, the
 RF a plugin lists, the slew rate each request was lowered to, whether a
 plugin's TR may be padded, the module-role plans of a derated peak B1, what
 a plugin keeps of its own, such as the effective TE and RMS angle of a solved
@@ -235,12 +235,12 @@ def validate(
     call that asks, and kept in this process and, under a warm server, for
     the calls after it. ``exam`` is the directory of the current
     exam's cache, which the plugin's hooks read where they take it. The
-    plugin is loaded at the options of ``block``, as :func:`list_protocol`
+    plugin is loaded at the options of ``block``, as ``list_protocol``
     loads it, and the block is read against that listing. Where the
     evaluation states a representative sequence and the plugin is not strict,
     the request is evaluated again at a lower slew rate while that sequence
-    exceeds the nerve-stimulation or slew-rate limit, as :func:`generate`
-    designs it, and the slew rate it ends at is where :func:`generate` starts.
+    exceeds the nerve-stimulation or slew-rate limit, as ``generate``
+    designs it, and the slew rate it ends at is where ``generate`` starts.
     A derated peak B1 is split across module roles by the last plan of the
     plugin variant (:func:`_by_role`); with ``plan_b1_roles`` set among the
     limits, the request is planned afresh and no kept reply answers it, as an
@@ -249,7 +249,7 @@ def validate(
     Under a warm server the reply is kept, and replied again to the same call
     while the plugin file, what it holds and the files the limits name are
     unchanged, the request is still remembered at the slew rate the reply was
-    evaluated under, which a :func:`generate` that lowers it further changes,
+    evaluated under, which a ``generate`` that lowers it further changes,
     and, for a plugin whose hooks take ``exam``, the files of the exam's
     cache are.
     """
@@ -299,7 +299,7 @@ def _by_role(
 
     The plan of a request is kept by :func:`_b1_roles.plan_key` for the life
     of the process and, under a warm server, for the calls after it
-    (:mod:`pulserver.host._memo`). Without ``fresh``, as for a validation, a
+    (``_memo``). Without ``fresh``, as for a validation, a
     request not planned before takes the last plan of its plugin variant, so
     a protocol edit costs no extra evaluation; the first request of a variant
     is planned.
@@ -381,7 +381,7 @@ def _keep_plan(
 
 
 def _tr_padding(variant: _Variant, limits: Mapping[str, Any]) -> bool:
-    """Return whether the TR of a plugin variant may be padded; see :func:`validate`."""
+    """Return whether the TR of a plugin variant may be padded; see ``validate``."""
     key = json.dumps([repr(variant), _mtimes(variant)])
     if key in _PADDINGS:
         return _PADDINGS[key]
@@ -426,15 +426,15 @@ def generate(
     is designed from the resolved values, so a design is a function of its
     identifier. With ``push``, the URL of a design intake, the design is sent
     there unless the intake holds it already. ``exam`` is passed as
-    :func:`validate` passes it; for a plugin whose hooks take it, the files of
+    ``validate`` passes it; for a plugin whose hooks take it, the files of
     the exam's cache are part of the design's identity.
 
     A design whose only problems a lower slew rate eases -- nerve stimulation,
     slew rate on a physical axis or, for a scan following poses, summed over
     the axes -- is made again at a lower slew rate, at most
-    ``_slew.PASSES`` times, starting where :func:`validate` left the request,
+    ``_slew.PASSES`` times, starting where ``validate`` left the request,
     in this process or, under a warm server, in the call that validated it; a
-    request no validation searched is searched here first as :func:`validate`
+    request no validation searched is searched here first as ``validate``
     searches it, on the representative sequence of its evaluation, so the
     scan is designed once wherever that sequence bounds it. Its other
     problems are checked again on each new design. Each file then
@@ -454,7 +454,7 @@ def generate(
     (``ir_wave_*``) is refused, naming the TR from which they would be; at a
     *Minimum* TR it is validated and designed again at that TR, at most
     ``_WAVE_RETRIES`` times, so its files, its resolved protocol and the
-    manifest's ``scan_time`` state the TR it plays. :func:`validate` states
+    manifest's ``scan_time`` state the TR it plays. ``validate`` states
     the shortest TR the evaluation finds, which can be shorter.
 
     Raises
@@ -609,7 +609,7 @@ def _generate_under(
     passes,
     strict,
 ):
-    """Resolve, design, check and store a request with the slew rate capped at ``ceiling``; see :func:`generate`."""
+    """Resolve, design, check and store a request with the slew rate capped at ``ceiling``; see ``generate``."""
     _, options, _ = split_limits(limits)
     design = design_system(
         limits, any_rotation=_any_rotation(limits, scanner), max_slew=ceiling
@@ -703,7 +703,7 @@ def _generate(
     passes=0,
     strict=False,
 ):
-    """Design under ``design``, check, convert and store ``validation``'s values; see :func:`generate`.
+    """Design under ``design``, check, convert and store ``validation``'s values; see ``generate``.
 
     Raises :class:`_SlewExcess` for a design whose problems include one a
     lower slew rate eases.
@@ -823,7 +823,7 @@ def import_chain(
     chain the scan of ``store`` already holds is returned; otherwise it is copied, its main sequence, the last file, is
     played as many times as the block's ``nex`` line asks, written into its
     block table as binary Pulseq, and the chain is checked and converted as
-    :func:`generate` does, stored and pushed as :func:`generate` stores and
+    ``generate`` does, stored and pushed as ``generate`` stores and
     pushes it. The first
     file is also reachable as ``sequence.seq``.
 
@@ -915,8 +915,8 @@ def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
     """Answer one design call: exit status 0 and its reply, or 1 and an ``ERROR`` line.
 
     ``name`` is ``list``, ``validate``, ``generate`` or ``import``, and
-    ``inputs`` the keyword arguments of :func:`list_protocol`,
-    :func:`validate`, :func:`generate` or :func:`import_chain`. An exception a
+    ``inputs`` the keyword arguments of ``list_protocol``,
+    ``validate``, ``generate`` or ``import_chain``. An exception a
     plugin raises is an ``ERROR`` reply like any other.
 
     Parameters
@@ -1133,7 +1133,7 @@ def _validated(
     :data:`_HELD` of its limit, not to the limit: the representative sequence
     bounds the nerve response of the scan, not its slew rate on every
     oblique prescription. The slew rate a valid request
-    ends at is remembered for :func:`generate`, and for the plugin's next
+    ends at is remembered for ``generate``, and for the plugin's next
     request, which starts where the readings of this one, fitted, reach
     their target. A request still past :data:`_HELD` of a limit after
     ``_slew.PASSES`` passes is invalid.
@@ -1286,7 +1286,7 @@ _NEAR = 0.85
 #: k-space the representative does not: over random rotations it read up to
 #: 11 % more slew rate on a physical axis. The margin takes up the first
 #: 3 % of that; past it the check of the generated design finds the excess
-#: and :func:`generate` lowers the slew rate again.
+#: and ``generate`` lowers the slew rate again.
 _HELD = 0.97
 
 #: The ``x`` of the nerve response ``A S / (S + x)`` the last search of each
@@ -1443,7 +1443,7 @@ def _unlisted(listed: _ListedRf, unavailable: str) -> str | None:
     return warning
 
 
-# The kinds of entries a warm server keeps (:mod:`pulserver.host._memo`).
+# The kinds of entries a warm server keeps (``_memo``).
 _REPLIES = "reply"
 _LISTED_RF = "listed-rf"
 _PADDING = "tr-padding"

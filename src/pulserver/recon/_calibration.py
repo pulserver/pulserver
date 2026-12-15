@@ -202,7 +202,7 @@ def coil_maps(
     3. The exam's ``COIL_SENSITIVITIES``, as a calibration series stored them.
 
     Maps of the stream serve only where
-    :meth:`CoilSensitivities.incompatibility` finds nothing. Maps of the exam
+    ``CoilSensitivities.incompatibility`` finds nothing. Maps of the exam
     serve a unit with the same coils, prewhitening, frame of reference and
     table position; on another grid, position or orientation they are
     resliced onto the unit's grid from the two geometries,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import re
@@ -119,6 +120,9 @@ nitpick_ignore_regex = [
     (r"py:class", r"(optional|array_like|mapping|callable|ndarray|np\.ndarray|Path|torch\.Tensor|0\.0|1\.0)"),
     (r"py:class", r"(ismrmrd|torch|pydicom)\..*"),
     (r"py:class", r"(StrEnum|enum\.StrEnum)"),
+    # Annotations of public dataclass fields and enum members that name a type
+    # kept in a private module.
+    (r"py:class", r"pulserver\.[a-z_.]*\._[a-z_]+\.\w+"),
 ]
 
 
@@ -202,6 +206,25 @@ def _public_bases(_app, _name, _obj, _options, bases):
         else base
         for base in bases
     ]
+
+
+def _own_members(module, cls, names):
+    """The members of ``module.cls`` among ``names`` not inherited from ``collections.abc``.
+
+    Their docstrings are written in the dict idiom (``D[k]``, ``d``), which is
+    not a type expression to the NumPy parser, and they carry nothing specific
+    to the class.
+    """
+    klass = getattr(importlib.import_module(module), cls)
+    inherited = {"collections.abc", "_collections_abc"}
+    return [
+        name
+        for name in names
+        if getattr(getattr(klass, name, None), "__module__", None) not in inherited
+    ]
+
+
+autosummary_context = {"own_members": _own_members}
 
 
 def _hide_ignored_code_from_the_page_only() -> None:

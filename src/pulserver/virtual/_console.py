@@ -102,7 +102,7 @@ class Console:
 
     Parameters
     ----------
-    plugins : PluginPath
+    plugins : ``PluginPath``
         Directories of the scanner-sequence plugins, in search order: a name
         is the plugin of the first directory holding ``<name>.py``.
     limits : str
@@ -113,7 +113,7 @@ class Console:
         imports is stored for a new scan.
     recon : tuple[str, int], default=None
         ``(host, port)`` of the reconstruction proxy.
-    recon_plugins : PluginPath, default=None
+    recon_plugins : ``PluginPath``, default=None
         Directories of reconstruction plugin files, ``<plugin>.py``, in search
         order, which reconstruct each scan in this process
         (:class:`~pulserver.proxy.LocalReconstruction`).
@@ -234,8 +234,8 @@ class Console:
 
         Parameters
         ----------
-        call : {'list', 'validate', 'generate', 'import'}
-            The design call, as ``pulserver design`` takes it.
+        call : str
+            One of ``'list'``, ``'validate'``, ``'generate'`` or ``'import'``: the design call, as ``pulserver design`` takes it.
         plugin : str, default=None
             Plugin name; not used by ``import``.
         block : str, default=''
@@ -433,7 +433,7 @@ class Console:
         r"""Scan a stored design on the exam's phantom; return the status of the reconstruction.
 
         ``emit`` receives the scan clock after each span played, a span
-        lasting at least :data:`_SPAN`, as ``{"clock": s, "duration": s}``,
+        lasting at least ``_SPAN``, as ``{"clock": s, "duration": s}``,
         then the reconstruction's images as DICOM, ``{"dicom": base64,
         "name": file name}``, converting those it returns as MRD, and its
         texts as ``{"text": ...}``. With ``sound``, each span's sound comes

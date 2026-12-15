@@ -104,7 +104,7 @@ class _Listener:
         return int(server.getsockname()[1])
 
     def serve(self) -> None:
-        """Accept clients until :meth:`stop`, :meth:`close`, or nothing comes.
+        """Accept clients until :meth:`~pulserver.proxy.ReconServer.stop`, :meth:`~pulserver.proxy.ReconServer.close`, or nothing comes.
 
         A server started for one scan outlives it: whoever started it has gone
         by the time the last series is reconstructed, and nothing is left to
@@ -159,7 +159,7 @@ class _Listener:
         return int(self._server.getsockname()[1])
 
     def stop(self) -> None:
-        """Make :meth:`serve` return within one accept poll.
+        """Make :meth:`~pulserver.proxy.ReconServer.serve` return within one accept poll.
 
         Sets a flag and takes no lock, so a signal handler may call it.
         """
@@ -238,7 +238,7 @@ class ReconProxy(_Listener):
     playout (``prescribe``). The reconstruction receives the
     chain's sequence description as ISMRMRD waveforms, after the header and
     before the first acquisition
-    (:func:`~pulserver.proxy._seqdesc.waveforms`); they are not sent back to
+    (``waveforms``); they are not sent back to
     the client. The reconstruction plugin is the one the client's config
     text names. A series that breaks these rules, or whose stream ends without
     its ``CLOSE`` or an acquisition flagged ``LAST_IN_MEASUREMENT``, is refused
@@ -270,7 +270,7 @@ class ReconProxy(_Listener):
     directory, through which a reconstruction reads what an earlier series of
     the exam stored in its :class:`~pulserver.recon.ExamCache`. The directory
     is deleted once a header names another exam, or nothing has leased it for
-    :data:`~pulserver.recon._runtime.exam.EXAM_IDLE` seconds, and no series of
+    ``EXAM_IDLE`` seconds, and no series of
     the exam still runs on any proxy.
 
     A series whose sequence sets ``EnablePmc`` is corrected for motion while it
@@ -293,7 +293,7 @@ class ReconProxy(_Listener):
     ----------
     store : Path | str
         Design store, one directory per scan, as the design calls write it.
-    plugins : PluginPath, default=None
+    plugins : ``PluginPath``, default=None
         Directories of reconstruction plugin files, ``<plugin>.py``, in search
         order; required unless the proxy forwards.
     slots : int, default=None
@@ -309,17 +309,17 @@ class ReconProxy(_Listener):
         worker is terminated; a forwarded series' connection is closed.
     queue : Path | str, default=None
         Directory the queued series are written to; a temporary directory,
-        removed on :meth:`close`, when ``None``.
+        removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.
     slot_directory : Path | str, default=None
         Directory the slots are held in, shared with every other proxy on this
         host so they count against one set;
-        :data:`~pulserver.recon._runtime.concurrency.DEFAULT_SLOT_DIRECTORY`
+        ``DEFAULT_SLOT_DIRECTORY``
         when ``None``.
     exam_directory : Path | str, default=None
         Directory the caches of an exam are held in, shared with every other
         proxy on this host so a map one series measures reaches a series on
         another;
-        :data:`~pulserver.recon._runtime.exam.DEFAULT_EXAM_DIRECTORY` when
+        ``DEFAULT_EXAM_DIRECTORY`` when
         ``None``. A directory the proxy creates is readable by its owner alone;
         one that exists is used with the permissions it has. An exam's
         directory is removed when the last proxy on that exam lets go of it.
@@ -338,7 +338,7 @@ class ReconProxy(_Listener):
         is written to ``mrd_<time>.h5.part`` and renamed ``mrd_<time>.h5``
         once its stream has ended.
     idle_timeout : float, default=None
-        Seconds without a client after which :meth:`serve` returns, counted
+        Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns, counted
         from the last client to leave; never when ``None``.
     dicom_receiver : DicomReceiver, default=None
         Where the DICOM images of a series whose client has gone are stored;
@@ -478,7 +478,7 @@ class ReconServer(_Listener):
 
     Parameters
     ----------
-    plugins : PluginPath
+    plugins : ``PluginPath``
         Directories of reconstruction plugin files, ``<plugin>.py``, in search
         order.
     slots : int, default=None
@@ -493,24 +493,24 @@ class ReconServer(_Listener):
         terminated and the client told so; ``None`` waits for its close.
     queue : Path | str, default=None
         Directory the queued series are written to; a temporary directory,
-        removed on :meth:`close`, when ``None``.
+        removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.
     slot_directory : Path | str, default=None
         Directory the slots are held in, shared with every other proxy on this
         host so they count against one set;
-        :data:`~pulserver.recon._runtime.concurrency.DEFAULT_SLOT_DIRECTORY`
+        ``DEFAULT_SLOT_DIRECTORY``
         when ``None``.
     exam_directory : Path | str, default=None
         Directory the caches of an exam are held in, shared with every other
         proxy on this host so a map one series measures reaches a series on
         another;
-        :data:`~pulserver.recon._runtime.exam.DEFAULT_EXAM_DIRECTORY` when
+        ``DEFAULT_EXAM_DIRECTORY`` when
         ``None``. A directory the proxy creates is readable by its owner alone;
         one that exists is used with the permissions it has. An exam's
         directory is removed when the last proxy on that exam lets go of it.
     save_to : Path | str, default=None
         Directory each series is kept in, as received; not kept when ``None``.
     idle_timeout : float, default=None
-        Seconds without a client after which :meth:`serve` returns; never when
+        Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns; never when
         ``None``.
 
     Attributes

@@ -441,7 +441,7 @@ class UIParam:
 
         Returns
         -------
-        tuple of FloatKey
+        tuple[``FloatKey``, ...]
             ``exsat<n>_normal_x``, ``_y`` and ``_z``.
 
         Raises
@@ -469,7 +469,7 @@ class UIParam:
 
         Returns
         -------
-        FloatKey
+        ``FloatKey``
             ``exsat<n>_loc``.
 
         Raises
@@ -497,7 +497,7 @@ class UIParam:
 
         Returns
         -------
-        FloatKey
+        ``FloatKey``
             ``exsat<n>_thickness``.
 
         Raises
