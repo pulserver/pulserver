@@ -123,13 +123,14 @@ def test_every_gallery_section_is_built():
 EXPLANATIONS = sorted(
     p for p in (DOCS / "explanations").glob("*.md") if p.name != "index.md"
 )
+COVERAGE = DOCS / "developer-guide" / "internals" / "test-coverage.md"
 TLDR = "```{admonition} TL;DR\n:class: tldr\n"
 
 
 @pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
 def test_an_explanation_of_several_sections_opens_with_a_tldr(page):
     text = page.read_text()
-    if text.count("\n## ") < 2:
+    if "\n## Capabilities" not in text:
         return
     body = text.split("\n", 1)[1].lstrip("\n")
     assert body.startswith(TLDR), f"{page.name} does not open with a TL;DR"
@@ -195,7 +196,7 @@ def _squash(text):
     return re.sub(r"[\W_]+", "", text.lower())
 
 
-@pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
+@pytest.mark.parametrize("page", [*EXPLANATIONS, COVERAGE], ids=lambda page: page.stem)
 def test_every_test_an_explanation_cites_exists(page):
     defined = {
         path: {

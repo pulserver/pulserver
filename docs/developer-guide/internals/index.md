@@ -18,6 +18,7 @@ authors.
 | {doc}`sequence-definitions` | The `[DEFINITIONS]` entries pulserver and the interpreters read or write |
 | {doc}`site-packages` | Requirement declarations, wheel checks and provenance of the site library |
 | {doc}`shipped-recons` | The corrections and the method of each shipped reconstruction |
+| {doc}`test-coverage` | The code and tests behind each explained behaviour |
 | {doc}`virtual-scanner` | Played trajectory, signal model, coils, Fourier engine, console messages, export, test coverage and scan clock |
 
 ```{toctree}
@@ -35,5 +36,6 @@ sar-ratios
 sequence-definitions
 shipped-recons
 site-packages
+test-coverage
 virtual-scanner
 ```

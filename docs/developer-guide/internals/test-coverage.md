@@ -1,0 +1,40 @@
+# Test coverage of the explained behaviour
+
+The behaviour each explanation page describes, with the code that implements it and the tests that hold it. `tests/test_docs.py` checks that every cited test exists.
+
+## Scan pipeline and design store
+
+:::{container} capabilities
+
+- **Answers design calls, one process per call or through a warm server.**
+
+  Code: `pulserver design`, {doc}`pulserver.host <../api/host>`. Tests: *a forwarded call replies as the call answered in its own process*; *a crashing plugin fails only its call* (`test_design_server.py`).
+- **A warm server reuses earlier replies, slew rates and pulses.**
+
+  Code: `pulserver.host._memo`. Tests: *a kept validation is replied without evaluating again*; *generate starts at the slew rate another call validated* (`test_design_memo.py`).
+- **Identifies a design by the SHA-256 of everything it depends on.**
+
+  Code: `design_identity`. Tests: *one resolved protocol is one design*; *an edited plugin is another design of the same protocol* (`test_design_service.py`).
+- **Identifies an imported chain by its files, prescription and packages.**
+
+  Code: `pulserver design import`. Tests: *importing the same files at the same prescription is one design*; *an import under another package version or package file is another design* (`test_design_service.py`).
+- **Gives each design a short identifier that the MRD header carries.**
+
+  Code: {func}`~pulserver.host.design_id`. Tests: *a design identifier is three integers a float32 holds exactly*; *a design identifier holding another identity is refused* (`test_design_service.py`).
+- **Writes a design whole, once, and never modifies it.**
+
+  Code: {doc}`pulserver.host <../api/host>`. Tests: *a design being written is invisible until it is whole*; *two processes designing one protocol at once store it once* (`test_design_service.py`).
+- **Keeps one design per scan and prunes whole scans, least recently used first.**
+
+  Code: {class}`~pulserver.host.DesignStore`, {func}`~pulserver.host.prune`. Tests: *a design committed to a scan replaces the scan's previous design*; *pruning removes the scans unused for longest first* (`test_design_service.py`).
+- **Pushes each design to a remote proxy, which verifies every file.**
+
+  Code: {class}`~pulserver.proxy.DesignIntake`. Tests: *a generation pushes the design it replies*; *the intake refuses a tampered bundle with the reason* (`test_design_push.py`).
+- **Reads each design once on the reconstruction side and keeps the most recent.**
+
+  Code: `DesignCache`. Tests: *the least recently read design is read again when next named*; *a series naming no stored design is refused* (`test_proxy.py`).
+- **Logs each call and reconstruction, with the output of spawned processes.**
+
+  Code: {doc}`pulserver.host <../api/host>`. Tests: *a call naming a log file appends its outcome there* (`test_design_server.py`); *a logfile collects log output warnings and spawned children* (`test_logs.py`).
+
+:::
