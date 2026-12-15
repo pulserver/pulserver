@@ -177,11 +177,8 @@ def achieved_values(
     >>> main.set_definition("TE", [5e-3])
     >>> main.set_definition("TR", [20e-3])
     >>> _ = main.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
-    >>> def app(system):
-    ...     return main
     >>> class Plugin(SequencePlugin):
-    ...     app = app
-    ...     protocol = {UIParam.TE: TypeInFloat("te"), UIParam.TR: TypeInFloat("tr")}
+    ...     protocol = {UIParam.TE: TypeInFloat("te", default=5.0), UIParam.TR: TypeInFloat("tr", default=20.0)}
     >>> values = achieved_values(Plugin(), main)
     >>> values[UIParam.TE], values[UIParam.TR]
     (0.005, 0.02)

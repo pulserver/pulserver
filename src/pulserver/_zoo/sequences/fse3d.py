@@ -55,7 +55,6 @@ ORDERINGS = ("radial", "shuffling", "busse_radial")
 
 
 class Fse3D(SequencePlugin):
-    app = fse3d
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.THREE_D,
         # Costed under the SAR burst limits, as a product 3D FSE asks to be.
@@ -63,6 +62,7 @@ class Fse3D(SequencePlugin):
         UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SLAB),
         UIParam.TE: DropdownFloat(
             "busse_effective_te",
+            default=TEPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=2.0,
@@ -71,25 +71,44 @@ class Fse3D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=1800.0,
             unit="ms",
             scale=1e-3,
             range_min=10.0,
             range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.ETL: TypeInInt("etl", range_min=1, range_max=256),
+        UIParam.ETL: TypeInInt("etl", default=45, range_min=1, range_max=256),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_x",
+            default=160.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
         UIParam.PHASE_FOV: TypeInFloat(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_y",
+            default=160.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: TypeInInt("n_z", range_min=4, range_max=256),
+        UIParam.NX: TypeInInt(
+            "n_x", default=320, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NY: TypeInInt(
+            "n_y", default=240, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NSLICES: TypeInInt("n_z", default=240, range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             default=160 / 240,
@@ -99,10 +118,11 @@ class Fse3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
-        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", default=1, range_min=1, range_max=4),
         UserKey.USER0: TypeInInt(
             "n_dummy",
+            default=-1,
             range_min=-1,
             range_max=4096,
             automatic=-1,
@@ -110,6 +130,7 @@ class Fse3D(SequencePlugin):
         ),
         UserKey.USER1: TypeInFloat(
             "partial_fourier_x",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
@@ -117,6 +138,7 @@ class Fse3D(SequencePlugin):
         ),
         UserKey.USER2: TypeInFloat(
             "partial_fourier_y",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
@@ -124,19 +146,21 @@ class Fse3D(SequencePlugin):
         ),
         UserKey.USER3: TypeInFloat(
             "partial_fourier_z",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
             description="Partial Fourier z",
         ),
         UserKey.USER4: TypeInInt(
-            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
         UserKey.USER5: TypeInInt(
-            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
+            "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
         ),
         UserKey.USER6: TypeInFloat(
             "readout_oversampling",
+            default=2.0,
             range_min=1.0,
             range_max=4.0,
             range_incr=0.1,
@@ -152,7 +176,11 @@ class Fse3D(SequencePlugin):
             description="Echo spacing, 0 the shortest",
         ),
         UserKey.USER9: TypeInInt(
-            "caipi_shift", range_min=0, range_max=3, description="CAIPI shift"
+            "caipi_shift",
+            default=0,
+            range_min=0,
+            range_max=3,
+            description="CAIPI shift",
         ),
         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
         UserKey.USER39: TypeInInt(
@@ -184,6 +212,7 @@ class Fse3D(SequencePlugin):
         ),
         UserKey.USER14: TypeInFloat(
             "busse_minimum_angle_deg",
+            default=25.0,
             unit="deg",
             range_min=1.0,
             range_max=90.0,
@@ -191,6 +220,7 @@ class Fse3D(SequencePlugin):
         ),
         UserKey.USER15: TypeInFloat(
             "busse_centre_angle_deg",
+            default=70.0,
             unit="deg",
             range_min=2.0,
             range_max=178.0,
@@ -198,12 +228,14 @@ class Fse3D(SequencePlugin):
         ),
         UserKey.USER16: TypeInInt(
             "busse_startup_echoes",
+            default=6,
             range_min=0,
             range_max=32,
             description="Busse startup echoes",
         ),
         UserKey.USER17: TypeInInt(
             "busse_centre_echo",
+            default=-1,
             range_min=-1,
             range_max=255,
             automatic=-1,

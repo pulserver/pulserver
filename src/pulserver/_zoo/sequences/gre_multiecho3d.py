@@ -53,15 +53,15 @@ QSM_ANATOMIES = ("phantom", "brain", "body")
 
 
 class GreMultiecho3D(SequencePlugin):
-    app = gre_multiecho3d
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.THREE_D,
         UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SLAB),
         UIParam.FLIP: TypeInFloat(
-            "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+            "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
         UIParam.TE: DropdownFloat(
             "te",
+            default=TEPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -70,25 +70,44 @@ class GreMultiecho3D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=5.0,
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NUM_ECHOES: TypeInInt("n_echoes", range_min=1, range_max=16),
+        UIParam.NUM_ECHOES: TypeInInt("n_echoes", default=4, range_min=1, range_max=16),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_x",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
         UIParam.PHASE_FOV: TypeInFloat(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: TypeInInt("n_z", range_min=4, range_max=256),
+        UIParam.NX: TypeInInt(
+            "n_x", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NY: TypeInInt(
+            "n_y", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NSLICES: TypeInInt("n_z", default=64, range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             default=2.0,
@@ -98,10 +117,11 @@ class GreMultiecho3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
-        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", default=1, range_min=1, range_max=4),
         UserKey.USER0: TypeInInt(
             "n_dummy",
+            default=-1,
             range_min=-1,
             range_max=4096,
             automatic=-1,
@@ -109,6 +129,7 @@ class GreMultiecho3D(SequencePlugin):
         ),
         UserKey.USER1: TypeInFloat(
             "partial_fourier_x",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
@@ -116,6 +137,7 @@ class GreMultiecho3D(SequencePlugin):
         ),
         UserKey.USER2: TypeInFloat(
             "partial_fourier_y",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
@@ -123,19 +145,21 @@ class GreMultiecho3D(SequencePlugin):
         ),
         UserKey.USER3: TypeInFloat(
             "partial_fourier_z",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
             description="Partial Fourier z",
         ),
         UserKey.USER4: TypeInInt(
-            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
         UserKey.USER5: TypeInInt(
-            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
+            "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
         ),
         UserKey.USER6: TypeInFloat(
             "readout_oversampling",
+            default=2.0,
             range_min=1.0,
             range_max=4.0,
             range_incr=0.1,
@@ -151,7 +175,11 @@ class GreMultiecho3D(SequencePlugin):
             description="Echo spacing, 0 the shortest",
         ),
         UserKey.USER9: TypeInInt(
-            "caipi_shift", range_min=0, range_max=3, description="CAIPI shift"
+            "caipi_shift",
+            default=0,
+            range_min=0,
+            range_max=3,
+            description="CAIPI shift",
         ),
         # Wave-CAIPI plays sinusoidal gradients on the phase- and
         # partition-encoding axes during each readout, the calibration region

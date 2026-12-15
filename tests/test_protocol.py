@@ -11,7 +11,6 @@ from pulserver.design import (
     Dropdown,
     DropdownFloat,
     Protocol,
-    SequencePlugin,
     load_sequence_plugin,
 )
 from pulserver.host import DesignStore, answer_design_call
@@ -198,9 +197,8 @@ def typed():
 
 
 def _bound(typed, entries):
-    """A plugin over the application of ``typed`` with ``entries`` as its protocol."""
-    attributes = {"app": type(typed).app, "protocol": entries}
-    return type("Bound", (SequencePlugin,), attributes)()
+    """A plugin generating as ``typed`` does, with ``entries`` as its protocol."""
+    return type("Bound", (type(typed),), {"protocol": entries})()
 
 
 def _wire(typed, changes=None):
@@ -304,10 +302,15 @@ def test_a_choice_default_is_a_member_of_the_choices_when_the_listing_is_built(t
     with pytest.raises(ValueError, match="imaging_mode: '4d' is not one of 2d, 3d"):
         _bound(typed, {UIParam.IMAGING_MODE: foreign}).listing()
 
-    # The application's own default is "2d".
+
+def test_an_entry_binding_an_argument_without_a_default_is_refused_at_its_class_statement(
+    typed,
+):
     unnamed = Dropdown("mode", SequenceType)
-    with pytest.raises(ValueError, match="'2d' is not one of spin_echo, gradient_echo"):
-        _bound(typed, {UIParam.IMAGING_MODE: unnamed}).listing()
+    with pytest.raises(
+        ValueError, match="imaging_mode binds 'mode' and states no default"
+    ):
+        _bound(typed, {UIParam.IMAGING_MODE: unnamed})
 
 
 @pytest.mark.parametrize("text", ["bogus", "2", "-1"])
@@ -395,6 +398,7 @@ def test_a_callable_preset_is_a_function_of_the_scanner_limits(typed):
         {
             UIParam.TE: DropdownFloat(
                 "te",
+                default=8.0,
                 unit="ms",
                 scale=1e-3,
                 presets=shortest,

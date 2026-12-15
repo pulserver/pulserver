@@ -11,10 +11,10 @@ def crash(system=None, *, te: float = 8e-3):
 
 
 class Crash(SequencePlugin):
-    app = crash
     protocol = {
         UIParam.TE: TypeInFloat(
             "te",
+            default=8.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -23,4 +23,7 @@ class Crash(SequencePlugin):
     }
 
     def evaluate(self, system, protocol):
-        self.app(system, **protocol.arguments)
+        crash(system, **protocol.arguments)
+
+    def generate(self, system, protocol):
+        return crash(system, **protocol.arguments)

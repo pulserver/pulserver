@@ -48,10 +48,11 @@ def stated(system, te: float | None = None, tr: float = 10e-3):
 class Stated(SequencePlugin):
     """Evaluates by designing the sequence, and states its ``TE`` definition as the echo time."""
 
-    app = stated
+    def generate(self, system, protocol):
+        return stated(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
-        seq = self.app(system, **protocol.arguments)
+        seq = self.generate(system, protocol)
         return Evaluation(protocol.replace({UIParam.TE: seq.definitions["TE"][0]}))
 
 
@@ -234,16 +235,14 @@ def test_a_sequence_plugin_may_not_bind_a_prescription_entry(tiny):
         type(
             "Moved",
             (SequencePlugin,),
-            {
-                "app": type(tiny).app,
-                "protocol": {FloatKey.FOV_OFFSET_X: TypeInFloat("te")},
-            },
+            {"protocol": {FloatKey.FOV_OFFSET_X: TypeInFloat("te")}},
         )
 
 
-def test_a_sequence_without_protocol_plays_its_app_s_defaults():
+def test_a_sequence_without_protocol_plays_its_functions_defaults():
     class Bare(SequencePlugin):
-        app = stated
+        def generate(self, system, protocol):
+            return stated(system)
 
     assert set(Bare().listing()) == set(PRESCRIPTION)
     assert Bare().validate(SYSTEM, {}).valid
@@ -253,5 +252,4 @@ def test_an_entry_the_interpreter_does_not_know_is_refused_with_the_names_it_res
     with pytest.raises(ValueError, match=r"did you mean \['TE'"):
 
         class Lowercase(SequencePlugin):
-            app = stated
-            protocol = {"te": TypeInFloat("te", unit="ms", scale=1e-3)}
+            protocol = {"te": TypeInFloat("te", default=8.0, unit="ms", scale=1e-3)}

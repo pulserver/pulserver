@@ -32,17 +32,19 @@ def echo_train(system, flip=90.0, refocusing=150.0, echoes=8):
 
 
 class RfTrain(SequencePlugin):
-    app = echo_train
     protocol = {
-        UIParam.FLIP: TypeInFloat("flip", unit="deg", range_min=0.0, range_max=180.0),
+        UIParam.FLIP: TypeInFloat(
+            "flip", default=90.0, unit="deg", range_min=0.0, range_max=180.0
+        ),
         UserKey.USER0: TypeInFloat(
             "refocusing",
+            default=150.0,
             unit="deg",
             range_min=0.0,
             range_max=180.0,
             description="Refocusing angle",
         ),
-        UIParam.ETL: TypeInInt("echoes", range_min=1, range_max=64),
+        UIParam.ETL: TypeInInt("echoes", default=8, range_min=1, range_max=64),
     }
 
     def evaluate(self, system, protocol):
@@ -50,3 +52,6 @@ class RfTrain(SequencePlugin):
         return Evaluation(
             protocol, seq.duration()[0], rf_layout=RfLayout.from_sequence(seq)
         )
+
+    def generate(self, system, protocol):
+        return echo_train(system, **protocol.arguments)

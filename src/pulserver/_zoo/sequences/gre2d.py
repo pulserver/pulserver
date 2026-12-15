@@ -35,14 +35,14 @@ BANDS = 6
 
 
 class Gre2D(SequencePlugin):
-    app = gre2d
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.TWO_D,
         UIParam.FLIP: TypeInFloat(
-            "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+            "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
         UIParam.TE: DropdownFloat(
             "te",
+            default=8.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -53,6 +53,7 @@ class Gre2D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=250.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -60,19 +61,38 @@ class Gre2D(SequencePlugin):
             presets={TRPreset.MINIMUM: None},
         ),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_x",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
         UIParam.PHASE_FOV: TypeInFloat(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: TypeInInt("n_slices", range_min=1, range_max=64),
+        UIParam.NX: TypeInInt(
+            "n_x", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NY: TypeInInt(
+            "n_y", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NSLICES: TypeInInt("n_slices", default=1, range_min=1, range_max=64),
         UIParam.SLICE_SPACING: TypeInFloat(
             "slice_spacing",
+            default=0.0,
             unit="mm",
             scale=1e-3,
             range_min=0.0,
@@ -80,11 +100,17 @@ class Gre2D(SequencePlugin):
             range_incr=0.1,
         ),
         UIParam.SLICE_THICKNESS: TypeInFloat(
-            "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
+            "slice_thickness",
+            default=5.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=20.0,
         ),
-        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
         UserKey.USER0: TypeInInt(
             "n_dummy",
+            default=-1,
             range_min=-1,
             range_max=4096,
             automatic=-1,
@@ -92,6 +118,7 @@ class Gre2D(SequencePlugin):
         ),
         UserKey.USER1: TypeInFloat(
             "partial_fourier_x",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
@@ -99,16 +126,18 @@ class Gre2D(SequencePlugin):
         ),
         UserKey.USER2: TypeInFloat(
             "partial_fourier_y",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
             description="Partial Fourier y",
         ),
         UserKey.USER4: TypeInInt(
-            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
         UserKey.USER6: TypeInFloat(
             "readout_oversampling",
+            default=2.0,
             range_min=1.0,
             range_max=4.0,
             range_incr=0.1,

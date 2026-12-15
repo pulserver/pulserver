@@ -14,10 +14,10 @@ def stall(system=None, *, te: float = 8e-3):
 
 
 class Stall(SequencePlugin):
-    app = stall
     protocol = {
         UIParam.TE: TypeInFloat(
             "te",
+            default=8.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -26,4 +26,7 @@ class Stall(SequencePlugin):
     }
 
     def evaluate(self, system, protocol):
-        self.app(system, **protocol.arguments)
+        stall(system, **protocol.arguments)
+
+    def generate(self, system, protocol):
+        return stall(system, **protocol.arguments)

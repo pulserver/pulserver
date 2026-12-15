@@ -47,10 +47,10 @@ def typed(
 
 
 class Typed(SequencePlugin):
-    app = typed
     protocol = {
         UIParam.TE: DropdownFloat(
             "te",
+            default=8.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -60,17 +60,19 @@ class Typed(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.IMAGING_MODE: Dropdown("mode", ImagingMode),
-        UIParam.NX: TypeInInt("n_repetitions", range_min=1, range_max=64),
-        UIParam.FAT_SAT: Checkbox("fat_sat"),
+        UIParam.IMAGING_MODE: Dropdown("mode", ImagingMode, default=ImagingMode.TWO_D),
+        UIParam.NX: TypeInInt("n_repetitions", default=4, range_min=1, range_max=64),
+        UIParam.FAT_SAT: Checkbox("fat_sat", default=False),
         UserKey.USER0: TypeInFloat(
             "thickness",
+            default=5.0,
             unit="mm",
             scale=1e-3,
             range_min=1.0,
@@ -83,7 +85,10 @@ class Typed(SequencePlugin):
 
     def evaluate(self, system, protocol):
         arguments = protocol.arguments
-        te = self.app(system, **arguments).definitions["TE"][0]
+        te = typed(system, **arguments).definitions["TE"][0]
         return Evaluation(
             protocol.replace({UIParam.TE: te}), arguments["n_repetitions"] * te
         )
+
+    def generate(self, system, protocol):
+        return typed(system, **protocol.arguments)

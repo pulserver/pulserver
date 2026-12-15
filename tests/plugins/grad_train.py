@@ -41,17 +41,17 @@ def chain(system, tr=None, lines=4):
 
 
 class GradTrain(SequencePlugin):
-    app = chain
     protocol = {
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
             range_max=1000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.ETL: TypeInInt("lines", range_min=1, range_max=64),
+        UIParam.ETL: TypeInInt("lines", default=4, range_min=1, range_max=64),
     }
 
     def evaluate(self, system, protocol):
@@ -69,3 +69,6 @@ class GradTrain(SequencePlugin):
         return Evaluation(
             protocol.replace({UIParam.TR: tr}), duration, grad_layout=layout
         )
+
+    def generate(self, system, protocol):
+        return chain(system, **protocol.arguments)

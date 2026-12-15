@@ -24,10 +24,10 @@ def tiny(system=None, *, te: float | None = 8e-3, n_repetitions: int = 4):
 
 
 class Tiny(SequencePlugin):
-    app = tiny
     protocol = {
         UIParam.TE: DropdownFloat(
             "te",
+            default=8.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -35,12 +35,15 @@ class Tiny(SequencePlugin):
             range_incr=0.1,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.NX: TypeInInt("n_repetitions", range_min=1, range_max=64),
+        UIParam.NX: TypeInInt("n_repetitions", default=4, range_min=1, range_max=64),
     }
 
     def evaluate(self, system, protocol):
-        sequence = self.app(system, **protocol.arguments)
+        sequence = tiny(system, **protocol.arguments)
         return Evaluation(
             protocol.replace({UIParam.TE: sequence.definitions["TE"][0]}),
             sequences.chain_duration(sequence),
         )
+
+    def generate(self, system, protocol):
+        return tiny(system, **protocol.arguments)

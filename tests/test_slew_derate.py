@@ -7,6 +7,7 @@ import pytest
 from _host import LIMITS
 
 from pulserver import ir
+from pulserver.design import Protocol
 from pulserver.host import DesignStore, _slew
 from pulserver.host import _service as service
 from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
@@ -47,9 +48,11 @@ def lobes(system, nx=8):
 
 
 class Lobes(SequencePlugin):
-    app = lobes
-    protocol = {{UIParam.NX: TypeInInt("nx", range_max=100)}}
+    protocol = {{UIParam.NX: TypeInInt("nx", default=8, range_max=100)}}
     strict_limits = {strict}
+
+    def generate(self, system, protocol):
+        return lobes(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
         if not {evaluate}:
@@ -105,6 +108,12 @@ def _generate(tmp_path, plugins, plugin):
     return manifest, sequence, text
 
 
+def _generated(plugin, system):
+    """The sequence ``plugin`` generates at its listed defaults under ``system``."""
+    wire = {key: p.value for key, p in plugin.listing().items() if p.editable}
+    return plugin.generate(system, Protocol.from_wire(plugin.protocol, wire, system))
+
+
 def _pns(sequence):
     model = pp.safety.ChronaxieModel(SITE["pns_chronaxie"], SITE["pns_rheobase"])
     return pp.safety.check_pns(sequence, model, system=pp.Opts(**LIMITS))[1].peak.value
@@ -114,7 +123,10 @@ def test_a_design_past_the_nerve_limit_is_designed_again_at_a_lower_slew_rate(
     tmp_path, plugins
 ):
     design = service.design_system(SITE)
-    assert _pns(service._plugin(service._variant(plugins, "auto")).app(design)) > 1.0
+    assert (
+        _pns(_generated(service._plugin(service._variant(plugins, "auto")), design))
+        > 1.0
+    )
     manifest, sequence, _ = _generate(tmp_path, plugins, "auto")
     assert manifest["slew_passes"] >= 1
     assert manifest["strict_limits"] is False
@@ -421,7 +433,9 @@ def test_a_request_past_the_nerve_limit_is_evaluated_twice(tmp_path, plugins):
     assert text.startswith("VALID")
     assert len(evaluated) == 2
     assert evaluated[1] < evaluated[0]
-    sequence = plugin.app(service.design_system(SITE, max_slew=evaluated[1] * 42.576e6))
+    sequence = _generated(
+        plugin, service.design_system(SITE, max_slew=evaluated[1] * 42.576e6)
+    )
     assert 0.85 <= _pns(sequence) <= SITE["pns_limit"]
 
 

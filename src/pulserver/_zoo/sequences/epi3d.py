@@ -72,14 +72,13 @@ CALIBRATIONS = tuple(choice.value for choice in Calibration)
 class Epi3D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    app = epi3d
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.THREE_D,
         # Water alone by default: fat, shifted many pixels along the phase
         # encode, stays out of the image without a fat saturation pulse.
         UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SPSP),
         UIParam.FLIP: TypeInFloat(
-            "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+            "flip_angle_deg", default=20.0, unit="deg", range_min=1.0, range_max=90.0
         ),
         UIParam.TE: DropdownFloat(
             "te",
@@ -92,6 +91,7 @@ class Epi3D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=10.0,
@@ -99,17 +99,35 @@ class Epi3D(SequencePlugin):
             presets={TRPreset.MINIMUM: None},
         ),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=2e6
+            "readout_bandwidth_hz",
+            default=500000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=2e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_x",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
         UIParam.PHASE_FOV: TypeInFloat(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: TypeInInt("n_z", range_min=4, range_max=128),
+        UIParam.NX: TypeInInt(
+            "n_x", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NY: TypeInInt(
+            "n_y", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NSLICES: TypeInInt("n_z", default=32, range_min=4, range_max=128),
         UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             default=3.0,
@@ -119,10 +137,12 @@ class Epi3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.NUM_FRAMES: TypeInInt("n_frames", range_min=1, range_max=1000),
-        UIParam.NUM_SHOTS: TypeInInt("n_shots", range_min=1, range_max=16),
-        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
-        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UIParam.NUM_FRAMES: TypeInInt(
+            "n_frames", default=1, range_min=1, range_max=1000
+        ),
+        UIParam.NUM_SHOTS: TypeInInt("n_shots", default=1, range_min=1, range_max=16),
+        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", default=1, range_min=1, range_max=4),
         UserKey.USER13: TypeInFloat(
             "slab_oversampling",
             default=0.0,
@@ -133,6 +153,7 @@ class Epi3D(SequencePlugin):
         ),
         UserKey.USER0: TypeInInt(
             "n_dummy",
+            default=-1,
             range_min=-1,
             range_max=4096,
             automatic=-1,
@@ -140,6 +161,7 @@ class Epi3D(SequencePlugin):
         ),
         UserKey.USER2: TypeInFloat(
             "partial_fourier_y",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
@@ -147,16 +169,17 @@ class Epi3D(SequencePlugin):
         ),
         UserKey.USER3: TypeInFloat(
             "partial_fourier_z",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
             description="Partial Fourier z",
         ),
         UserKey.USER4: TypeInInt(
-            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
+            "n_acs_y", default=32, range_min=0, range_max=128, description="ACS lines y"
         ),
         UserKey.USER5: TypeInInt(
-            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
+            "n_acs_z", default=32, range_min=0, range_max=128, description="ACS lines z"
         ),
         UserKey.USER6: TypeInFloat(
             "readout_oversampling",

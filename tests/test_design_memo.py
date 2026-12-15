@@ -57,8 +57,10 @@ def lobes(system, nx=8, scale=1.0):
 
 
 class Lobes(SequencePlugin):
-    app = lobes
-    protocol = {{UIParam.NX: TypeInInt("nx", range_max=100)}}
+    protocol = {{UIParam.NX: TypeInInt("nx", default=8, range_max=100)}}
+
+    def generate(self, system, protocol):
+        return lobes(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
         with open(os.environ["PULSERVER_EVALUATIONS"], "a") as log:
@@ -349,7 +351,9 @@ def delay(system):
 
 
 class Examined(SequencePlugin):
-    app = delay
+
+    def generate(self, system, protocol):
+        return delay(system)
 
     def evaluate(self, system, protocol, exam=None):
         files = 0 if exam is None else len(list(exam.glob("*")))

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import dataclasses
 import difflib
-import functools
 import importlib.util
 import inspect
 import logging
@@ -35,6 +34,7 @@ from ._entries import (
     Protocol,
     TypeInFloat,
     TypeInInt,
+    _binds,
     _is_averages,
     _option,
     _parameter,
@@ -221,6 +221,14 @@ def _check_entries(name: str, keyed: Mapping[ProtocolKey, Entry]) -> None:
             raise ValueError(
                 f"{name}: {key} is not a user entry and has no description"
             )
+        if (
+            _binds(entry) is not None
+            and entry.default is None
+            and getattr(entry, "automatic", None) is None
+        ):
+            raise ValueError(
+                f"{name}: {key} binds {entry.argument!r} and states no default"
+            )
         if is_option(entry) and (not isinstance(key, UserKey) or entry.default is None):
             raise ValueError(
                 f"{name}: the option {entry.argument} is a user entry stating its default"
@@ -234,10 +242,10 @@ def _name_key(key: UserKey) -> UserNameKey:
 class SequencePlugin:
     """A sequence function bound to the entries of the scanner protocol.
 
-    A subclass sets :attr:`app` and, for the arguments the operator edits,
-    :attr:`protocol`; without ``protocol`` the sequence function plays its
-    defaults. Entries a request omits keep their initial values, the entry's
-    ``default`` or else the sequence function's. Times travel as integer
+    A subclass states :attr:`protocol`, the entries the operator edits, and
+    implements :meth:`~pulserver.design.SequencePlugin.generate`, which calls the
+    sequence function. Entries a request omits keep their ``default``. Times
+    travel as integer
     microseconds and other floats to six significant digits, the precision of a
     float32 parameter, so a reply stored in scanner parameters and sent back
     evaluates to itself.
@@ -249,25 +257,13 @@ class SequencePlugin:
 
     Attributes
     ----------
-    app : callable
-        The sequence function, ``app(system, **arguments)``. It takes the
-        scanner limits, a :class:`pypulseqpp.Opts`, and the keyword arguments
-        the entries of :attr:`protocol` bind, and returns a
-        :class:`pypulseqpp.Sequence` or a list of them, which is a chain: the
-        prescans first and the main sequence last. The defaults the listing
-        shows are those of its signature, so a :func:`functools.partial` is a
-        sequence function too. :meth:`~pulserver.design.SequencePlugin.generate` calls it, and so does an
-        :meth:`~pulserver.design.SequencePlugin.evaluate` that designs the sequence; the default
-        :meth:`~pulserver.design.SequencePlugin.evaluate` does not.
     protocol : mapping
         The entries the operator edits, by key: the interpreter's parameter
         names, which are the members of
         ``ProtocolKey`` that
         :class:`~pulserver.protocol.UIParam` collects. A plain string naming an
-        entry is stored as its member. Empty by default. An entry that states
-        its ``default`` may bind a name the app does not take; it is then read
-        by the plugin's own :meth:`~pulserver.design.SequencePlugin.evaluate` and :meth:`~pulserver.design.SequencePlugin.generate`, which do
-        not pass it to the app. A user entry (``UserKey``) is a
+        entry is stored as its member. Empty by default. An entry that binds an
+        argument states its ``default``. A user entry (``UserKey``) is a
         :class:`~pulserver.design.TypeInFloat` or
         :class:`~pulserver.design.TypeInInt` with a ``description``, which
         the console shows as its name. A :class:`~pulserver.design.TypeInInt`
@@ -282,6 +278,10 @@ class SequencePlugin:
         designs it again; a strict plugin's design is never adjusted, and each
         file it writes sets the ``StrictLimits`` definition. A design whose
         sequence sets ``StrictLimits`` itself is held strictly too.
+    enable_pmc : bool
+        Whether the sequence follows prospective motion correction: on a site
+        that follows head poses, it is designed for every rotation. ``False``
+        by default.
 
     Raises
     ------
@@ -289,9 +289,8 @@ class SequencePlugin:
         When a subclass is defined with a ``protocol`` key the interpreter does
         not know, which its parser would drop, with one of the prescription
         entries, which pulserver applies itself, or with a user entry that is
-        not a type-in entry with a description.
-    TypeError
-        When a subclass is defined with a class as ``app``.
+        not a type-in entry with a description, or with an entry that binds
+        an argument and states no ``default``.
 
     Examples
     --------
@@ -303,31 +302,25 @@ class SequencePlugin:
     ...     seq.add_block(pp.make_delay(te))
     ...     return seq
     >>> class Plugin(SequencePlugin):
-    ...     app = app
-    ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+    ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
     ...
     ...     def evaluate(self, system, protocol):
-    ...         return Evaluation(protocol, self.app(system, **protocol.arguments).duration()[0])
+    ...         return Evaluation(protocol, app(system, **protocol.arguments).duration()[0])
+    ...
+    ...     def generate(self, system, protocol):
+    ...         return app(system, **protocol.arguments)
     >>> reply = Plugin().validate(pp.Opts(), {UIParam.TE: 5000})
     >>> reply.valid, reply.duration, reply.values[UIParam.TE]
     (True, 0.005, 5000)
     """
 
-    app: ClassVar[Callable[..., Any]]
     protocol: ClassVar[Mapping[ProtocolKey, Entry]] = {}
     strict_limits: ClassVar[bool] = False
+    enable_pmc: ClassVar[bool] = False
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         declared = cls.__dict__
-        app = declared.get("app")
-        if inspect.isclass(app):
-            raise TypeError(
-                f"{cls.__name__} binds the class {app.__name__} as app; app is a "
-                "function returning a sequence or a list of them"
-            )
-        if inspect.isfunction(app) or isinstance(app, functools.partial):
-            cls.app = staticmethod(app)
         if "protocol" not in declared:
             return
         keyed = _keyed_entries(cls.__name__, declared["protocol"])
@@ -392,7 +385,6 @@ class SequencePlugin:
         >>> def app(system, n_extra=0):
         ...     return pp.Sequence(system)
         >>> class Plugin(SequencePlugin):
-        ...     app = app
         ...     protocol = {
         ...         UserKey.USER40: TypeInInt("extra", range_max=1, default=0, reload=True, description="Extra delays (0 off, 1 on)"),
         ...     }
@@ -400,8 +392,11 @@ class SequencePlugin:
         ...     def protocol_entries(self, options):
         ...         entries = dict(self.protocol)
         ...         if options["extra"]:
-        ...             entries[UserKey.USER12] = TypeInInt("n_extra", range_max=8, description="Extra delays")
+        ...             entries[UserKey.USER12] = TypeInInt("n_extra", default=0, range_max=8, description="Extra delays")
         ...         return entries
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
         >>> UserKey.USER12 in Plugin().protocol, UserKey.USER12 in Plugin({"extra": 1}).protocol
         (False, True)
         """
@@ -431,19 +426,20 @@ class SequencePlugin:
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     app = app
-        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
         >>> plugin, system = Plugin(), pp.Opts()
         >>> listing = plugin.listing()
         >>> listing[UIParam.TE].value, listing[UIParam.TE].unit
         (8000, 'us')
         """
-        defaults = self._defaults()
         listing = {}
         for key, entry in self.protocol.items():
             if isinstance(key, UserKey):
                 listing[_name_key(key)] = Parameter(Kind.DESCRIPTION, entry.description)
-            listing[key] = _parameter(key, entry, defaults)
+            listing[key] = _parameter(key, entry)
         for key in FOV_OFFSET:
             listing[key] = Parameter(
                 Kind.FLOAT,
@@ -499,8 +495,10 @@ class SequencePlugin:
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     app = app
-        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
         >>> plugin, system = Plugin(), pp.Opts()
         >>> from pulserver.design import Protocol
         >>> protocol = Protocol.from_wire(plugin.protocol, {UIParam.TE: 5000}, system)
@@ -514,8 +512,8 @@ class SequencePlugin:
     ) -> pp.Sequence | list[pp.Sequence]:
         """Return what :meth:`~pulserver.design.SequencePlugin.design` writes for a protocol.
 
-        The hook a subclass overrides to build the sequence. The default
-        returns ``app(system, **protocol.arguments)``.
+        The hook a subclass implements to build the sequence, typically one
+        call of a sequence function with ``protocol.arguments``.
 
         Parameters
         ----------
@@ -540,15 +538,17 @@ class SequencePlugin:
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     app = app
-        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
         >>> plugin, system = Plugin(), pp.Opts()
         >>> from pulserver.design import Protocol
         >>> protocol = Protocol.from_wire(plugin.protocol, {UIParam.TE: 5000}, system)
         >>> plugin.generate(system, protocol).duration()[0]
         0.005
         """
-        return self.app(system, **protocol.arguments)
+        raise NotImplementedError(f"{type(self).__name__} implements generate()")
 
     def validate(
         self,
@@ -616,8 +616,10 @@ class SequencePlugin:
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     app = app
-        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
         >>> plugin, system = Plugin(), pp.Opts()
         >>> reply = plugin.validate(system, {UIParam.TE: 5000})
         >>> reply.valid, reply.values[UIParam.TE]
@@ -676,7 +678,7 @@ class SequencePlugin:
         Raises
         ------
         TypeError
-            If ``app`` returns neither a sequence nor a list of them.
+            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of them.
 
         Examples
         --------
@@ -688,8 +690,10 @@ class SequencePlugin:
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     app = app
-        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
         >>> plugin, system = Plugin(), pp.Opts()
         >>> import os, tempfile
         >>> with tempfile.TemporaryDirectory() as directory:
@@ -725,16 +729,6 @@ class SequencePlugin:
         )
         chain = [built] if isinstance(built, pp.Sequence) else built
         return validation, paths, list(zip(map(Path, paths), chain, strict=True))
-
-    def _defaults(self) -> dict[str, Any]:
-        """Return the default of each argument of the sequence function, ``inspect.Parameter.empty`` for none."""
-        # The first parameter is the scanner limits.
-        arguments = list(inspect.signature(self.app).parameters.values())[1:]
-        return {
-            argument.name: argument.default
-            for argument in arguments
-            if argument.kind not in (argument.VAR_POSITIONAL, argument.VAR_KEYWORD)
-        }
 
     @property
     def reads_exam(self) -> bool:
@@ -981,7 +975,7 @@ def _write(
         or not all(isinstance(seq, pp.Sequence) for seq in chain)
     ):
         raise TypeError(
-            "the app returned neither a Sequence nor a list of Sequences: "
+            "generate() returned neither a Sequence nor a list of Sequences: "
             f"{type(built).__name__}"
         )
     later = [f"prescan{n}" for n in range(2, len(chain))] + ["main"]
@@ -1037,11 +1031,9 @@ def load_sequence_plugin(
     ... import pypulseqpp as pp
     ... from pulserver.design import SequencePlugin
     ...
-    ... def app(system):
-    ...     return pp.Sequence(system)
-    ...
     ... class Empty(SequencePlugin):
-    ...     app = app
+    ...     def generate(self, system, protocol):
+    ...         return pp.Sequence(system)
     ... '''
     >>> with tempfile.TemporaryDirectory() as directory:
     ...     file = pathlib.Path(directory) / "empty.py"

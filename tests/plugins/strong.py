@@ -23,8 +23,10 @@ def strong(system=None):
 
 
 class Strong(SequencePlugin):
-    app = strong
     protocol = {}
 
     def evaluate(self, system, protocol):
-        return Evaluation(protocol, sequences.chain_duration(self.app(system)))
+        return Evaluation(protocol, sequences.chain_duration(strong(system)))
+
+    def generate(self, system, protocol):
+        return strong(system, **protocol.arguments)

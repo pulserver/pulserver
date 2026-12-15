@@ -24,11 +24,12 @@ PLUGINS = Path(__file__).parent / "plugins"
 ENTRIES = {
     UIParam.TE: TypeInFloat(
         "te",
+        default=2.5,
         unit="ms",
         scale=1e-3,
         range_max=80.0,
     ),
-    UIParam.NX: TypeInInt("nx", range_max=100),
+    UIParam.NX: TypeInInt("nx", default=3, range_max=100),
 }
 AVERAGED = ENTRIES | {UIParam.NEX: TypeInInt(range_min=1, range_max=16)}
 
@@ -54,9 +55,18 @@ def _sequence(system, duration, count):
     return seq
 
 
+def _generating(app):
+    """A ``generate`` hook calling ``app`` with the arguments of the protocol."""
+
+    def generate(self, system, protocol):
+        return app(system, **protocol.arguments)
+
+    return generate
+
+
 def _plugin(app, **attributes):
-    """A plugin over ``app`` with the entries of :data:`ENTRIES` and ``attributes``."""
-    attributes = {"app": app, "protocol": ENTRIES, **attributes}
+    """A plugin generating with ``app``, with the entries of :data:`ENTRIES` and ``attributes``."""
+    attributes = {"generate": _generating(app), "protocol": ENTRIES, **attributes}
     return type("Delays", (SequencePlugin,), attributes)()
 
 
@@ -69,21 +79,15 @@ def _declared(reply):
     return {key: reply.values[key] for key in ENTRIES}
 
 
-def test_a_function_app_lists_the_defaults_of_its_signature(calls):
+def test_a_listing_states_the_defaults_of_the_entries(calls):
     listing = _plugin(_delays(calls)).listing()
 
     assert (listing[UIParam.TE].value, listing[UIParam.NX].value) == (2500, 3)
     assert calls == []
 
 
-def test_a_partial_app_lists_the_defaults_of_the_partial(calls):
-    listing = _plugin(functools.partial(_delays(calls), te=4e-3, nx=5)).listing()
-
-    assert (listing[UIParam.TE].value, listing[UIParam.NX].value) == (4000, 5)
-
-
 def test_a_partial_app_is_called_with_the_limits_and_no_instance_bound(calls, tmp_path):
-    plugin = _plugin(functools.partial(_delays(calls), nx=2))
+    plugin = _plugin(functools.partial(_delays(calls), nx=2), protocol={})
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -94,7 +98,9 @@ def test_a_partial_app_is_called_with_the_limits_and_no_instance_bound(calls, tm
     assert _durations(paths) == [pytest.approx(2 * 2.5e-3)]
 
 
-def test_a_function_app_without_a_protocol_is_designed_at_its_defaults(calls, tmp_path):
+def test_a_plugin_without_a_protocol_generates_at_the_defaults_of_its_function(
+    calls, tmp_path
+):
     plugin = _plugin(_delays(calls), protocol={})
 
     validation, paths = plugin.design(SYSTEM, {}, tmp_path)
@@ -104,7 +110,7 @@ def test_a_function_app_without_a_protocol_is_designed_at_its_defaults(calls, tm
     assert _durations(paths) == [pytest.approx(3 * 2.5e-3)]
 
 
-def test_the_default_evaluation_of_a_function_app_never_calls_the_app(calls):
+def test_the_default_evaluation_never_generates(calls):
     plugin = _plugin(_delays(calls))
 
     reply = plugin.validate(SYSTEM, {UIParam.NX: 5})
@@ -171,9 +177,15 @@ def test_a_pypulseq_feasibility_assertion_is_an_expected_rejection(calls, caplog
     assert [record.levelno for record in caplog.records] == [logging.WARNING]
 
 
-def test_the_default_generate_of_a_function_app_passes_the_arguments_of_the_protocol(
-    calls,
-):
+def test_the_default_generate_is_not_implemented():
+    plugin = type("Bare", (SequencePlugin,), {"protocol": {}})()
+    protocol = Protocol.from_wire(plugin.protocol, {}, SYSTEM)
+
+    with pytest.raises(NotImplementedError):
+        plugin.generate(SYSTEM, protocol)
+
+
+def test_generate_passes_the_arguments_of_the_protocol_to_the_sequence_function(calls):
     plugin = _plugin(_delays(calls))
     protocol = Protocol.from_wire(
         plugin.protocol, {UIParam.TE: 4000, UIParam.NX: 2}, SYSTEM
@@ -294,17 +306,11 @@ def test_a_design_does_not_reuse_the_sequence_of_an_earlier_design(calls, tmp_pa
     assert len(calls) == 2
 
 
-def test_a_class_as_the_app_is_refused_at_its_class_statement():
-    class Application:
-        def __init__(self, system, **arguments):
-            self.system, self.arguments = system, arguments
+def test_an_entry_binding_an_argument_without_a_default_is_refused_at_its_class_statement():
+    with pytest.raises(ValueError, match="binds 'nx' and states no default"):
 
-    with pytest.raises(
-        TypeError, match="app is a function returning a sequence or a list of them"
-    ):
-
-        class Bound(SequencePlugin):
-            app = Application
+        class Undefaulted(SequencePlugin):
+            protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
 
 
 @pytest.mark.parametrize(
@@ -353,9 +359,9 @@ def test_the_averages_play_the_main_sequence_again_numbered_by_avg(tmp_path):
         "Prepared",
         (SequencePlugin,),
         {
-            "app": _prepared,
+            "generate": _generating(_prepared),
             "protocol": {
-                UIParam.NX: TypeInInt("nx", range_max=9),
+                UIParam.NX: TypeInInt("nx", default=3, range_max=9),
                 UIParam.NEX: TypeInInt(range_min=1, range_max=16),
             },
         },
@@ -394,9 +400,9 @@ def test_a_once_two_block_plays_once_after_the_last_average(tmp_path):
         "Closed",
         (SequencePlugin,),
         {
-            "app": _closed,
+            "generate": _generating(_closed),
             "protocol": {
-                UIParam.NX: TypeInInt("nx", range_max=9),
+                UIParam.NX: TypeInInt("nx", default=3, range_max=9),
                 UIParam.NEX: TypeInInt(range_min=1, range_max=16),
             },
         },
@@ -426,9 +432,9 @@ def test_one_average_writes_the_main_sequence_as_designed(tmp_path):
         "Prepared",
         (SequencePlugin,),
         {
-            "app": _prepared,
+            "generate": _generating(_prepared),
             "protocol": {
-                UIParam.NX: TypeInInt("nx", range_max=9),
+                UIParam.NX: TypeInInt("nx", default=3, range_max=9),
                 UIParam.NEX: TypeInInt(range_min=1, range_max=16),
             },
         },
@@ -449,9 +455,9 @@ def test_the_averages_repeat_the_main_sequence_and_not_its_prescans(tmp_path):
         "Chained",
         (SequencePlugin,),
         {
-            "app": chain,
+            "generate": _generating(chain),
             "protocol": {
-                UIParam.NX: TypeInInt("nx", range_max=9),
+                UIParam.NX: TypeInInt("nx", default=2, range_max=9),
                 UIParam.NEX: TypeInInt(range_min=1, range_max=16),
             },
         },
@@ -467,9 +473,9 @@ def test_the_averages_repeat_the_main_sequence_and_not_its_prescans(tmp_path):
 
 def test_the_scan_time_counts_every_average():
     class Timed(SequencePlugin):
-        app = staticmethod(_prepared)
+        generate = _generating(_prepared)
         protocol = {
-            UIParam.NX: TypeInInt("nx", range_max=9),
+            UIParam.NX: TypeInInt("nx", default=3, range_max=9),
             UIParam.NEX: TypeInInt(range_min=1, range_max=16),
         }
 

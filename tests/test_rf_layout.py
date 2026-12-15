@@ -27,9 +27,13 @@ from pulserver.protocol._wire import (
 
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")
 ENTRIES = {
-    UIParam.FLIP: TypeInFloat("flip", unit="deg", range_max=180.0),
+    UIParam.FLIP: TypeInFloat("flip", default=90.0, unit="deg", range_max=180.0),
     UserKey.USER0: TypeInFloat(
-        "refocusing", unit="deg", range_max=180.0, description="Refocusing angle"
+        "refocusing",
+        default=150.0,
+        unit="deg",
+        range_max=180.0,
+        description="Refocusing angle",
     ),
 }
 
@@ -104,6 +108,9 @@ def _plugin(stated, entries=ENTRIES, change=None):
     The evaluated protocol is the request with the values of ``change`` replaced.
     """
 
+    def generate(self, system, protocol):
+        return _echo_app(system, **protocol.arguments)
+
     def evaluate(self, system, protocol):
         seq = _echo_app(system, **protocol.arguments)
         if change is not None:
@@ -113,7 +120,7 @@ def _plugin(stated, entries=ENTRIES, change=None):
     return type(
         "Stated",
         (SequencePlugin,),
-        {"app": _echo_app, "protocol": entries, "evaluate": evaluate},
+        {"generate": generate, "protocol": entries, "evaluate": evaluate},
     )()
 
 
@@ -131,8 +138,10 @@ def app(system, flip=20.0):
 
 
 class Stated(SequencePlugin):
-    app = app
-    protocol = {UIParam.FLIP: TypeInFloat("flip", unit="deg", range_max=180.0)}
+    protocol = {UIParam.FLIP: TypeInFloat("flip", default=20.0, unit="deg", range_max=180.0)}
+
+    def generate(self, system, protocol):
+        return app(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
         BODY
@@ -516,7 +525,9 @@ def test_a_validated_amplitude_times_the_listed_peak_is_the_peak_the_instance_pl
 def test_a_definition_the_listing_does_not_state_is_validated_as_the_evaluation_states_it(
     tmp_path,
 ):
-    plugins = _rf_train_variant(tmp_path, "bare", "echoes=8", "echoes=0")
+    plugins = _rf_train_variant(
+        tmp_path, "bare", "default=8, range_min=1", "default=0, range_min=0"
+    )
 
     listed = parse_rf_definitions(_list(plugin="bare", plugins=plugins))
     reply = _validate({"flip": 180.0, "etl": 2}, plugin="bare", plugins=plugins)

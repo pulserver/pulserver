@@ -14,10 +14,10 @@ from pulserver.protocol import TEPreset, TRPreset, UIParam
 
 
 class Gre2D(SequencePlugin):
-    app = gre2d
     protocol = {
         UIParam.TE: DropdownFloat(
             "te",
+            default=8.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -28,6 +28,7 @@ class Gre2D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=250.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -35,23 +36,44 @@ class Gre2D(SequencePlugin):
             presets={TRPreset.MINIMUM: None},
         ),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_x",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
         UIParam.PHASE_FOV: TypeInFloat(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NX: TypeInInt(
+            "n_x", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NY: TypeInInt(
+            "n_y", default=128, range_min=32, range_max=512, range_incr=2
+        ),
     }
 
     def evaluate(self, system, protocol):
-        seq = self.app(system, **protocol.arguments)
+        seq = gre2d(system, **protocol.arguments)
         achieved = {
             UIParam.TE: seq.definitions["TE"][0],
             UIParam.TR: seq.definitions["TR"][0],
             UIParam.BANDWIDTH: 1.0 / seq.libraries().adc[0, 1],
         }
         return Evaluation(protocol.replace(achieved), sequences.chain_duration(seq))
+
+    def generate(self, system, protocol):
+        return gre2d(system, **protocol.arguments)

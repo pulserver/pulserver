@@ -15,9 +15,7 @@ from __future__ import annotations
 
 import copy
 import datetime
-import functools
 import hashlib
-import inspect
 import json
 import logging
 import math
@@ -942,11 +940,13 @@ def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
     ...     return seq
     ...
     ... class Delay(SequencePlugin):
-    ...     app = delay
-    ...     protocol = {UIParam.NX: TypeInInt("n_repetitions", range_min=1, range_max=64)}
+    ...     protocol = {UIParam.NX: TypeInInt("n_repetitions", default=4, range_min=1, range_max=64)}
     ...
     ...     def evaluate(self, system, protocol):
     ...         return Evaluation(protocol, 1e-3 * protocol.arguments["n_repetitions"])
+    ...
+    ...     def generate(self, system, protocol):
+    ...         return delay(system, **protocol.arguments)
     ... '''
     >>> with tempfile.TemporaryDirectory() as plugins:
     ...     _ = (Path(plugins) / "delay.py").write_text(source)
@@ -1046,23 +1046,12 @@ def _dependencies(variant):
 def _source(variant: _Variant) -> str:
     """Return a digest of the code that designs with the plugin of a variant.
 
-    Covers the plugin file, the source file of the app it binds, the
-    installed pypulseqpp and pulserver (:func:`_installed_source`), declared
-    requirements and site-library installation metadata. A
-    :func:`functools.partial` app is covered through the function it wraps.
-    Other imports need a dependency declaration to identify their installed
-    distribution.
+    Covers the plugin file, the installed pypulseqpp and pulserver
+    (:func:`_installed_source`), declared requirements and site-library
+    installation metadata. Other imports need a dependency declaration to
+    identify their installed distribution.
     """
     digest = hashlib.sha256(Path(variant.path).read_bytes())
-    app = _plugin(variant).app
-    while isinstance(app, functools.partial):
-        app = app.func
-    try:
-        module = inspect.getsourcefile(app)
-    except TypeError:
-        module = None
-    if module:
-        digest.update(Path(module).read_bytes())
     dependencies = _dependencies(variant)
     if dependencies:
         digest.update(json.dumps(dependencies, sort_keys=True).encode())
@@ -1365,21 +1354,8 @@ def _representative_readings(
 
 
 def _any_rotation(limits: Mapping[str, Any], scanner: SequencePlugin) -> bool:
-    """Whether ``scanner`` is designed for every rotation: the site follows poses and its sequence asks for them.
-
-    A sequence function states that it sets ``EnablePmc`` by an
-    ``enable_pmc`` attribute, on itself or on any function it wraps.
-    """
-    if not follows_poses(limits):
-        return False
-    app: Any = type(scanner).app
-    seen: set[int] = set()
-    while app is not None and id(app) not in seen:
-        seen.add(id(app))
-        if getattr(app, "enable_pmc", False):
-            return True
-        app = getattr(app, "__wrapped__", None) or getattr(app, "func", None)
-    return False
+    """Whether ``scanner`` is designed for every rotation: the site follows poses and the plugin sets ``enable_pmc``."""
+    return follows_poses(limits) and type(scanner).enable_pmc
 
 
 def _exam_digest(exam: str) -> str:

@@ -8,6 +8,7 @@ import inspect
 import os
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -462,6 +463,11 @@ def _main(plugin, protocol):
     return _chain(plugin.generate(SYSTEM, protocol))[-1]
 
 
+def _app(plugin):
+    """The pypulseqpp sequence function ``plugin`` generates with: the name of its file in its module."""
+    return _hook_names(plugin)[Path(inspect.getsourcefile(type(plugin))).stem]
+
+
 def _hook_names(plugin):
     """The module namespace ``plugin``'s hooks call its sequence function from."""
     return type(plugin).evaluate.__globals__
@@ -469,7 +475,7 @@ def _hook_names(plugin):
 
 def _bind(monkeypatch, plugin, **bound):
     """Make ``plugin``'s hooks design with ``bound`` set on its sequence function."""
-    app = plugin.app
+    app = _app(plugin)
     monkeypatch.setitem(
         _hook_names(plugin), app.__name__, functools.partial(app, **bound)
     )
@@ -481,7 +487,7 @@ class _Designed(Exception):
 
 def _generated_arguments(plugin, protocol):
     """The arguments ``plugin.generate`` designs ``protocol`` with."""
-    app = plugin.app
+    app = _app(plugin)
     seen = {}
 
     def recording(system, **arguments):
@@ -509,7 +515,7 @@ def _bounding(plugin, protocol, peak):
     """The main sequence of the scan whose trains play every pulse of ``protocol``'s at its angle ``peak``."""
     args = _generated_arguments(plugin, protocol)
     constant = args | _bounding_train(args, args[peak])
-    return _chain(plugin.app(SYSTEM, **constant))[-1]
+    return _chain(_app(plugin)(SYSTEM, **constant))[-1]
 
 
 def _solved(plugin, protocol, peak):
@@ -521,7 +527,7 @@ def _solved(plugin, protocol, peak):
     """
     unfitted = _generated_arguments(plugin, protocol) | {"busse_optimize": False}
     angles = np.asarray(
-        _chain(plugin.app(SYSTEM, **unfitted))[-1].definitions["RefocusingFlipAngles"]
+        _chain(_app(plugin)(SYSTEM, **unfitted))[-1].definitions["RefocusingFlipAngles"]
     )
     rms = np.sqrt(np.mean(angles**2))
     layout, amplitude = _strongest_train(_bounding(plugin, protocol, peak))
@@ -651,7 +657,7 @@ def test_a_zoo_sequence_has_a_flip_entry_exactly_where_its_function_takes_a_flip
     plugin = zoo[name]
 
     argument = "busse_maximum_angle_deg" if name == "fse3d" else "flip_angle_deg"
-    takes_flip = argument in inspect.signature(plugin.app).parameters
+    takes_flip = argument in inspect.signature(_app(plugin)).parameters
 
     assert (UIParam.FLIP in plugin.protocol) == takes_flip
     if takes_flip:
@@ -816,7 +822,7 @@ def test_a_zoo_evaluation_designs_a_few_trs_however_large_the_prescription(
     zoo, name, monkeypatch
 ):
     plugin = zoo[name]
-    app = plugin.app
+    app = _app(plugin)
     designed, built = [], []
 
     @functools.wraps(app)

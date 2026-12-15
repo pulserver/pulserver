@@ -51,12 +51,14 @@ def counted(system, te: float | None = 8e-3):
 
 
 class Counted(SequencePlugin):
-    app = counted
     protocol = {
         UIParam.TE: DropdownFloat(
-            "te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0, presets={TEPreset.MINIMUM: None}
+            "te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0, presets={TEPreset.MINIMUM: None}
         )
     }
+
+    def generate(self, system, protocol):
+        return counted(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
         te = protocol[UIParam.TE]
@@ -80,8 +82,10 @@ def delays(system, nx=8):
 
 
 class Evaluating(SequencePlugin):
-    app = delays
-    protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
+    protocol = {UIParam.NX: TypeInInt("nx", default=8, range_max=100)}
+
+    def generate(self, system, protocol):
+        return delays(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
         lines = protocol[UIParam.NX]
@@ -111,41 +115,11 @@ def chain(system, nx=8):
 
 
 class Chained(SequencePlugin):
-    app = chain
-    protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
+    protocol = {UIParam.NX: TypeInInt("nx", default=8, range_max=100)}
+
+    def generate(self, system, protocol):
+        return chain(system, **protocol.arguments)
 '''
-
-HELPER = """import pypulseqpp as pp
-
-
-def delays(system, nx=8):
-    seq = pp.Sequence(system)
-    for _ in range(nx):
-        seq.add_block(pp.make_delay(1e-3))
-    return seq
-"""
-
-PARTIAL = '''"""A function app that is a partial of a function in another file."""
-
-import functools
-import importlib.util
-from pathlib import Path
-
-from pulserver.design import TypeInInt, SequencePlugin
-from pulserver.protocol import UIParam
-
-spec = importlib.util.spec_from_file_location(
-    "delay_helper", Path(__file__).with_name("delay_helper.py")
-)
-helper = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(helper)
-
-
-class Partial(SequencePlugin):
-    app = functools.partial(helper.delays, nx=4)
-    protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
-'''
-
 
 EXAM_READING = '''"""A function app whose evaluation and design read the B0 map of the exam."""
 
@@ -163,8 +137,10 @@ def delays(system, nx=8):
 
 
 class ExamReading(SequencePlugin):
-    app = delays
-    protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
+    protocol = {UIParam.NX: TypeInInt("nx", default=8, range_max=100)}
+
+    def generate(self, system, protocol):
+        return delays(system, **protocol.arguments)
 
     def evaluate(self, system, protocol, exam=None):
         note = "no exam" if exam is None else f"b0 {load_exam(exam)['b0_map']}"
@@ -207,12 +183,14 @@ def streamed(system, tr: float | None = None):
 
 
 class Streamed(SequencePlugin):
-    app = streamed
     protocol = {
         UIParam.TR: DropdownFloat(
-            "tr", unit="ms", scale=1e-3, range_min=1.0, range_max=100.0, presets={TRPreset.MINIMUM: None}
+            "tr", default=TRPreset.MINIMUM, unit="ms", scale=1e-3, range_min=1.0, range_max=100.0, presets={TRPreset.MINIMUM: None}
         )
     }
+
+    def generate(self, system, protocol):
+        return streamed(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
         tr = protocol[UIParam.TR]
@@ -498,28 +476,6 @@ def test_a_chain_returned_by_a_function_app_is_one_stored_design(
     assert first.get_definition("NextSequence") == "sequence_main.seq"
     scan = pp.io.read(directory / "sequence_main.seq")
     assert scan.duration()[0] == pytest.approx(4 * 2e-3)
-
-
-def test_a_partial_app_is_covered_by_the_source_file_of_its_function(tmp_path, store):
-    plugins = tmp_path / "partial_plugins"
-    plugins.mkdir()
-    helper, plugin = plugins / "delay_helper.py", plugins / "partial.py"
-    helper.write_text(HELPER)
-    plugin.write_text(PARTIAL)
-    first = generated(generate(store, "partial", {}, plugins=plugins))
-
-    helper.write_text(HELPER.replace("1e-3", "0.002"))
-    stat = plugin.stat()
-    os.utime(plugin, ns=(stat.st_atime_ns, stat.st_mtime_ns + 10**9))
-    edited = another_scan(store)
-    second = generated(generate(edited, "partial", {}, plugins=plugins))
-
-    assert second != first
-    durations = [
-        pp.io.read(scan.directory(design) / "sequence.seq").duration()[0]
-        for scan, design in ((store, first), (edited, second))
-    ]
-    assert durations == [pytest.approx(4e-3), pytest.approx(8e-3)]
 
 
 def test_a_design_carries_its_cache_tagged_with_the_vendor(store):

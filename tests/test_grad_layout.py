@@ -207,10 +207,10 @@ def test_an_inconsistent_layout_is_refused(repetition, error):
 class _Stated(SequencePlugin):
     """A plugin whose evaluation states the layout its class attribute holds."""
 
-    app = staticmethod(lambda system, tr=None: pp.Sequence(system))
     protocol = {
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=1.0,

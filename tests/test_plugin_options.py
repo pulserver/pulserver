@@ -30,9 +30,8 @@ def repeated(system, *, te: float = 8e-3, n_extra: int = 0, repetitions=4, spaci
 
 
 class Repeated(SequencePlugin):
-    app = repeated
     protocol = {
-        UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0),
+        UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0),
         UserKey.USER40: TypeInInt(
             "repetitions", range_max=2, default=1, reload=True, description="Repeats: 0 two, 1 four, 2 six"
         ),
@@ -48,7 +47,7 @@ class Repeated(SequencePlugin):
         entries = dict(self.protocol)
         if options["extra"]:
             entries[UserKey.USER12] = TypeInInt(
-                "n_extra", range_min=0, range_max=8, description="Extra delays"
+                "n_extra", default=0, range_min=0, range_max=8, description="Extra delays"
             )
         return entries
 
@@ -163,7 +162,6 @@ def test_a_user_entry_without_a_description_is_refused():
     with pytest.raises(ValueError, match="with a description"):
 
         class Unnamed(SequencePlugin):
-            app = staticmethod(lambda system: None)
             protocol = {UserKey.USER44: TypeInInt("n_extra")}
 
 
@@ -171,7 +169,6 @@ def test_an_option_that_states_no_default_is_refused():
     with pytest.raises(ValueError, match="stating its default"):
 
         class Undecided(SequencePlugin):
-            app = staticmethod(lambda system: None)
             protocol = {
                 UserKey.USER44: TypeInInt(
                     "navigator", reload=True, description="Navigator"

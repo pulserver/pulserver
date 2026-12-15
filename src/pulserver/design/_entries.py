@@ -451,21 +451,14 @@ def _stated(key: ProtocolKey, entry: StrEnum, value: Any) -> StrEnum:
     return entry
 
 
-def _parameter(
-    key: ProtocolKey, entry: Entry, defaults: Mapping[str, Any]
-) -> Parameter:
+def _parameter(key: ProtocolKey, entry: Entry) -> Parameter:
     if _is_stated(entry):
         return Parameter(
             Kind.STRINGLIST, entry, InputMode.DROPDOWN, options=tuple(type(entry))
         )
     if _is_config(entry):
         return Parameter(Kind.CONFIG, int(entry), InputMode.OFF)
-    argument = _binds(entry)
-    # An entry that states its default may bind a name the app does not take,
-    # for the plugin's own hooks to read.
-    if argument is not None and argument not in defaults and entry.default is None:
-        raise ValueError(f"{key} binds {argument!r}, which the app does not take")
-    default = defaults.get(argument) if argument is not None else None
+    default = None
     if isinstance(entry, _FLOATS) and key in TIME_KEYS:
         return _time_parameter(key, entry, default)
     if isinstance(entry, _FLOATS):
