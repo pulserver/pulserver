@@ -251,8 +251,8 @@ class StatedParam:
 class AveragesParam:
     """The number of signal averages, NEX: how many times the main sequence plays; binds no argument.
 
-    Every plugin has it unless it declares its own. The main sequence of a
-    design is played that many times, written into its block table once it
+    A plugin offers averages only where it declares
+    ``UIParam.NEX: AveragesParam()``. The main sequence of a design is played that many times, written into its block table once it
     is designed (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition
     past the first numbered by ``AVG``. It travels as a float, as the
     interpreter's NEX does, and holds a whole number from 1.
