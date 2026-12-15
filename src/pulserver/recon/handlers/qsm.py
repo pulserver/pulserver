@@ -119,17 +119,19 @@ class QsmRecon(WaveCaipi, PicsRecon):
         result = super().recon(context, branch, data)
         if not isinstance(result, list):
             return result
-        parts = {r.series_index: r for r in result}
+        parts = {}
+        for part in result:
+            parts[part.series_index] = part
         te = _echo_times(context.header)
         if len(te) < 2 or REAL_SERIES not in parts or IMAGINARY_SERIES not in parts:
-            return [
-                r
-                for r in result
-                if r.series_index not in (REAL_SERIES, IMAGINARY_SERIES)
-            ]
-        image = np.asarray(parts[REAL_SERIES].data) + 1j * np.asarray(
-            parts[IMAGINARY_SERIES].data
-        )
+            magnitudes_only = []
+            for part in result:
+                if part.series_index not in (REAL_SERIES, IMAGINARY_SERIES):
+                    magnitudes_only.append(part)
+            return magnitudes_only
+        real = np.asarray(parts[REAL_SERIES].data)
+        imaginary = np.asarray(parts[IMAGINARY_SERIES].data)
+        image = real + 1j * imaginary
         idx = data.data.reference.idx
         echo = int(idx.contrast)
         position = (int(idx.slice), int(idx.phase), int(idx.set), int(idx.repetition))
@@ -141,9 +143,10 @@ class QsmRecon(WaveCaipi, PicsRecon):
         order = sorted(held)
         echoes = np.stack([held[e][0] for e in order])
         corrected = [held[e][1] for e in order]
-        return self.maps(
-            context, data, echoes, te, None if None in corrected else corrected
-        )
+        magnitudes = corrected
+        if None in corrected:
+            magnitudes = None
+        return self.maps(context, data, echoes, te, magnitudes)
 
     def maps(
         self,
@@ -183,15 +186,18 @@ class QsmRecon(WaveCaipi, PicsRecon):
         xyz = np.ascontiguousarray(np.transpose(echoes, (0, 3, 2, 1)))
         magnitude = np.abs(xyz).astype(np.float32)
         phase = (np.angle(xyz) * PHASE_SIGN).astype(np.float32)
-        device = context.device or ("cuda" if torch.cuda.is_available() else "cpu")
+        device = context.device
+        if not device:
+            device = "cpu"
+            if torch.cuda.is_available():
+                device = "cuda"
 
         def back(volume: Any) -> np.ndarray:
-            array = (
-                volume.detach().cpu().numpy() if hasattr(volume, "detach") else volume
-            )
-            return np.ascontiguousarray(
-                np.transpose(np.asarray(array, np.float32), (2, 1, 0))
-            )
+            array = volume
+            if hasattr(volume, "detach"):
+                array = volume.detach().cpu().numpy()
+            array = np.asarray(array, np.float32)
+            return np.ascontiguousarray(np.transpose(array, (2, 1, 0)))
 
         def result(name: str, volume: Any, tag: str) -> ReconResult:
             return ReconResult(
@@ -207,7 +213,10 @@ class QsmRecon(WaveCaipi, PicsRecon):
         target = SWI_TE_3T * 3.0 / b0
         nearest = int(np.argmin([abs(t - target) for t in te]))
         if anatomy != "phantom":
-            sw = swi(xyz[nearest] if PHASE_SIGN == 1 else np.conj(xyz[nearest]), voxel)
+            swi_echo = xyz[nearest]
+            if PHASE_SIGN != 1:
+                swi_echo = np.conj(swi_echo)
+            sw = swi(swi_echo, voxel)
             out.append(result("swi", sw.mip, "SWI_MINIP"))
         common = {"b0": b0, "b0_dir": b0_dir, "device": device}
         if anatomy == "phantom":
@@ -237,14 +246,15 @@ class QsmRecon(WaveCaipi, PicsRecon):
             out.append(result("qsm", run.maps["chi_masked"], "QSM"))
             out.append(result("pcs", run.maps["pcs"], "PCS"))
             out.append(result("dcs", run.maps["dcs"], "DCS"))
+        swi_note = ""
+        if anatomy != "phantom":
+            swi_note = f", SWI from echo {nearest} (TE {1e3 * te[nearest]:.1f} ms)"
         _log.info(
             "qsm: %s maps in %s s on %s%s",
             anatomy,
             run.info.get("total_s"),
             device,
-            ""
-            if anatomy == "phantom"
-            else f", SWI from echo {nearest} (TE {1e3 * te[nearest]:.1f} ms)",
+            swi_note,
         )
         return sorted(out, key=lambda map_: map_.series_index)
 
@@ -258,11 +268,8 @@ def _rss(echoes: np.ndarray, magnitudes: list[ReconResult] | None) -> ReconResul
         stack = np.stack([np.asarray(m.data) for m in magnitudes])
         attributes = dict(magnitudes[0].attributes)
     rss = np.sqrt((stack.astype(np.float64) ** 2).sum(0)).astype(np.float32)
-    return ReconResult(
-        rss,
-        series_index=SERIES["rss"],
-        attributes={**attributes, "SeriesDescriptionAdditional": "_RSS"},
-    )
+    attributes["SeriesDescriptionAdditional"] = "_RSS"
+    return ReconResult(rss, series_index=SERIES["rss"], attributes=attributes)
 
 
 def synthstrip_weights() -> str | None:
@@ -271,7 +278,11 @@ def synthstrip_weights() -> str | None:
     if named:
         return named
     library = _site_packages.directory()
-    for root in ([library] if library is not None else []) + [Path(sys.prefix)]:
+    roots = []
+    if library is not None:
+        roots.append(library)
+    roots.append(Path(sys.prefix))
+    for root in roots:
         shipped = root / SYNTHSTRIP_WEIGHTS
         if shipped.is_file():
             return str(shipped)
@@ -320,11 +331,13 @@ def _t2star_ms(magnitude: np.ndarray, phase: np.ndarray, te: list[float]) -> np.
 
     rss = np.sqrt((magnitude.astype(np.float64) ** 2).sum(0))
     obj = torch.from_numpy(object_mask(rss))
-    mag, pha = torch.from_numpy(magnitude), torch.from_numpy(phase)
+    mag = torch.from_numpy(magnitude)
+    pha = torch.from_numpy(phase)
     dphi = fastqsm.unwrap(echo_difference(mag[:2], pha[:2]), mag[0], obj)
     fit = core_fit_field(mag, pha, dphi, te, mag.device)
     r2 = torch.as_tensor(fit.r2star).float()
-    t2 = torch.where((r2 > 0) & obj, 1e3 / r2.clamp_min(1e-6), torch.zeros_like(r2))
+    positive = (r2 > 0) & obj
+    t2 = torch.where(positive, 1e3 / r2.clamp_min(1e-6), torch.zeros_like(r2))
     return t2.numpy()
 
 

@@ -71,9 +71,11 @@ class WaveCaipi:
 
         shape, wave, maps, psf = self.wave_operands(data)
         readout = wave.shape[-1]
-        lines, readouts, samples = (
-            _sampled_readouts(data.data) if data.data.compact else (None,) * 3
-        )
+        lines = None
+        readouts = None
+        samples = None
+        if data.data.compact:
+            lines, readouts, samples = _sampled_readouts(data.data)
         if samples is not None and readouts.all():
             del wave
             sampling = {"positions": torch.from_numpy(lines)}
@@ -92,11 +94,9 @@ class WaveCaipi:
             **sampling,
         )
         scaling = optim.data_scaling(measured, A=encoding)
+        term = priors.Wavelet(wavelet_axes(shape, (-1, -2, -3)), self.wavelet)
         image = scaling * optim.fista(
-            measured * (1.0 / scaling),
-            encoding,
-            priors.Wavelet(wavelet_axes(shape, (-1, -2, -3)), self.wavelet),
-            maxiter=self.iterations,
+            measured * (1.0 / scaling), encoding, term, maxiter=self.iterations
         )
         return self._filtered(image.numpy())
 
@@ -115,21 +115,21 @@ class WaveCaipi:
 
         buffer, ref = data.data, data.ref
         volume = ("coil", "partition", "phase_encode", "readout")
-        if (
-            ref is None
-            or buffer.trajectory is None
-            or {buffer.axes, ref.axes} != {volume}
-        ):
+        is_volume = ref is not None and buffer.axes == volume and ref.axes == volume
+        if not is_volume or buffer.trajectory is None:
+            missing_reference = ""
+            if ref is None:
+                missing_reference = " and no calibration readouts"
             raise ValueError(
                 f"pics_wave reconstructs a non-Cartesian encoding space as one wave-CAIPI "
                 f"volume {volume} of wave-encoded readouts with their trajectory and "
                 f"wave-free calibration readouts; encoding space {buffer.space.index} "
-                f"holds {buffer.axes}"
-                + ("" if ref is not None else " and no calibration readouts")
+                f"holds {buffer.axes}" + missing_reference
             )
         shape = buffer.image_shape
         fov = buffer.space.recon_fov[:2]
-        wave, reference = _volume(buffer, shape), _volume(ref, shape)
+        wave = _volume(buffer, shape)
+        reference = _volume(ref, shape)
         k = _wave_trajectory(buffer, ref)
         scale, delay = linop.wave_calibrate(reference, wave, k, fov)
         psf = linop.wave_psf(k, shape, fov, scale=scale, delay=delay, centred=True)
@@ -255,7 +255,8 @@ def _volume(
             out = np.zeros(
                 (samples.shape[0], *shape[:2], samples.shape[-1]), samples.dtype
             )
-        z, y = lines[:, 0] + window[0].start, lines[:, 1] + window[1].start
+        z = lines[:, 0] + window[0].start
+        y = lines[:, 1] + window[1].start
         out[:, z, y] = samples
         return out
     kspace = buffer.kspace
@@ -283,12 +284,12 @@ def _sampled(buffer: ReconBuffer, shape: tuple[int, ...]) -> np.ndarray:
 
 def _window(buffer: ReconBuffer) -> tuple[slice, slice]:
     """Return the ``(partition, phase_encode)`` window of a wave-CAIPI buffer on its grid."""
-    return tuple(
-        slice(buffer.origin.get(name, 0), buffer.origin.get(name, 0) + extent)
-        for name, extent in zip(
-            ("partition", "phase_encode"), buffer.mask.shape[:2], strict=True
-        )
-    )
+    windows = []
+    names = ("partition", "phase_encode")
+    for name, extent in zip(names, buffer.mask.shape[:2], strict=True):
+        start = buffer.origin.get(name, 0)
+        windows.append(slice(start, start + extent))
+    return tuple(windows)
 
 
 def _wave_trajectory(buffer: ReconBuffer, ref: ReconBuffer) -> np.ndarray:

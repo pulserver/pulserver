@@ -49,6 +49,16 @@ REALTIME_TEMPORAL = 0.1
 _log = logging.getLogger("pulserver.recon")
 
 
+def _stamped_channels(physiology: np.ndarray) -> list[int]:
+    stamped = []
+    for channel in range(3):
+        stamps = physiology[:, channel]
+        triggers = np.unique(stamps[stamps > 0])
+        if triggers.size > 1:
+            stamped.append(channel)
+    return stamped
+
+
 def cardiac_phases(
     times: np.ndarray,
     beats: np.ndarray,
@@ -175,7 +185,8 @@ def binned(
     lines = np.asarray(lines)
     weights = np.zeros((n_phases, n_lines, phases.size), dtype=np.float32)
     centres = np.arange(n_phases) / n_phases
-    reach = 2.0 / n_phases if reach is None else reach
+    if reach is None:
+        reach = 2.0 / n_phases
     for line in range(n_lines):
         taken = np.flatnonzero((lines == line) & np.isfinite(phases))
         if taken.size == 0:
@@ -183,7 +194,8 @@ def binned(
         where = phases[taken]
         if interpolate:
             order = np.argsort(where)
-            taken, where = taken[order], where[order]
+            taken = taken[order]
+            where = where[order]
             for j, centre in enumerate(centres):
                 after = np.searchsorted(where, centre) % taken.size
                 before = (after - 1) % taken.size
@@ -200,7 +212,8 @@ def binned(
                 weights[j, line, taken[before]] += 1.0 - past / gap
                 weights[j, line, taken[after]] += past / gap
             continue
-        distance = np.abs((where[None, :] - centres[:, None] + 0.5) % 1.0 - 0.5)
+        offset = where[None, :] - centres[:, None]
+        distance = np.abs((offset + 0.5) % 1.0 - 0.5)
         kernel = np.clip(1.0 - distance * n_phases, 0.0, None)
         total = kernel.sum(axis=1, keepdims=True)
         kernel = np.divide(kernel, total, out=np.zeros_like(kernel), where=total > 0)
@@ -256,7 +269,11 @@ class Readouts:
         """Return the readouts ``buffer`` holds, each taken from where it was placed."""
         axes = buffer.axes
         line_axis = axes.index("phase_encode") - 1
-        rows, lines, times, physiology, phase = [], [], [], [], []
+        rows = []
+        lines = []
+        times = []
+        physiology = []
+        phase = []
         for header in buffer.headers:
             position = buffer.position(header)
             rows.append(buffer.kspace[(slice(None), *position)])
@@ -370,9 +387,8 @@ def cine_image(
     measured = kspace.permute(1, 0, 2, 3) * pattern
     counts = sampled.sum(dim=0).clamp(min=1)
     mean = kspace.sum(dim=1) / counts[None, :, None].to(kspace.dtype)
-    scaling = optim.data_scaling(
-        bartorch.fftmod(mean[:, None], axes=(-1, -2), inverse=True)
-    )
+    centred_mean = bartorch.fftmod(mean[:, None], axes=(-1, -2), inverse=True)
+    scaling = optim.data_scaling(centred_mean)
     scaling = scaling or 1.0
     terms = [priors.Wavelet(wavelet_axes((ny, nx), (-1, -2)), spatial)]
     if frames > 1 and temporal > 0:
@@ -480,6 +496,8 @@ class CineRecon(PicsRecon):
         frames, references = self.frames(context, data)
         corrections = self.corrections
         history = ["PULSERVER", "PYTHON", "CINE"]
+        if corrections is not None:
+            history = history + corrections.applied()
         results = []
         for frame, reference in zip(frames, references, strict=True):
             image = frame
@@ -490,10 +508,7 @@ class CineRecon(PicsRecon):
                     np.abs(image),
                     reference=reference,
                     image_index=None,
-                    attributes={
-                        "ImageProcessingHistory": history
-                        + (corrections.applied() if corrections is not None else [])
-                    },
+                    attributes={"ImageProcessingHistory": history},
                 )
             )
         if corrections is not None:
@@ -509,17 +524,17 @@ class CineRecon(PicsRecon):
         readouts = Readouts.from_buffer(buffer)
         gating = str(user_parameter(context.header, "Gating", "none"))
         ordering = str(user_parameter(context.header, "Ordering", "sequential"))
-        n_phases = int(
-            float(user_parameter(context.header, "CardiacPhases", CARDIAC_PHASES))
-        )
+        phases_stated = user_parameter(context.header, "CardiacPhases", CARDIAC_PHASES)
+        n_phases = int(float(phases_stated))
         n_lines = buffer.kspace.shape[buffer.axes.index("phase_encode")]
         trigger_times = None
-        temporal = TEMPORAL if self.temporal is None else self.temporal
+        temporal = TEMPORAL
+        if self.temporal is not None:
+            temporal = self.temporal
         if gating == "retrospective" or (ordering == "golden" and self.binning):
             channel = self._channel(readouts.physiology)
-            phases, rr = cardiac_phases(
-                readouts.times, readouts.physiology[:, channel], self.rejection
-            )
+            stamps = readouts.physiology[:, channel]
+            phases, rr = cardiac_phases(readouts.times, stamps, self.rejection)
             kept = np.isfinite(phases).mean()
             _log.info(
                 "slice %d: %s binned into %d phases of a %.0f beat, %.0f %% of "
@@ -537,9 +552,7 @@ class CineRecon(PicsRecon):
             # A cardiac phase of a line no regular beat reaches takes the
             # rejected beats' readouts, each placed in its own beat: a line
             # missing from every phase is beyond the temporal regulariser.
-            every, _ = cardiac_phases(
-                readouts.times, readouts.physiology[:, channel], np.inf
-            )
+            every, _ = cardiac_phases(readouts.times, stamps, np.inf)
             rejected = np.where(np.isnan(phases), every, np.nan)
             empty = weights.sum(axis=2) == 0
             if empty.any() and np.isfinite(rejected).any():
@@ -548,15 +561,13 @@ class CineRecon(PicsRecon):
                 )
                 weights[empty] = fallback[empty]
             frame, line, readout = np.nonzero(weights)
-            taken = (
-                weights[frame, line, readout][:, None, None] * readouts.kspace[readout]
-            )
-            stacked = np.zeros(
-                (n_phases, n_lines, *readouts.kspace.shape[1:]), dtype=np.complex64
-            )
+            weight = weights[frame, line, readout][:, None, None]
+            taken = weight * readouts.kspace[readout]
+            stacked_shape = (n_phases, n_lines, *readouts.kspace.shape[1:])
+            stacked = np.zeros(stacked_shape, dtype=np.complex64)
             np.add.at(stacked, (frame, line), taken)
             kspace = stacked.transpose(2, 0, 1, 3)
-            trigger_times = (np.arange(n_phases) / n_phases) * rr
+            trigger_times = np.arange(n_phases) / n_phases * rr
             labels = np.arange(n_phases)
         elif gating == "none" and ordering == "golden":
             if self.temporal is None:
@@ -564,14 +575,10 @@ class CineRecon(PicsRecon):
             window = max(1, n_lines // self.realtime_acceleration)
             frame = realtime(np.arange(readouts.lines.size), window)
             labels = np.arange(frame.max() + 1)
+            n_coils = readouts.kspace.shape[1]
+            n_samples = readouts.kspace.shape[2]
             kspace = np.zeros(
-                (
-                    readouts.kspace.shape[1],
-                    labels.size,
-                    n_lines,
-                    readouts.kspace.shape[2],
-                ),
-                dtype=np.complex64,
+                (n_coils, labels.size, n_lines, n_samples), dtype=np.complex64
             )
             counts = np.zeros((labels.size, n_lines), dtype=np.float32)
             np.add.at(counts, (frame, readouts.lines), 1.0)
@@ -584,19 +591,16 @@ class CineRecon(PicsRecon):
                 temporal = REALTIME_TEMPORAL
             if gating == "prospective":
                 readouts = self._regular_beats(readouts, data)
+            n_coils = readouts.kspace.shape[1]
+            n_samples = readouts.kspace.shape[2]
             kspace = np.zeros(
-                (
-                    readouts.kspace.shape[1],
-                    labels.size,
-                    n_lines,
-                    readouts.kspace.shape[2],
-                ),
-                dtype=np.complex64,
+                (n_coils, labels.size, n_lines, n_samples), dtype=np.complex64
             )
             for r, (p, y) in enumerate(
                 zip(readouts.phase, readouts.lines, strict=True)
             ):
-                kspace[:, np.searchsorted(labels, p), y] = readouts.kspace[r]
+                frame_index = np.searchsorted(labels, p)
+                kspace[:, frame_index, y] = readouts.kspace[r]
         volume = torch.from_numpy(np.ascontiguousarray(kspace, dtype=np.complex64))
         maps = self._maps(context, data, volume)
         lines = acquired_lines(volume)
@@ -611,18 +615,15 @@ class CineRecon(PicsRecon):
             context.device,
         )
         image = phase_encodes_padded(image, lines, n_lines).numpy()
-        image = bartorch.resize(
-            torch.as_tensor(image), (*image.shape[:-2], *buffer.image_shape[-2:])
-        ).numpy()
+        resized_shape = (*image.shape[:-2], *buffer.image_shape[-2:])
+        image = bartorch.resize(torch.as_tensor(image), resized_shape).numpy()
         image = np.stack([self._filtered(frame) for frame in image])
-        references = [
-            self._reference(
-                readouts,
-                int(label),
-                None if trigger_times is None else trigger_times[i],
-            )
-            for i, label in enumerate(labels)
-        ]
+        references = []
+        for i, label in enumerate(labels):
+            trigger_time = None
+            if trigger_times is not None:
+                trigger_time = trigger_times[i]
+            references.append(self._reference(readouts, int(label), trigger_time))
         return image, references
 
     def _regular_beats(self, readouts: Readouts, data: ReconData) -> Readouts:
@@ -635,18 +636,16 @@ class CineRecon(PicsRecon):
         to the median beat, as the retrospective cine places its readouts,
         and loses those stretched past the last phase.
         """
-        stamped = [
-            c
-            for c in range(3)
-            if np.unique(readouts.physiology[:, c][readouts.physiology[:, c] > 0]).size
-            > 1
-        ]
+        stamped = _stamped_channels(readouts.physiology)
         if not stamped:
             return readouts
-        channel = CHANNELS.index(self.binning) if self.binning else stamped[0]
+        channel = stamped[0]
+        if self.binning:
+            channel = CHANNELS.index(self.binning)
         stamps = readouts.physiology[:, channel]
-        opened = np.r_[True, np.diff(readouts.phase) < 0]
-        opening = stamps[np.flatnonzero(opened)[np.cumsum(opened) - 1]]
+        opened = np.concatenate(([True], np.diff(readouts.phase) < 0))
+        opening_readout = np.flatnonzero(opened)[np.cumsum(opened) - 1]
+        opening = stamps[opening_readout]
         kept = stamps == opening
         beats = np.unique(stamps[stamps > 0])
         intervals = np.diff(beats)
@@ -668,24 +667,24 @@ class CineRecon(PicsRecon):
             CHANNELS[channel],
             int((~kept).sum()),
         )
+        headers = []
+        for header, keep in zip(readouts.headers, kept, strict=True):
+            if keep:
+                headers.append(header)
         return Readouts(
             readouts.kspace[kept],
             readouts.lines[kept],
             readouts.times[kept],
             readouts.physiology[kept],
             phase[kept],
-            [h for h, k in zip(readouts.headers, kept, strict=True) if k],
+            headers,
         )
 
     def _channel(self, physiology: np.ndarray) -> int:
         """Return the physiological channel binned by: ``binning``, else the ECG, else the first stamped."""
         if self.binning is not None:
             return CHANNELS.index(self.binning)
-        stamped = [
-            c
-            for c in range(3)
-            if np.unique(physiology[:, c][physiology[:, c] > 0]).size > 1
-        ]
+        stamped = _stamped_channels(physiology)
         if not stamped:
             raise ValueError(
                 "no physiological channel was stamped on the readouts; a retrospective "

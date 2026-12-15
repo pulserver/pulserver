@@ -130,11 +130,9 @@ class PicsNoncartRecon(ReconPlugin):
         gradient_unwarp: bool = True,
         intensity_correction: bool = True,
     ) -> None:
-        compression = (
-            ()
-            if virtual_coils is None
-            else (CompressChannels(virtual_coils, leading=LEADING_READOUTS),)
-        )
+        compression = ()
+        if virtual_coils is not None:
+            compression = (CompressChannels(virtual_coils, leading=LEADING_READOUTS),)
         super().__init__(
             gadgets=[Prewhiten(), *compression],
             triggers={
@@ -173,15 +171,13 @@ class PicsNoncartRecon(ReconPlugin):
                 "a non-Cartesian reconstruction needs the readouts' trajectory"
             )
         kspace, trajectory, played = _by_shots(buffer, grid)
-        self._solving = (
-            context,
-            (
-                int(data.counters.get("slice", 0)),
-                int(data.counters.get("set", 0)),
-                _id(context.noise),
-                _id(context.coil_compression),
-            ),
+        location = (
+            int(data.counters.get("slice", 0)),
+            int(data.counters.get("set", 0)),
+            _id(context.noise),
+            _id(context.coil_compression),
         )
+        self._solving = (context, location)
         try:
             image = self._fitted(
                 kspace, trajectory, played, buffer.image_shape, context.device
@@ -231,7 +227,8 @@ class PicsNoncartRecon(ReconPlugin):
             partitions = played.shape[0]
             if (played == played[:1]).all():
                 stack = partitions
-            extent = (partitions, *(int(n) for n in shape[-2:]))
+            plane = [int(n) for n in shape[-2:]]
+            extent = (partitions, *plane)
             points = np.array(trajectory, dtype=np.float32)
             points[..., 2] = (np.arange(partitions) - partitions // 2)[:, None, None]
             kspace = kspace.reshape(kspace.shape[0], -1, kspace.shape[-1])
@@ -242,15 +239,18 @@ class PicsNoncartRecon(ReconPlugin):
                 raise ValueError(
                     "a trajectory that encodes kz needs a three-dimensional image matrix"
                 )
-            extent = tuple(int(n) for n in shape[-3:])
+            dims = [int(n) for n in shape[-3:]]
+            extent = tuple(dims)
             points = trajectory
         else:
-            extent = tuple(int(n) for n in shape[-2:])
+            dims = [int(n) for n in shape[-2:]]
+            extent = tuple(dims)
             points = trajectory
         if not played.any():
             return np.zeros(extent, dtype=np.float32)
         if not played.all():
-            kspace, points = kspace[:, played], points[played]
+            kspace = kspace[:, played]
+            points = points[played]
         image = self._solved(kspace, points, device, extent, partitions=stack)
         if image.shape != tuple(extent):
             raise ValueError(
@@ -299,17 +299,22 @@ class PicsNoncartRecon(ReconPlugin):
         from bartorch import linop, optim, priors
 
         samples, points = _within(samples, points, shape, partitions)
-        volume = tuple(shape) if len(shape) == 3 else None
+        volume = None
+        if len(shape) == 3:
+            volume = tuple(shape)
         samples = torch.from_numpy(np.ascontiguousarray(samples, dtype=np.complex64))
         points = torch.from_numpy(np.ascontiguousarray(points))
-        axes = 2 if volume is None else 3
+        axes = 3
+        if volume is None:
+            axes = 2
         trajectory = digest(points.numpy())
         kernels, grid = self._calibration(
             ("kernels",),
             lambda: coil_kernels(nlinv_estimate(samples, points, volume), axes),
             "coil sensitivity kernels",
         )
-        encoded = wavelet_axes(grid, tuple(range(-1, -axes - 1, -1)))
+        image_axes = tuple(range(-1, -axes - 1, -1))
+        encoded = wavelet_axes(grid, image_axes)
         weights = self._calibration(
             ("density", trajectory, grid),
             lambda: _density(points, grid, partitions).sqrt(),
@@ -317,15 +322,21 @@ class PicsNoncartRecon(ReconPlugin):
             per_location=False,
         )
         held_as_kernels = kernels.shape[0] > 1
+        sense_input = kernels
+        coil_batch = 1
+        if not held_as_kernels:
+            sense_input = bartorch.kernels_to_maps(kernels, grid).reshape(1, *grid)
+            coil_batch = 0
+        sense_points = points
+        if device is not None:
+            sense_points = points.to(device)
         encoding = linop.NoncartesianSense(
-            kernels
-            if held_as_kernels
-            else bartorch.kernels_to_maps(kernels, grid).reshape(1, *grid),
+            sense_input,
             grid,
             kernels=held_as_kernels,
-            traj=points if device is None else points.to(device),
+            traj=sense_points,
             weights=weights,
-            coil_batch=1 if held_as_kernels else 0,
+            coil_batch=coil_batch,
         )
         measured = samples * weights
         scaling = optim.data_scaling(measured[..., None], A=encoding) or 1.0
@@ -367,12 +378,12 @@ def _density(points: Any, grid: tuple[int, ...], partitions: int) -> Any:
             first = bartorch.estimate_density(planes[0].reshape(-1, 2), grid[-2:])
             density = first.reshape(1, -1).expand(partitions, -1)
         else:
-            density = torch.stack(
-                [
+            densities = []
+            for plane in planes:
+                densities.append(
                     bartorch.estimate_density(plane.reshape(-1, 2), grid[-2:])
-                    for plane in planes
-                ]
-            )
+                )
+            density = torch.stack(densities)
         return density.reshape(points.shape[:-1]).contiguous()
     axes = len(grid)
     density = bartorch.estimate_density(points[..., :axes].reshape(-1, axes), grid)
@@ -391,8 +402,10 @@ def coil_kernels(maps: Any, axes: int) -> tuple[Any, tuple[int, ...]]:
     """
     import bartorch
 
-    grid = tuple(int(n) for n in maps.shape[-axes:])
-    size = tuple(min(CALIBRATION_LINES, n) for n in grid)
+    dims = [int(n) for n in maps.shape[-axes:]]
+    grid = tuple(dims)
+    limits = [min(CALIBRATION_LINES, n) for n in grid]
+    size = tuple(limits)
     coils = maps.shape[0]
     kernels = bartorch.maps_to_kernels(maps.reshape(coils, *grid), size)
     return kernels.reshape(coils, *kernels.shape[-axes:]), grid
@@ -416,18 +429,21 @@ def _within(
     where every partition keeps the same number of samples they are returned
     as one shot per partition, so the encoding still decouples the partitions.
     """
-    axes = 2 if partitions > 1 else len(extent)
+    axes = len(extent)
+    if partitions > 1:
+        axes = 2
     half = 0.5 * np.asarray(extent[::-1][:axes], dtype=np.float64)
     inside = np.square(points[..., :axes] / half).sum(axis=-1) <= 1.0 + 1e-6
     if inside.all():
         return samples, points
     kept = inside.reshape(partitions, -1).sum(axis=-1)
     if partitions > 1 and np.all(kept == kept[0]):
-        return (
-            samples[:, inside].reshape(samples.shape[0], partitions, -1),
-            points[inside].reshape(partitions, -1, points.shape[-1]),
-        )
-    return samples[:, inside][:, None], points[inside][None]
+        by_partition = samples[:, inside].reshape(samples.shape[0], partitions, -1)
+        points_by_partition = points[inside].reshape(partitions, -1, points.shape[-1])
+        return by_partition, points_by_partition
+    one_shot = samples[:, inside][:, None]
+    one_shot_points = points[inside][None]
+    return one_shot, one_shot_points
 
 
 def _by_shots(
@@ -445,20 +461,27 @@ def _by_shots(
     of a trajectory that encodes kz itself and writes no ``PAR``.
     """
     axes = list(buffer.axes[1:-1])
-    kspace, mask = averaged(buffer), buffer.mask
+    kspace = averaged(buffer)
+    mask = buffer.mask
     if "average" in axes:
         average = axes.index("average")
-        grid, mask = grid.take(0, axis=average), mask.any(axis=average)
+        grid = grid.take(0, axis=average)
+        mask = mask.any(axis=average)
         axes.pop(average)
     first, last = buffer.readout
     span = slice(first, last + 1)
-    kspace, grid, mask = kspace[..., span], grid[..., span, :], mask[..., span]
+    kspace = kspace[..., span]
+    grid = grid[..., span, :]
+    mask = mask[..., span]
     played = mask.any(axis=-1)
     lead: tuple[int, ...] = ()
     if "partition" in axes:
         partition = axes.index("partition")
-        rest = tuple(axis for axis in range(played.ndim) if axis != partition)
-        (planes,) = np.nonzero(played.any(axis=rest))
+        rest = []
+        for axis in range(played.ndim):
+            if axis != partition:
+                rest.append(axis)
+        planes = np.nonzero(played.any(axis=tuple(rest)))[0]
         if planes.size == 1:
             kspace = kspace.take(planes[0], axis=1 + partition)
             grid = grid.take(planes[0], axis=partition)
