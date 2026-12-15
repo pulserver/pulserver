@@ -7,7 +7,7 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 
-from pulserver.ir import Grouping, convert, summary
+from pulserver.ir import Grouping, convert, segmentation
 from pulserver.ir._waves import gradient_stretch
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
@@ -31,7 +31,7 @@ def _grouped(path, grouping):
     """Return the units a grouping makes, and the gradient they play over time."""
     convert(path, SYSTEM, grouping=grouping, cache_ext=".pseg")
     return (
-        summary(path, SYSTEM, cache_ext=".pseg")["num_segments"],
+        segmentation(path, SYSTEM, cache_ext=".pseg")["num_segments"],
         gradient_stretch(path, 0, "heaviest_repetition", cache_ext=".pseg"),
     )
 

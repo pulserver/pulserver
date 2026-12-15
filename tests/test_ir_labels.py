@@ -42,7 +42,7 @@ def labelled(tmp_path):
 
 def test_the_scanner_plays_each_block_under_the_flags_in_force_at_it(labelled):
     ir.convert(labelled, SYSTEM)
-    played = ir.play(labelled)
+    played = ir.played_blocks(labelled)
     assert played["norot"].tolist() == [0] * 4 + [1] * 4 + [0] * 4 + [1] * 4
     assert played["nopos"].tolist() == [0] * 10 + [1] * 4 + [0] * 2
     assert played["trid"].tolist() == [1] * 8 + [2] * 8
@@ -50,7 +50,7 @@ def test_the_scanner_plays_each_block_under_the_flags_in_force_at_it(labelled):
 
 def test_each_readout_records_the_labels_in_force_at_it(labelled):
     """A slice counted up after a repetition's readouts is recorded from the next."""
-    (unit,) = ir.summary(labelled, SYSTEM, label_column_map=LABELS)["subsequences"]
+    (unit,) = ir.segmentation(labelled, SYSTEM, label_column_map=LABELS)["subsequences"]
     assert unit["readout_labels"] == [
         [line, line, echo] for line in range(4) for echo in (0, 1)
     ]

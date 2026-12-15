@@ -24,7 +24,7 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import (
     ConfigKey,
@@ -35,8 +35,8 @@ from pulserver.protocol import (
     UIParam,
 )
 from pulserver.tools import (
-    achieved,
-    dummies,
+    achieved_values,
+    dummy_count,
     edge_arguments,
     heaviest_encoding,
     memoized,
@@ -50,12 +50,14 @@ from pulserver.tools import (
 #: train, as a CUBE-like scan plays it. Indices are released: a new choice
 #: goes last.
 ORDERINGS = ("radial", "shuffling", "busse_radial")
-ORDERING = option("ordering", "radial", choices=ORDERINGS, user=39, label="View order")
+ORDERING = declare_option(
+    "ordering", "radial", choices=ORDERINGS, user=39, label="View order"
+)
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, user=37, label="Wave-CAIPI")
+WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
 
 
 class Fse3D(SequencePlugin):
@@ -259,13 +261,15 @@ class Fse3D(SequencePlugin):
                 )
             ),
         )
-        values = achieved(self, train) | {UIParam.TE: found.te}
+        values = achieved_values(self, train) | {UIParam.TE: found.te}
         return Evaluation(
             protocol.replace(values),
-            (dummies(args, tr) + references + trains) * tr,
+            (dummy_count(args, tr) + references + trains) * tr,
             sequence=representative,
             rf_layout=_busse_layout(train, tr, found.rms_deg),
-            grad_layout=GradLayout.of([GradRepetition.of(heaviest, "main", tr)]),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(heaviest, "main", tr)]
+            ),
             echo_spacing=train.definitions["EchoSpacing"][0],
             pixel_bandwidth=pixel_bandwidth(train),
         )
@@ -449,7 +453,7 @@ def _busse_layout(train, tr, rms_deg):
     at the bounding train's angle, so the layout states both the train's
     energy and its largest angle.
     """
-    instances = RfLayout.of(train, period=tr).instances
+    instances = RfLayout.from_sequence(train, period=tr).instances
     definitions, definition = instances.definitions, np.asarray(instances.definition)
     amplitude = np.asarray(instances.amplitude, dtype=float).copy()
     refocusing = np.flatnonzero(

@@ -141,8 +141,8 @@ class Console:
         The impulse response every scan's gradients play through.
     noise : float, default=None
         Standard deviation of the thermal receive noise of a channel, in the
-        units of the readouts, as :meth:`ReceiveNoise.of_tissue
-        <pulserver.virtual.ReceiveNoise.of_tissue>` takes it: the channels
+        units of the readouts, as :meth:`ReceiveNoise.from_tissue
+        <pulserver.virtual.ReceiveNoise.from_tissue>` takes it: the channels
         of an array are correlated by the overlap of their sensitivities over
         the subject. Every readout receives it, those of a noise scan included;
         without it the readouts are noiseless.
@@ -367,7 +367,7 @@ class Console:
             for coil in self._coils.values()
         ]
 
-    def exam(self, subject: str, coil: str | None = None) -> list[bytes]:
+    def start_exam(self, subject: str, coil: str | None = None) -> list[bytes]:
         r"""Start an exam on a subject, in a coil; return its three-plane localizer as DICOM files.
 
         ``brainweb`` names BrainWeb's normal brain, and so does every subject
@@ -398,7 +398,7 @@ class Console:
         >>> from pulserver.virtual import Console
         >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
         >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
-        >>> len(console.exam("phantom"))
+        >>> len(console.start_exam("phantom"))
         3
         """
         from ._localizer import localizer
@@ -496,7 +496,7 @@ class Console:
         >>> import numpy as np
         >>> block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"
         >>> design = console.design("generate", "gre2d", block)["design"]
-        >>> _ = console.exam("phantom")
+        >>> _ = console.start_exam("phantom")
         >>> messages = []
         >>> status = console.scan(design, rotation=np.eye(3), centre_mm=(0, 0, 0), emit=messages.append)
         >>> status, "clock" in messages[-1]
@@ -548,7 +548,7 @@ class Console:
             return None
         if tissue.coils == 1:
             return ReceiveNoise(np.eye(1), self.noise)
-        return ReceiveNoise.of_tissue(tissue, self.noise)
+        return ReceiveNoise.from_tissue(tissue, self.noise)
 
     def _limits(self) -> str:
         """Return the limits block of a design: the console's, with the VOP entries of the exam's coil."""
@@ -692,7 +692,7 @@ class Console:
         import pypulseqpp as pp
 
         from ..recon._runtime.mrd2dicom import DicomWithName, MrdDicomBuilder
-        from . import send
+        from . import send_series
         from ._client import _header, _series
 
         if self.recon is None and self.local is None:
@@ -728,7 +728,7 @@ class Console:
                 status = 1 if item.startswith("pulserver:") else status
 
         if self.local is None:
-            for item in send(
+            for item in send_series(
                 self.recon, scan_name, design, readouts, config=config, **series
             ):
                 returned(item)
@@ -742,7 +742,7 @@ class Console:
                 rotation,
                 None,
             )
-            self.local.run(
+            self.local.reconstruct_series(
                 ismrmrd.xsd.CreateFromDocument(header),
                 acquisitions,
                 returned,
@@ -802,7 +802,7 @@ class Console:
                 )
             elif call == "exam":
                 coil = request.get("coil")
-                files = self.exam(
+                files = self.start_exam(
                     str(request.get("subject", "")), None if coil is None else str(coil)
                 )
                 reply(

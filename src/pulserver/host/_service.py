@@ -36,7 +36,7 @@ from pypulseqpp import safety
 from .. import __version__, _plugins, ir
 from .._accelerators import require
 from .._plugins import PluginPath
-from ..design import SequencePlugin, load_plugin
+from ..design import SequencePlugin, load_sequence_plugin
 from ..design._entries import OptionParam
 from ..design._options import OptionError
 from ..design._plugin import requested_options
@@ -420,7 +420,7 @@ def generate(
     out with the design dead times, written in the logical frame,
     checked in the physical frame of the
     prescription rotation against the scanner limits with
-    :func:`pulserver.ir.check`, converted to the IR cache at the prescribed
+    :func:`pulserver.ir.check_limits`, converted to the IR cache at the prescribed
     field-of-view offset, and stored in place of the scan's previous design.
     A request that resolves to other values
     is designed from the resolved values, so a design is a function of its
@@ -911,7 +911,7 @@ def identified_limits(limits: Mapping[str, Any]) -> dict[str, Any]:
     return identified
 
 
-def call(name: str, **inputs: Any) -> tuple[int, str]:
+def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
     """Answer one design call: exit status 0 and its reply, or 1 and an ``ERROR`` line.
 
     ``name`` is ``list``, ``validate``, ``generate`` or ``import``, and
@@ -956,8 +956,8 @@ def call(name: str, **inputs: Any) -> tuple[int, str]:
     ... '''
     >>> with tempfile.TemporaryDirectory() as plugins:
     ...     _ = (Path(plugins) / "delay.py").write_text(source)
-    ...     status, reply = host.call("list", plugins=plugins, plugin="delay")
-    ...     failed = host.call("list", plugins=plugins, plugin="absent")[0]
+    ...     status, reply = host.answer_design_call("list", plugins=plugins, plugin="delay")
+    ...     failed = host.answer_design_call("list", plugins=plugins, plugin="absent")[0]
     >>> status, reply.splitlines()[:3]
     (0, ['PROTOCOL', '[Protocol]', 'nx: int|typein|4|1|64|1|'])
     >>> failed
@@ -1017,7 +1017,7 @@ def _record(limits: Mapping[str, Any]) -> dict[str, Any]:
 
 @lru_cache(maxsize=32)
 def _cached(variant: _Variant, mtimes_ns: tuple[int, ...]) -> SequencePlugin:  # noqa: ARG001 -- part of the key
-    return load_plugin(Path(variant.path), dict(variant.options))
+    return load_sequence_plugin(Path(variant.path), dict(variant.options))
 
 
 def _mtimes(variant: _Variant) -> tuple[int, ...]:
@@ -1344,7 +1344,7 @@ def _representative_readings(
     rotation: Any,
     any_rotation: bool,
 ) -> dict[str, float]:
-    """Return the gradient readings of a representative sequence rotated to the prescription, as :func:`pulserver.ir.check` fills its ``readings``."""
+    """Return the gradient readings of a representative sequence rotated to the prescription, as :func:`pulserver.ir.check_limits` fills its ``readings``."""
     opts = copy.copy(system)
     for name in _RASTERS:
         setattr(opts, name, getattr(sequence, name))
@@ -1555,7 +1555,7 @@ def _play_averages(path: Path, averages: int) -> None:
 
 
 def _chain(first: str) -> list[str]:
-    return [str(path) for path in ir.chain(first)]
+    return [str(path) for path in ir.chain_files(first)]
 
 
 def _check_and_convert(
@@ -1571,7 +1571,7 @@ def _check_and_convert(
 ) -> list[str]:
     """Check the chain in the frame of ``rotation`` while its cache is written; return the problems.
 
-    ``readings`` is filled as :func:`pulserver.ir.check` fills it.
+    ``readings`` is filled as :func:`pulserver.ir.check_limits` fills it.
 
     The chain is ``designed`` when given, else read once from ``seq_path`` and
     verified. A receive calibration generated from it
@@ -1614,7 +1614,7 @@ def _check_and_convert(
                 **options,
             )
         )
-        problems = ir.check(
+        problems = ir.check_limits(
             seq_path,
             system,
             rotation=rotation,

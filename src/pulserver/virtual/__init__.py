@@ -2,7 +2,7 @@
 
 from . import _coils
 from ._brainweb import BrainWeb
-from ._client import record, send
+from ._client import send_series, write_series
 from ._coils import Coil
 from ._console import Console
 from ._girf import Girf
@@ -32,9 +32,9 @@ __all__ = [
     "RigidMotion",
     "Scan",
     "localizer",
-    "record",
-    "send",
+    "send_series",
     "simulate",
+    "write_series",
 ]
 
 

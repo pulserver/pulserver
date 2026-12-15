@@ -57,8 +57,8 @@ class GradTrain(SequencePlugin):
         tr = main.definitions["TR"][0]
         layout = GradLayout(
             (
-                GradRepetition.of(main, "main", period=tr),
-                GradRepetition.of(
+                GradRepetition.from_sequence(main, "main", period=tr),
+                GradRepetition.from_sequence(
                     calibration, "calibration", period=calibration.definitions["TR"][0]
                 ),
             )

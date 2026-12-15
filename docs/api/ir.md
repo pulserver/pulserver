@@ -21,11 +21,11 @@ the cache layout in {doc}`../developer-guide/internals/ir-cache`.
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.ir.convert` | Segment a sequence file and write its IR cache beside it. |
-| {obj}`~pulserver.ir.check` | Timing, gradient, PNS, forbidden-band and sound pressure problems of a chain under a scanner's limits, in the physical frame. |
+| {obj}`~pulserver.ir.check_limits` | Timing, gradient, PNS, forbidden-band and sound pressure problems of a chain under a scanner's limits, in the physical frame. |
 | {obj}`~pulserver.ir.CheckLimits` | The nerve model, forbidden bands and acoustic transfer function a chain is checked against, and the VOPs of its SAR ratios, besides the gradient limits. |
-| {obj}`~pulserver.ir.summary` | Subsequences, segments, readouts, readout labels and RF spectral statistics of a sequence, from the chain or from its cache. |
-| {obj}`~pulserver.ir.play` | Every block a cache plays, resolved as the scanner's playout resolves it, with its gradient waveforms on request. |
-| {obj}`~pulserver.ir.chain` | Files of the `NextSequence` chain starting at a sequence file, in play order. |
+| {obj}`~pulserver.ir.segmentation` | Subsequences, segments, readouts, readout labels and RF spectral statistics of a sequence, from the chain or from its cache. |
+| {obj}`~pulserver.ir.played_blocks` | Every block a cache plays, resolved as the scanner's playout resolves it, with its gradient waveforms on request. |
+| {obj}`~pulserver.ir.chain_files` | Files of the `NextSequence` chain starting at a sequence file, in play order. |
 
 ## Playout model
 

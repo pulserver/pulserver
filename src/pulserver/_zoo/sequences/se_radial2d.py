@@ -20,8 +20,8 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
-    dummies,
+    achieved_values,
+    dummy_count,
     pixel_bandwidth,
     slice_packets,
 )
@@ -108,11 +108,11 @@ class SeRadial2D(SequencePlugin):
         sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
-            protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
-            (dummies(args, tr) + spokes) * sum(cycles),
-            rf_layout=RfLayout.of(shot, copies=per_tr, period=tr),
-            grad_layout=GradLayout.of(
-                [GradRepetition.of(shot, "main", tr, copies=per_tr)]
+            protocol.replace(achieved_values(self, shot) | {UIParam.TR: tr}),
+            (dummy_count(args, tr) + spokes) * sum(cycles),
+            rf_layout=RfLayout.from_sequence(shot, copies=per_tr, period=tr),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
             pixel_bandwidth=pixel_bandwidth(shot),

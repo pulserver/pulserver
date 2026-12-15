@@ -21,7 +21,7 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
+    achieved_values,
     edge_arguments,
     pixel_bandwidth,
 )
@@ -121,10 +121,12 @@ class MprageStackOfStars3D(SequencePlugin):
             )
         repetition = body + pp.round_to_raster(tr - body, raster)
         return Evaluation(
-            protocol.replace(achieved(self, shot) | {UIParam.TR: repetition}),
+            protocol.replace(achieved_values(self, shot) | {UIParam.TR: repetition}),
             (args["n_dummy"] + partitions) * repetition,
-            rf_layout=RfLayout.of(shot, period=repetition),
-            grad_layout=GradLayout.of([GradRepetition.of(shot, "main", repetition)]),
+            rf_layout=RfLayout.from_sequence(shot, period=repetition),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(shot, "main", repetition)]
+            ),
             sequence=shot,
             pixel_bandwidth=pixel_bandwidth(shot),
         )

@@ -61,6 +61,6 @@ the images of the terms encoded along the trajectory by bartorch's NUFFT.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.virtual.send` | Send one series to a reconstruction proxy as the scanner's client sends it, each readout as it is acquired; return what comes back. |
-| {obj}`~pulserver.virtual.record` | Write one series to an ISMRMRD file as `send` sends it. |
+| {obj}`~pulserver.virtual.send_series` | Send one series to a reconstruction proxy as the scanner's client sends it, each readout as it is acquired; return what comes back. |
+| {obj}`~pulserver.virtual.write_series` | Write one series to an ISMRMRD file as `send_series` sends it. |
 | {obj}`~pulserver.virtual.Console` | A scanner console's calls answered in process: the design calls on the interpreter's text blocks, an exam's coil and localizer, and a scan of a stored design whose clock and DICOM images stream back, reconstructed by a proxy or in process; `pulserver console` serves them over a WebSocket. |

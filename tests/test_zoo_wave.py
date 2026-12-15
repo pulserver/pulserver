@@ -73,7 +73,7 @@ def _scan(directory, wave):
     # half a voxel from the field-of-view centre, as the tolerance assumes.
     table = DesignCache(directory / "designs").read(seq.parent).table
     acquired = acquire(seq, _slab(table.grid_offset_m(0)))
-    virtual.record(directory / "raw.h5", store.scan, design, acquired)
+    virtual.write_series(directory / "raw.h5", store.scan, design, acquired)
 
     dataset = ismrmrd.Dataset(str(directory / "raw.h5"), "dataset")
     header = ismrmrd.xsd.CreateFromDocument(dataset.read_xml_header())

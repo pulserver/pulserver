@@ -61,7 +61,7 @@ def _budgets(seq, ring=2):
 @pytest.fixture(name="played", params=NAMES, scope="module")
 def played_fixture(request, tmp_path_factory):
     seq = _converted(request.param, tmp_path_factory.mktemp("playout"))
-    return seq, ir.play(seq, waveforms=True)
+    return seq, ir.played_blocks(seq, waveforms=True)
 
 
 def _layouts(seq):
@@ -93,7 +93,7 @@ def test_the_scan_loop_sets_every_block_the_cursor_plays(played):
         np.testing.assert_array_equal(blocks["rotate"], 1 - cursor["norot"])
 
 
-#: What each block plays, keyed as :func:`pulserver.ir.play` keys it.
+#: What each block plays, keyed as :func:`pulserver.ir.played_blocks` keys it.
 WAVEFORMS = (
     "duration_us",
     "rf_use",
@@ -155,7 +155,7 @@ def test_without_a_budget_every_wave_is_held_on_the_files_gradient_raster(
     name, tmp_path
 ):
     seq = _converted(name, tmp_path)
-    raster = ir.summary(seq, SYSTEM, cache_ext=".pseg")["subsequences"][0][
+    raster = ir.segmentation(seq, SYSTEM, cache_ext=".pseg")["subsequences"][0][
         "grad_raster_us"
     ]
     record = ir.playout(seq)
@@ -172,8 +172,8 @@ def test_the_summary_states_the_system_gradient_raster_each_file_is_resampled_on
     (declared,) = {1e6 * s.grad_raster_time for _, s in pp.io.read_chain(seq)}
     assert declared != pytest.approx(1e6 * SYSTEM.grad_raster_time)
     for summary in (
-        ir.summary(seq, SYSTEM),
-        ir.summary(seq, SYSTEM, cache_ext=".pseg"),
+        ir.segmentation(seq, SYSTEM),
+        ir.segmentation(seq, SYSTEM, cache_ext=".pseg"),
     ):
         (subsequence,) = summary["subsequences"]
         assert subsequence["grad_raster_us"] == pytest.approx(
@@ -370,7 +370,7 @@ def test_the_scan_waits_for_a_cardiac_trigger_without_driving_an_output(tmp_path
 def test_each_instance_names_the_input_its_trigger_comes_from(channel, code, tmp_path):
     path = _gated(tmp_path / "gated.seq", channel)
     blocks = ir.playout(path, WaveBudget(LOTS, RASTER_US))["blocks"]
-    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+    segments = ir.segmentation(path, SYSTEM, cache_ext=".pseg")["segments"]
 
     waiting = blocks["await_trigger"] != 0
     assert (blocks["trigger_channel"][waiting] == code).all()
@@ -382,7 +382,7 @@ def test_each_instance_names_the_input_its_trigger_comes_from(channel, code, tmp
 def test_the_scan_pulses_each_output_and_leaves_norot_blocks_unrotated(tmp_path):
     path = _gated(tmp_path / "gated.seq")
     blocks = ir.playout(path, WaveBudget(LOTS, RASTER_US))["blocks"]
-    np.testing.assert_array_equal(blocks["rotate"], 1 - ir.play(path)["norot"])
+    np.testing.assert_array_equal(blocks["rotate"], 1 - ir.played_blocks(path)["norot"])
     assert (blocks["rotate"] == 0).any()
     assert blocks["digitalout"].sum() == 3
 
@@ -413,7 +413,7 @@ def _turned_readouts(path):
 def test_each_instance_is_turned_as_its_own_blocks_are_labelled(tmp_path):
     path = _turned_readouts(tmp_path / "turned.seq")
     blocks = ir.playout(path, WaveBudget(LOTS, RASTER_US))["blocks"]
-    norot = ir.play(path)["norot"]
+    norot = ir.played_blocks(path)["norot"]
     assert norot.any() and not norot.all()
     np.testing.assert_array_equal(blocks["rotate"], 1 - norot)
 

@@ -6,7 +6,7 @@ from pathlib import Path
 import pypulseqpp as pp
 import pytest
 
-from pulserver.design import IntParam, Protocol, SequencePlugin, load_plugin
+from pulserver.design import IntParam, Protocol, SequencePlugin, load_sequence_plugin
 from pulserver.protocol import (
     ConfigKey,
     ImagingMode,
@@ -148,7 +148,7 @@ def test_a_plain_string_naming_an_entry_is_stored_as_its_member():
 
 @pytest.fixture(scope="module")
 def typed():
-    return load_plugin(PLUGINS / "typed.py")
+    return load_sequence_plugin(PLUGINS / "typed.py")
 
 
 def test_a_protocol_keeps_its_typed_keys(typed):

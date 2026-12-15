@@ -88,7 +88,7 @@ def _forget():
 
 def _generate(tmp_path, plugins, plugin):
     store = DesignStore(tmp_path / "designs", f"scan-{plugin}")
-    status, text = service.call(
+    status, text = service.answer_design_call(
         "generate",
         plugins=plugins,
         plugin=plugin,
@@ -134,7 +134,7 @@ def test_a_strict_plugin_is_refused_as_designed_and_says_so_in_its_files(
     assert not list((tmp_path / "designs").rglob("sequence.seq"))
     relaxed = {**SITE, "pns_limit": 10.0}
     store = DesignStore(tmp_path / "relaxed", "scan")
-    status, text = service.call(
+    status, text = service.answer_design_call(
         "generate",
         plugins=plugins,
         plugin="strict",
@@ -162,7 +162,7 @@ def test_a_sequence_setting_strict_limits_unannounced_is_refused_as_designed(
 
 
 def test_validate_reports_the_slew_rate_generate_designs_at(tmp_path, plugins):
-    status, _ = service.call(
+    status, _ = service.answer_design_call(
         "validate", plugins=plugins, plugin="evaluated", limits=SITE, block=BLOCK
     )
     assert status == 0
@@ -179,12 +179,12 @@ def test_the_slew_rate_is_searched_at_a_lowered_design_gradient_amplitude(
     """Smaller lobes stimulate less: the search at a lowered amplitude keeps a faster slew rate, and generate starts where validate left it."""
     full, _, _ = _generate(tmp_path, plugins, plugin)
     lowered = {**SITE, "design_max_grad": 0.5 * LIMITS["max_grad"]}
-    status, _ = service.call(
+    status, _ = service.answer_design_call(
         "validate", plugins=plugins, plugin=plugin, limits=lowered, block=BLOCK
     )
     assert status == 0
     store = DesignStore(tmp_path / "lowered", "scan")
-    status, text = service.call(
+    status, text = service.answer_design_call(
         "generate",
         plugins=plugins,
         plugin=plugin,
@@ -244,7 +244,7 @@ def test_the_check_reports_its_gradient_readings(tmp_path):
     seq.write(str(path))
     readings = {}
     limits = ir.CheckLimits(pns=pp.safety.ChronaxieModel(360e-6, 38.0), pns_limit=0.5)
-    ir.check(path, pp.Opts(**LIMITS), limits=limits, readings=readings)
+    ir.check_limits(path, pp.Opts(**LIMITS), limits=limits, readings=readings)
     assert readings["grad"] == pytest.approx(0.5, rel=1e-3)
     assert 0.0 < readings["slew"] <= 1.0
     assert readings["pns"] > 0.0
@@ -288,7 +288,7 @@ def test_a_shipped_fse_at_the_hardware_slew_rate_is_designed_once_within_the_ner
         f"slice_thickness: 0.8\nRy: 2\nRz: 2\n{PROTOCOL_END}\n"
     )
     store = DesignStore(tmp_path / "designs", "scan")
-    status, text = service.call(
+    status, text = service.answer_design_call(
         "generate",
         plugins=(_plugins.SEQUENCES,),
         plugin="fse3d",
@@ -327,7 +327,7 @@ def test_a_shipped_fse_is_lowered_at_validation_from_its_echo_train(tmp_path, pl
         f"slice_thickness: 0.8\nRy: 2\nRz: 2\n{PROTOCOL_END}\n"
     )
     common = {"plugins": (_plugins.SEQUENCES,), "plugin": plugin, "limits": SEVEN_T}
-    status, text = service.call("validate", block=block, **common)
+    status, text = service.answer_design_call("validate", block=block, **common)
     assert status == 0, text
     variant = service._variant(common["plugins"], plugin, block)
     request = service._request(block, service._listing(variant))
@@ -335,7 +335,9 @@ def test_a_shipped_fse_is_lowered_at_validation_from_its_echo_train(tmp_path, pl
     assert validated is not None
     assert validated < 0.9 * SEVEN_T["max_slew"] * 42.576e6
     store = DesignStore(tmp_path / "designs", "scan")
-    status, text = service.call("generate", block=block, store=store, **common)
+    status, text = service.answer_design_call(
+        "generate", block=block, store=store, **common
+    )
     assert status == 0, text
     directory = store.directory(text.split()[1])
     manifest = json.loads((directory / "manifest.json").read_text())
@@ -410,7 +412,7 @@ def test_a_request_past_the_nerve_limit_is_evaluated_twice(tmp_path, plugins):
 
     type(plugin).evaluate = counted
     try:
-        status, text = service.call(
+        status, text = service.answer_design_call(
             "validate", plugins=plugins, plugin="evaluated", limits=SITE, block=BLOCK
         )
     finally:
@@ -442,12 +444,12 @@ def test_the_representative_sequence_of_a_shipped_plugin_bounds_the_nerve_respon
 ):
     """The views at the edges of k-space play the largest phase encodes of the scan."""
     from pulserver import _plugins
-    from pulserver.design import load_plugin
+    from pulserver.design import load_sequence_plugin
     from pulserver.host._limits import split_limits
 
     system, _, checked = split_limits(SEVEN_T)
     design = service.design_system(SEVEN_T, max_slew=100.0 * system.gamma)
-    scanner = load_plugin(_plugins.SEQUENCES / f"{plugin}.py")
+    scanner = load_sequence_plugin(_plugins.SEQUENCES / f"{plugin}.py")
     validation, protocol, representative = scanner._evaluated(design, values)
     assert validation.valid, validation.info
     built = scanner.generate(design, protocol)

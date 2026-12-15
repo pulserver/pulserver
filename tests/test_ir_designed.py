@@ -78,6 +78,6 @@ def _assert_agrees(ours, theirs, key):
 def test_a_design_as_written_fails_the_checks_its_files_fail(name, tmp_path):
     paths, chain = _written(name, tmp_path)
     strict = pp.Opts(max_grad=5, grad_unit="mT/m", max_slew=20, slew_unit="T/m/s")
-    read = ir.check(paths[0], strict, rotation=ROTATION)
-    held = ir.check(paths[0], strict, rotation=ROTATION, designed=chain)
+    read = ir.check_limits(paths[0], strict, rotation=ROTATION)
+    held = ir.check_limits(paths[0], strict, rotation=ROTATION, designed=chain)
     assert held == read

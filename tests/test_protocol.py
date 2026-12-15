@@ -12,9 +12,9 @@ from pulserver.design import (
     Protocol,
     SequencePlugin,
     TimeParam,
-    load_plugin,
+    load_sequence_plugin,
 )
-from pulserver.host import DesignStore, call
+from pulserver.host import DesignStore, answer_design_call
 from pulserver.host._blocks import format_import, parse_import
 from pulserver.host._store import design_identity
 from pulserver.protocol import (
@@ -194,7 +194,7 @@ WIRE_REQUEST = {
 
 @pytest.fixture(scope="module")
 def typed():
-    return load_plugin(PLUGINS / "typed.py")
+    return load_sequence_plugin(PLUGINS / "typed.py")
 
 
 def _bound(typed, entries):
@@ -234,20 +234,22 @@ def test_the_design_calls_reply_the_wire_text_the_interpreter_parses(typed, tmp_
     asked = {"plugins": PLUGINS, "plugin": "typed"}
     limits = {"limits": LIMITS}
 
-    assert call("list", **asked) == (0, "PROTOCOL\n" + TYPED_LISTING)
-    assert call("validate", **asked, **limits, block=value_block(WIRE_REQUEST)) == (
+    assert answer_design_call("list", **asked) == (0, "PROTOCOL\n" + TYPED_LISTING)
+    assert answer_design_call(
+        "validate", **asked, **limits, block=value_block(WIRE_REQUEST)
+    ) == (
         0,
         "VALID 0.015\nINFO \n" + TYPED_VALUES,
     )
     invalid = value_block({"TE": 1000, "imaging_mode": 1})
-    assert call("validate", **asked, **limits, block=invalid) == (
+    assert answer_design_call("validate", **asked, **limits, block=invalid) == (
         0,
         "INVALID\nINFO the requested TE of 1.000 ms is shorter than 2.500 ms\n"
         + TYPED_INVALID_VALUES,
     )
 
     store = DesignStore(tmp_path / "designs", "scan")
-    status, reply = call(
+    status, reply = answer_design_call(
         "generate", **asked, **limits, block=value_block(WIRE_REQUEST), store=store
     )
     assert status == 0, reply
@@ -256,7 +258,7 @@ def test_the_design_calls_reply_the_wire_text_the_interpreter_parses(typed, tmp_
 
 
 def test_a_shipped_sequence_is_listed_in_the_wire_text_the_interpreter_parses():
-    assert call("list", plugins=[], plugin="gre2d") == (
+    assert answer_design_call("list", plugins=[], plugin="gre2d") == (
         0,
         "PROTOCOL\n" + GRE2D_LISTING,
     )
@@ -314,7 +316,7 @@ def test_a_requested_choice_that_names_no_member_is_refused(typed, text):
     with pytest.raises(ValueError, match="is not one of 2d, 3d"):
         parse_values(block([f"imaging_mode: {text}"]), listing)
 
-    status, answer = call(
+    status, answer = answer_design_call(
         "validate",
         plugins=PLUGINS,
         plugin="typed",

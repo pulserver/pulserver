@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .._plugins import PluginPath, directories
-from ..recon import ReconContext, load_plugin
+from ..recon import ReconContext, load_recon_plugin
 from ..recon._runtime.application import run_application
 from ..recon._runtime.exam import ExamCacheManager
 from ..recon._runtime.readers import deserialize_config
@@ -50,7 +50,7 @@ class LocalReconstruction:
         self.plugins = directories(plugins)
         self.exams = ExamCacheManager()
 
-    def run(
+    def reconstruct_series(
         self,
         header: Any,
         items: Iterable[Any],
@@ -95,7 +95,7 @@ class LocalReconstruction:
         ... )
         >>> sent = []
         >>> with tempfile.TemporaryDirectory() as store:
-        ...     LocalReconstruction(store, store).run(header, [], sent.append)
+        ...     LocalReconstruction(store, store).reconstruct_series(header, [], sent.append)
         False
         >>> sent
         ['pulserver: the header carries no pulserver_scan']
@@ -105,7 +105,7 @@ class LocalReconstruction:
             plugin = _config_plugin(config)
             path = _plugin_path(self.plugins, plugin)
             enrich_header(header, design.table)
-            reconstruction = load_plugin(path)
+            reconstruction = load_recon_plugin(path)
         except Exception as error:
             send(f"pulserver: {error}")
             return False

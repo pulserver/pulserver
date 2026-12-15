@@ -35,7 +35,7 @@ logging.disable(logging.WARNING)
 # ----------------
 #
 # ``gre2d`` at 64 x 64, played by :func:`~pulserver.virtual.simulate` on two
-# ellipses and four coils. :func:`~pulserver.virtual.record` writes what the
+# ellipses and four coils. :func:`~pulserver.virtual.write_series` writes what the
 # scanner sends: an MRD file naming the design.
 import tempfile
 from pathlib import Path
@@ -75,7 +75,7 @@ phantom = virtual.Phantom(
 )
 series = store / "series.h5"
 readouts = virtual.simulate(sequence, phantom.tissue(2e-3))
-print(virtual.record(series, scan, design, readouts), "readouts")
+print(virtual.write_series(series, scan, design, readouts), "readouts")
 
 # %%
 # Raw data
@@ -215,10 +215,10 @@ class ShowWhatArrives(recon.ReconPlugin):
 
 
 # %%
-# :meth:`~pulserver.recon.ReconPlugin.run` runs a recorded series through the
+# :meth:`~pulserver.recon.ReconPlugin.reconstruct_file` runs a recorded series through the
 # plugin, enriching it from the ``store`` as the proxy does:
 plugin = ShowWhatArrives()
-outputs = plugin.run(str(series), store=str(store))
+outputs = plugin.reconstruct_file(str(series), store=str(store))
 
 # %%
 # ``recon`` ran once, at the 64th readout: k-space as coils, lines, samples,
@@ -257,7 +257,7 @@ plt.show()
 #    * - ``connection.send(image)``
 #      - ``return recon.ReconResult(image)``
 #    * - ``gadgetron_ismrmrd_client``
-#      - ``plugin.run(...)`` here, the proxy on a scanner
+#      - ``plugin.reconstruct_file(...)`` here, the proxy on a scanner
 #
 # In Gadgetron the scanner's sequence writes the counters; here pulserver
 # writes them from your Pulseq labels.

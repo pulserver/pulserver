@@ -19,13 +19,13 @@ from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
 from pulserver._zoo.sequences.epi2d import _bandwidth_note
 from pulserver._zoo.sequences.fse3d import _bounding_train, _solved_train, _SolvedTrain
-from pulserver.design import Protocol, RfLayout, StatedParam, load_plugin
+from pulserver.design import Protocol, RfLayout, StatedParam, load_sequence_plugin
 from pulserver.design._options import declared_options
-from pulserver.host import call
+from pulserver.host import answer_design_call
 from pulserver.host._limits import design_system
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.protocol._wire import parse_rf_definitions, parse_rf_layout
-from pulserver.tools import achieved, band_arguments
+from pulserver.tools import achieved_values, saturation_band_arguments
 from pulserver.tools._evaluation import first_readout
 
 #: The first user entry a shipped sequence's own controls take, after the shared ones.
@@ -434,11 +434,14 @@ TOGGLED = {
 @pytest.fixture(scope="module")
 def zoo():
     """The shipped scanner sequences by name, and those of ``TOGGLED`` loaded with their options."""
-    plugins = {name: load_plugin(_plugins.SEQUENCES / f"{name}.py") for name in SHIPPED}
+    plugins = {
+        name: load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
+        for name in SHIPPED
+    }
     for key, (name, options) in TOGGLED.items():
         if key in BLOCHSIM_DESIGNED and importlib.util.find_spec("blochsim") is None:
             continue
-        plugins[key] = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+        plugins[key] = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     return plugins
 
 
@@ -625,7 +628,9 @@ def _played_peak(layout):
 
 
 def _reply(command, name, **asked):
-    status, reply = call(command, plugins=[], plugin=name, limits=LIMITS, **asked)
+    status, reply = answer_design_call(
+        command, plugins=[], plugin=name, limits=LIMITS, **asked
+    )
     assert status == 0, reply
     return reply
 
@@ -665,7 +670,7 @@ def test_an_evaluation_states_the_values_and_the_scan_time_of_the_design(
     evaluation = plugin.evaluate(SYSTEM, protocol)
     chain = _chain(plugin.generate(SYSTEM, protocol))
 
-    expected = protocol.replace(achieved(plugin, chain[-1])).to_wire()
+    expected = protocol.replace(achieved_values(plugin, chain[-1])).to_wire()
     stated = evaluation.protocol.to_wire()
     if name in FITTED:
         # The evaluation states the TE of the prescribed train; the fit of its
@@ -741,7 +746,7 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
     balanced = name.startswith("bssfp")
     start = main.duration()[0] - main.definitions["TR"][0] if balanced else 0
     banded = UIParam.EXSAT_MASK in plugin.protocol or UIParam.FAT_SAT in plugin.protocol
-    expected = RfLayout.of(main, start=start, banded=banded)
+    expected = RfLayout.from_sequence(main, start=start, banded=banded)
     amplitude = expected.instances.amplitude.copy()
     if name in PRESCRIBED:
         expected, amplitude = _solved(plugin, protocol, PRESCRIBED[name])
@@ -784,11 +789,11 @@ def test_an_inversion_train_evaluation_counts_the_shots_and_excitations_of_an_un
     evaluation = plugin.evaluate(SYSTEM, protocol)
 
     main = _main(plugin, protocol)
-    expected = RfLayout.of(main)
+    expected = RfLayout.from_sequence(main)
     rounding = SYSTEM.block_duration_raster * _excitations(main)
     assert abs(evaluation.duration - main.duration()[0]) <= rounding + 1e-9
     assert evaluation.protocol.to_wire() == (
-        protocol.replace(achieved(plugin, main)).to_wire()
+        protocol.replace(achieved_values(plugin, main)).to_wire()
     )
     assert evaluation.rf_layout.period == pytest.approx(expected.period, rel=1e-12)
     assert evaluation.rf_layout.instances.definition.tolist() == (
@@ -966,7 +971,7 @@ def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_pro
     zoo,
 ):
     shuffled = zoo["fse3d+SHUFFLING"]
-    radial = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    radial = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
 
     layout = shuffled.evaluate(SYSTEM, _protocol(shuffled)).rf_layout
     expected = radial.evaluate(SYSTEM, _protocol(radial)).rf_layout
@@ -1014,9 +1019,9 @@ def test_an_undersampled_shuffled_scan_states_the_scan_time_of_its_draw(
 LIST_AND_EVALUATE = """
 import sys
 from pulserver import _plugins
-from pulserver.design import load_plugin
+from pulserver.design import load_sequence_plugin
 from pulserver.host._limits import design_system
-plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
 plugin.listing()
 assert plugin.validate(design_system(dict(LIMITS)), {}).valid
 """
@@ -1066,7 +1071,7 @@ def _turned(changes, rotation, offset_mm):
 
 
 def test_the_console_bands_reach_the_sequence_function_as_placed_in_the_physical_frame():
-    received = band_arguments(
+    received = saturation_band_arguments(
         {
             "exsat1_normal_x": 0.0,
             "exsat1_normal_y": 0.6,
@@ -1769,7 +1774,7 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
             yield
 
     monkeypatch.setattr(_execution, "execution", recording)
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     plugin.generate(
         SYSTEM,
         _protocol(
@@ -1782,7 +1787,7 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
 
 @WITH_BLOCHSIM
 def test_busse_evaluation_counts_startup_and_matches_generated_scan_time():
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     request = {
         "nx": 64,
         "ny": 32,
@@ -1817,9 +1822,11 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time():
 
 @WITH_BLOCHSIM
 def test_a_shuffled_fse3d_plays_the_busse_train_at_its_prescribed_controls():
-    shuffled = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"ordering": "shuffling"})
+    shuffled = load_sequence_plugin(
+        _plugins.SEQUENCES / "fse3d.py", {"ordering": "shuffling"}
+    )
     assert shuffled.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
-    fitted = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    fitted = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     assert (
         _generated_arguments(shuffled, _protocol(shuffled))["busse_optimize"] is False
     )
@@ -1828,7 +1835,7 @@ def test_a_shuffled_fse3d_plays_the_busse_train_at_its_prescribed_controls():
 
 @WITH_BLOCHSIM
 def test_busse_effective_te_selects_an_echo_and_explicit_echo_takes_precedence():
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     common = {
         "nx": 64,
         "ny": 32,
@@ -1874,7 +1881,7 @@ def test_a_prescription_no_train_realizes_is_refused_by_the_evaluation_as_by_the
     name, options, changes, refused
 ):
     """The evaluation bounds the train at its largest angle, and still asks the solve whether a train exists."""
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000} | changes
 
     reply = plugin.validate(SYSTEM, request)
@@ -1896,7 +1903,7 @@ def test_a_centre_echo_the_busse_radial_order_cannot_play_is_refused_by_the_eval
     name, options, changes, refused
 ):
     """The busse radial order acquires the centre of k-space at the first echo, whatever the console carries over."""
-    plugin = load_plugin(
+    plugin = load_sequence_plugin(
         _plugins.SEQUENCES / f"{name}.py", options | {"ordering": "busse_radial"}
     )
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
@@ -1920,7 +1927,7 @@ def test_the_shortest_te_of_a_prescribed_signal_train_is_replied_as_a_time(
     name, options
 ):
     """A console that asks for the Minimum preset shows the TE the reply resolves it to."""
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
 
     reply = plugin.validate(SYSTEM, request | {"TE": TEPreset.MINIMUM})
@@ -1935,7 +1942,7 @@ def test_the_shortest_te_of_a_prescribed_signal_train_is_replied_as_a_time(
 
 @WITH_BLOCHSIM
 def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design():
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
     protocol = _protocol(plugin, request)
     evaluation = plugin.evaluate(SYSTEM, protocol)
@@ -2014,7 +2021,7 @@ def test_busse_listing_and_evaluation_import_no_torch(tmp_path):
 def test_fse_ordering_choices_keep_their_released_indices():
     from pulserver.design._entries import OptionParam
 
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     ordering = next(
         entry
         for entry in plugin.protocol.values()
@@ -2027,7 +2034,7 @@ def test_fse_ordering_choices_keep_their_released_indices():
 def test_busse_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
     from pulserver.mrd._sequence import SequenceDefinitions
 
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     assert plugin.protocol[UIParam.TE].argument == "busse_effective_te"
     request = {
         "nx": 64,

@@ -27,7 +27,7 @@ from _host import (
 )
 
 from pulserver import _plugins, ir
-from pulserver.design import load_plugin
+from pulserver.design import load_sequence_plugin
 from pulserver.mrd._sequence import read_chain
 from pulserver.proxy import SequenceTable
 from pulserver.virtual._export import export
@@ -150,7 +150,7 @@ def _played(first, offset, directory):
 def _designed(name, variant, directory, changes=None):
     """A small design of a shipped sequence at the options of ``variant``, a key of ``OPTION_VARIANTS``, with the wire values ``changes``: its first file, moment, positioned blocks and what it plays at the isocentre."""
     options = None if variant is None else OPTION_VARIANTS[variant][1]
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     validation, paths = plugin.design(
         SYSTEM,
         _wire(plugin, {**SMALL, **SMALLER.get(name, {}), **(changes or {})}),

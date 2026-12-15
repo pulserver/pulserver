@@ -23,11 +23,11 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
+    achieved_values,
     edge_arguments,
     heaviest_encoding,
     pixel_bandwidth,
@@ -36,12 +36,14 @@ from pulserver.tools import (
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, user=37, label="Wave-CAIPI")
+WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
 
 #: Order of the views in the trains: ``"radial"``, angular wedges of the
 #: CAIPIRINHA lattice read centre-out, or ``"shuffling"``, Poisson-disc views
 #: in random order for a time-resolved reconstruction.
-ORDERING = option("ordering", "radial", choices=ORDERINGS, user=39, label="View order")
+ORDERING = declare_option(
+    "ordering", "radial", choices=ORDERINGS, user=39, label="View order"
+)
 
 
 class Mprage3D(SequencePlugin):
@@ -187,11 +189,15 @@ class Mprage3D(SequencePlugin):
             key=repr(("mprage3d", length, *(args[name] for name in _SAMPLING))),
         )
         return Evaluation(
-            protocol.replace(achieved(self, shot)),
+            protocol.replace(achieved_values(self, shot)),
             (args["n_dummy"] + references + trains) * shot.definitions["TR"][0],
-            rf_layout=RfLayout.of(shot),
-            grad_layout=GradLayout.of(
-                [GradRepetition.of(heaviest, "main", shot.definitions["TR"][0])]
+            rf_layout=RfLayout.from_sequence(shot),
+            grad_layout=GradLayout.from_repetitions(
+                [
+                    GradRepetition.from_sequence(
+                        heaviest, "main", shot.definitions["TR"][0]
+                    )
+                ]
             ),
             sequence=edges,
             pixel_bandwidth=pixel_bandwidth(shot),

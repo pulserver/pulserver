@@ -143,7 +143,9 @@ def pixel_bandwidth(main: pp.Sequence) -> float:
     return 1.0 / (samples * dwell)
 
 
-def achieved(plugin: SequencePlugin, main: pp.Sequence) -> dict[ProtocolKey, float]:
+def achieved_values(
+    plugin: SequencePlugin, main: pp.Sequence
+) -> dict[ProtocolKey, float]:
     """Return the values the design achieved of the entries the plugin declares.
 
     The echo time and the repetition time are the ``TE`` and ``TR``
@@ -173,7 +175,7 @@ def achieved(plugin: SequencePlugin, main: pp.Sequence) -> dict[ProtocolKey, flo
     >>> import pypulseqpp as pp
     >>> from pulserver.design import SequencePlugin, TimeParam
     >>> from pulserver.protocol import UIParam
-    >>> from pulserver.tools import achieved
+    >>> from pulserver.tools import achieved_values
     >>> system = pp.Opts()
     >>> main = pp.Sequence(system)
     >>> main.set_definition("TE", [5e-3])
@@ -184,7 +186,7 @@ def achieved(plugin: SequencePlugin, main: pp.Sequence) -> dict[ProtocolKey, flo
     >>> class Plugin(SequencePlugin):
     ...     app = app
     ...     protocol = {UIParam.TE: TimeParam("te"), UIParam.TR: TimeParam("tr")}
-    >>> values = achieved(Plugin(), main)
+    >>> values = achieved_values(Plugin(), main)
     >>> values[UIParam.TE], values[UIParam.TR]
     (0.005, 0.02)
     """
@@ -477,7 +479,7 @@ def _block_events(block, replaced: dict[str, Any]) -> list[Any]:
     return events
 
 
-def dummies(args: dict[str, Any], repetition_s: float) -> int:
+def dummy_count(args: dict[str, Any], repetition_s: float) -> int:
     """Return the dummy repetitions the sequence function plays before acquiring.
 
     Its ``n_dummy``, or where that is ``None`` as many as bring its steady
@@ -499,10 +501,10 @@ def dummies(args: dict[str, Any], repetition_s: float) -> int:
 
     Examples
     --------
-    >>> from pulserver.tools import dummies
-    >>> dummies({"n_dummy": 4}, 10e-3)
+    >>> from pulserver.tools import dummy_count
+    >>> dummy_count({"n_dummy": 4}, 10e-3)
     4
-    >>> dummies({"n_dummy": None, "flip_angle_deg": 15.0}, 5e-3) > 0
+    >>> dummy_count({"n_dummy": None, "flip_angle_deg": 15.0}, 5e-3) > 0
     True
     """
     if args.get("n_dummy") is not None:

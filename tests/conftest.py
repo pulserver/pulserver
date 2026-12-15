@@ -165,8 +165,8 @@ def segments_off_their_instances(seq_path, cache_ext=".pseg"):
     definition lasts what the first instance in play order plays. Each entry is
     ``(segment, definition, first instance)``, durations in µs.
     """
-    segments = ir.summary(seq_path, None, cache_ext=cache_ext)["segments"]
-    played = ir.play(seq_path, cache_ext)
+    segments = ir.segmentation(seq_path, None, cache_ext=cache_ext)["segments"]
+    played = ir.played_blocks(seq_path, cache_ext)
     first, n = {}, 0
     while n < len(played["segment"]):
         segment = int(played["segment"][n])

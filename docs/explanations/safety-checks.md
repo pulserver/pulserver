@@ -21,7 +21,7 @@ patient safety.
 
 - **Checks every file of a `NextSequence` chain and stores nothing on a violation.**
 
-  Code: {func}`~pulserver.ir.check`, called by the design calls. Tests: *a design beyond the scanner limits is refused and stores nothing*; *an import beyond the scanner limits is refused* (`test_design_service.py`).
+  Code: {func}`~pulserver.ir.check_limits`, called by the design calls. Tests: *a design beyond the scanner limits is refused and stores nothing*; *an import beyond the scanner limits is refused* (`test_design_service.py`).
 - **Rotates each block to the prescription, except `NOROT` blocks.**
 
   Code: `check(rotation=...)`. Tests: *a gradient within the limit on each logical axis can exceed it on a physical one*; *a block labelled NOROT is checked as it plays unrotated* (`test_ir_checks.py`).
@@ -48,7 +48,7 @@ patient safety.
   Code: `pypulseqpp.safety.check_max_grad`, `check_max_slew`. Test: *limits without check limits check timing and gradients only* (`test_limits.py`).
 - **Refuses an RF pulse above the peak B1 `max_b1`.**
 
-  Code: `_peak_b1` in {func}`~pulserver.ir.check`. Test: *an RF pulse peaking above the coil's B1 limit is refused* (`test_ir_checks.py`).
+  Code: `_peak_b1` in {func}`~pulserver.ir.check_limits`. Test: *an RF pulse peaking above the coil's B1 limit is refused* (`test_ir_checks.py`).
 - **Refuses readouts closer than `adc_gap_us`, and a block playing an RF pulse and an ADC together.**
 
   Code: `CheckLimits(adc_gap=...)`. Tests: *readouts closer than the receiver restarts are refused*; *a block playing an RF pulse and an ADC is refused* (`test_ir_checks.py`).
@@ -127,7 +127,7 @@ plugin is refused instead.
 ### Limit sources
 
 Every call carries the scanner's `[Limits]` ({ref}`scanner-limits`).
-{func}`~pulserver.ir.check` skips a check whose model it is not given.
+{func}`~pulserver.ir.check_limits` skips a check whose model it is not given.
 
 ### Sound pressure and SAR
 
@@ -141,4 +141,4 @@ the vendor's SAR routine is calibrated for
 
 - {doc}`../generated/gallery/01-course/04_scanner_representation`: a design
   refused on PNS, accepted at a lower slew rate.
-- {doc}`../api/ir`: {func}`~pulserver.ir.check`, {class}`~pulserver.ir.CheckLimits`.
+- {doc}`../api/ir`: {func}`~pulserver.ir.check_limits`, {class}`~pulserver.ir.CheckLimits`.

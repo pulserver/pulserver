@@ -42,12 +42,12 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
+    declare_option,
     design_period,
-    option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    dummies,
+    dummy_count,
     slice_packets,
 )
 
@@ -56,7 +56,7 @@ from pulserver.tools import (
 #: rapid succession, in each phase-encode polarity, so the coil sensitivities
 #: are distorted as the images are; or ``"gre"``, a gradient echo per view,
 #: undistorted. This plugin's own, at its first own user entry.
-CALIBRATION = option(
+CALIBRATION = declare_option(
     "calibration", "fleet", choices=CALIBRATIONS, user=12, label="Calibration"
 )
 #: The odd/even phase correction: on, the default, ``NAVIGATOR_LINES``
@@ -65,7 +65,7 @@ CALIBRATION = option(
 #: reference train in the last dummy shot, the imaging train's own with every
 #: phase and partition encode at zero, which the reconstruction fits echo by
 #: echo.
-NAVIGATOR = option("navigator", True, user=36, label="Navigator")
+NAVIGATOR = declare_option("navigator", True, user=36, label="Navigator")
 #: Navigator lines every shot reads.
 _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 
@@ -244,7 +244,7 @@ class Epi3D(SequencePlugin):
             duration += repeats * period
         # A TR plays the shots of a volume, each closed by its own wait,
         # stated at the shortest shot.
-        grad = [GradRepetition.of(edge, "main", tr, groups=volume)]
+        grad = [GradRepetition.from_sequence(edge, "main", tr, groups=volume)]
         # The field pair, forward and reversed, each images the whole slab
         # once after its dummies, fully sampled at its own matrix and shots,
         # at its shortest echo time and TR unless prescribed; its shots, as
@@ -278,7 +278,7 @@ class Epi3D(SequencePlugin):
                 ),
             )
             grad.append(
-                GradRepetition.of(
+                GradRepetition.from_sequence(
                     _edge_shot(system, pair_epi, raster),
                     "field_pair",
                     count * each,
@@ -288,14 +288,16 @@ class Epi3D(SequencePlugin):
         if repeats and calibration is not None:
             # The calibration as it plays, each shot one repetition, stated
             # at its shortest.
-            stated = GradRepetition.of(
+            stated = GradRepetition.from_sequence(
                 calibration, "calibration", period, duration=period
             )
             if stated is None:
                 # Its shots are not each one repetition, as where a reversed
                 # shot leaves line 0 unsampled: one shot built from its
                 # modules at the edge of k-space bounds them.
-                stated = GradRepetition.of(calibrating(), "calibration", period)
+                stated = GradRepetition.from_sequence(
+                    calibrating(), "calibration", period
+                )
             grad.append(stated)
         values = {
             UIParam.TE: epi.echo_time,
@@ -311,8 +313,8 @@ class Epi3D(SequencePlugin):
                 int(epi.adc.num_samples),
                 float(epi.adc.dwell),
             ),
-            rf_layout=RfLayout.of(excitation, copies=volume),
-            grad_layout=GradLayout.of(grad),
+            rf_layout=RfLayout.from_sequence(excitation, copies=volume),
+            grad_layout=GradLayout.from_repetitions(grad),
             echo_spacing=epi.esp,
             pixel_bandwidth=1.0 / (int(epi.adc.num_samples) * float(epi.adc.dwell)),
             frame_time=tr if args["n_frames"] > 1 else None,
@@ -366,11 +368,13 @@ def _spin_echo_pair(
     sizes, cycles = slice_packets(n_slices, cycle, shot, raster)
     dummy = args.get("field_pair_dummies")
     settling = {"n_dummy": args["n_dummy"] if dummy is None else dummy}
-    played = dummies(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
+    played = (
+        dummy_count(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
+    )
     duration = played * sum(cycles)
     grad = None
     if -(-one.num_blocks // one.repetition()[0]) == _excitations(one):
-        grad = GradRepetition.of(
+        grad = GradRepetition.from_sequence(
             one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
         )
     if own is None:
@@ -466,7 +470,7 @@ def _dummy_shots(args: dict, shot: float, frames: int, volume: int) -> int:
     n_dummy = args["n_dummy"]
     if n_dummy is None:
         # Every shot excites the slab.
-        excitations = dummies(args, shot)
+        excitations = dummy_count(args, shot)
         n_dummy = -(-excitations // volume) if frames > 1 else excitations
     played = n_dummy * (volume if frames > 1 else 1)
     if not NAVIGATOR:

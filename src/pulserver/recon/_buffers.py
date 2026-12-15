@@ -95,7 +95,7 @@ def _width(space: EncodingSpace, acquisition: Any, samples: int) -> int:
     """Return the readout samples of a buffer whose first readout is ``acquisition``.
 
     The readout's own samples when it is a centred full echo, which is how a
-    readout completed by :class:`~pulserver.recon.AsymmetricEcho` arrives, or
+    readout completed by :class:`~pulserver.recon.ZeroFillAsymmetricEcho` arrives, or
     when the space is not Cartesian; otherwise the encoded matrix, in which a
     partial echo is placed by its echo.
     """

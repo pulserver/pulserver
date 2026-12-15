@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 __all__ = [
-    "AsymmetricEcho",
     "CompressChannels",
     "Prewhiten",
     "RemoveReadoutOversampling",
+    "ZeroFillAsymmetricEcho",
 ]
 
 import logging
@@ -673,7 +673,7 @@ class CompressChannels(Gadget):
         return line[:, ::-1] if reverse else line
 
 
-class AsymmetricEcho(Gadget):
+class ZeroFillAsymmetricEcho(Gadget):
     """Zero-fill a partial echo to the full echo that is symmetric about its ``center_sample``.
 
     A readout whose echo does not lie at ``samples // 2`` has more samples on
@@ -709,7 +709,7 @@ class AsymmetricEcho(Gadget):
         >>> context = recon.ReconContext.offline(header)
         >>> rng = np.random.default_rng(0)
         >>> acquisition = readout(np.ones((2, 8)), center_sample=2)
-        >>> filled = recon.AsymmetricEcho()(acquisition, acquisition.data)
+        >>> filled = recon.ZeroFillAsymmetricEcho()(acquisition, acquisition.data)
         >>> filled.shape, acquisition.discard_pre, acquisition.center_sample
         ((2, 12), 4, 6)
     """
@@ -740,7 +740,7 @@ class RemoveReadoutOversampling(Gadget):
     cropped to ``n / ratio`` samples in the image domain
     (:func:`bartorch.remove_readout_oversampling`); ``center_sample`` and the
     discards are divided by the ratio. The readout has to be a full echo with
-    ``center_sample`` at ``samples // 2``, which :class:`AsymmetricEcho`
+    ``center_sample`` at ``samples // 2``, which :class:`ZeroFillAsymmetricEcho`
     makes of a partial one. Readouts of a space whose fields of view are equal
     or not stated pass unchanged, as do navigator and noise readouts.
 
@@ -830,7 +830,7 @@ class RemoveReadoutOversampling(Gadget):
             raise ValueError(
                 f"a readout of {samples} samples with its echo at {centre} is not a "
                 f"centred full echo, which removing the readout oversampling needs; "
-                f"AsymmetricEcho completes a partial echo"
+                f"ZeroFillAsymmetricEcho completes a partial echo"
             )
         import torch
         from bartorch import remove_readout_oversampling

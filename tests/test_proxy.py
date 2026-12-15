@@ -39,7 +39,7 @@ from pulserver.proxy._enrich import is_enriched
 from pulserver.proxy._proxy import _config_plugin
 from pulserver.proxy._receiver import DicomReceiver
 from pulserver.proxy._seqdesc import EVENTS_ID, HEADER_ID, is_description
-from pulserver.recon import load_plugin
+from pulserver.recon import load_recon_plugin
 from pulserver.recon._runtime import concurrency
 from pulserver.recon._runtime.connection import Connection
 from pulserver.recon._runtime.mrd2dicom import DicomWithName
@@ -1047,7 +1047,7 @@ def _in_process(
         for index in range(count)
     )
     received = []
-    done = LocalReconstruction(root, plugins).run(
+    done = LocalReconstruction(root, plugins).reconstruct_series(
         header, acquisitions, received.append, config
     )
     return done, received
@@ -1357,7 +1357,9 @@ def test_a_recorded_series_run_offline_against_its_store_gives_the_proxys_image(
         )
     dataset.close()
 
-    offline = load_plugin(RECON_PLUGINS / "gre2d.py").run(path, store=root)
+    offline = load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
+        path, store=root
+    )
     _, received = _in_process(root, played, data=kspace)
 
     np.testing.assert_array_equal(images(offline)[0].data, images(received)[0].data)
@@ -1379,7 +1381,9 @@ def test_a_kept_series_runs_offline_and_gives_the_image_the_proxy_returned(
 
     written = sorted(kept.glob("*.h5"))
     assert len(written) == 1, f"kept {written}"
-    offline = load_plugin(RECON_PLUGINS / "gre2d.py").run(str(written[0]), store=root)
+    offline = load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
+        str(written[0]), store=root
+    )
     np.testing.assert_array_equal(images(offline)[0].data, images(received)[0].data)
 
 
@@ -1420,7 +1424,7 @@ def test_a_kept_series_replays_from_a_directory_holding_it_beside_its_design(
     (written,) = kept.glob("*.h5")
     shutil.move(written, exported / written.name)
 
-    offline = load_plugin(RECON_PLUGINS / "gre2d.py").run(
+    offline = load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
         str(exported / written.name), design=str(exported / "sequence.seq")
     )
 
@@ -1444,11 +1448,11 @@ def test_a_series_replayed_offline_is_centred_at_the_offset_its_header_states(
         played,
         lambda table, index: point(table, index, (0.0, 0.0, 0.0)),
     )
-    plugin = load_plugin(RECON_PLUGINS / "gre2d.py")
+    plugin = load_recon_plugin(RECON_PLUGINS / "gre2d.py")
 
     np.testing.assert_allclose(
-        images(plugin.run(shifted, store=root))[0].data,
-        images(plugin.run(centred, store=root))[0].data,
+        images(plugin.reconstruct_file(shifted, store=root))[0].data,
+        images(plugin.reconstruct_file(centred, store=root))[0].data,
         atol=1e-4,
     )
 
@@ -1459,7 +1463,7 @@ def test_a_replay_refuses_a_design_its_header_does_not_name(bucket, tmp_path):
     other = series["gre2d_raw"]
 
     with pytest.raises(ValueError, match="played from design"):
-        load_plugin(RECON_PLUGINS / "gre2d.py").run(
+        load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
             path, design=str(root / other.scan / other.design / "sequence.seq")
         )
 
@@ -1474,7 +1478,7 @@ def test_an_imported_chain_replays_from_its_entry_with_every_file_beside_it(
     from pulserver.host._blocks import format_import
 
     store = DesignStore(tmp_path / "store", "scan")
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "import",
         limits=FIXTURE_LIMITS,
         block=format_import(str(FIXTURES / "dedup_gre_pair.seq")),
@@ -1491,7 +1495,7 @@ def test_an_imported_chain_replays_from_its_entry_with_every_file_beside_it(
     assert {"dedup_gre_pair.seq", "dedup_gre_pair_b.seq"} <= {
         entry.name for entry in exported.iterdir()
     }
-    replayed = load_plugin(RECON_PLUGINS / "gre2d.py").run(
+    replayed = load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
         path, design=str(exported / "sequence.seq")
     )
     assert images(replayed)
@@ -1507,7 +1511,7 @@ def test_a_replay_refuses_a_sequence_file_its_design_did_not_write(bucket, tmp_p
         edited.write("\n")
 
     with pytest.raises(ValueError, match="is not a file of design"):
-        load_plugin(RECON_PLUGINS / "gre2d.py").run(
+        load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
             path, design=str(copied / "sequence.seq")
         )
 
@@ -1518,7 +1522,7 @@ def test_a_replay_takes_a_store_or_a_design_not_both(bucket, tmp_path):
     path = _recorded(tmp_path / "scan.h5", played, flat)
 
     with pytest.raises(ValueError, match="not both"):
-        load_plugin(RECON_PLUGINS / "gre2d.py").run(
+        load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
             path,
             store=root,
             design=str(root / played.scan / played.design / "sequence.seq"),
@@ -1535,7 +1539,9 @@ def test_pulserver_replay_writes_the_image_the_plugin_returns(bucket, tmp_path):
         return point(table, index, (0.004, -0.002, 0.0))
 
     path = _recorded(tmp_path / "scan.h5", played, kspace)
-    expected = load_plugin(RECON_PLUGINS / "gre2d.py").run(path, store=root)
+    expected = load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
+        path, store=root
+    )
     output = tmp_path / "out"
 
     status = _cli.main(
@@ -1582,7 +1588,7 @@ def test_a_replay_writes_dicom_that_states_what_the_header_asks_for(bucket, tmp_
         )
     dataset.close()
 
-    emitted = load_plugin(RECON_PLUGINS / "gre2d.py").run(
+    emitted = load_recon_plugin(RECON_PLUGINS / "gre2d.py").reconstruct_file(
         str(path), store=root, dicom=True, dicom_dictionary=str(dictionary)
     )
 
@@ -1662,15 +1668,15 @@ def test_a_kept_series_given_its_design_is_not_enriched_twice(
     proxy = start_proxy(slots=1, save_to=kept)
     received = stream(proxy.port, played, data=kspace)
     (written,) = kept.glob("*.h5")
-    plugin = load_plugin(RECON_PLUGINS / "gre2d.py")
+    plugin = load_recon_plugin(RECON_PLUGINS / "gre2d.py")
 
     def enriched_again(*args, **kwargs):
         raise AssertionError("a kept series was enriched again")
 
     monkeypatch.setattr("pulserver.proxy._proxy._enriched", enriched_again)
     monkeypatch.setattr("pulserver.proxy._enrich.enrich_header", enriched_again)
-    as_it_stands = plugin.run(str(written))
-    given_design = plugin.run(str(written), store=root)
+    as_it_stands = plugin.reconstruct_file(str(written))
+    given_design = plugin.reconstruct_file(str(written), store=root)
 
     np.testing.assert_array_equal(
         images(as_it_stands)[0].data, images(received)[0].data
@@ -1938,7 +1944,7 @@ def test_series_replayed_with_one_exam_directory_share_what_the_exam_stores(
 ):
     root, series = bucket
     path = _recorded(tmp_path / "scan.h5", series["gre2d"], flat)
-    plugin = load_plugin(RECON_PLUGINS / "gre2d.py")
+    plugin = load_recon_plugin(RECON_PLUGINS / "gre2d.py")
     started = type(plugin).startup
     found = []
 
@@ -1950,8 +1956,8 @@ def test_series_replayed_with_one_exam_directory_share_what_the_exam_stores(
     monkeypatch.setattr(type(plugin), "startup", startup)
     exam = tmp_path / "exam"
     exam.mkdir()
-    plugin.run(path, store=root, exam_directory=str(exam))
-    plugin.run(path, store=root, exam_directory=str(exam))
-    plugin.run(path, store=root)
+    plugin.reconstruct_file(path, store=root, exam_directory=str(exam))
+    plugin.reconstruct_file(path, store=root, exam_directory=str(exam))
+    plugin.reconstruct_file(path, store=root)
 
     assert found == [None, "stored", None]

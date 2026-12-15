@@ -405,7 +405,7 @@ def _scan(
 
     from ..host import DesignStore
     from ..host._blocks import parse_limits
-    from . import Scan, record, send
+    from . import Scan, send_series, write_series
     from ._stream import SAMPLE_RATE
 
     rotation, _ = prescription(args)
@@ -443,13 +443,13 @@ def _scan(
             sent = _kept(readouts, acquired) if args.mrd is not None else readouts
             config = json.dumps({"parameters": {"config": recon_plugin}})
             status = _received(
-                send(
+                send_series(
                     (host, int(port)), scan_name, design, sent, config=config, **series
                 ),
                 args.output,
             )
     if args.mrd is not None:
-        record(args.mrd, scan_name, design, acquired, **series)
+        write_series(args.mrd, scan_name, design, acquired, **series)
     return status
 
 

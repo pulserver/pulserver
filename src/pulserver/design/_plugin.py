@@ -271,7 +271,7 @@ class SequencePlugin:
         its ``default`` may bind a name the app does not take; it is then read
         by the plugin's own :meth:`evaluate` and :meth:`generate`, which do
         not pass it to the app. The options the plugin module declares with
-        :func:`~pulserver.design.option` are added, each an
+        :func:`~pulserver.design.declare_option` are added, each an
         :class:`OptionParam` at its user entry, named in the user entry's
         name.
     strict_limits : bool
@@ -941,12 +941,14 @@ def _write(
     return [str(path) for path in paths]
 
 
-def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> SequencePlugin:
+def load_sequence_plugin(
+    path: Path, options: Mapping[str, Any] | None = None
+) -> SequencePlugin:
     """Import a plugin file and instantiate the one SequencePlugin it defines.
 
     The module is registered as ``pulserver_plugin_<file stem>``; loading
     another file with the same stem replaces it. ``options`` are the values the
-    plugin's :func:`~pulserver.design.option` calls return in place of their
+    plugin's :func:`~pulserver.design.declare_option` calls return in place of their
     defaults, by option name; the module is executed again for each load, so
     each combination of options is a plugin of its own.
 
@@ -973,7 +975,7 @@ def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> Sequenc
     Examples
     --------
     >>> import pathlib, tempfile
-    >>> from pulserver.design import load_plugin
+    >>> from pulserver.design import load_sequence_plugin
     >>> source = '''
     ... import pypulseqpp as pp
     ... from pulserver.design import SequencePlugin
@@ -987,7 +989,7 @@ def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> Sequenc
     >>> with tempfile.TemporaryDirectory() as directory:
     ...     file = pathlib.Path(directory) / "empty.py"
     ...     _ = file.write_text(source)
-    ...     plugin = load_plugin(file)
+    ...     plugin = load_sequence_plugin(file)
     >>> type(plugin).__name__
     'Empty'
     """

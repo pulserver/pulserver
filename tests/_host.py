@@ -5,9 +5,9 @@ import math
 from pathlib import Path
 
 from pulserver import _plugins
-from pulserver.design import load_plugin
+from pulserver.design import load_sequence_plugin
 from pulserver.design._entries import OptionParam
-from pulserver.host import DesignStore, call
+from pulserver.host import DesignStore, answer_design_call
 from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 PLUGINS = Path(__file__).parent / "plugins"
@@ -75,7 +75,7 @@ def value_block(values):
 
 def shipped_options(name):
     """The option entries of the shipped plugin ``name`` at its defaults, by key."""
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
     return {
         key: entry
         for key, entry in plugin.protocol.items()
@@ -136,7 +136,7 @@ def generate(
     AssertionError
         If the call replies ``ERROR``.
     """
-    status, reply = call(
+    status, reply = answer_design_call(
         "generate",
         plugins=plugins,
         plugin=plugin,

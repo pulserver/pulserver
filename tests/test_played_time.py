@@ -76,8 +76,8 @@ def _repetition(delay):
 
 def _waits(path):
     """The duration of every pure delay a written cache plays as a segment of its own, in µs."""
-    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
-    played = ir.play(path)
+    segments = ir.segmentation(path, SYSTEM, cache_ext=".pseg")["segments"]
+    played = ir.played_blocks(path)
     waits = {index for index, s in enumerate(segments) if s["pure_delay"]}
     return [
         int(d)
@@ -117,7 +117,7 @@ def test_a_short_delay_leading_a_repetition_stays_in_the_segment_it_leads(tmp_pa
     path = _written(tmp_path / "leading.seq", blocks)
     ir.convert(path, SYSTEM, timing=TIMING)
 
-    segment = ir.play(path)["segment"]
+    segment = ir.played_blocks(path)["segment"]
     assert _waits(path) == []
     assert segment[0] == segment[1]
     assert played_time(path, SYSTEM, TIMING).extra == 0.0

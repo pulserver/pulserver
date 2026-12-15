@@ -73,7 +73,7 @@ class Design:
     prospective_motion: bool = False
 
     @cached_property
-    def description(self) -> list[Any]:
+    def sequence_waveforms(self) -> list[Any]:
         """The ISMRMRD waveforms describing the chain to a simulation.
 
         See :func:`~pulserver.proxy._seqdesc.waveforms`. Built on first use and

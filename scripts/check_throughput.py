@@ -72,7 +72,7 @@ def measure(path: Path, limits: ir.CheckLimits, runs: int = 5) -> float:
     taken = []
     for _ in range(runs):
         started = time.perf_counter()
-        ir.check(path, SYSTEM, limits=limits)
+        ir.check_limits(path, SYSTEM, limits=limits)
         taken.append(time.perf_counter() - started)
     return statistics.median(taken)
 

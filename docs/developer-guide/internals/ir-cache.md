@@ -264,7 +264,7 @@ SEG, SET, ECO, PAR, LIN, ACQ.
 
 ## Checks
 
-The checks of {func}`~pulserver.ir.check` are introduced in
+The checks of {func}`~pulserver.ir.check_limits` are introduced in
 {doc}`../../explanations/safety-checks`; this section states their thresholds.
 
 ### Mechanical resonance
@@ -477,7 +477,7 @@ scale of one, and a phase full scale of $\pi$.
 nothing and records what each stage hands it, with a model of the waveform
 memory. The test suite holds every block the record plays, the events its
 position prepared at the amplitudes the scan loop set or the samples its wave
-read from memory, to the block {func}`~pulserver.ir.play` resolves; checks
+read from memory, to the block {func}`~pulserver.ir.played_blocks` resolves; checks
 that no load writes over memory the instance in play reads; and compiles both
 stages into the 32-bit scanner reader, which plays the same instances and
 waves as the host and, built with 16-bit samples, loads the same waves scaled
@@ -574,13 +574,13 @@ by the versions and Python files of pypulseqpp and pulserver
 under a new release instead of serving the cache it stored under the last.
 
 A cache may be tagged with a vendor code (`PULSEG_VENDOR_*`), which selects the
-reader built for that vendor. {func}`~pulserver.ir.summary` reports the
+reader built for that vendor. {func}`~pulserver.ir.segmentation` reports the
 subsequences, segments and readouts of a sequence, computed from the chain or
 loaded from a vendor-neutral cache.
 
-## Host playback (`ir.play`)
+## Host playback (`ir.played_blocks`)
 
-{func}`~pulserver.ir.play` loads a cache with the C library and walks its
+{func}`~pulserver.ir.played_blocks` loads a cache with the C library and walks its
 execution stream with the cursor, resolving each block by its own instance:
 its duration, the RF and ADC frequency and phase offsets, the RF use, the ADC
 window, the gradient amplitudes and the wave, and, on request, the RF and

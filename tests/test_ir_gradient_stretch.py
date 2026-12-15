@@ -74,12 +74,12 @@ def _block_energy(played, block):
 
 def _played(seq):
     """Per position of subsequence 0: energy, played duration and instance starts."""
-    played = ir.play(seq, waveforms=True)
+    played = ir.played_blocks(seq, waveforms=True)
     blocks = np.flatnonzero(played["subsequence"] == 0)
     energies = np.array([_block_energy(played, b) for b in blocks])
     durations = played["duration_us"][blocks].astype(float)
     segments = played["segment"][blocks]
-    sizes = [s["num_blocks"] for s in ir.summary(seq, SYSTEM)["segments"]]
+    sizes = [s["num_blocks"] for s in ir.segmentation(seq, SYSTEM)["segments"]]
     starts, within = [], 0
     for n, segment in enumerate(segments):
         if n == 0 or segment != segments[n - 1] or within == sizes[segment]:
@@ -113,7 +113,7 @@ def _heaviest_repetition(energies, size):
 @pytest.mark.parametrize("name", ONE_FILE)
 def test_a_stretch_from_the_heaviest_repetition_starts_where_it_does(name, tmp_path):
     seq = _converted(name, tmp_path)
-    size = ir.summary(seq, SYSTEM, cache_ext=".pseg")["subsequences"][0]["tr_size"]
+    size = ir.segmentation(seq, SYSTEM, cache_ext=".pseg")["subsequences"][0]["tr_size"]
     energies, _, _ = _played(seq)
     _, heaviest = _heaviest_repetition(energies, size)
     stretch = gradient_stretch(seq, 0, "heaviest_repetition")
@@ -133,7 +133,7 @@ def test_the_heaviest_repetition_of_a_designed_chain_starts_the_stretch_from_it(
 
     found = heaviest_repetitions(chain, SYSTEM)
 
-    summary = ir.summary(seq, SYSTEM, cache_ext=".pseg")["subsequences"]
+    summary = ir.segmentation(seq, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert len(found) == len(chain)
     for subsequence, repetition in enumerate(found):
         stretch = gradient_stretch(seq, subsequence, "heaviest_repetition")
@@ -168,7 +168,7 @@ def _block_inside(played, block, axis):
 def test_the_corner_points_are_the_gradients_the_stretch_plays(name, stretch, tmp_path):
     seq = _converted(name, tmp_path)
     joined = gradient_stretch(seq, 0, stretch)
-    played = ir.play(seq, waveforms=True)
+    played = ir.played_blocks(seq, waveforms=True)
     first = joined["first_position"]
     blocks = range(first, first + joined["num_positions"])
     starts = np.concatenate([[0.0], np.cumsum(played["duration_us"][blocks])])
@@ -231,14 +231,14 @@ def test_a_rotation_changes_neither_the_energy_nor_the_repetition_returned(tmp_p
 
 
 def _timing(path):
-    return ir.summary(path, SYSTEM)["subsequences"][0]["tr_timing"]
+    return ir.segmentation(path, SYSTEM)["subsequences"][0]["tr_timing"]
 
 
 @pytest.mark.parametrize("name", ONE_FILE)
 def test_a_repetition_that_repeats_alone_is_its_own_stretch(name, tmp_path):
     """Where every repetition lasts the same, the stretch from the heaviest is that repetition."""
     seq = _converted(name, tmp_path)
-    x = ir.summary(seq, SYSTEM, cache_ext=".pseg")["subsequences"][0]
+    x = ir.segmentation(seq, SYSTEM, cache_ext=".pseg")["subsequences"][0]
     if x["tr_timing"]["hyper_copies"] != 1:
         pytest.skip("its repetitions differ in length")
     stretch = gradient_stretch(seq, 0, "heaviest_repetition")
@@ -301,7 +301,7 @@ def test_a_pad_on_the_last_slice_is_played_at_its_own_length(tmp_path):
     path = _written(tmp_path / "packets.seq", packet * 40)
     energies, durations, starts = _played(path)
     timing = _timing(path)
-    assert ir.summary(path, SYSTEM)["subsequences"][0]["tr_size"] == 2
+    assert ir.segmentation(path, SYSTEM)["subsequences"][0]["tr_size"] == 2
     assert timing["hyper_copies"] == 5
     assert timing["hyper_us"] == pytest.approx(durations[:10].sum())
     for name in STRETCHES:

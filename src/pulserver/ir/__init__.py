@@ -1,15 +1,15 @@
 """Conversion of a Pulseq sequence into the scanner's segmented binary IR."""
 
-from ._checks import CheckLimits, check
+from ._checks import CheckLimits, check_limits
 from ._convert import (
     Grouping,
     SequencerTiming,
     VendorProfile,
     WaveBudget,
-    chain,
+    chain_files,
     convert,
-    play,
-    summary,
+    played_blocks,
+    segmentation,
 )
 from ._playout import playout
 from ._vendor import read_vendor
@@ -21,12 +21,12 @@ __all__ = [
     "SequencerTiming",
     "VendorProfile",
     "WaveBudget",
-    "chain",
-    "check",
+    "chain_files",
+    "check_limits",
     "convert",
     "plan_waves",
-    "play",
+    "played_blocks",
     "playout",
     "read_vendor",
-    "summary",
+    "segmentation",
 ]

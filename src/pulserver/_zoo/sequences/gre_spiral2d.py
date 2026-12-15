@@ -15,12 +15,12 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
-    dummies,
+    achieved_values,
+    dummy_count,
     pixel_bandwidth,
     slice_packets,
 )
@@ -33,7 +33,9 @@ _DIRECTIONS = 8
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
-VARIABLE_DENSITY = option("variable_density", False, user=42, label="Variable density")
+VARIABLE_DENSITY = declare_option(
+    "variable_density", False, user=42, label="Variable density"
+)
 DENSITY = "variable" if VARIABLE_DENSITY else "constant"
 
 
@@ -113,11 +115,11 @@ class GreSpiral2D(SequencePlugin):
         sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
-            protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
-            (dummies(args, tr) + interleaves) * sum(cycles),
-            rf_layout=RfLayout.of(shot, copies=per_tr, period=tr),
-            grad_layout=GradLayout.of(
-                [GradRepetition.of(shot, "main", tr, copies=per_tr)]
+            protocol.replace(achieved_values(self, shot) | {UIParam.TR: tr}),
+            (dummy_count(args, tr) + interleaves) * sum(cycles),
+            rf_layout=RfLayout.from_sequence(shot, copies=per_tr, period=tr),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
             pixel_bandwidth=pixel_bandwidth(shot),

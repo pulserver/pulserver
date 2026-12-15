@@ -15,12 +15,12 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
-    dummies,
+    achieved_values,
+    dummy_count,
     edge_arguments,
     pixel_bandwidth,
     slice_packets,
@@ -28,7 +28,7 @@ from pulserver.tools import (
 
 #: Monopolar echo train, each echo rewound; bipolar, with even echoes read
 #: backwards, otherwise.
-FLYBACK = option("flyback", True, user=41, label="Flyback")
+FLYBACK = declare_option("flyback", True, user=41, label="Flyback")
 
 
 class GreMultiecho2D(SequencePlugin):
@@ -131,11 +131,11 @@ class GreMultiecho2D(SequencePlugin):
         sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
-            protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
-            (dummies(args, tr) + lines) * sum(cycles),
-            rf_layout=RfLayout.of(shot, copies=per_tr, period=tr),
-            grad_layout=GradLayout.of(
-                [GradRepetition.of(shot, "main", tr, copies=per_tr)]
+            protocol.replace(achieved_values(self, shot) | {UIParam.TR: tr}),
+            (dummy_count(args, tr) + lines) * sum(cycles),
+            rf_layout=RfLayout.from_sequence(shot, copies=per_tr, period=tr),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
             pixel_bandwidth=pixel_bandwidth(shot),

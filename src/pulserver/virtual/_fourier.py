@@ -267,7 +267,7 @@ class FourierPlayer:
         )
         events = _events(timeline)
         tissue = _across_slab(tissue, timeline)
-        everything = _Entries.of(tissue, self.device)
+        everything = _Entries.from_tissue(tissue, self.device)
         voxel = _voxel(timeline, everything, tissue.spacing)
         _warn_if_coarse(tissue, timeline.readouts.reach.max(axis=0, initial=0.0))
         spanned = _spanned(everything, tissue.axes, timeline.rotation, voxel)
@@ -288,9 +288,11 @@ class FourierPlayer:
             self._poses = _poses(timeline, echoes, self.device)
             if tissue.receive(np.zeros((1, 3))) is not None:
                 self._receiving = _coil_poses(*echoes)
-        at_rest = _Selection.of(pulses)
+        at_rest = _Selection.from_pulses(pulses)
         station_of_pulse, _ = _selectors(pulses, at_rest)
-        selection = at_rest if motion is None else _Selection.of(pulses, motion)
+        selection = (
+            at_rest if motion is None else _Selection.from_pulses(pulses, motion)
+        )
         selector_of, selectors = _selectors(pulses, selection)
         excitations = np.unique(selector_of[pulses.use == _EXCITATION])
         self._entries, groups, group_of = _grouped(
@@ -1054,7 +1056,7 @@ class _Entries:
     diffusion: torch.Tensor | None = None
 
     @classmethod
-    def of(cls, tissue: Tissue, device: torch.device) -> _Entries:
+    def from_tissue(cls, tissue: Tissue, device: torch.device) -> _Entries:
         def put(values, dtype=torch.float32):
             return torch.as_tensor(np.asarray(values), dtype=dtype, device=device)
 
@@ -1525,7 +1527,7 @@ class _Selection:
     tables: dict = field(default_factory=dict)
 
     @classmethod
-    def of(cls, pulses, motion: RigidMotion | None = None) -> _Selection:
+    def from_pulses(cls, pulses, motion: RigidMotion | None = None) -> _Selection:
         """Return what the pulses select, in a subject that moves as ``motion`` describes at each pulse's centre.
 
         A subject at ``R p + s`` sees a gradient ``g`` as ``R^T g`` and an
@@ -1574,7 +1576,7 @@ def _selectors(
     subject lies; the subject at rest by default.
     """
     if selection is None:
-        selection = _Selection.of(pulses)
+        selection = _Selection.from_pulses(pulses)
     keys = np.column_stack(
         [
             np.round(selection.gradients, 3),
@@ -1608,7 +1610,7 @@ def _profiles(
         device=entries.positions.device,
     )
     if selection is None:
-        selection = _Selection.of(pulses)
+        selection = _Selection.from_pulses(pulses)
     for at, pulse in enumerate(selectors):
         held[:, at] = _profile(entries, pulse, pulses, selection)
     return held

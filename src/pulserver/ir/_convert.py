@@ -534,7 +534,7 @@ def cache_path(seq_path: Path | str, cache_ext: str = ".pseg") -> Path:
     return Path(seq_path).with_suffix(cache_ext)
 
 
-def chain(seq_path: Path | str) -> list[Path]:
+def chain_files(seq_path: Path | str) -> list[Path]:
     """Return the files of the ``NextSequence`` chain starting at a sequence file, in play order.
 
     Parameters
@@ -564,7 +564,7 @@ def chain(seq_path: Path | str) -> list[Path]:
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> directory = tempfile.TemporaryDirectory()
     >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
-    >>> [file.name for file in ir.chain(path)]
+    >>> [file.name for file in ir.chain_files(path)]
     ['gre.seq']
     >>> directory.cleanup()
     """
@@ -786,7 +786,7 @@ def _write_cache(
     return target
 
 
-def summary(
+def segmentation(
     seq_path: Path | str,
     system: pp.Opts,
     *,
@@ -810,7 +810,7 @@ def summary(
       -1 when the chain is read and segmented again.
     - ``readout_labels``: per readout in play order, the values of the three
       labels ``label_column_map`` selects, as in force at that readout.
-    - ``waves``: the subsequence's waves, indexed as :func:`play` indexes them,
+    - ``waves``: the subsequence's waves, indexed as :func:`played_blocks` indexes them,
       each with its point count and its largest magnitude along x, y and z over
       that of the largest gradient event it combines.
     - ``grad_raster_us``: the system's gradient raster, which the file's
@@ -860,7 +860,7 @@ def summary(
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> directory = tempfile.TemporaryDirectory()
     >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
-    >>> found = ir.summary(path, system)
+    >>> found = ir.segmentation(path, system)
     >>> found["num_subsequences"], found["total_readouts"]
     (1, 8)
     >>> directory.cleanup()
@@ -924,7 +924,7 @@ def _translation(fov_offset: Sequence[float]) -> pp.TransformFOV | None:
     return pp.TransformFOV(translation=shift, through_rotation=True)
 
 
-def play(
+def played_blocks(
     seq_path: Path | str, cache_ext: str = ".pseg", *, waveforms: bool = False
 ) -> dict[str, Any]:
     """Walk the cache beside a sequence file as the scanner's playout does.
@@ -983,7 +983,7 @@ def play(
           event, or on the wave, the block plays there, each normalised to a
           largest magnitude of one;
         - ``wave``: the wave the block plays, as indexed by the
-          subsequence's ``waves`` in :func:`summary`, or -1 for a block that
+          subsequence's ``waves`` in :func:`segmentation`, or -1 for a block that
           plays its gradient events as they are. A block plays one at every
           segment position where an instance carries a rotation other than
           the identity, or plays a gradient definition or shape other than
@@ -1060,7 +1060,7 @@ def play(
     >>> directory = tempfile.TemporaryDirectory()
     >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
     >>> cache = ir.convert(path, system)
-    >>> played = ir.play(path)
+    >>> played = ir.played_blocks(path)
     >>> int(played["adc"].sum()), int(played["adc_samples"].max())
     (8, 64)
     >>> directory.cleanup()

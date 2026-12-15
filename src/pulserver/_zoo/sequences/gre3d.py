@@ -16,12 +16,12 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
-    dummies,
+    achieved_values,
+    dummy_count,
     edge_arguments,
     pixel_bandwidth,
 )
@@ -29,10 +29,10 @@ from pulserver.tools import (
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, user=37, label="Wave-CAIPI")
+WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
 
 #: Sample only the phase encodes inside the ky-kz ellipse.
-ELLIPTICAL = option("elliptical", True, user=40, label="Elliptical sampling")
+ELLIPTICAL = declare_option("elliptical", True, user=40, label="Elliptical sampling")
 
 
 class Gre3D(SequencePlugin):
@@ -142,13 +142,13 @@ class Gre3D(SequencePlugin):
         main = gre3d(system, **(args | one))
         total = main.duration()[0]
         tr = total / max(1, round(total / main.definitions["TR"][0]))
-        values = achieved(self, main)
+        values = achieved_values(self, main)
         return Evaluation(
             protocol.replace(values),
-            (dummies(args, tr) + views) * tr,
-            rf_layout=RfLayout.of(main),
-            grad_layout=GradLayout.of(
-                [GradRepetition.of(main, "main", values[UIParam.TR])]
+            (dummy_count(args, tr) + views) * tr,
+            rf_layout=RfLayout.from_sequence(main),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(main, "main", values[UIParam.TR])]
             ),
             sequence=main,
             pixel_bandwidth=pixel_bandwidth(main),

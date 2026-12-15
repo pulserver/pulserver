@@ -4,9 +4,9 @@ import pytest
 from _host import LIMITS, PLUGINS, value_block
 
 from pulserver import _plugins
-from pulserver.design import load_plugin
+from pulserver.design import load_sequence_plugin
 from pulserver.host import _service as service
-from pulserver.host import call
+from pulserver.host import answer_design_call
 from pulserver.host._limits import design_system
 from pulserver.host._padding import pads_tr
 from pulserver.protocol._wire import (
@@ -18,7 +18,7 @@ from pulserver.protocol._wire import (
 
 
 def _validate(plugin, values=None, plugins=PLUGINS, **flags):
-    status, reply = call(
+    status, reply = answer_design_call(
         "validate",
         plugins=plugins,
         plugin=plugin,
@@ -44,7 +44,7 @@ def _forget():
 def test_a_shipped_plugin_pads_its_tr_only_where_a_closing_delay_absorbs_it(
     name, allowed
 ):
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
 
     assert pads_tr(plugin, design_system(LIMITS)) is allowed
 
@@ -77,7 +77,7 @@ def test_a_plugin_without_a_tr_pads_none():
 
 
 def test_an_invalid_reply_carries_no_padding_block():
-    status, reply = call(
+    status, reply = answer_design_call(
         "validate",
         plugins=PLUGINS,
         plugin="grad_train",

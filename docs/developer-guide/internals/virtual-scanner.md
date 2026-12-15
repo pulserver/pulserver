@@ -24,7 +24,7 @@ prepared with, which `pulseg_get_rf_magnitude` and `pulseg_get_rf_phase`
 return, the phase in cycles as Pulseq stores it, at the block's amplitude.
 A wave plays as the IR defines it, linear between its points; how a
 playout's hardware plays the samples it loads on its own raster is not
-modelled. {func}`~pulserver.ir.play` walks the same cache with the cursor and
+modelled. {func}`~pulserver.ir.played_blocks` walks the same cache with the cursor and
 resolves each block by its own instance, and the test suite holds the two to
 the same waveforms, bit for bit.
 
@@ -38,7 +38,7 @@ cache ({doc}`../../explanations/scanner-representation`): the virtual
 interpreter is given it, as a playout is, and turns each block's gradients,
 which carry the block's own rotation, by $R$, except in the segment instances
 whose blocks are labelled `NOROT`, which play as the cache holds them. This is
-the frame {func}`~pulserver.ir.check` checks in. Under the identity the
+the frame {func}`~pulserver.ir.check_limits` checks in. Under the identity the
 physical axes are the logical ones. An excitation returns $\mathbf{k}$ to
 zero, and a refocusing pulse negates it, at the RF centre the design records,
 which the cache carries for each RF event with its use; each file of a chain
@@ -590,7 +590,7 @@ the readouts of its blocks, as {func}`~pulserver.virtual.simulate` returns
 them, and the sound of the gradients it plays. At a speed, a span is released
 once the wall clock, running that many times as fast as the scan, has passed
 its end, so that a reconstruction receives the readouts at the rate a scanner
-acquires them; {func}`~pulserver.virtual.send` sends each readout as it is
+acquires them; {func}`~pulserver.virtual.send_series` sends each readout as it is
 released.
 
 The scan is simulated in a thread of its own, ahead of its release, a stretch

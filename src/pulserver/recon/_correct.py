@@ -557,7 +557,7 @@ class Corrections:
         applied, self._applied = list(dict.fromkeys(self._applied)), []
         return applied
 
-    def ran(self, tag: str, message: str, *args: Any) -> None:
+    def record_step(self, tag: str, message: str, *args: Any) -> None:
         """Record a step a plugin made to the image itself, such as the EPI susceptibility correction.
 
         ``tag`` joins the history :meth:`applied` returns, and ``message``, a
@@ -583,7 +583,7 @@ class Corrections:
         ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
         ... )
         >>> image = np.ones((16, 16), dtype=np.complex64)
-        >>> corrections.ran("EPI", "susceptibility corrected in %.1f s", 0.2)
+        >>> corrections.record_step("EPI", "susceptibility corrected in %.1f s", 0.2)
         >>> corrections.applied()
         ['EPI']
         """
@@ -991,7 +991,7 @@ class ReceiveFields:
         )
         self.planes[key] = field
 
-    def on(self, context: Any, unit: Any) -> np.ndarray | None:
+    def resample_to_unit(self, context: Any, unit: Any) -> np.ndarray | None:
         """Return the field of the plane of ``unit``'s slice on its reconstruction grid, mean 1; ``None`` where no plane is that close.
 
         Parameters
@@ -1025,7 +1025,9 @@ class ReceiveFields:
                 best, nearest = field, distance
         if best is None:
             return None
-        values = np.asarray(best.on(context, unit, fill=np.nan), dtype=np.float64)
+        values = np.asarray(
+            best.resample_to_unit(context, unit, fill=np.nan), dtype=np.float64
+        )
         values = values.reshape(values.shape[-2:])
         covered = np.isfinite(values) & (values > 0)
         if not covered.any():

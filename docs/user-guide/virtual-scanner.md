@@ -39,7 +39,7 @@ phantom = virtual.Phantom(
     coils=4,
 )
 readouts = virtual.simulate(sequence, phantom.tissue(1e-3))
-received = virtual.send(
+received = virtual.send_series(
     ("127.0.0.1", 9002),
     "scan1",
     design,
@@ -109,7 +109,7 @@ with wave.open("scan.wav", "wb") as audio:
             audio.writeframes(np.round(32767 * chunk.sound.T).astype("<i2").tobytes())
             yield from chunk.readouts
 
-    received = virtual.send(
+    received = virtual.send_series(
         ("127.0.0.1", 9002), "scan1", design, acquired(), config="pics"
     )
 ```
@@ -138,7 +138,7 @@ phantom = virtual.Phantom(
     position=centre,
 )
 readouts = virtual.simulate(sequence, phantom.tissue(1e-3), rotation=rotation)
-received = virtual.send(
+received = virtual.send_series(
     ("127.0.0.1", 9002),
     "scan1",
     design,

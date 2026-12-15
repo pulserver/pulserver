@@ -329,7 +329,7 @@ def follows_poses(limits: Mapping[str, Any]) -> bool:
     A sequence that sets ``EnablePmc`` is then turned during the scan, by
     rotations its design and its check never saw: it is designed under the
     any-rotation limits of :func:`design_system`, and
-    :func:`pulserver.ir.check` holds it to every rotation.
+    :func:`pulserver.ir.check_limits` holds it to every rotation.
     """
     return bool(int(float(limits.get("pmc_enable", 0))))
 
@@ -440,7 +440,7 @@ def check_limits(limits: Mapping[str, Any]) -> ir.CheckLimits:
       gradient.
     - ``acoustic_file`` is an HDF5 file of the gradient coil's acoustic
       transfer function the host can read, and ``acoustic_interval_us`` the
-      sampling interval in µs its bins refer to; :func:`pulserver.ir.check`
+      sampling interval in µs its bins refer to; :func:`pulserver.ir.check_limits`
       holds the sound pressure level to its limits through it, and
       ``spl_levels`` gives the levels the cache carries.
 

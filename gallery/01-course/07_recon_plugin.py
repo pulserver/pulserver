@@ -74,7 +74,7 @@ def record(ry):
         store / scan / design / "sequence.seq", phantom.tissue(2e-3)
     )
     series = store / f"series_ry{ry}.h5"
-    virtual.record(series, scan, design, readouts)
+    virtual.write_series(series, scan, design, readouts)
     return series
 
 
@@ -119,7 +119,7 @@ class FFT(recon.ReconPlugin):
 
 def reconstruct(plugin, series):
     """Run a plugin on a series and return the first image it emits."""
-    outputs = plugin.run(str(series), store=str(store))
+    outputs = plugin.reconstruct_file(str(series), store=str(store))
     images = [output for output in outputs if isinstance(output, ismrmrd.Image)]
     return np.squeeze(images[0].data)
 

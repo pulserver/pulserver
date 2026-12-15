@@ -18,12 +18,12 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
-    band_arguments,
-    band_entries,
-    dummies,
+    achieved_values,
+    dummy_count,
     edge_arguments,
     pixel_bandwidth,
+    saturation_band_arguments,
+    saturation_band_entries,
     slice_packets,
 )
 
@@ -99,7 +99,7 @@ class Gre2D(SequencePlugin):
     }
 
     if BANDS:
-        protocol |= band_entries(BANDS)
+        protocol |= saturation_band_entries(BANDS)
 
     def evaluate(self, system, protocol):
         # A shot plays one slice, and the shots of a packet fill one TR. One slice is
@@ -109,7 +109,7 @@ class Gre2D(SequencePlugin):
         # are dealt into.
         args = protocol.arguments
         if BANDS:
-            args = band_arguments(args, BANDS)
+            args = saturation_band_arguments(args, BANDS)
         calibrating, imaging = pp.make_cartesian_axis_sampling(
             args["n_y"],
             args["ry"],
@@ -130,11 +130,13 @@ class Gre2D(SequencePlugin):
         sizes, cycles = slice_packets(args["n_slices"], tr, duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
-            protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
-            (dummies(args, tr) + lines) * sum(cycles),
-            rf_layout=RfLayout.of(shot, copies=per_tr, period=tr, banded=bool(BANDS)),
-            grad_layout=GradLayout.of(
-                [GradRepetition.of(shot, "main", tr, copies=per_tr)]
+            protocol.replace(achieved_values(self, shot) | {UIParam.TR: tr}),
+            (dummy_count(args, tr) + lines) * sum(cycles),
+            rf_layout=RfLayout.from_sequence(
+                shot, copies=per_tr, period=tr, banded=bool(BANDS)
+            ),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
             pixel_bandwidth=pixel_bandwidth(shot),
@@ -143,5 +145,5 @@ class Gre2D(SequencePlugin):
     def generate(self, system, protocol):
         args = protocol.arguments
         if BANDS:
-            args = band_arguments(args, BANDS)
+            args = saturation_band_arguments(args, BANDS)
         return gre2d(system, **args)

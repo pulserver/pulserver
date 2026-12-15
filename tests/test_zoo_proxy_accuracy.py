@@ -16,7 +16,7 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver import _plugins
-from pulserver.design import Protocol, load_plugin
+from pulserver.design import Protocol, load_sequence_plugin
 from pulserver.host._limits import design_system, split_limits
 from pulserver.ir._convert import played_time
 from pulserver.ir._waves import heaviest_repetitions
@@ -152,7 +152,7 @@ UPPER_BOUND = {"fse3d": ("rf_energy",)}
 
 
 def _plugin(name):
-    return load_plugin(_plugins.SEQUENCES / f"{name}.py")
+    return load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
 
 
 def _pulse_energies(sequence):

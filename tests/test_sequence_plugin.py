@@ -16,7 +16,7 @@ from pulserver.design import (
     Protocol,
     SequencePlugin,
     TimeParam,
-    load_plugin,
+    load_sequence_plugin,
 )
 from pulserver.protocol import UIParam
 
@@ -311,7 +311,7 @@ def test_a_class_as_the_app_is_refused_at_its_class_statement():
 def test_a_shipped_or_test_plugin_loads_without_a_deprecation_warning(path):
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
-        plugin = load_plugin(path)
+        plugin = load_sequence_plugin(path)
 
     assert isinstance(plugin, SequencePlugin)
 

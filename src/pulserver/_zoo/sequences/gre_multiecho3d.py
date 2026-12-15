@@ -19,13 +19,13 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
-    recon_parameters,
+    declare_option,
+    set_recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
-    dummies,
+    achieved_values,
+    dummy_count,
     edge_arguments,
     pixel_bandwidth,
 )
@@ -33,21 +33,21 @@ from pulserver.tools import (
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, user=37, label="Wave-CAIPI")
+WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
 
 #: Sample only the phase encodes inside the ky-kz ellipse.
-ELLIPTICAL = option("elliptical", True, user=40, label="Elliptical sampling")
+ELLIPTICAL = declare_option("elliptical", True, user=40, label="Elliptical sampling")
 
 #: Monopolar echo train, each echo rewound; bipolar, with even echoes read
 #: backwards, otherwise.
-FLYBACK = option("flyback", True, user=41, label="Flyback")
+FLYBACK = declare_option("flyback", True, user=41, label="Flyback")
 
 #: Views outside the calibration region: ``"lattice"``, the CAIPIRINHA
 #: lattice, or ``"poisson"``, a variable-density Poisson-disc draw at the
 #: undersampling ``ry * rz``, for the compressed-sensing ``pics`` solve. This
 #: plugin's own, at its first own user entry: the shared options fill user36
 #: to user44, and user45 reaches no console entry on a GE scanner.
-SAMPLING = option(
+SAMPLING = declare_option(
     "sampling", "lattice", choices=SAMPLINGS, user=12, label="View sampling"
 )
 
@@ -57,7 +57,7 @@ SAMPLING = option(
 #: these in its ``QsmAnatomy`` definition, which reaches the reconstruction in
 #: the MRD header.
 QSM_ANATOMIES = ("phantom", "brain", "body")
-QSM_ANATOMY = option(
+QSM_ANATOMY = declare_option(
     "qsm_anatomy",
     "phantom",
     choices=QSM_ANATOMIES,
@@ -188,13 +188,13 @@ class GreMultiecho3D(SequencePlugin):
         main = gre_multiecho3d(system, **(args | one))
         total = main.duration()[0]
         tr = total / max(1, round(total / main.definitions["TR"][0]))
-        values = achieved(self, main)
+        values = achieved_values(self, main)
         return Evaluation(
             protocol.replace(values),
-            (dummies(args, tr) + views) * tr,
-            rf_layout=RfLayout.of(main),
-            grad_layout=GradLayout.of(
-                [GradRepetition.of(main, "main", values[UIParam.TR])]
+            (dummy_count(args, tr) + views) * tr,
+            rf_layout=RfLayout.from_sequence(main),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(main, "main", values[UIParam.TR])]
             ),
             sequence=main,
             pixel_bandwidth=pixel_bandwidth(main),
@@ -210,5 +210,5 @@ class GreMultiecho3D(SequencePlugin):
             args["echo_spacing"] = None
         designed = gre_multiecho3d(system, **args)
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
-        recon_parameters(main, QsmAnatomy=QSM_ANATOMIES.index(QSM_ANATOMY))
+        set_recon_parameters(main, QsmAnatomy=QSM_ANATOMIES.index(QSM_ANATOMY))
         return designed

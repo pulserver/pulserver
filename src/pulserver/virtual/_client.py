@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__all__ = ["record", "send"]
+__all__ = ["send_series", "write_series"]
 
 import socket
 from collections.abc import Iterable, Iterator, Sequence
@@ -21,7 +21,7 @@ from ..recon._runtime.connection import Connection
 _PLACEHOLDER = 1
 
 
-def send(
+def send_series(
     address: tuple[str, int],
     scan: str,
     design: str,
@@ -88,9 +88,9 @@ def send(
     With a proxy listening, here at port 9002:
 
     >>> import numpy as np
-    >>> from pulserver.virtual import send
+    >>> from pulserver.virtual import send_series
     >>> readouts = [np.zeros((2, 64), np.complex64) for _ in range(4)]
-    >>> replies = send(("localhost", 9002), "<scan>", "<design>", readouts)  # doctest: +SKIP
+    >>> replies = send_series(("localhost", 9002), "<scan>", "<design>", readouts)  # doctest: +SKIP
     """
     header, acquisitions = _series(
         scan, design, readouts, frequency_hz, position_mm, rotation, exam
@@ -109,7 +109,7 @@ def send(
         connection.shutdown_close()
 
 
-def record(
+def write_series(
     path: Path | str,
     scan: str,
     design: str,
@@ -120,9 +120,9 @@ def record(
     rotation: np.ndarray | None = None,
     exam: str | None = None,
 ) -> int:
-    """Write one series to an ISMRMRD file as :func:`send` sends it; return the readouts written.
+    """Write one series to an ISMRMRD file as :func:`send_series` sends it; return the readouts written.
 
-    The header and the acquisitions are those :func:`send` sends, in the
+    The header and the acquisitions are those :func:`send_series` sends, in the
     group ``dataset`` of the file, which is created where it does not exist.
 
     Parameters
@@ -130,7 +130,7 @@ def record(
     path : Path | str
         ISMRMRD file.
     scan, design, readouts, frequency_hz, position_mm, rotation, exam
-        As :func:`send` takes them.
+        As :func:`send_series` takes them.
 
     Returns
     -------
@@ -142,9 +142,9 @@ def record(
     >>> import tempfile
     >>> from pathlib import Path
     >>> import numpy as np
-    >>> from pulserver.virtual import record
+    >>> from pulserver.virtual import write_series
     >>> readouts = [np.zeros((2, 64), np.complex64) for _ in range(4)]
-    >>> record(Path(tempfile.mkdtemp()) / "series.h5", "<scan>", "<design>", readouts)
+    >>> write_series(Path(tempfile.mkdtemp()) / "series.h5", "<scan>", "<design>", readouts)
     4
     """
     import ismrmrd.hdf5

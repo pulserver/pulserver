@@ -41,7 +41,7 @@ class RfLayout:
     ...     _ = seq.add_block(block)
     >>> seq.set_definition("TR", [10e-3])
     >>> from pulserver.design import RfLayout
-    >>> layout = RfLayout.of(seq)
+    >>> layout = RfLayout.from_sequence(seq)
     >>> layout.period, len(layout.instances.definition)
     (0.01, 1)
     """
@@ -56,7 +56,7 @@ class RfLayout:
             )
 
     @classmethod
-    def of(
+    def from_sequence(
         cls,
         sequence: pp.Sequence,
         *,
@@ -106,7 +106,7 @@ class RfLayout:
         ...     _ = seq.add_block(block)
         >>> seq.set_definition("TR", [10e-3])
         >>> from pulserver.design import RfLayout
-        >>> RfLayout.of(seq, copies=3).instances.amplitude.tolist()
+        >>> RfLayout.from_sequence(seq, copies=3).instances.amplitude.tolist()
         [1.0, 1.0, 1.0]
         """
         import numpy as np

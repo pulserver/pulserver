@@ -60,7 +60,7 @@ def playout(
     instead. It waits for no trigger, drives no digital output, plays at
     zero every gradient whose amplitude varies across repetitions, and plays
     an RF pulse whose frequency offset varies across repetitions at their
-    mean, ``rf_freq_mean_hz`` of :func:`play`.
+    mean, ``rf_freq_mean_hz`` of :func:`played_blocks`.
 
     Parameters
     ----------
@@ -70,7 +70,7 @@ def playout(
         The waveform memory the waves are held in; None takes the cache's own
         layout.
     waveforms : bool, default=False
-        Also return what each block plays, under the keys of :func:`play`.
+        Also return what each block plays, under the keys of :func:`played_blocks`.
     pulses : bool, default=True
         With ``waveforms``, include the RF pulses.
     prescan : Prescan, default=None
@@ -112,7 +112,7 @@ def playout(
           ``wave_offset``, ``wave_samples`` and ``wave_start_us``, with the
           samples it reads there in ``wave_read``, ``wave_read_span``
           ``(blocks, 3, 2)`` into them. With ``waveforms``, also what each
-          block plays, keyed as :func:`play` keys it: the RF pulse and
+          block plays, keyed as :func:`played_blocks` keys it: the RF pulse and
           readout its position prepares, the pulse at the block's amplitude,
           the readout's phase modulation, and the gradients: the events its
           position prepares at the block's amplitudes, or the samples its wave

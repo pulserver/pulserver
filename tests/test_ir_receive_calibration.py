@@ -96,7 +96,7 @@ def test_a_brief_file_played_once_calibrates_on_itself(tmp_path):
     assert receive_calibration_sequence([seq], SYSTEM) is None
     path, calibration = _converted(tmp_path, [_once()])
     assert calibration is None
-    assert ir.summary(path, SYSTEM, cache_ext=".pseg")["num_subsequences"] == 1
+    assert ir.segmentation(path, SYSTEM, cache_ext=".pseg")["num_subsequences"] == 1
 
 
 def test_a_file_played_once_past_the_threshold_is_calibrated_apart(monkeypatch):
@@ -131,7 +131,7 @@ def test_a_train_that_never_rests_calibrates_on_itself_past_the_threshold(
     path, calibration = _converted(tmp_path, [seq])
 
     assert calibration is None
-    assert ir.summary(path, SYSTEM, cache_ext=".pseg")["num_subsequences"] == 1
+    assert ir.segmentation(path, SYSTEM, cache_ext=".pseg")["num_subsequences"] == 1
 
 
 def test_a_chain_of_resting_repetitions_calibrates_on_one_excitation_per_slice(
@@ -251,6 +251,6 @@ def test_the_calibration_drives_no_channel_beyond_the_scan(tmp_path):
 
 def test_the_scan_totals_leave_the_calibration_out(tmp_path):
     path, _ = _converted(tmp_path, [_periodic(90, 3e-3), _periodic(15, 0.1)])
-    summary = ir.summary(path, SYSTEM, cache_ext=".pseg")
+    summary = ir.segmentation(path, SYSTEM, cache_ext=".pseg")
 
     assert summary["total_readouts"] == 8

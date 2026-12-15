@@ -15,7 +15,7 @@ from test_zoo_evaluation import (
 )
 
 from pulserver import _plugins
-from pulserver.design import Protocol, load_plugin
+from pulserver.design import Protocol, load_sequence_plugin
 from pulserver.ir._source import conversion_payload
 
 
@@ -87,7 +87,7 @@ def _variants():
 def test_every_zoo_file_with_a_readout_states_a_prescan_of_whole_repetitions(
     tmp_path, name, options, changes
 ):
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     wire = {k: e.value for k, e in plugin.listing().items() if e.editable}
     protocol = Protocol.from_wire(plugin.protocol, {**wire, **changes}, SYSTEM)
     designed = plugin.generate(SYSTEM, protocol)

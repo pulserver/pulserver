@@ -111,7 +111,7 @@ def test_every_shipped_sequence_exports_each_block_as_long_as_its_cache_plays_it
 ):
     back, _ = _exported(design, tmp_path / "exported.seq")
 
-    played = ir.play(design)["duration_us"]
+    played = ir.played_blocks(design)["duration_us"]
     exported = [back.block_durations[i] for i in range(1, len(back.block_events) + 1)]
     np.testing.assert_allclose(1e6 * np.array(exported), played, atol=1e-6)
 

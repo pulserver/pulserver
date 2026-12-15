@@ -61,7 +61,7 @@ print(f"whole scan: {len(full.block_events)} blocks")
 # Achieved values
 # ---------------
 #
-# :func:`~pulserver.tools.achieved` reads TE, TR, bandwidth and slice
+# :func:`~pulserver.tools.achieved_values` reads TE, TR, bandwidth and slice
 # thickness from the design; :func:`~pulserver.tools.pixel_bandwidth` is the
 # inverse of the first ADC window. Both hold for every TR.
 from pulserver.tools import pixel_bandwidth
@@ -77,12 +77,12 @@ for name, seq in (("edge views", edges), ("whole scan", full)):
 # RF layout
 # ---------
 #
-# :meth:`RfLayout.of <pulserver.design.RfLayout.of>` takes the pulses of the
+# :meth:`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>` takes the pulses of the
 # first TR. Every TR plays the same pulse, so this is the scan's layout.
 from pulserver.design import RfLayout
 
 for name, seq in (("edge views", edges), ("whole scan", full)):
-    layout = RfLayout.of(seq)
+    layout = RfLayout.from_sequence(seq)
     print(
         f"{name}: {len(layout.instances.definition)} pulse per "
         f"{layout.period * 1e3:.3f} ms, amplitude {layout.instances.amplitude.tolist()}"
@@ -92,14 +92,14 @@ for name, seq in (("edge views", edges), ("whole scan", full)):
 # Gradient layout
 # ---------------
 #
-# :meth:`GradRepetition.of <pulserver.design.GradRepetition.of>` picks the
+# :meth:`GradRepetition.from_sequence <pulserver.design.GradRepetition.from_sequence>` picks the
 # repetition of most gradient energy. The edge views play the largest
 # encodes, so the edge design finds the scan's heaviest TR.
 from pulserver.design import GradRepetition
 
 tr = edges.definitions["TR"][0]
 heaviest = {
-    name: GradRepetition.of(seq, "main", tr)
+    name: GradRepetition.from_sequence(seq, "main", tr)
     for name, seq in (("edge views", edges), ("whole scan", full))
 }
 for name, repetition in heaviest.items():
@@ -132,10 +132,10 @@ plt.show()
 # Scan time
 # ---------
 #
-# Dummies, then one TR per view. :func:`~pulserver.tools.dummies` gives the
+# Dummies, then one TR per view. :func:`~pulserver.tools.dummy_count` gives the
 # dummy count at this TR and flip angle; the view count comes from
 # pypulseqpp's sampling function, as in ``gre3d``.
-from pulserver.tools import dummies
+from pulserver.tools import dummy_count
 
 calibrating, imaging = pp.count_cartesian_plane_sampling(
     (args["n_y"], args["n_z"]),
@@ -143,6 +143,6 @@ calibrating, imaging = pp.count_cartesian_plane_sampling(
     (args["n_acs_y"], args["n_acs_z"]),
     elliptical=args["elliptical_sampling"],
 )
-scan_time = (dummies(args, tr) + calibrating + imaging) * tr
+scan_time = (dummy_count(args, tr) + calibrating + imaging) * tr
 designed = gre3d(system, **args).duration()[0]
 print(f"counted {scan_time:.3f} s, designed {designed:.3f} s")

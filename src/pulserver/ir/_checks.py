@@ -209,7 +209,7 @@ class SarRatio:
 _ADC_COLUMN = 4
 
 
-def check(
+def check_limits(
     seq_path: Path | str,
     system: pp.Opts,
     *,
@@ -297,9 +297,9 @@ def check(
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> directory = tempfile.TemporaryDirectory()
     >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
-    >>> ir.check(path, system)
+    >>> ir.check_limits(path, system)
     []
-    >>> ir.check(path, pp.Opts(max_grad=1, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")) != []
+    >>> ir.check_limits(path, pp.Opts(max_grad=1, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")) != []
     True
     >>> directory.cleanup()
     """

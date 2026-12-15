@@ -259,7 +259,7 @@ def function_plugins(tmp_path):
 
 
 def generate(store, plugin, values, limits=LIMITS, plugins=PLUGINS):
-    return service.call(
+    return service.answer_design_call(
         "generate",
         plugins=plugins,
         plugin=plugin,
@@ -270,7 +270,7 @@ def generate(store, plugin, values, limits=LIMITS, plugins=PLUGINS):
 
 
 def validate(plugins, plugin, values, limits=LIMITS):
-    return service.call(
+    return service.answer_design_call(
         "validate",
         plugins=plugins,
         plugin=plugin,
@@ -282,7 +282,7 @@ def validate(plugins, plugin, values, limits=LIMITS):
 def imported(
     store, path, offset_mm=None, rotation=None, limits=FIXTURE_LIMITS, averages=1
 ):
-    return service.call(
+    return service.answer_design_call(
         "import",
         limits=limits,
         block=format_import(path, offset_mm, rotation, averages),
@@ -555,7 +555,7 @@ def test_a_prescribed_offset_is_a_design_of_its_own(store):
 
 
 def test_a_design_beyond_the_scanner_limits_is_refused_and_stores_nothing(store):
-    assert service.call(
+    assert service.answer_design_call(
         "validate", plugins=PLUGINS, plugin="strong", limits=LIMITS, block=block({})
     )[1].startswith("VALID")
     status, text = generate(store, "strong", {})
@@ -584,12 +584,12 @@ def test_an_oblique_design_is_held_under_the_design_limits_and_checked_against_t
 
 
 def test_a_request_is_validated_under_the_design_limits(store):
-    listed = service.call("list", plugins=PLUGINS, plugin="gre2d")[1]
+    listed = service.answer_design_call("list", plugins=PLUGINS, plugin="gre2d")[1]
     listing = parse_listing(listed.split("\n", 1)[1])
     request = block({**GRE, "TE": TEPreset.MINIMUM})
     shortest = {}
     for name, limits in (("scanner", LIMITS), ("design", ANY_ORIENTATION)):
-        reply = service.call(
+        reply = service.answer_design_call(
             "validate", plugins=PLUGINS, plugin="gre2d", limits=limits, block=request
         )[1]
         shortest[name] = parse_validation(reply, listing).values["TE"]
@@ -612,13 +612,13 @@ def test_a_design_is_one_of_the_peak_b1_limit_it_was_made_under(store):
 
 def test_a_request_is_validated_and_designed_under_the_peak_b1_limit(store):
     """A limit below the excitation's peak lengthens the pulse, and the shortest TE with it."""
-    listed = service.call("list", plugins=PLUGINS, plugin="gre2d")[1]
+    listed = service.answer_design_call("list", plugins=PLUGINS, plugin="gre2d")[1]
     listing = parse_listing(listed.split("\n", 1)[1])
     request = block({**GRE, "TE": TEPreset.MINIMUM})
     limited = {**LIMITS, "max_b1": 0.5}
     shortest = {
         name: parse_validation(
-            service.call(
+            service.answer_design_call(
                 "validate",
                 plugins=PLUGINS,
                 plugin="gre2d",
@@ -646,14 +646,14 @@ def test_a_request_is_validated_and_designed_under_the_peak_b1_limit(store):
 
 def test_a_request_is_validated_and_designed_under_a_lowered_design_peak_b1(store):
     """A design limit below the coil's lengthens the pulse as a coil limit would, and every file records it."""
-    listed = service.call("list", plugins=PLUGINS, plugin="gre2d")[1]
+    listed = service.answer_design_call("list", plugins=PLUGINS, plugin="gre2d")[1]
     listing = parse_listing(listed.split("\n", 1)[1])
     request = block({**GRE, "TE": TEPreset.MINIMUM})
     coil = {**LIMITS, "max_b1": 25.0}
     lowered = {**coil, "design_max_b1": 0.5}
     shortest = {
         name: parse_validation(
-            service.call(
+            service.answer_design_call(
                 "validate",
                 plugins=PLUGINS,
                 plugin="gre2d",
@@ -702,7 +702,7 @@ def test_every_file_records_the_gradient_amplitude_and_peak_b1_it_was_designed_u
     limits = {**LIMITS, "design_max_grad": 20.0}
     design = generated(generate(store, "grad_train", {}, limits=limits))
     first = store.directory(design) / "sequence.seq"
-    files = [pp.io.read(path) for path in ir.chain(first)]
+    files = [pp.io.read(path) for path in ir.chain_files(first)]
 
     held = pp.MAX_GRAD_DERATE * 20.0
     assert len(files) == 2
@@ -742,7 +742,7 @@ def test_limits_that_cannot_be_read_are_refused(store):
         inputs["block"] = block({"TE": 8000})
         if call == "generate":
             inputs["store"] = store
-        status, text = service.call(call, **inputs)
+        status, text = service.answer_design_call(call, **inputs)
         assert (status, text.split()[0]) == (1, "ERROR")
         assert "forbidden band" in text
 
@@ -1175,14 +1175,14 @@ def exam(tmp_path):
 
 def test_a_hook_taking_exam_reads_the_exam_cache_it_is_given(tmp_path, exam):
     (tmp_path / "exam_reading.py").write_text(EXAM_READING)
-    plain = service.call(
+    plain = service.answer_design_call(
         "validate",
         plugins=tmp_path,
         plugin="exam_reading",
         limits=LIMITS,
         block=block({"nx": 4}),
     )
-    read = service.call(
+    read = service.answer_design_call(
         "validate",
         plugins=tmp_path,
         plugin="exam_reading",
@@ -1196,7 +1196,7 @@ def test_a_hook_taking_exam_reads_the_exam_cache_it_is_given(tmp_path, exam):
 
 def test_a_hook_not_taking_exam_is_called_as_without_one(function_plugins, exam):
     plain = validate(function_plugins, "evaluating", {"nx": 20})
-    given = service.call(
+    given = service.answer_design_call(
         "validate",
         plugins=function_plugins,
         plugin="evaluating",
@@ -1216,7 +1216,7 @@ def test_an_exam_is_part_of_a_design_only_for_a_plugin_reading_it(
 
     def designed(plugins, plugin, values, exam):
         return generated(
-            service.call(
+            service.answer_design_call(
                 "generate",
                 plugins=plugins,
                 plugin=plugin,
@@ -1281,7 +1281,7 @@ def test_the_shortest_tr_is_lengthened_until_the_waves_stream_in_and_the_design_
     plugins.mkdir()
     (plugins / "streamed.py").write_text(STREAMED)
 
-    reply = service.call(
+    reply = service.answer_design_call(
         "generate",
         plugins=[plugins],
         plugin="streamed",
@@ -1318,7 +1318,7 @@ def test_a_tr_asked_for_too_short_to_stream_the_waves_in_is_refused_naming_one_t
     plugins.mkdir()
     (plugins / "streamed.py").write_text(STREAMED)
 
-    status, reply = service.call(
+    status, reply = service.answer_design_call(
         "generate",
         plugins=[plugins],
         plugin="streamed",

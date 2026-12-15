@@ -85,7 +85,7 @@ def test_a_spoke_turned_in_the_plane_plays_one_wave_at_every_angle(tmp_path):
     path = _radial(tmp_path / "spokes.seq", sweep=False)
     (waves,) = _plan(path)["waves"]
     assert len(waves) == 2
-    played = ir.play(path)
+    played = ir.played_blocks(path)
     waved = played["wave"] >= 0
     angles = np.pi * (np.arange(SPOKES) + 0.5) / SPOKES
     readout = played["gradient_hz_per_m"][waved][1::2]
@@ -111,9 +111,9 @@ def test_a_partition_lobe_scaled_per_partition_plays_one_wave(tmp_path):
     ir.convert(path, SYSTEM)
     (waves,) = _plan(path)["waves"]
     assert len(waves) == 1
-    played = ir.play(path)
+    played = ir.played_blocks(path)
     waved = played["wave"] >= 0
-    traced = ir.play(path, waveforms=True)
+    traced = ir.played_blocks(path, waveforms=True)
     times = np.linspace(0.0, pp.calc_duration(gx) * 1e6, 201)
 
     def lobe(trapezoid):
@@ -257,7 +257,7 @@ def test_each_instance_loads_its_waves_while_the_one_before_it_plays(radial):
         )
 
     instances = _instances(
-        ir.play(radial), ir.summary(radial, SYSTEM, cache_ext=".pseg")
+        ir.played_blocks(radial), ir.segmentation(radial, SYSTEM, cache_ext=".pseg")
     )
     spare = min(
         headroom * before - loading(segment)
@@ -306,7 +306,7 @@ def test_the_loading_of_a_ring_of_slots_is_held_to_its_timeline(radial, ring, ra
         )
 
     instances = _instances(
-        ir.play(radial), ir.summary(radial, SYSTEM, cache_ext=".pseg")
+        ir.played_blocks(radial), ir.segmentation(radial, SYSTEM, cache_ext=".pseg")
     )
     least, where = _timeline(instances, loading, headroom, ring)
     if least < 0.0:
@@ -317,7 +317,9 @@ def test_the_loading_of_a_ring_of_slots_is_held_to_its_timeline(radial, ring, ra
     assert checked["loading_checked"]
     assert checked["least_spare_us"] == pytest.approx(least, rel=1e-6)
     first = sum(
-        ir.summary(radial, SYSTEM, cache_ext=".pseg")["segments"][segment]["num_blocks"]
+        ir.segmentation(radial, SYSTEM, cache_ext=".pseg")["segments"][segment][
+            "num_blocks"
+        ]
         for segment, _ in instances[:where]
     )
     assert checked["tightest"] == (0, first)
@@ -354,7 +356,7 @@ def _played_shape(played, block, axis, centres):
 def test_a_sampled_wave_is_the_played_wave_at_the_raster_centres(radial):
     budget = WaveBudget(LOTS, RASTER_US)
     plan = ir.plan_waves(radial, budget)
-    played = ir.play(radial, waveforms=True)
+    played = ir.played_blocks(radial, waveforms=True)
     rotated = np.flatnonzero(played["wave"] >= 0)
     assert rotated.size
     for block in rotated:

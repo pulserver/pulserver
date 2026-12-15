@@ -23,10 +23,10 @@ from pulserver.recon import (
 from .._calibration import _id
 from .._correct import RECEIVE_FIELDS
 from ..gadgets import (
-    AsymmetricEcho,
     CompressChannels,
     Prewhiten,
     RemoveReadoutOversampling,
+    ZeroFillAsymmetricEcho,
 )
 from ..plugin import ReconContext, ReconPlugin, ReconResult
 
@@ -109,7 +109,7 @@ class PicsRecon(ReconPlugin):
     (:class:`~pulserver.recon.Prewhiten`), compressed to ``virtual_coils``
     virtual channels by a basis from the calibration readouts that lead the
     scan (:class:`~pulserver.recon.CompressChannels`), completed to a full echo
-    (:class:`~pulserver.recon.AsymmetricEcho`), has its readout oversampling
+    (:class:`~pulserver.recon.ZeroFillAsymmetricEcho`), has its readout oversampling
     removed (:class:`~pulserver.recon.RemoveReadoutOversampling`) and is placed
     by its echo along the readout and by the offset of its lines from the
     k-space centre, so the k-space is at the reconstruction matrix when its
@@ -201,7 +201,7 @@ class PicsRecon(ReconPlugin):
         self.gadgets = (
             Prewhiten(),
             *compression,
-            AsymmetricEcho(),
+            ZeroFillAsymmetricEcho(),
             RemoveReadoutOversampling(),
         )
         self.wavelet = wavelet
@@ -422,7 +422,7 @@ def _prescribe_exam_field(context: ReconContext, data: ReconData, intensity) -> 
     fields = context.exam.get(RECEIVE_FIELDS)
     if fields is None:
         return
-    field = fields.on(context, data)
+    field = fields.resample_to_unit(context, data)
     if field is not None:
         intensity.prescribe(int(data.counters.get("slice", 0)), field)
 

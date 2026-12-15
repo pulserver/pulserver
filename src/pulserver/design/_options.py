@@ -46,7 +46,7 @@ _loading: contextvars.ContextVar[_Loading | None] = contextvars.ContextVar(
 )
 
 
-def option(
+def declare_option(
     name: str,
     default: OptionValue,
     choices: tuple[OptionValue, ...] = (),
@@ -63,7 +63,7 @@ def option(
     of its value among ``choices`` (0 or 1 for a flag), named ``label`` and
     the code of each choice in ``user<user>_name``. A design call loads the
     plugin at the options its request holds in those entries; outside
-    :func:`~pulserver.design.load_plugin` the value is ``default``.
+    :func:`~pulserver.design.load_sequence_plugin` the value is ``default``.
 
     Parameters
     ----------
@@ -94,10 +94,10 @@ def option(
 
     Examples
     --------
-    >>> from pulserver.design import option
-    >>> option("fat_sat", False, user=1, label="Fat saturation")
+    >>> from pulserver.design import declare_option
+    >>> declare_option("fat_sat", False, user=1, label="Fat saturation")
     False
-    >>> option("refocusing", "constant", ("constant", "optimized"), user=0, label="Refocusing")
+    >>> declare_option("refocusing", "constant", ("constant", "optimized"), user=0, label="Refocusing")
     'constant'
     """
     if isinstance(default, bool):
@@ -152,7 +152,7 @@ def declared_options(module: Mapping[str, Any]) -> dict[str, Declared]:
 
 @contextlib.contextmanager
 def loading_options(given: Mapping[str, Any]) -> Iterator[dict[str, OptionValue]]:
-    """Make :func:`option` take ``given`` while a plugin module executes; yield the options it resolves.
+    """Make :func:`declare_option` take ``given`` while a plugin module executes; yield the options it resolves.
 
     Raises
     ------

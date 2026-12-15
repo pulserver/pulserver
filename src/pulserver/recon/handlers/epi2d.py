@@ -36,10 +36,10 @@ from .._correct import (
 )
 from .._diffusion import DiffusionMaps
 from ..gadgets import (
-    AsymmetricEcho,
     CompressChannels,
     Prewhiten,
     RemoveReadoutOversampling,
+    ZeroFillAsymmetricEcho,
 )
 from ..plugin import Gadget, ReconContext, ReconResult
 from .pics import (
@@ -82,7 +82,7 @@ class RampSampling(Gadget):
     :class:`EpiPhaseCorrection` to resample once it has fitted the delay to
     them. A readout without a trajectory, such as a line of the gradient-echo
     calibration that precedes an accelerated scan, is sampled uniformly: it is
-    completed to a full echo (:class:`~pulserver.recon.AsymmetricEcho`) and its
+    completed to a full echo (:class:`~pulserver.recon.ZeroFillAsymmetricEcho`) and its
     readout oversampling removed
     (:class:`~pulserver.recon.RemoveReadoutOversampling`), so it lands on the
     same readout grid as the EPI lines and the coil sensitivities estimated
@@ -99,7 +99,7 @@ class RampSampling(Gadget):
     def startup(self, context):
         super().startup(context)
         self.delay_s = 0.0
-        self.uniform = (AsymmetricEcho(), RemoveReadoutOversampling())
+        self.uniform = (ZeroFillAsymmetricEcho(), RemoveReadoutOversampling())
         for gadget in self.uniform:
             gadget.startup(context)
         encodings = getattr(context.header, "encoding", None) or ()
@@ -1258,7 +1258,7 @@ class Epi2dRecon(PicsRecon):
         ).numpy()
         location = int(unit.counters.get("slice", 0))
         if kspace.shape[0] == 1:
-            stored = ExamImage.measured(image, context, unit)
+            stored = ExamImage.from_unit(image, context, unit)
             if stored.data.shape[-2:] == tuple(stored.geometry["matrix_size"][1::-1]):
                 images = context.exam.get(BODY_COIL_IMAGES) or ReceiveFields()
                 images.add(stored)
@@ -1267,7 +1267,7 @@ class Epi2dRecon(PicsRecon):
             return
         start = time.perf_counter()
         bodies = context.exam.get(BODY_COIL_IMAGES)
-        body = None if bodies is None else bodies.on(context, unit)
+        body = None if bodies is None else bodies.resample_to_unit(context, unit)
         if body is not None:
             body = bartorch.resize(torch.as_tensor(body), image.shape).numpy()
             field = body_coil_receive_field(image, body)
@@ -1290,7 +1290,7 @@ class Epi2dRecon(PicsRecon):
                 field,
                 tuple(unit.ref.space.recon_fov[-2:]),
             )
-            stored = ExamImage.measured(field, context, unit)
+            stored = ExamImage.from_unit(field, context, unit)
             if stored.data.shape[-2:] == tuple(stored.geometry["matrix_size"][1::-1]):
                 fields = context.exam.get(RECEIVE_FIELDS) or ReceiveFields()
                 fields.add(stored)
@@ -1896,7 +1896,7 @@ class Epi2dRecon(PicsRecon):
             )
             if displacement is not None:
                 if self.corrections is not None:
-                    self.corrections.ran(
+                    self.corrections.record_step(
                         "HYSCO",
                         "susceptibility distortion of a %s image corrected by the "
                         "stack's displacement field",

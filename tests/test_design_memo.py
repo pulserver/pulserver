@@ -115,7 +115,7 @@ def serving():
 
 def _call(name, plugins, plugin="bound", **inputs):
     _child()
-    status, reply = service.call(
+    status, reply = service.answer_design_call(
         name, plugins=plugins, plugin=plugin, limits=SITE, **inputs
     )
     assert status == 0, reply

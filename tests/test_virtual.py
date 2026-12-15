@@ -236,7 +236,7 @@ def test_the_enrichment_states_the_trajectory_the_scanner_plays(name, tmp_path):
 def test_every_spiral_interleave_plays_its_own_gradient_shape(tmp_path):
     seq = _copy("mprage_stack_of_spirals_3d.seq", tmp_path)
     ir.convert(seq, SYSTEM)
-    played = ir.play(seq, waveforms=True)
+    played = ir.played_blocks(seq, waveforms=True)
     design = next(iter(read_chain(seq)))[1]
     shapes = set()
     for block in np.flatnonzero(played["adc"]):
@@ -258,7 +258,7 @@ def test_the_scanner_plays_an_rf_pulse_at_the_centre_its_design_records(tmp_path
     path = tmp_path / "scan.seq"
     seq.write(str(path))
     ir.convert(path, SYSTEM)
-    played = ir.play(path, waveforms=True)
+    played = ir.played_blocks(path, waveforms=True)
     peak = float(np.asarray(rf.t)[np.argmax(np.abs(np.asarray(rf.signal)))])
     assert abs(peak - rf.center) > 1e-4
     assert played["rf_center_us"][0] == pytest.approx(
@@ -343,7 +343,7 @@ def test_a_phantom_with_a_chemical_shift_is_scanned_at_a_field(tmp_path):
 def test_the_cache_plays_every_rf_pulse_as_its_design_draws_it(build, tmp_path):
     path = tmp_path / "scan.seq"
     design = build(path)
-    played = ir.play(path, waveforms=True)
+    played = ir.played_blocks(path, waveforms=True)
     pulses = np.flatnonzero(played["rf_amp_hz"])
     assert pulses.size
     for block in pulses:
@@ -544,7 +544,7 @@ def test_the_proxy_curvature_is_the_modulation_the_shift_stores(tmp_path):
 def test_the_cache_carries_no_phase_modulation(tmp_path):
     seq = _copy("epi_2d_main.seq", tmp_path)
     ir.convert(seq, SYSTEM, fov_offset=OFFSET)
-    assert ir.play(seq, waveforms=True)["adc_phase_modulation_rad"].size == 0
+    assert ir.played_blocks(seq, waveforms=True)["adc_phase_modulation_rad"].size == 0
 
 
 def test_a_phase_modulation_without_one_phase_per_sample_is_refused(tmp_path):
@@ -592,7 +592,7 @@ def _scan(proxy, tmp_path, rotation, readouts=None):
     design = generate(store, "gre2d", values, limits=ANY_ORIENTATION)
     seq = store.directory(design) / "sequence.seq"
     acquired = acquire(seq, posed(rotation), rotation=rotation)
-    received = virtual.send(
+    received = virtual.send_series(
         ("127.0.0.1", proxy.port),
         store.scan,
         design,
@@ -651,7 +651,7 @@ def test_a_series_streamed_as_it_is_acquired_is_reconstructed_as_one_sent_whole(
     whole = virtual.simulate(seq, phantom().tissue(2e-3))
     images = []
     for readouts in (streamed, whole):
-        received = virtual.send(
+        received = virtual.send_series(
             ("127.0.0.1", proxy.port),
             store.scan,
             design,

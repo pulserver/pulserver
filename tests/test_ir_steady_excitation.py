@@ -37,7 +37,7 @@ def _pypulseqpp(path):
 
 def _assert_flags_follow_pypulseqpp(path, name):
     ir.convert(path, SYSTEM)
-    played = ir.play(path)
+    played = ir.played_blocks(path)
     steady, gradient = _pypulseqpp(path)
     flagged = played["rf_grad_constant"] == 1
     assert bool(flagged.any()) is (name not in UNFLAGGED)
@@ -89,7 +89,7 @@ def _played(tmp_path, *blocks):
     path = tmp_path / "scan.seq"
     seq.write(str(path))
     ir.convert(path, SYSTEM)
-    return ir.play(path)
+    return ir.played_blocks(path)
 
 
 def test_a_slice_selective_excitation_is_flagged_at_its_plateau(tmp_path):

@@ -3,7 +3,12 @@
 import pytest
 from _host import LIMITS, value_block
 
-from pulserver.design import Description, SequencePlugin, load_plugin, option
+from pulserver.design import (
+    Description,
+    SequencePlugin,
+    declare_option,
+    load_sequence_plugin,
+)
 from pulserver.design._entries import OptionParam
 from pulserver.design._options import OptionError
 from pulserver.host import DesignStore, _command, _server, _service
@@ -20,15 +25,15 @@ from pulserver.design import (
     IntParam,
     SequencePlugin,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import UIParam
 
-REPETITIONS = option("repetitions", 4, choices=(2, 4, 6), user=40, label="Repeats")
-SPACING = option(
+REPETITIONS = declare_option("repetitions", 4, choices=(2, 4, 6), user=40, label="Repeats")
+SPACING = declare_option(
     "spacing", "short", choices=("short", "very_long"), user=41, label="Spacing"
 )
-EXTRA = option("extra", False, user=42, label="Extra delays")
+EXTRA = declare_option("extra", False, user=42, label="Extra delays")
 
 
 def repeated(system, *, te: float = 8e-3, n_extra: int = 0):
@@ -69,7 +74,7 @@ def installed(tmp_path):
 
 
 def _listed(plugins, values=None):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "list",
         plugins=plugins,
         plugin="sequence3",
@@ -80,7 +85,7 @@ def _listed(plugins, values=None):
 
 
 def _generated(store, plugins, options=None):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "generate",
         plugins=plugins,
         plugin="sequence3",
@@ -93,7 +98,9 @@ def _generated(store, plugins, options=None):
 
 
 def test_an_option_outside_a_plugin_load_is_its_default():
-    assert option("repetitions", 4, choices=(4, 6), user=40, label="Repeats") == 4
+    assert (
+        declare_option("repetitions", 4, choices=(4, 6), user=40, label="Repeats") == 4
+    )
 
 
 @pytest.mark.parametrize(
@@ -108,14 +115,14 @@ def test_an_option_outside_a_plugin_load_is_its_default():
 )
 def test_an_option_the_console_cannot_list_is_refused(arguments, message):
     with pytest.raises(OptionError, match=message):
-        option("repetitions", **{"user": 40, "label": "Repeats", **arguments})
+        declare_option("repetitions", **{"user": 40, "label": "Repeats", **arguments})
 
 
 def test_a_plugin_records_every_option_at_the_value_it_was_loaded_with(installed):
-    plugin = load_plugin(installed / "sequence3.py", {"repetitions": 6})
+    plugin = load_sequence_plugin(installed / "sequence3.py", {"repetitions": 6})
 
     assert plugin.options == {"repetitions": 6, "spacing": "short", "extra": False}
-    assert load_plugin(installed / "sequence3.py").options["repetitions"] == 4
+    assert load_sequence_plugin(installed / "sequence3.py").options["repetitions"] == 4
 
 
 @pytest.mark.parametrize(
@@ -132,11 +139,11 @@ def test_an_option_the_plugin_does_not_declare_or_take_is_refused(
     installed, options, message
 ):
     with pytest.raises(OptionError, match=message):
-        load_plugin(installed / "sequence3.py", options)
+        load_sequence_plugin(installed / "sequence3.py", options)
 
 
 def test_an_option_is_listed_at_its_user_entry_as_the_index_of_its_value(installed):
-    plugin = load_plugin(installed / "sequence3.py", {"spacing": "very_long"})
+    plugin = load_sequence_plugin(installed / "sequence3.py", {"spacing": "very_long"})
     listing = plugin.listing()
 
     assert listing[REPEATS].value == 1
@@ -149,8 +156,8 @@ def test_an_option_is_listed_at_its_user_entry_as_the_index_of_its_value(install
 
 
 def test_an_option_shapes_the_protocol_the_plugin_declares(installed):
-    plain = load_plugin(installed / "sequence3.py")
-    extra = load_plugin(installed / "sequence3.py", {"extra": True})
+    plain = load_sequence_plugin(installed / "sequence3.py")
+    extra = load_sequence_plugin(installed / "sequence3.py", {"extra": True})
 
     assert UIParam.user_value(12) not in plain.protocol
     assert UIParam.user_value(12) in extra.protocol
@@ -159,7 +166,7 @@ def test_an_option_shapes_the_protocol_the_plugin_declares(installed):
 def test_a_request_for_another_choice_than_the_loaded_one_is_invalid(installed):
     from pulserver.host._limits import design_system
 
-    plugin = load_plugin(installed / "sequence3.py")
+    plugin = load_sequence_plugin(installed / "sequence3.py")
 
     validation = plugin.validate(design_system(LIMITS), {REPEATS: 2})
 
@@ -168,7 +175,7 @@ def test_a_request_for_another_choice_than_the_loaded_one_is_invalid(installed):
 
 
 def test_an_entry_at_the_user_entry_of_an_option_is_refused():
-    option("navigator", False, user=44, label="Navigator")
+    declare_option("navigator", False, user=44, label="Navigator")
 
     with pytest.raises(ValueError, match="holds the option navigator"):
 
@@ -180,13 +187,13 @@ def test_an_entry_at_the_user_entry_of_an_option_is_refused():
 def test_two_options_at_one_user_entry_are_refused(tmp_path):
     plugin = tmp_path / "clashing.py"
     plugin.write_text(
-        "from pulserver.design import option\n"
-        "A = option('a', False, user=40, label='A')\n"
-        "B = option('b', False, user=40, label='B')\n"
+        "from pulserver.design import declare_option\n"
+        "A = declare_option('a', False, user=40, label='A')\n"
+        "B = declare_option('b', False, user=40, label='B')\n"
     )
 
     with pytest.raises(OptionError, match="both at user40"):
-        load_plugin(plugin)
+        load_sequence_plugin(plugin)
 
 
 def test_a_listing_is_that_of_the_plugin_at_the_options_of_its_block(installed):
@@ -199,7 +206,7 @@ def test_a_listing_is_that_of_the_plugin_at_the_options_of_its_block(installed):
 
 
 def test_an_option_entry_that_holds_no_choice_is_an_error_naming_it(installed):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "list", plugins=installed, plugin="sequence3", block=value_block({EXTRA: 2})
     )
 
@@ -221,7 +228,7 @@ def test_the_options_of_a_request_are_a_design_of_their_own_and_are_recorded(
 
 
 def test_a_request_that_shows_an_entry_its_options_hide_is_refused(installed):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "validate",
         plugins=installed,
         plugin="sequence3",
@@ -234,7 +241,7 @@ def test_a_request_that_shows_an_entry_its_options_hide_is_refused(installed):
 
 
 def test_a_request_that_shows_an_entry_its_options_add_reaches_the_plugin(installed):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "validate",
         plugins=installed,
         plugin="sequence3",
@@ -269,6 +276,6 @@ def test_the_command_and_the_server_carry_a_listing_s_values(tmp_path, installed
 
 
 def test_an_option_entry_is_an_option_param_of_the_plugin_s_protocol(installed):
-    plugin = load_plugin(installed / "sequence3.py")
+    plugin = load_sequence_plugin(installed / "sequence3.py")
 
     assert plugin.protocol[EXTRA] == OptionParam("extra", (False, True), False)

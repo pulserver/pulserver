@@ -152,7 +152,7 @@ plt.show()
 # ``edge_arguments``, the arguments that design only the centre and edge views of the phase- and
 # partition-encoding axes; and ``heaviest_encoding``, which rescales the phase
 # encodes of a designed train to the views of the heaviest train of the scan.
-# The RF layout is ``RfLayout.of`` the bounding train, its refocusing pulses
+# The RF layout is ``RfLayout.from_sequence`` the bounding train, its refocusing pulses
 # rescaled to the Busse train's RMS angle.
 #
 # The views of every train come from pypulseqpp's own sampling and ordering
@@ -251,7 +251,7 @@ class Fse3D(SequencePlugin):
         #    at the Busse train's RMS angle, which carries the train's energy.
         #    The second keeps the maximum angle, so the layout also states the
         #    largest angle the train plays.
-        instances = RfLayout.of(bound, period=tr).instances
+        instances = RfLayout.from_sequence(bound, period=tr).instances
         definitions, played = instances.definitions, instances.definition
         amplitude = np.array(instances.amplitude, dtype=float)
         refocusing = [
@@ -276,8 +276,8 @@ class Fse3D(SequencePlugin):
             protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
             (dummies + trains) * tr,  # scan time on the console
             rf_layout=rf_layout,  # SAR
-            grad_layout=GradLayout.of(  # gradient heating
-                [GradRepetition.of(heaviest, "main", tr)]
+            grad_layout=GradLayout.from_repetitions(  # gradient heating
+                [GradRepetition.from_sequence(heaviest, "main", tr)]
             ),
             sequence=bound,  # PNS and slew, checked before generate()
             echo_spacing=bound.definitions["EchoSpacing"][0],

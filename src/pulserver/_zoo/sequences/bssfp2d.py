@@ -26,13 +26,13 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
-    recon_parameters,
+    declare_option,
+    set_recon_parameters,
 )
 from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
-    band_clear_design,
+    achieved_values,
+    design_clear_of_forbidden_bands,
     edge_arguments,
     pixel_bandwidth,
 )
@@ -44,14 +44,16 @@ from pulserver.tools import (
 #: then every nominal heartbeat acquired once per cardiac phase, the slice one
 #: train with no rest in it; with a trigger window, every heartbeat waits for
 #: its own trigger.
-RETROSPECTIVE = option("retrospective", False, user=44, label="Retrospective gating")
+RETROSPECTIVE = declare_option(
+    "retrospective", False, user=44, label="Retrospective gating"
+)
 
 #: Phase-encode order of an ungated cine: every frame in k-space order, or
 #: every line of the grid in golden-ratio order, for real-time frames or a
 #: binning by the recorded physiological signal in the reconstruction; or
 #: interleaved, the scanner's real-time cine: the central phase resolution,
 #: every ``ry``-th line a frame, the frames together sampling every line.
-ORDERING = option(
+ORDERING = declare_option(
     "ordering", "sequential", choices=ORDERINGS, user=39, label="View order"
 )
 
@@ -148,7 +150,9 @@ class Bssfp2D(SequencePlugin):
     }
 
     def generate(self, system, protocol):
-        designed = band_clear_design(bssfp2d, system, _gated(system, protocol))
+        designed = design_clear_of_forbidden_bands(
+            bssfp2d, system, _gated(system, protocol)
+        )
         args = protocol.arguments
         stated = {
             "Gating": _gating(protocol),
@@ -156,7 +160,7 @@ class Bssfp2D(SequencePlugin):
             "CardiacPhases": int(args["n_phases"]),
         }
         for part in designed if isinstance(designed, list) else [designed]:
-            recon_parameters(part, **stated)
+            set_recon_parameters(part, **stated)
         return designed
 
     def evaluate(self, system, protocol):
@@ -179,7 +183,9 @@ class Bssfp2D(SequencePlugin):
         if _ordering(protocol) == "interleaved":
             frames_lines = _interleaved_lines(args)
             lines = max(frames_lines)
-        line = band_clear_design(bssfp2d, system, _ungated(protocol) | one | _ONE_TRAIN)
+        line = design_clear_of_forbidden_bands(
+            bssfp2d, system, _ungated(protocol) | one | _ONE_TRAIN
+        )
         tr = line.definitions["TR"][0]
         once = line.duration()[0] - (len(_designed_lines(args)) - 1) * tr
         gating = _gating(protocol)
@@ -217,10 +223,12 @@ class Bssfp2D(SequencePlugin):
                 cycles = per_segment * sum(segments)
                 train = once + (n_dummy + cycles - 1) * tr
         return Evaluation(
-            protocol.replace(achieved(self, line)),
+            protocol.replace(achieved_values(self, line)),
             args["n_slices"] * train,
-            rf_layout=RfLayout.of(line, start=once - tr),
-            grad_layout=GradLayout.of([GradRepetition.of(line, "main", tr)]),
+            rf_layout=RfLayout.from_sequence(line, start=once - tr),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(line, "main", tr)]
+            ),
             sequence=line,
             frame_time=frame_time,
             pixel_bandwidth=pixel_bandwidth(line),
@@ -364,5 +372,7 @@ def _gated(system, protocol) -> dict:
         return arguments_
     args = protocol.arguments
     one = {"n_dummy": 0} | edge_arguments(args, "y")
-    line = band_clear_design(bssfp2d, system, arguments_ | one | _ONE_TRAIN)
+    line = design_clear_of_forbidden_bands(
+        bssfp2d, system, arguments_ | one | _ONE_TRAIN
+    )
     return arguments_ | _segmented(args, line.definitions["TR"][0], protocol)

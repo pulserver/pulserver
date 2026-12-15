@@ -79,7 +79,7 @@ def answer(request: Mapping[str, Any]) -> tuple[int, str]:
         inputs["grad_layout"] = True
     if call == "validate" and request.get("tr_padding"):
         inputs["tr_padding"] = True
-    return _service.call(str(call), **inputs)
+    return _service.answer_design_call(str(call), **inputs)
 
 
 def _logged(request: Mapping[str, Any]) -> tuple[int, str]:
@@ -398,7 +398,7 @@ def _warm_design() -> None:
         first = sequences.write(
             Path(scratch) / "sequence.seq", gre2d(system), offline=False
         )[0]
-        ir.check(first, system)
+        ir.check_limits(first, system)
         ir.convert(first, system)
 
 

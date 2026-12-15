@@ -23,8 +23,8 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
-    dummies,
+    achieved_values,
+    dummy_count,
     edge_arguments,
     pixel_bandwidth,
 )
@@ -111,13 +111,13 @@ class GreStackOfStars3D(SequencePlugin):
         main = gre_stack_of_stars3d(system, **(args | one))
         total = main.duration()[0]
         tr = total / max(1, round(total / main.definitions["TR"][0]))
-        values = achieved(self, main)
+        values = achieved_values(self, main)
         return Evaluation(
             protocol.replace(values),
-            (dummies(args, tr) + spokes * partitions) * tr,
-            rf_layout=RfLayout.of(main),
-            grad_layout=GradLayout.of(
-                [GradRepetition.of(main, "main", values[UIParam.TR])]
+            (dummy_count(args, tr) + spokes * partitions) * tr,
+            rf_layout=RfLayout.from_sequence(main),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(main, "main", values[UIParam.TR])]
             ),
             sequence=main,
             pixel_bandwidth=pixel_bandwidth(main),

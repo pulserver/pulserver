@@ -17,15 +17,15 @@ from ._entries import (
     TimeParam,
 )
 from ._grad import GradLayout, GradRepetition
-from ._options import option
+from ._options import declare_option
 from ._plugin import (
     Evaluation,
     SequencePlugin,
     design_period,
     load_exam,
-    load_plugin,
+    load_sequence_plugin,
 )
-from ._recon_parameters import recon_parameters
+from ._recon_parameters import set_recon_parameters
 from ._rf import RfLayout
 
 __all__ = [
@@ -45,9 +45,9 @@ __all__ = [
     "SequencePlugin",
     "StatedParam",
     "TimeParam",
+    "declare_option",
     "design_period",
     "load_exam",
-    "load_plugin",
-    "option",
-    "recon_parameters",
+    "load_sequence_plugin",
+    "set_recon_parameters",
 ]

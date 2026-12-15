@@ -48,7 +48,7 @@ def carries(acquisition: Any, flag: Any) -> bool:
         if flags is not None:
             return bool(int(flags) & flag.value)
         return any(
-            has_acquisition_flag(acquisition, member.flag)
+            has_acquisition_flag(acquisition, member.ismrmrd_name)
             for member in AcquisitionFlag
             if member in flag
         )

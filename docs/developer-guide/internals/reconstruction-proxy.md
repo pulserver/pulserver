@@ -182,7 +182,7 @@ its views, and the k-space location of each sample is the trajectory the buffer
 holds.
 
 Two gadgets bring a Cartesian readout to the form the buffer places.
-{class}`~pulserver.recon.AsymmetricEcho` zero-fills a partial echo to the full
+{class}`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial echo to the full
 echo that is symmetric about its `center_sample` and declares the zeros as
 discarded. {class}`~pulserver.recon.RemoveReadoutOversampling` crops a full
 echo to the readout field of view of the reconstruction, the ratio of the

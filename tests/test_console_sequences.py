@@ -55,7 +55,7 @@ def _images(console, name, values, recon=None):
     """The images of a scan of ``name`` reconstructed by ``recon``, or by the plugin shipped with it."""
     reply = console.design("generate", name, _prescription(**values))
     assert "design" in reply, reply
-    console.exam("vials")
+    console.start_exam("vials")
     messages = []
     status = console.scan(
         reply["design"],
@@ -156,9 +156,9 @@ def test_every_shipped_sequence_is_paired_with_a_shipped_reconstruction():
 
 def test_one_design_reconstructs_under_two_reconstructions(tmp_path, monkeypatch):
     loaded = []
-    load = _local.load_plugin
+    load = _local.load_recon_plugin
     monkeypatch.setattr(
-        _local, "load_plugin", lambda path: loaded.append(path.stem) or load(path)
+        _local, "load_recon_plugin", lambda path: loaded.append(path.stem) or load(path)
     )
     console = _console(tmp_path, recon=[RECON_PLUGINS])
 
@@ -206,7 +206,7 @@ def test_a_multi_slice_2d_scan_returns_one_image_per_slice_along_the_slice_norma
     }
     reply = console.design("generate", name, _prescription(**prescribed))
     assert "design" in reply, reply
-    console.exam("vials")
+    console.start_exam("vials")
     messages = []
     status = console.scan(
         reply["design"],

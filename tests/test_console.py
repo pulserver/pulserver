@@ -93,7 +93,7 @@ def test_a_console_makes_only_the_design_calls(tmp_path):
 def test_an_exam_returns_its_subjects_three_plane_localizer_as_dicom(tmp_path):
     console = _console(tmp_path)
 
-    files = console.exam("vials")
+    files = console.start_exam("vials")
 
     datasets = [pydicom.dcmread(io.BytesIO(f)) for f in files]
     assert len(datasets) == 3
@@ -116,7 +116,7 @@ def test_the_subject_brainweb_starts_an_exam_on_brainweb(tmp_path, monkeypatch):
     )
     console = _console(tmp_path)
 
-    console.exam("BrainWeb")
+    console.start_exam("BrainWeb")
 
     assert isinstance(console.phantom, virtual.BrainWeb)
 
@@ -137,12 +137,12 @@ def test_a_console_loads_brainweb_once_and_computes_its_field_after_the_localize
     )
     console = _console(tmp_path)
 
-    console.exam("brainweb")
+    console.start_exam("brainweb")
     brain = console.phantom
     console._warming.join(timeout=60.0)
     computed = "field_ppm" in vars(brain)
-    console.exam("vials")
-    console.exam("brainweb")
+    console.start_exam("vials")
+    console.start_exam("brainweb")
 
     assert computed
     assert console.phantom is brain
@@ -173,7 +173,7 @@ def test_a_console_with_field_maps_examines_brainweb_whatever_the_subject(
 ):
     console = _console(tmp_path, fields=fields)
 
-    files = console.exam("vials")
+    files = console.start_exam("vials")
 
     assert isinstance(console.phantom, virtual.BrainWeb)
     assert {str(pydicom.dcmread(io.BytesIO(f)).PatientName) for f in files} == {"vials"}
@@ -196,7 +196,7 @@ def test_a_design_is_made_under_the_vops_of_the_exams_transmit_coil(
     block = _block(TE=5000, nx=32, ny=32)
 
     head8 = console.design("generate", "gre2d", block)
-    console.exam("brainweb", "body")
+    console.start_exam("brainweb", "body")
     body = console.design("generate", "gre2d", block)
 
     assert head8["design"] != body["design"]
@@ -205,7 +205,7 @@ def test_a_design_is_made_under_the_vops_of_the_exams_transmit_coil(
         design = reply["design"]
         limits = store.manifest(design)["limits"]
         assert limits["vop_file"] == str(fields / f"{transmit}_vops.npz")
-        (cached,) = ir.summary(
+        (cached,) = ir.segmentation(
             store.directory(design) / "sequence.seq",
             pp.Opts(**LIMITS),
             cache_ext=".pseg",
@@ -232,12 +232,12 @@ def test_an_exam_starts_in_the_coil_it_names_and_keeps_it_until_another_is_named
 ):
     console = _console(tmp_path)
 
-    console.exam("vials", "body/head48")
-    console.exam("vials")
+    console.start_exam("vials", "body/head48")
+    console.start_exam("vials")
 
     assert console.coil is virtual.COILS["body/head48"]
     with pytest.raises(ValueError, match="coils are"):
-        console.exam("vials", "knee")
+        console.start_exam("vials", "knee")
 
 
 def test_a_scan_streams_its_clock_and_returns_the_reconstruction_as_dicom(
@@ -247,7 +247,7 @@ def test_a_scan_streams_its_clock_and_returns_the_reconstruction_as_dicom(
     design = console.design("generate", "gre2d", _block(TE=5000, nx=32, ny=32))[
         "design"
     ]
-    console.exam("vials")
+    console.start_exam("vials")
     messages = []
 
     status = console.scan(
@@ -289,7 +289,7 @@ def test_a_scan_reconstructed_in_this_process_returns_the_images_a_proxy_returns
     ]
     returned = {}
     for name, console in (("proxied", proxied), ("local", local)):
-        console.exam("vials")
+        console.start_exam("vials")
         messages = []
         status = console.scan(
             design,
@@ -334,7 +334,7 @@ def test_an_exam_samples_its_tissue_once_and_each_scan_plays_from_equilibrium(
         return _images(messages)[0]
 
     def exam():
-        console.exam("vials")
+        console.start_exam("vials")
         console._warming.join()
         console._tissue = None
         sample = console.phantom.tissue
@@ -419,9 +419,11 @@ def test_a_scan_without_a_reconstruction_uses_the_shipped_pair(tmp_path):
     design = console.design("generate", "gre2d", _block(TE=5000, nx=32, ny=32))[
         "design"
     ]
-    console.exam("vials")
+    console.start_exam("vials")
     named = []
-    console.local.run = lambda header, items, send, config="": named.append(config)
+    console.local.reconstruct_series = lambda header, items, send, config="": (
+        named.append(config)
+    )
 
     _scanned(console, design, np.eye(3))
     console.answer({"call": "scan", "design": design}, lambda _: None)
@@ -436,7 +438,7 @@ def test_a_scan_of_an_unpaired_design_must_name_its_reconstruction(tmp_path):
     design = console.design("generate", "gre2d_raw", _block(TE=5000, nx=32, ny=32))[
         "design"
     ]
-    console.exam("vials")
+    console.start_exam("vials")
     refused, named = [], []
 
     with pytest.raises(ValueError, match="must name its reconstruction"):
@@ -871,7 +873,7 @@ def test_a_console_reports_its_image_and_the_published_one_by_digest():
 
 def test_a_console_with_receive_noise_correlates_it_over_the_exams_coil(tmp_path):
     console = _console(tmp_path, noise=2e-3)
-    console.exam("vials", coil="body/head48")
+    console.start_exam("vials", coil="body/head48")
     noise = console._receive_noise(console._exam_tissue())
     assert noise.std == 2e-3
     assert noise.covariance.shape == (48, 48)
@@ -880,5 +882,5 @@ def test_a_console_with_receive_noise_correlates_it_over_the_exams_coil(tmp_path
 
 def test_a_console_without_receive_noise_adds_none_to_its_readouts(tmp_path):
     console = _console(tmp_path)
-    console.exam("vials", coil="body/head48")
+    console.start_exam("vials", coil="body/head48")
     assert console._receive_noise(console._exam_tissue()) is None

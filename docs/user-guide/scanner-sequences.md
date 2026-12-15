@@ -54,7 +54,7 @@ name is refused when the class is defined.
 | {class}`~pulserver.design.ChoiceParam` | dropdown | the chosen member of a `StrEnum` |
 | {class}`~pulserver.design.ConfigParam` | not shown | none; a value declared to the interpreter |
 | {class}`~pulserver.design.Description` | read-only text | none |
-| `OptionParam` | integer, the index of the option's choice ({ref}`plugin-options`) | none; {func}`~pulserver.design.option` declares it |
+| `OptionParam` | integer, the index of the option's choice ({ref}`plugin-options`) | none; {func}`~pulserver.design.declare_option` declares it |
 
 The four string-list parameters take
 {class}`~pulserver.protocol.SequenceType`,
@@ -292,7 +292,7 @@ measured them. A new map yields a new design.
 ## RF layout
 
 An evaluation may state the RF instances of one TR, from which the scanner
-costs the RF before the design. {meth}`RfLayout.of <pulserver.design.RfLayout.of>`
+costs the RF before the design. {meth}`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>`
 takes them from a one-TR sequence ({meth}`pypulseqpp.Sequence.rf_instances`).
 `period` is the TR in seconds, the sequence duration by default:
 
@@ -301,7 +301,7 @@ takes them from a one-TR sequence ({meth}`pypulseqpp.Sequence.rf_instances`).
 >>> class Costed(PulseAcquire):
 ...     def evaluate(self, system, protocol):
 ...         one_tr = pulse_acquire(system, **(protocol.arguments | {"averages": 1}))
-...         layout = RfLayout.of(one_tr)
+...         layout = RfLayout.from_sequence(one_tr)
 ...         scan_time = protocol[UIParam.NEX] * protocol[UIParam.TR]
 ...         return Evaluation(protocol, scan_time, rf_layout=layout)
 >>> reply = Costed().validate(system, {"nex": 4})
@@ -312,7 +312,7 @@ takes them from a one-TR sequence ({meth}`pypulseqpp.Sequence.rf_instances`).
 
 ```
 
-For a sequence shorter than the TR, pass it: `RfLayout.of(seq, period=tr)`.
+For a sequence shorter than the TR, pass it: `RfLayout.from_sequence(seq, period=tr)`.
 The layout is optional; the scanner checks the stored design in any case.
 
 (stating-the-gradient-layout)=
@@ -324,7 +324,7 @@ before the design. A {class}`~pulserver.design.GradLayout` holds one
 most gradient energy, how often a period plays it, and the period. A period of
 `groups` groups of `copies` repetitions closed by a wait, such as 3D EPI
 shots, is costed per group.
-{meth}`GradRepetition.of <pulserver.design.GradRepetition.of>` finds the
+{meth}`GradRepetition.from_sequence <pulserver.design.GradRepetition.from_sequence>` finds the
 repetition in a designed sequence. The `main` repetition's period is the
 evaluated TR; others use the design's own period:
 
@@ -334,7 +334,7 @@ evaluated TR; others use the design's own period:
 ...     def evaluate(self, system, protocol):
 ...         seq = self.app(system, **protocol.arguments)
 ...         tr = seq.definitions["TR"][0]
-...         main = GradRepetition.of(seq, "main", period=tr)
+...         main = GradRepetition.from_sequence(seq, "main", period=tr)
 ...         return Evaluation(protocol.replace({UIParam.TR: tr}),
 ...                           sequences.duration(seq), grad_layout=GradLayout((main,)))
 >>> reply = Heated().validate(system, {"nx": 96})
@@ -353,7 +353,7 @@ stored design in any case.
 ## Options
 
 An option sets what a sequence is, not a value tuned per scan. It is a
-module constant declared with {func}`~pulserver.design.option` before the
+module constant declared with {func}`~pulserver.design.declare_option` before the
 class, so it can shape the protocol. It travels as a user entry:
 `user<n>_value` holds the index of the choice (0 or 1 for a flag),
 `user<n>_name` its name and choice codes. The plugin is loaded at the options
@@ -361,9 +361,9 @@ of each request, and the console lists it again when an option changes. An
 option shows or hides user entries; it never changes their meaning.
 
 ```python
-from pulserver.design import Description, FloatParam, SequencePlugin, UIParam, option
+from pulserver.design import Description, FloatParam, SequencePlugin, UIParam, declare_option
 
-VARIABLE_DENSITY = option("variable_density", False, user=42, label="Variable density")
+VARIABLE_DENSITY = declare_option("variable_density", False, user=42, label="Variable density")
 
 
 class Spiral(SequencePlugin):

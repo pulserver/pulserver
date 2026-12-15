@@ -4,16 +4,16 @@ from ._store import DesignStore, design_id, prune
 
 __all__ = [
     "DesignStore",
-    "call",
+    "answer_design_call",
     "design_id",
     "prune",
 ]
 
 
 def __getattr__(name: str):
-    # A call imports the design engine; a call forwarded from a shell does not.
-    if name == "call":
-        from ._service import call
+    # A design call imports the design engine; one forwarded from a shell does not.
+    if name == "answer_design_call":
+        from ._service import answer_design_call
 
-        return call
+        return answer_design_call
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

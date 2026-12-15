@@ -9,7 +9,7 @@ from pulserver.design import (
     FloatParam,
     SequencePlugin,
     TimeParam,
-    load_plugin,
+    load_sequence_plugin,
 )
 from pulserver.protocol import TEPreset, TRPreset, UIParam
 from pulserver.protocol._keys import FloatKey
@@ -57,12 +57,12 @@ class Stated(SequencePlugin):
 
 @pytest.fixture(scope="module")
 def tiny():
-    return load_plugin(PLUGINS / "tiny.py")
+    return load_sequence_plugin(PLUGINS / "tiny.py")
 
 
 @pytest.fixture(scope="module")
 def gre2d():
-    return load_plugin(PLUGINS / "gre2d.py")
+    return load_sequence_plugin(PLUGINS / "gre2d.py")
 
 
 def test_a_time_is_listed_in_integer_microseconds(tiny):
@@ -178,7 +178,7 @@ def test_a_plugin_file_must_define_exactly_one_sequence_plugin(tmp_path):
     empty = tmp_path / "empty.py"
     empty.write_text("VALUE = 1\n")
     with pytest.raises(ValueError, match="defines 0"):
-        load_plugin(empty)
+        load_sequence_plugin(empty)
 
 
 def test_the_listing_ends_with_the_prescription_as_the_identity_and_not_editable(

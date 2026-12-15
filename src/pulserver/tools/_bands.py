@@ -16,7 +16,7 @@ _HARMONICS = (1, 2, 3)
 _STEPS = 3
 
 
-def band_clear_design(
+def design_clear_of_forbidden_bands(
     app: Callable[..., Any], system: pp.Opts, args: Mapping[str, Any]
 ) -> Any:
     """Design ``app(system, **args)`` at its shortest TR, lengthened until its gradients drive no forbidden band.
@@ -49,13 +49,13 @@ def band_clear_design(
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.tools import band_clear_design
+    >>> from pulserver.tools import design_clear_of_forbidden_bands
     >>> def app(system, tr=None):
     ...     seq = pp.Sequence(system)
     ...     _ = seq.add_block(pp.make_delay(tr or 5e-3))
     ...     seq.set_definition("TR", [tr or 5e-3])
     ...     return seq
-    >>> band_clear_design(app, pp.Opts(), {"tr": None}).definitions["TR"]
+    >>> design_clear_of_forbidden_bands(app, pp.Opts(), {"tr": None}).definitions["TR"]
     [0.005]
     """
     from ..ir._checks import RESONANCE_FLOOR, RESONANCE_WINDOW, played_over

@@ -222,7 +222,7 @@ def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
 @functools.lru_cache(maxsize=256)
 def _flag_mask(flag: Any) -> int:
     """Return the bit mask of one flag as :func:`has_acquisition_flag` takes it."""
-    name = getattr(flag, "flag", None)
+    name = getattr(flag, "ismrmrd_name", None)
     if name is not None and not isinstance(flag, (str, int)):
         return int(flag.value)
     if isinstance(flag, str):

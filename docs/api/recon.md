@@ -10,7 +10,7 @@ it over an MRD stream.
 A plugin file defines a {class}`ReconPlugin` subclass and a module-level
 `PLUGIN` instance of it. The same hooks run over a live MRD stream in a worker
 of the reconstruction proxy, over an ISMRMRD HDF5 file
-({meth}`ReconPlugin.run`) and over an assembled
+({meth}`ReconPlugin.reconstruct_file`) and over an assembled
 {class}`~pulserver.mrd.AcquisitionBucket` (calling the instance). The plugin
 reconstructs one unit of readouts at a time, as {class}`ReconData`. Writing one
 is described in {doc}`../user-guide/reconstruction-plugins`. The image a
@@ -25,13 +25,13 @@ sensitivity maps, noise prewhitening and coil compression are the subject of
 | --- | --- |
 | {obj}`~pulserver.recon.ReconPlugin` | Base class for reconstruction plugins. |
 | {obj}`~pulserver.recon.Gadget` | One per-acquisition step, run before a readout is placed. |
-| {obj}`~pulserver.recon.load_plugin` | Import a plugin file and return its `PLUGIN` instance. |
+| {obj}`~pulserver.recon.load_recon_plugin` | Import a plugin file and return its `PLUGIN` instance. |
 
 ## Readout gadgets
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.recon.AsymmetricEcho` | Zero-fill a partial echo to the full echo that is symmetric about its `center_sample`. |
+| {obj}`~pulserver.recon.ZeroFillAsymmetricEcho` | Zero-fill a partial echo to the full echo that is symmetric about its `center_sample`. |
 | {obj}`~pulserver.recon.CompressChannels` | Project each readout's channels onto virtual channels from the calibration readouts that lead the scan, or its first readouts where it has none, as it arrives. |
 | {obj}`~pulserver.recon.Prewhiten` | Whiten the channels of each readout with the stream's noise measurement. |
 | {obj}`~pulserver.recon.RemoveReadoutOversampling` | Crop a full echo to the readout field of view of the reconstruction. |

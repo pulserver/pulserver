@@ -24,7 +24,7 @@ class AcquisitionFlag(Flag):
 
     Members are named as the ``ismrmrd.ACQ_*`` constants without the prefix.
     Values are masks, whereas the ``ismrmrd`` constants are 1-based bit
-    positions; :attr:`position` and :attr:`flag` give those back. The class does
+    positions; :attr:`position` and :attr:`ismrmrd_name` give those back. The class does
     not import ``ismrmrd``.
 
     Examples
@@ -32,7 +32,7 @@ class AcquisitionFlag(Flag):
     >>> import pulserver.mrd as mrd
     >>> mrd.AcquisitionFlag.LAST_IN_SLICE.position
     8
-    >>> mrd.AcquisitionFlag.IS_NOISE_MEASUREMENT.flag
+    >>> mrd.AcquisitionFlag.IS_NOISE_MEASUREMENT.ismrmrd_name
     'ACQ_IS_NOISE_MEASUREMENT'
     >>> either = mrd.AcquisitionFlag.LAST_IN_SEGMENT | mrd.AcquisitionFlag.LAST_IN_SLICE
     >>> mrd.AcquisitionFlag.LAST_IN_SLICE in either
@@ -84,7 +84,7 @@ class AcquisitionFlag(Flag):
     USER8 = 1 << 63
 
     @property
-    def flag(self) -> str:
+    def ismrmrd_name(self) -> str:
         """The ``ismrmrd`` constant name of a single flag."""
         return f"ACQ_{self.name}"
 
@@ -94,11 +94,11 @@ class AcquisitionFlag(Flag):
         return int(self.value).bit_length()
 
     @classmethod
-    def of(cls, acquisition: Any) -> AcquisitionFlag:
+    def from_acquisition(cls, acquisition: Any) -> AcquisitionFlag:
         """Return every flag the acquisition carries."""
         found = cls(0)
         for member in cls:
-            if has_acquisition_flag(acquisition, member.flag):
+            if has_acquisition_flag(acquisition, member.ismrmrd_name):
                 found |= member
         return found
 
@@ -202,7 +202,7 @@ class AcquisitionBucket:
         """
         if not self.acquisitions:
             return AcquisitionFlag(0)
-        return AcquisitionFlag.of(self.acquisitions[-1]) & BOUNDARIES
+        return AcquisitionFlag.from_acquisition(self.acquisitions[-1]) & BOUNDARIES
 
     @classmethod
     def from_arrays(

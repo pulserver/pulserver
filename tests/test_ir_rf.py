@@ -7,7 +7,7 @@ import pypulseqpp as pp
 import pytest
 from conftest import LABELS, VENDOR
 
-from pulserver.ir import convert, play, summary
+from pulserver.ir import convert, played_blocks, segmentation
 from pulserver.ir._source import played_rf
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
@@ -71,7 +71,7 @@ def test_each_rf_definition_carries_the_spectrum_pypulseqpp_measures(
     path = _written(tmp_path, pulses)
     if from_cache:
         convert(path, SYSTEM)
-    report = summary(path, SYSTEM, cache_ext=".pseg" if from_cache else None)
+    report = segmentation(path, SYSTEM, cache_ext=".pseg" if from_cache else None)
 
     (unit,) = report["subsequences"]
     _assert_same([_reported(e) for e in unit["rf"]], [_expected(p) for p in pulses])
@@ -79,7 +79,7 @@ def test_each_rf_definition_carries_the_spectrum_pypulseqpp_measures(
 
 def test_a_multiband_pulse_is_cached_with_each_band_and_the_width_of_one(tmp_path):
     sinc, sms, _ = _pulses()
-    report = summary(_written(tmp_path, [sms]), SYSTEM)
+    report = segmentation(_written(tmp_path, [sms]), SYSTEM)
 
     (entry,) = report["subsequences"][0]["rf"]
 
@@ -96,7 +96,7 @@ def test_amplitude_and_frequency_offset_leave_a_definitions_spectrum_alone(tmp_p
     scaled = pp.make_sinc_pulse(
         np.pi / 3, duration=2e-3, time_bw_product=4, system=SYSTEM, freq_offset=800.0
     )
-    report = summary(_written(tmp_path, [sinc, scaled]), SYSTEM)
+    report = segmentation(_written(tmp_path, [sinc, scaled]), SYSTEM)
 
     bandwidths = {round(e["bandwidth_hz"], 3) for e in report["subsequences"][0]["rf"]}
 
@@ -112,7 +112,7 @@ def test_a_dynamic_ptx_pulse_is_cached_with_as_many_channels_as_it_drives(
     pulse = pp.make_ptx_pulse(signal, dwell=1e-5, system=SYSTEM, use="excitation")
     path = _written(tmp_path, [pulse])
     convert(path, SYSTEM)
-    played = play(path)
+    played = played_blocks(path)
     assert set(played["rf_channels"][played["rf_amp_hz"] != 0]) == {channels}
 
 
@@ -123,7 +123,7 @@ def test_each_rf_definition_carries_the_flip_angle_pypulseqpp_gives_it(
     path = _written(tmp_path, _pulses())
     if from_cache:
         convert(path, SYSTEM)
-    report = summary(path, SYSTEM, cache_ext=".pseg" if from_cache else None)
+    report = segmentation(path, SYSTEM, cache_ext=".pseg" if from_cache else None)
     reported = [entry["flip_angle_deg"] for entry in report["subsequences"][0]["rf"]]
     expected = sorted(set(pp.io.read(path).rf_flip_angles()))
     assert sorted(reported) == pytest.approx(expected, rel=1e-5)
@@ -135,7 +135,7 @@ def test_a_dynamic_ptx_pulse_flips_by_the_coherent_sum_of_its_channels(tmp_path)
     signal = np.stack([samples, -samples]).astype(complex)
     pulse = pp.make_ptx_pulse(signal, dwell=1e-5, system=SYSTEM, use="excitation")
     path = _written(tmp_path, [pulse])
-    (entry,) = summary(path, SYSTEM)["subsequences"][0]["rf"]
+    (entry,) = segmentation(path, SYSTEM)["subsequences"][0]["rf"]
     assert entry["flip_angle_deg"] == pytest.approx(0.0, abs=1e-6)
 
 
@@ -145,7 +145,7 @@ def test_an_unlabelled_pulse_is_cached_with_the_use_pypulseqpp_detects(tmp_path)
     path = _written(tmp_path, [pulse], repetitions=1)
     assert pp.io.read(path).libraries().rf_use == ("undefined",)
     convert(path, SYSTEM)
-    played = play(path)
+    played = played_blocks(path)
     assert set(played["rf_use"][played["rf_amp_hz"] != 0]) == {2}
 
 
@@ -163,7 +163,7 @@ def test_each_rf_definition_carries_the_energy_pypulseqpp_measures(
     path = _written(tmp_path, pulses)
     if from_cache:
         convert(path, SYSTEM)
-    report = summary(path, SYSTEM, cache_ext=".pseg" if from_cache else None)
+    report = segmentation(path, SYSTEM, cache_ext=".pseg" if from_cache else None)
     reported = sorted(e["b1sq_integral_s"] for e in report["subsequences"][0]["rf"])
     expected = sorted(_b1sq_integral(pulse) for pulse in pulses)
     assert reported == pytest.approx(expected, rel=1e-5)
@@ -171,7 +171,7 @@ def test_each_rf_definition_carries_the_energy_pypulseqpp_measures(
 
 def test_a_hard_pulse_at_unit_peak_integrates_to_its_duration(tmp_path):
     _, _, hard = _pulses()
-    (entry,) = summary(_written(tmp_path, [hard]), SYSTEM)["subsequences"][0]["rf"]
+    (entry,) = segmentation(_written(tmp_path, [hard]), SYSTEM)["subsequences"][0]["rf"]
     assert entry["b1sq_integral_s"] == pytest.approx(1e-3, rel=1e-6)
 
 
@@ -179,7 +179,9 @@ def test_a_dynamic_ptx_pulse_integrates_the_power_of_every_channel(tmp_path):
     envelope = np.hanning(100) * 200.0
     signal = np.stack([envelope, 0.5 * envelope * np.exp(0.3j)])
     pulse = pp.make_ptx_pulse(signal, dwell=1e-5, system=SYSTEM, use="excitation")
-    (entry,) = summary(_written(tmp_path, [pulse]), SYSTEM)["subsequences"][0]["rf"]
+    (entry,) = segmentation(_written(tmp_path, [pulse]), SYSTEM)["subsequences"][0][
+        "rf"
+    ]
     assert entry["b1sq_integral_s"] == pytest.approx(_b1sq_integral(pulse), rel=1e-5)
 
 
@@ -189,7 +191,7 @@ def test_a_zero_flip_pulse_converts_with_no_energy_and_the_fallback_bandwidth(tm
     zero = pp.make_sinc_pulse(0.0, duration=2e-3, time_bw_product=4, system=SYSTEM)
     path = _written(tmp_path, [zero, sinc])
     convert(path, SYSTEM)
-    report = summary(path, SYSTEM, cache_ext=".pseg")
+    report = segmentation(path, SYSTEM, cache_ext=".pseg")
     silent, played = sorted(
         report["subsequences"][0]["rf"], key=lambda entry: entry["b1sq_integral_s"]
     )
@@ -395,7 +397,7 @@ def test_a_periodic_scan_is_costed_as_its_worst_repetition_instance(
         check=True,
     ).stdout
     angles = [float(line.split()[2]) for line in printed.splitlines()]
-    window = summary(path, SYSTEM)["subsequences"][0]["rf_window"]
+    window = segmentation(path, SYSTEM)["subsequences"][0]["rf_window"]
 
     assert angles == [pytest.approx(40.0, rel=1e-3)]
     assert (window["plays"], window["counts"]) == (1, [1])

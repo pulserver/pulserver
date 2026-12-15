@@ -49,7 +49,7 @@ def _converted(path, blocks, design):
         seq.add_block(*events)
     seq.write(str(path))
     ir.convert(path, SYSTEM)
-    return ir.play(path, waveforms=True)
+    return ir.played_blocks(path, waveforms=True)
 
 
 def _rf(played, block):
@@ -161,7 +161,7 @@ def test_an_rf_pulse_given_at_time_points_keeps_its_corners_on_the_system_raster
         designed.signal.reshape(channels, -1), designed.t[: corners.size]
     )
     np.testing.assert_allclose(area, expected, rtol=INTEGRAL_TOLERANCE)
-    (entry,) = ir.summary(path, SYSTEM, cache_ext=".pseg")["subsequences"][0]["rf"]
+    (entry,) = ir.segmentation(path, SYSTEM, cache_ext=".pseg")["subsequences"][0]["rf"]
     (flip,) = pp.io.read(str(path)).rf_flip_angles()
     assert entry["flip_angle_deg"] == pytest.approx(flip)
     if channels == 1:
@@ -272,7 +272,7 @@ def test_a_time_off_the_system_raster_is_refused_naming_its_block(
 
     with pytest.raises(ValueError, match=named):
         ir.convert(path, SYSTEM)
-    assert named in ir.check(path, SYSTEM)
+    assert named in ir.check_limits(path, SYSTEM)
 
 
 def test_a_raster_that_is_not_a_whole_ratio_of_the_systems_is_refused(tmp_path):

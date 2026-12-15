@@ -29,10 +29,10 @@ from .._buffers import discards, echo_centre
 from .._calibration import OnGrid, _id, _zero_filled
 from .._diffusion import DiffusionMaps
 from ..gadgets import (
-    AsymmetricEcho,
     CompressChannels,
     Prewhiten,
     RemoveReadoutOversampling,
+    ZeroFillAsymmetricEcho,
 )
 from ..plugin import Gadget, ReconContext, ReconResult
 from . import pics as _pics
@@ -77,7 +77,7 @@ class RampSampling(Gadget):
     :class:`EpiPhaseCorrection` to resample once it has fitted the delay to
     them. A readout without a trajectory, such as a line of the gradient-echo
     calibration that precedes an accelerated scan, is sampled uniformly: it is
-    completed to a full echo (:class:`~pulserver.recon.AsymmetricEcho`) and its
+    completed to a full echo (:class:`~pulserver.recon.ZeroFillAsymmetricEcho`) and its
     readout oversampling removed
     (:class:`~pulserver.recon.RemoveReadoutOversampling`), so it lands on the
     same readout grid as the EPI lines and the coil sensitivities estimated
@@ -94,7 +94,7 @@ class RampSampling(Gadget):
     def startup(self, context):
         super().startup(context)
         self.delay_s = 0.0
-        self.uniform = (AsymmetricEcho(), RemoveReadoutOversampling())
+        self.uniform = (ZeroFillAsymmetricEcho(), RemoveReadoutOversampling())
         for gadget in self.uniform:
             gadget.startup(context)
         encodings = getattr(context.header, "encoding", None) or ()
@@ -1493,7 +1493,7 @@ class Epi3dRecon(PicsRecon):
             )
             if displacement is not None:
                 if self.corrections is not None:
-                    self.corrections.ran(
+                    self.corrections.record_step(
                         "HYSCO",
                         "susceptibility distortion of a %s image corrected by the "
                         "stack's displacement field",

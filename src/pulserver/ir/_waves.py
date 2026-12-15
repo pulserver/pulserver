@@ -107,10 +107,10 @@ def sample_wave(
     """Return a wave as a playout loads it into a region, normalised to unit peak.
 
     ``wave`` is the subsequence and the wave's index there, as
-    :func:`~pulserver.ir.play` reports it, and ``region`` one that
+    :func:`~pulserver.ir.played_blocks` reports it, and ``region`` one that
     :func:`plan_waves` lays out. The wave is sampled at the centres of the
     region's ``samples`` raster intervals from its ``start_us``, linear
-    between the points :func:`~pulserver.ir.play` plays it through and zero
+    between the points :func:`~pulserver.ir.played_blocks` plays it through and zero
     outside them.
 
     Parameters

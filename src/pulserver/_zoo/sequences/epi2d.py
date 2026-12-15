@@ -25,8 +25,8 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
+    declare_option,
     design_period,
-    option,
 )
 from pulserver.protocol import (
     ImagingMode,
@@ -35,8 +35,8 @@ from pulserver.protocol import (
     UIParam,
 )
 from pulserver.tools import (
-    achieved,
-    dummies,
+    achieved_values,
+    dummy_count,
     pixel_bandwidth,
     slice_packets,
 )
@@ -46,7 +46,7 @@ from pulserver.tools import (
 #: a slice in rapid succession, in each phase-encode polarity, so the coil
 #: sensitivities are distorted as the images are; or ``"gre"``, a gradient
 #: echo per line, undistorted. This plugin's own, at its first own user entry.
-CALIBRATION = option(
+CALIBRATION = declare_option(
     "calibration", "fleet", choices=CALIBRATIONS, user=12, label="Calibration"
 )
 #: The odd/even phase correction: off, the default, a blip-free reference
@@ -54,7 +54,7 @@ CALIBRATION = option(
 #: phase encode at zero, which the reconstruction fits echo by echo; on,
 #: ``NAVIGATOR_LINES`` navigator lines at the start of every shot instead,
 #: which lengthen the minimum TE.
-NAVIGATOR = option("navigator", False, user=36, label="Navigator")
+NAVIGATOR = declare_option("navigator", False, user=36, label="Navigator")
 
 #: CHESS passband (ppm). Wider than the fat peak so that fat moved by the
 #: head's field at 7 T is still saturated, while water on resonance is spared.
@@ -204,7 +204,7 @@ class Epi2D(SequencePlugin):
         n_dummy = args["n_dummy"]
         if n_dummy is None:
             # As the function plays them: a slice is excited once a cycle.
-            excitations = dummies(args, max(cycles))
+            excitations = dummy_count(args, max(cycles))
             n_dummy = -(-excitations // n_shots) if n_frames > 1 else excitations
         dummy_cycles = n_dummy * (n_shots if n_frames > 1 else 1)
         if not NAVIGATOR:
@@ -219,8 +219,10 @@ class Epi2D(SequencePlugin):
         stacks = _stack_prescans(args, named, stem, raster)
         # The fat saturation is numbered after the excitation, so the
         # excitation keeps the number the listing, made with it on, gives it.
-        layout = RfLayout.of(volume, copies=max(sizes), period=tr, banded=True)
-        values = achieved(self, volume) | {UIParam.TR: tr}
+        layout = RfLayout.from_sequence(
+            volume, copies=max(sizes), period=tr, banded=True
+        )
+        values = achieved_values(self, volume) | {UIParam.TR: tr}
         # A TR plays a cycle per shot of a slice, each the shots of a packet
         # and the wait that closes it.
         per_shot, left = divmod(
@@ -229,7 +231,7 @@ class Epi2D(SequencePlugin):
         shots = [
             None
             if left
-            else GradRepetition.of(
+            else GradRepetition.from_sequence(
                 volume,
                 "main",
                 tr,
@@ -247,7 +249,7 @@ class Epi2D(SequencePlugin):
                 system, args["readout_bandwidth_hz"], *_first_readout(volume)
             ),
             rf_layout=layout,
-            grad_layout=GradLayout.of(shots),
+            grad_layout=GradLayout.from_repetitions(shots),
             sequence=volume,
             echo_spacing=volume.definitions["EchoSpacing"][0],
             pixel_bandwidth=pixel_bandwidth(volume),
@@ -330,7 +332,7 @@ def _stack_prescans(args, named, stem, raster, own_pair_tr=None):
         # plays in the last dummy cycle. A spin-echo pair settles at 90 degrees.
         spin_echo = float(one.definitions.get("FieldPairSpinEcho", [0.0])[0]) > 0
         settling = args | {"flip_angle_deg": 90.0} if spin_echo else args
-        dummy_cycles = dummies(settling, max(cycles) if tr is None else tr / shots)
+        dummy_cycles = dummy_count(settling, max(cycles) if tr is None else tr / shots)
         if args["phase_reference"]:
             dummy_cycles = max(dummy_cycles, 1)
         played = dummy_cycles + shots
@@ -384,7 +386,9 @@ def _prescan_repetitions(args, calibration, stacks):
         shots = _excitations(calibration)
         if -(-calibration.num_blocks // calibration.repetition()[0]) == shots:
             period = calibration.duration()[0] / shots
-            stated.append(GradRepetition.of(calibration, "calibration", period))
+            stated.append(
+                GradRepetition.from_sequence(calibration, "calibration", period)
+            )
     for stack in stacks:
         if stack.name != "field_forward":
             continue
@@ -392,7 +396,7 @@ def _prescan_repetitions(args, calibration, stacks):
         if -(-short.num_blocks // short.repetition()[0]) != _excitations(short):
             continue
         stated.append(
-            GradRepetition.of(
+            GradRepetition.from_sequence(
                 short,
                 "field_pair",
                 args["n_shots"] * max(stack.cycles),

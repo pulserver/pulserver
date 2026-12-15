@@ -131,7 +131,7 @@ modules, not from the plugin file.
 ## Readout gadgets
 
 Two gadgets bring readouts to the reconstruction matrix, in this order.
-{class}`~pulserver.recon.AsymmetricEcho` zero-fills a partial echo to be
+{class}`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial echo to be
 symmetric about `center_sample` and marks the zeros discarded.
 {class}`~pulserver.recon.RemoveReadoutOversampling` crops to the readout field
 of view. A gadget states the echo it returns through `center_sample`,
@@ -142,7 +142,7 @@ of view. A gadget states the echo it returns through `center_sample`,
 >>> acquisition = ismrmrd.Acquisition()
 >>> acquisition.resize(5, 2)
 >>> acquisition.center_sample = 1
->>> full = recon.AsymmetricEcho()(acquisition, np.ones((2, 5), dtype=np.complex64))
+>>> full = recon.ZeroFillAsymmetricEcho()(acquisition, np.ones((2, 5), dtype=np.complex64))
 >>> full.shape[-1], acquisition.discard_pre, acquisition.center_sample
 (8, 3, 4)
 
@@ -198,7 +198,7 @@ class Pics(recon.ReconPlugin):
         super().__init__(
             gadgets=[
                 recon.Prewhiten(),
-                recon.AsymmetricEcho(),
+                recon.ZeroFillAsymmetricEcho(),
                 recon.RemoveReadoutOversampling(),
             ],
             triggers={"imaging": mrd.AcquisitionFlag.LAST_IN_SLICE},
@@ -226,7 +226,7 @@ once; `Prewhiten(required=True)` raises.
 location from its first unit's calibration (or imaging) k-space;
 `by_slice=False` keeps one basis per stream. Compress before requesting maps.
 
-`CompressChannels(n)` goes after `Prewhiten` and before `AsymmetricEcho`. Its
+`CompressChannels(n)` goes after `Prewhiten` and before `ZeroFillAsymmetricEcho`. Its
 basis comes from:
 
 - the leading calibration readouts of the first contrast, held until the first
@@ -314,7 +314,7 @@ return recon.ReconResult(
 ## Recon parameters
 
 A sequence passes values to its reconstruction with
-{func}`pulserver.design.recon_parameters`. The proxy copies each into the MRD
+{func}`pulserver.design.set_recon_parameters`. The proxy copies each into the MRD
 header as a user parameter string of the same name:
 
 ```python
@@ -352,14 +352,14 @@ shell above b = 0, the geometric mean of its directions (series
 (offline-reconstruction)=
 ## Offline reconstruction
 
-{meth}`~pulserver.recon.ReconPlugin.run` reconstructs an ISMRMRD HDF5 file
+{meth}`~pulserver.recon.ReconPlugin.reconstruct_file` reconstructs an ISMRMRD HDF5 file
 in the calling process. A file saved by `--save-data` is already enriched. A
 raw file, such as `pulserver scan --mrd raw.h5` writes, is enriched first from
 its design, found in a store or given as its sequence file:
 
 ```python
-images = PLUGIN.run("raw.h5", store="designs")
-images = PLUGIN.run("raw.h5", design="designs/scan/9c74a8aa28527cf231/sequence.seq")
+images = PLUGIN.reconstruct_file("raw.h5", store="designs")
+images = PLUGIN.reconstruct_file("raw.h5", design="designs/scan/9c74a8aa28527cf231/sequence.seq")
 ```
 
 `pulserver replay` does the same from the command line
@@ -405,9 +405,9 @@ Each corrects every image in three steps, in this order. A recon parameter of
 phantoms whose intensity ratios matter, use 2, or `IntensityCorrection` 0:
 
 ```python
-from pulserver.design import recon_parameters
+from pulserver.design import set_recon_parameters
 
-recon_parameters(seq, IntensityCorrectionLevels=2)
+set_recon_parameters(seq, IntensityCorrectionLevels=2)
 ```
 
 A site turns a step off with the plugin argument:

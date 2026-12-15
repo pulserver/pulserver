@@ -194,7 +194,7 @@ def _gradients_of_cache(
 
     cache = cache_path(seq_path, cache_ext)
     if cache.is_file():
-        played = ir.play(seq_path, cache_ext, waveforms=True)
+        played = ir.played_blocks(seq_path, cache_ext, waveforms=True)
     else:
         # Converted beside a copy, not beside the sequence: checking a file is
         # not a reason to leave a cache in the directory it was found in.
@@ -204,7 +204,7 @@ def _gradients_of_cache(
             ir.convert(
                 copy, pp.Opts() if system is None else system, cache_ext=cache_ext
             )
-            played = ir.play(copy, cache_ext, waveforms=True)
+            played = ir.played_blocks(copy, cache_ext, waveforms=True)
 
     duration_us = np.asarray(played["duration_us"], dtype=np.float64)
     starts = np.concatenate(([0.0], np.cumsum(duration_us)))[:-1]

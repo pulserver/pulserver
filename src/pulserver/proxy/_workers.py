@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .._logs import configure
 from .._threads import serial_blas
-from ..recon import ExamCache, ReconContext, load_plugin
+from ..recon import ExamCache, ReconContext, load_recon_plugin
 from ..recon._runtime.application import run_application
 from ..recon._runtime.connection import Connection
 from ..recon._runtime.exam import resolve_exam_id
@@ -190,7 +190,7 @@ def _reconstruct(
     status = 0
     try:
         run_application(
-            load_plugin(plugin_path),
+            load_recon_plugin(plugin_path),
             connection,
             ReconContext(
                 header=connection.header,

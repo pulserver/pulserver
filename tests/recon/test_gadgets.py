@@ -98,7 +98,7 @@ def _complex(shape, seed=0):
 
 
 # --------------------------------------------------------------------------
-# AsymmetricEcho
+# ZeroFillAsymmetricEcho
 # --------------------------------------------------------------------------
 
 
@@ -106,7 +106,7 @@ def test_an_echo_missing_its_start_is_zero_filled_before_the_readout():
     acquisition = _readout(5, 1)
     data = np.arange(1, 6, dtype=complex) * np.ones((COILS, 1))
 
-    full = recon.AsymmetricEcho()(acquisition, data)
+    full = recon.ZeroFillAsymmetricEcho()(acquisition, data)
 
     np.testing.assert_array_equal(full[0].real, [0, 0, 0, 1, 2, 3, 4, 5])
     assert full.shape == (COILS, 8)
@@ -118,7 +118,7 @@ def test_an_echo_missing_its_end_is_zero_filled_after_the_readout():
     acquisition = _readout(5, 3)
     data = np.arange(1, 6, dtype=complex) * np.ones((COILS, 1))
 
-    full = recon.AsymmetricEcho()(acquisition, data)
+    full = recon.ZeroFillAsymmetricEcho()(acquisition, data)
 
     np.testing.assert_array_equal(full[0].real, [1, 2, 3, 4, 5, 0])
     assert (acquisition.discard_pre, acquisition.discard_post) == (0, 1)
@@ -136,7 +136,7 @@ def test_the_completed_echo_is_symmetric_about_the_sample_at_its_echo(samples, c
     acquisition = _readout(samples, centre)
     data = _complex((COILS, samples))
 
-    full = recon.AsymmetricEcho()(acquisition, data)
+    full = recon.ZeroFillAsymmetricEcho()(acquisition, data)
 
     first = acquisition.discard_pre
     assert full.shape[-1] == 2 * max(centre, samples - centre)
@@ -151,7 +151,7 @@ def test_a_readout_already_centred_passes_unchanged(samples, centre):
     acquisition = _readout(samples, centre)
     data = _complex((COILS, samples))
 
-    assert recon.AsymmetricEcho()(acquisition, data) is data
+    assert recon.ZeroFillAsymmetricEcho()(acquisition, data) is data
     assert (acquisition.discard_pre, acquisition.discard_post) == (0, 0)
     assert acquisition.center_sample == centre
 
@@ -159,7 +159,7 @@ def test_a_readout_already_centred_passes_unchanged(samples, centre):
 def test_the_zeros_are_added_to_the_samples_a_readout_already_discards():
     acquisition = _readout(5, 1, pre=1, post=1)
 
-    recon.AsymmetricEcho()(acquisition, np.ones((COILS, 5), dtype=complex))
+    recon.ZeroFillAsymmetricEcho()(acquisition, np.ones((COILS, 5), dtype=complex))
 
     assert (acquisition.discard_pre, acquisition.discard_post) == (4, 1)
 
@@ -168,7 +168,7 @@ def test_an_acquisition_that_states_no_echo_is_a_centred_full_echo():
     acquisition = SimpleNamespace(flags=0)
     data = _complex((COILS, 5))
 
-    assert recon.AsymmetricEcho()(acquisition, data) is data
+    assert recon.ZeroFillAsymmetricEcho()(acquisition, data) is data
     assert not hasattr(acquisition, "center_sample")
 
 
@@ -177,7 +177,7 @@ def test_navigator_and_noise_readouts_are_not_completed(flag):
     acquisition = _readout(5, 1, flag)
     data = _complex((COILS, 5))
 
-    assert recon.AsymmetricEcho()(acquisition, data) is data
+    assert recon.ZeroFillAsymmetricEcho()(acquisition, data) is data
     assert acquisition.center_sample == 1
 
 
@@ -186,7 +186,7 @@ def test_a_readout_whose_trajectory_moves_along_more_than_one_axis_is_not_comple
     acquisition.resize(5, COILS, 3)
     data = _complex((COILS, 5))
 
-    assert recon.AsymmetricEcho()(acquisition, data) is data
+    assert recon.ZeroFillAsymmetricEcho()(acquisition, data) is data
     assert acquisition.center_sample == 1
 
 
@@ -252,7 +252,7 @@ def test_the_echo_and_the_discards_are_divided_by_the_ratio():
 def test_a_readout_that_is_not_a_centred_full_echo_is_refused():
     gadget = _started(recon.RemoveReadoutOversampling(), _space(32, 2.0))
 
-    with pytest.raises(ValueError, match="AsymmetricEcho"):
+    with pytest.raises(ValueError, match="ZeroFillAsymmetricEcho"):
         gadget(_readout(64, 20), _complex((COILS, 64)))
 
 
@@ -310,7 +310,7 @@ class Collect(recon.ReconPlugin):
 def _played(readouts, oversampling=2.0, columns=32):
     """The unit that ``(acquisition, data)`` readouts make up under the two gadgets."""
     template = Collect(
-        gadgets=[recon.AsymmetricEcho(), recon.RemoveReadoutOversampling()]
+        gadgets=[recon.ZeroFillAsymmetricEcho(), recon.RemoveReadoutOversampling()]
     )
     context = recon.ReconContext.offline(_header(_space(columns, oversampling)))
     plugin = template.spawn()

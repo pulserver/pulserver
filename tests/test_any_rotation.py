@@ -85,7 +85,7 @@ def plugins(tmp_path):
 
 def _generate(tmp_path, plugins, plugin, pmc):
     store = DesignStore(tmp_path / "designs", f"scan-{plugin}-{pmc}")
-    status, text = service.call(
+    status, text = service.answer_design_call(
         "generate",
         plugins=plugins,
         plugin=plugin,
@@ -176,7 +176,7 @@ def test_the_vector_is_held_to_the_axis_limit_only_where_poses_may_turn_the_scan
     seq = _three_axes(enable_pmc)
     path = tmp_path / "three.seq"
     seq.write(str(path))
-    problems = ir.check(
+    problems = ir.check_limits(
         path, pp.Opts(**LIMITS), limits=ir.CheckLimits(follows_poses=follows_poses)
     )
     summed = [p for p in problems if "summed over the axes" in p]

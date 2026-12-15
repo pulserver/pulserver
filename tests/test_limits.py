@@ -12,7 +12,7 @@ from conftest import segments_off_their_instances
 from pypulseqpp import safety
 
 from pulserver import _plugins, ir
-from pulserver.host import DesignStore, call
+from pulserver.host import DesignStore, answer_design_call
 from pulserver.host._blocks import format_import
 from pulserver.host._limits import check_limits, design_system, split_limits
 from pulserver.ir._checks import spl_levels
@@ -126,7 +126,7 @@ def test_a_design_under_a_vop_file_carries_its_sar_ratios_in_the_cache(tmp_path)
     path = tmp_path / "sequence.seq"
     seq.write(path)
     store = DesignStore(tmp_path / "designs", "scan")
-    status, reply = call(
+    status, reply = answer_design_call(
         "import",
         limits={
             **SCANNER,
@@ -139,7 +139,7 @@ def test_a_design_under_a_vop_file_carries_its_sar_ratios_in_the_cache(tmp_path)
     )
     assert status == 0, reply
     stored = store.directory(reply.split()[1]) / "sequence.seq"
-    (loaded,) = ir.summary(stored, system, cache_ext=".pseg")["subsequences"]
+    (loaded,) = ir.segmentation(stored, system, cache_ext=".pseg")["subsequences"]
     # A 90 degree, 1 ms hard pulse deposits a quarter of the reference's
     # energy, whose local term the limits put at 1.
     assert loaded["vop_sar_ratio"] == pytest.approx(0.25)
@@ -193,7 +193,7 @@ def test_a_design_under_an_acoustic_file_carries_its_levels_in_the_prescription_
     path = _lobes(tmp_path)
     acoustic = {"acoustic_file": str(response), "acoustic_interval_us": 30}
     store = DesignStore(tmp_path / "designs", "scan")
-    status, reply = call(
+    status, reply = answer_design_call(
         "import",
         limits={**SCANNER, **acoustic},
         block=format_import(path, fov_rotation=QUARTER),
@@ -202,7 +202,7 @@ def test_a_design_under_an_acoustic_file_carries_its_levels_in_the_prescription_
     assert status == 0, reply
     stored = store.directory(reply.split()[1]) / "sequence.seq"
     system, _, checked = split_limits({**SCANNER, **acoustic})
-    (loaded,) = ir.summary(stored, system, cache_ext=".pseg")["subsequences"]
+    (loaded,) = ir.segmentation(stored, system, cache_ext=".pseg")["subsequences"]
     (expected,) = spl_levels(path, system, checked, rotation=QUARTER)
     assert loaded["spl_peak_db"] == pytest.approx(expected.peak_db, abs=1e-4)
     assert loaded["spl_average_dba"] == pytest.approx(expected.average_dba, abs=1e-4)
@@ -216,7 +216,7 @@ def test_an_import_takes_the_sound_pressure_levels_once(tmp_path, monkeypatch):
         safety, "check_spl", lambda *a, **k: calls.append(1) or original(*a, **k)
     )
     response = _acoustic_file(tmp_path / "coil.h5", 0.01)
-    status, reply = call(
+    status, reply = answer_design_call(
         "import",
         limits={**SCANNER, "acoustic_file": str(response), "acoustic_interval_us": 30},
         block=format_import(_lobes(tmp_path), fov_rotation=QUARTER),
@@ -229,7 +229,7 @@ def test_an_import_takes_the_sound_pressure_levels_once(tmp_path, monkeypatch):
 def test_a_design_too_loud_under_an_acoustic_file_is_refused(tmp_path):
     response = _acoustic_file(tmp_path / "coil.h5", 100.0)
     store = DesignStore(tmp_path / "designs", "scan")
-    status, reply = call(
+    status, reply = answer_design_call(
         "import",
         limits={**SCANNER, "acoustic_file": str(response), "acoustic_interval_us": 30},
         block=format_import(_lobes(tmp_path), fov_rotation=QUARTER),
@@ -440,7 +440,7 @@ def test_a_shipped_epi_marking_its_volumes_keeps_its_files_time_under_an_output_
     directory = store.directory(design)
     manifest = json.loads((directory / "manifest.json").read_text())
     assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
-    assert (ir.play(directory / "sequence.seq")["trigger_channel"] >= 0).any()
+    assert (ir.played_blocks(directory / "sequence.seq")["trigger_channel"] >= 0).any()
 
 
 def test_a_design_under_a_sequencer_timing_records_that_it_plays_its_files_time(
@@ -470,7 +470,7 @@ def test_an_imported_design_carries_the_waveform_memory_it_was_converted_for(
     path = tmp_path / "sequence.seq"
     seq.write(path)
     store = DesignStore(tmp_path / "designs", "scan")
-    status, reply = call(
+    status, reply = answer_design_call(
         "import",
         limits={**SCANNER, **WAVE_MEMORY},
         block=format_import(path),
@@ -556,9 +556,9 @@ def test_a_file_is_not_held_to_the_design_dead_times(tmp_path):
     seq.add_block(pp.make_block_pulse(flip_angle=0.1, duration=20e-6))
     seq.add_block(pp.make_adc(num_samples=64, dwell=10e-6))
     seq.write(tmp_path / "file.seq")
-    assert ir.check(tmp_path / "file.seq", split_limits(limits)[0]) == []
+    assert ir.check_limits(tmp_path / "file.seq", split_limits(limits)[0]) == []
     scanner = split_limits({**SCANNER, "rf_dead_time": 176e-6})[0]
-    assert ir.check(tmp_path / "file.seq", scanner) != []
+    assert ir.check_limits(tmp_path / "file.seq", scanner) != []
 
 
 @pytest.mark.parametrize(
@@ -669,7 +669,7 @@ def test_a_call_without_the_field_strength_is_refused_naming_it(tmp_path):
     path = tmp_path / "sequence.seq"
     seq.write(path)
 
-    status, reply = call(
+    status, reply = answer_design_call(
         "import",
         limits=without,
         block=format_import(path),
@@ -824,7 +824,7 @@ BANDED = {**LIMITS, "forbidden_band_1": "z 300 360 10"}
 
 
 def _validated_bssfp(tr):
-    status, reply = call(
+    status, reply = answer_design_call(
         "validate",
         plugins=[_plugins.SEQUENCES],
         plugin="bssfp2d",

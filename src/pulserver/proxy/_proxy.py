@@ -442,7 +442,7 @@ class ReconProxy(_Listener):
         enriched = self._kept(
             header,
             itertools.chain(
-                design.description,
+                design.sequence_waveforms,
                 _enriched(_received(client), design, header_fov_offset_m(header)),
             ),
         )

@@ -116,7 +116,9 @@ def test_a_spoiled_train_shifts_the_states_after_each_readout_and_nowhere_else(
     events = _fourier._events(timeline)
     voxel = _fourier._voxel(
         timeline,
-        _fourier._Entries.of(_slab().tissue(4e-3, field_t=3.0), timeline.device),
+        _fourier._Entries.from_tissue(
+            _slab().tissue(4e-3, field_t=3.0), timeline.device
+        ),
         4e-3,
     )
     shifted = _fourier._shifted(timeline, events, voxel, np.eye(3))
@@ -132,7 +134,7 @@ def test_a_flat_phantom_is_not_dephased_along_the_axis_it_does_not_span(converte
     flat = virtual.Phantom([virtual.Ellipse((0.0, 0.0, 0.0), (0.02, 0.02))]).tissue(
         2e-3, field_t=3.0
     )
-    entries = _fourier._Entries.of(flat, timeline.device)
+    entries = _fourier._Entries.from_tissue(flat, timeline.device)
     voxel = _fourier._voxel(timeline, entries, flat.spacing)
 
     spanned = _fourier._spanned(entries, flat.axes, timeline.rotation, voxel)
@@ -216,7 +218,9 @@ def test_a_pulse_played_without_a_gradient_selects_by_frequency(converted):
 
     flips = {
         name: _fourier._profiles(
-            _fourier._Entries.of(phantom.tissue(2e-3, field_t=3.0), timeline.device),
+            _fourier._Entries.from_tissue(
+                phantom.tissue(2e-3, field_t=3.0), timeline.device
+            ),
             selectors,
             pulses,
         )[:, column]
@@ -247,7 +251,9 @@ def test_a_spectral_spatial_pulse_selects_by_frequency_and_by_position_along_its
         phantom = virtual.Phantom(
             [virtual.Ellipse((0.0, 0.0, z), (0.02, 0.02), shift_ppm=shift_ppm)]
         )
-        entries = _fourier._Entries.of(phantom.tissue(2e-3, field_t=3.0), "cpu")
+        entries = _fourier._Entries.from_tissue(
+            phantom.tissue(2e-3, field_t=3.0), "cpu"
+        )
         levels = _fourier._profiles(entries, selectors, pulses)[:, column]
         return _fourier._LEVELS[levels.long().cpu().numpy()].mean()
 

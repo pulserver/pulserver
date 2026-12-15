@@ -38,8 +38,8 @@ def test_a_covariance_that_is_not_positive_definite_is_refused():
 def test_the_coil_noise_of_each_loop_narrows_the_spread_of_channel_noise_the_sample_alone_gives():
     tissue = head32_tissue()
 
-    sample = virtual.ReceiveNoise.of_tissue(tissue, 1.0, coil_noise=0.0).covariance
-    loaded = virtual.ReceiveNoise.of_tissue(tissue, 1.0).covariance
+    sample = virtual.ReceiveNoise.from_tissue(tissue, 1.0, coil_noise=0.0).covariance
+    loaded = virtual.ReceiveNoise.from_tissue(tissue, 1.0).covariance
 
     spread = [np.ptp(np.log(np.real(np.diag(c)))) for c in (sample, loaded)]
     assert spread[1] < spread[0]
@@ -53,8 +53,8 @@ def test_a_coil_with_a_preamplifier_gain_twice_another_has_four_times_its_noise_
     gains = np.ones(tissue.coils)
     gains[3] = 2.0
 
-    plain = virtual.ReceiveNoise.of_tissue(tissue, 1.0).covariance
-    gained = virtual.ReceiveNoise.of_tissue(tissue, 1.0, gains=gains).covariance
+    plain = virtual.ReceiveNoise.from_tissue(tissue, 1.0).covariance
+    gained = virtual.ReceiveNoise.from_tissue(tissue, 1.0, gains=gains).covariance
 
     ratio = np.real(np.diag(gained)) / np.real(np.diag(plain))
     assert ratio[3] / ratio[0] == pytest.approx(4.0)

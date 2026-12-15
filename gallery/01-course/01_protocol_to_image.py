@@ -111,7 +111,9 @@ import io
 
 import pydicom
 
-localizer = [pydicom.dcmread(io.BytesIO(f)) for f in console.exam("vials", coil="body")]
+localizer = [
+    pydicom.dcmread(io.BytesIO(f)) for f in console.start_exam("vials", coil="body")
+]
 
 received = []
 status = console.scan(

@@ -37,4 +37,6 @@ class RfTrain(SequencePlugin):
 
     def evaluate(self, system, protocol):
         seq = echo_train(system, **protocol.arguments)
-        return Evaluation(protocol, seq.duration()[0], rf_layout=RfLayout.of(seq))
+        return Evaluation(
+            protocol, seq.duration()[0], rf_layout=RfLayout.from_sequence(seq)
+        )

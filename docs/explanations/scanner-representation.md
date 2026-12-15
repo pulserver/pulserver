@@ -52,7 +52,7 @@ Lesson 4 of the {doc}`Course <../examples/course>` converts `gre2d`.
   Code: {func}`~pulserver.ir.convert`. Tests: *each file of a chain carries its sound pressure levels into the cache*; *each file of a chain carries its sar ratios into the cache* (`test_ir.py`).
 - **Ships the C89 reader the interpreter links.**
 
-  Code: `src/c/`, {func}`~pulserver.ir.play`. Tests: *a vendor cache written here loads in the scanner reader*; *a reader built for another vendor refuses the cache* (`test_ir.py`).
+  Code: `src/c/`, {func}`~pulserver.ir.played_blocks`. Tests: *a vendor cache written here loads in the scanner reader*; *a reader built for another vendor refuses the cache* (`test_ir.py`).
 
 :::
 

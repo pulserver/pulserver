@@ -252,7 +252,7 @@ class Readouts:
     headers: list
 
     @classmethod
-    def of(cls, buffer: ReconBuffer) -> Readouts:
+    def from_buffer(cls, buffer: ReconBuffer) -> Readouts:
         """Return the readouts ``buffer`` holds, each taken from where it was placed."""
         axes = buffer.axes
         line_axis = axes.index("phase_encode") - 1
@@ -385,7 +385,7 @@ class CineRecon(PicsRecon):
     """Cine of each slice of a 2D Cartesian scan: every frame of the slice solved together once the slice closes.
 
     The sequence states how the frames are told apart, in the recon
-    parameters of the header (:func:`~pulserver.design.recon_parameters`):
+    parameters of the header (:func:`~pulserver.design.set_recon_parameters`):
 
     ``Gating`` ``prospective``, or ``none`` with ``Ordering`` ``sequential``
         Each frame is a ``PHS`` counter: a cardiac phase after the trigger,
@@ -501,7 +501,7 @@ class CineRecon(PicsRecon):
         import torch
 
         buffer = data.data
-        readouts = Readouts.of(buffer)
+        readouts = Readouts.from_buffer(buffer)
         gating = str(user_parameter(context.header, "Gating", "none"))
         ordering = str(user_parameter(context.header, "Ordering", "sequential"))
         n_phases = int(

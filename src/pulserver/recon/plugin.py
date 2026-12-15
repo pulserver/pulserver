@@ -2,7 +2,7 @@
 
 A plugin module defines a :class:`ReconPlugin` subclass and a module-level
 ``PLUGIN`` instance. The same hooks run over a live MRD stream, over an MRD
-file (:meth:`ReconPlugin.run`) and over an assembled bucket (calling the
+file (:meth:`ReconPlugin.reconstruct_file`) and over an assembled bucket (calling the
 instance). The plugin writes :meth:`ReconPlugin.recon`, which is given each
 reconstruction unit as it closes.
 
@@ -161,7 +161,7 @@ class ReconResult:
 #: on. A map stored as an :class:`~pulserver.recon.ExamImage` carries that
 #: geometry, and a series with another orientation, centre, field of view or
 #: matrix reads it resampled onto its own grid with
-#: :meth:`~pulserver.recon.ExamImage.on`. :func:`~pulserver.recon.coil_maps`
+#: :meth:`~pulserver.recon.ExamImage.resample_to_unit`. :func:`~pulserver.recon.coil_maps`
 #: reslices coil sensitivities onto a series' grid the same way.
 B0_MAP = "b0_map"
 B1_MAP = "b1_map"
@@ -1008,7 +1008,7 @@ class ReconPlugin(ABC):
         >>> class Null(recon.ReconPlugin):
         ...     def recon(self, context, branch, data):
         ...         return None
-        >>> plugin = Null(gadgets=[recon.AsymmetricEcho()])
+        >>> plugin = Null(gadgets=[recon.ZeroFillAsymmetricEcho()])
         >>> stream = plugin.spawn()
         >>> stream is plugin, stream.gadgets[0] is plugin.gadgets[0]
         (False, False)
@@ -1091,9 +1091,9 @@ class ReconPlugin(ABC):
         >>> class Null(recon.ReconPlugin):
         ...     def recon(self, context, branch, data):
         ...         return None
-        >>> plugin = Null(gadgets=[recon.Prewhiten(), recon.AsymmetricEcho()])
-        >>> type(plugin.gadget(recon.AsymmetricEcho)).__name__
-        'AsymmetricEcho'
+        >>> plugin = Null(gadgets=[recon.Prewhiten(), recon.ZeroFillAsymmetricEcho()])
+        >>> type(plugin.gadget(recon.ZeroFillAsymmetricEcho)).__name__
+        'ZeroFillAsymmetricEcho'
         """
         for gadget in self.gadgets:
             if isinstance(gadget, kind):
@@ -1365,7 +1365,7 @@ class ReconPlugin(ABC):
         del context
         return None
 
-    def run(
+    def reconstruct_file(
         self,
         path: str,
         *,
@@ -1383,7 +1383,7 @@ class ReconPlugin(ABC):
 
         The file's waveforms are delivered before its acquisitions. With
         ``store`` or ``design``, the file is a series as the scanner sends it,
-        such as :func:`pulserver.virtual.record` or the proxy's ``--save-data``
+        such as :func:`pulserver.virtual.write_series` or the proxy's ``--save-data``
         writes, and is enriched from the design it was played from, at the
         field-of-view offset its header states, as the proxy enriches it.
 
@@ -1481,7 +1481,7 @@ class ReconPlugin(ABC):
         ...         acquisition.idx.kspace_encode_step_1 = line
         ...         dataset.append_acquisition(acquisition)
         ...     dataset.close()
-        ...     images = Sum().run(path)
+        ...     images = Sum().reconstruct_file(path)
         >>> len(images), images[0].data.shape
         (1, (1, 1, 4, 8))
         """

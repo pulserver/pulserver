@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__all__ = ["load_plugin"]
+__all__ = ["load_recon_plugin"]
 
 import importlib.util
 import sys
@@ -12,7 +12,7 @@ from .._site_packages import manifest
 from .plugin import ReconPlugin
 
 
-def load_plugin(path: Path | str) -> ReconPlugin:
+def load_recon_plugin(path: Path | str) -> ReconPlugin:
     """Import a plugin file and return the ``PLUGIN`` instance it defines.
 
     The module is registered as ``pulserver_recon_<file stem>``; loading another
@@ -50,7 +50,7 @@ def load_plugin(path: Path | str) -> ReconPlugin:
     >>> with tempfile.TemporaryDirectory() as folder:
     ...     path = Path(folder) / "null_plugin.py"
     ...     _ = path.write_text(source)
-    ...     plugin = recon.load_plugin(path)
+    ...     plugin = recon.load_recon_plugin(path)
     >>> type(plugin).__name__
     'Null'
     """

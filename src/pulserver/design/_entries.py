@@ -345,7 +345,7 @@ class Description:
 
 @dataclass(frozen=True)
 class OptionParam:
-    """A plugin option at a user entry, as :func:`~pulserver.design.option` declares it; binds no argument.
+    """A plugin option at a user entry, as :func:`~pulserver.design.declare_option` declares it; binds no argument.
 
     The wire carries the index of the value among ``choices``, 0 or 1 for a
     flag. The plugin is loaded at ``value``, so a request for another

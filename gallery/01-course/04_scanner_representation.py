@@ -43,7 +43,7 @@ print(f"{seq.num_blocks} blocks, {seq.duration()[0]:.2f} s")
 # Hardware checks
 # ---------------
 #
-# :func:`~pulserver.ir.check` checks the design on the physical gradient
+# :func:`~pulserver.ir.check_limits` checks the design on the physical gradient
 # axes, oblique rotation included:
 #
 # - timing: rasters and dead times;
@@ -61,7 +61,7 @@ from pulserver import ir
 coil = safety.ChronaxieModel(chronaxie=360e-6, rheobase=20, alpha=0.333)
 limits = ir.CheckLimits(pns=coil)
 
-problems = ir.check(path, system, limits=limits)
+problems = ir.check_limits(path, system, limits=limits)
 print("\n".join(problems) or "no problems")
 
 # %%
@@ -122,7 +122,7 @@ gentle = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=100, slew_unit="T/m/s")
 
 seq = gre2d(gentle, n_x=64, n_y=64)
 seq.write(path)
-problems = ir.check(path, system, limits=limits)
+problems = ir.check_limits(path, system, limits=limits)
 print("\n".join(problems) or "no problems")
 
 # sphinx_gallery_start_ignore
@@ -153,7 +153,7 @@ plt.show()
 # the **cache** the scanner loads:
 print(ir.convert(path, system).name)
 
-report = ir.summary(path, system, cache_ext=".pseg")
+report = ir.segmentation(path, system, cache_ext=".pseg")
 repetition = report["subsequences"][0]
 print(
     f"{seq.num_blocks} blocks = {repetition['num_trs']} TRs "
@@ -167,7 +167,7 @@ for number, segment in enumerate(report["segments"]):
 # Segment 0 excites, encodes and reads out; segment 1 waits for the next TR:
 
 # sphinx_gallery_start_ignore
-played = ir.play(path)
+played = ir.played_blocks(path)
 blocks = repetition["tr_size"]
 fig, ax = plt.subplots(figsize=(PAGE_WIDTH, 1.3))
 shown_trs = 4
@@ -216,7 +216,7 @@ plt.show()
 # - ADC phase and frequency offsets, or no acquisition;
 # - trigger waits and digital outputs.
 #
-# :func:`~pulserver.ir.play` walks the cache with the scanner's C library:
+# :func:`~pulserver.ir.played_blocks` walks the cache with the scanner's C library:
 gy = played["gradient_hz_per_m"][:, 1].reshape(-1, blocks)
 phase_encoding = np.abs(gy).max(axis=0).argmax()
 rf_phase = played["rf_phase_rad"].reshape(-1, blocks)[:, 0]
@@ -246,7 +246,7 @@ plt.show()
 # Take-home
 # ---------
 #
-# - ``ir.check`` tests the design on the physical axes, against the
+# - ``ir.check_limits`` tests the design on the physical axes, against the
 #   scanner's limits; a refusal names the limit.
 # - ``ir.convert`` cuts the scan into segments the scanner prepares once.
 # - Between TRs, only amplitudes, phases, offsets and acquisition change.
@@ -257,8 +257,8 @@ plt.show()
 # .. code-block:: text
 #
 #    Design pypulseqpp's gre2d at 64 x 64 for a 40 mT/m, 150 T/m/s scanner and
-#    check it with pulserver.ir.check against a chronaxie PNS model
+#    check it with pulserver.ir.check_limits against a chronaxie PNS model
 #    (chronaxie 360 us, rheobase 20 T/m/s, alpha 0.333). If it is refused,
 #    redesign it at 100 T/m/s and check again. Convert the accepted design
 #    with pulserver.ir.convert, report its segments, and plot the
-#    phase-encoding amplitude and RF phase of every TR from pulserver.ir.play.
+#    phase-encoding amplitude and RF phase of every TR from pulserver.ir.played_blocks.

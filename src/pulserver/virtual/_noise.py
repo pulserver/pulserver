@@ -66,7 +66,7 @@ class ReceiveNoise:
         self.seed = int(seed)
 
     @classmethod
-    def of_tissue(
+    def from_tissue(
         cls,
         tissue: Tissue,
         std: float,
@@ -114,7 +114,7 @@ class ReceiveNoise:
         --------
         >>> from pulserver.virtual import Ellipse, Phantom, ReceiveNoise
         >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))], coils=2)
-        >>> noise = ReceiveNoise.of_tissue(head.tissue(8e-3), std=0.1)
+        >>> noise = ReceiveNoise.from_tissue(head.tissue(8e-3), std=0.1)
         >>> noise.covariance.shape
         (2, 2)
         """

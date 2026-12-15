@@ -3,12 +3,12 @@
 from ._calibration import CoilCompression, MissingCalibration, coil_maps
 from ._correct import Corrections
 from ._exam_image import ExamImage
-from ._loader import load_plugin
+from ._loader import load_recon_plugin
 from .gadgets import (
-    AsymmetricEcho,
     CompressChannels,
     Prewhiten,
     RemoveReadoutOversampling,
+    ZeroFillAsymmetricEcho,
 )
 from .plugin import (
     ExamCache,
@@ -21,7 +21,6 @@ from .plugin import (
 )
 
 __all__ = [
-    "AsymmetricEcho",
     "CoilCompression",
     "CompressChannels",
     "Corrections",
@@ -36,6 +35,7 @@ __all__ = [
     "ReconPlugin",
     "ReconResult",
     "RemoveReadoutOversampling",
+    "ZeroFillAsymmetricEcho",
     "coil_maps",
-    "load_plugin",
+    "load_recon_plugin",
 ]

@@ -18,18 +18,20 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    achieved,
+    achieved_values,
     edge_arguments,
     pixel_bandwidth,
 )
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
-VARIABLE_DENSITY = option("variable_density", False, user=42, label="Variable density")
+VARIABLE_DENSITY = declare_option(
+    "variable_density", False, user=42, label="Variable density"
+)
 DENSITY = "variable" if VARIABLE_DENSITY else "constant"
 
 
@@ -133,10 +135,12 @@ class MprageStackOfSpirals3D(SequencePlugin):
             )
         repetition = body + pp.round_to_raster(tr - body, raster)
         return Evaluation(
-            protocol.replace(achieved(self, shot) | {UIParam.TR: repetition}),
+            protocol.replace(achieved_values(self, shot) | {UIParam.TR: repetition}),
             (args["n_dummy"] + partitions) * repetition,
-            rf_layout=RfLayout.of(shot, period=repetition),
-            grad_layout=GradLayout.of([GradRepetition.of(shot, "main", repetition)]),
+            rf_layout=RfLayout.from_sequence(shot, period=repetition),
+            grad_layout=GradLayout.from_repetitions(
+                [GradRepetition.from_sequence(shot, "main", repetition)]
+            ),
             sequence=shot,
             pixel_bandwidth=pixel_bandwidth(shot),
         )

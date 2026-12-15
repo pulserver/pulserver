@@ -33,7 +33,7 @@ def export(
 ) -> list[np.ndarray]:
     """Write the blocks the cache beside a sequence file plays as one Pulseq 1.5.1 file.
 
-    Every block :func:`pulserver.ir.play` walks, across the files of a chain,
+    Every block :func:`pulserver.ir.played_blocks` walks, across the files of a chain,
     is one block of ``target`` of the duration it plays, holding what the
     cache plays in it:
 

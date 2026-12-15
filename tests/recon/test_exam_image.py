@@ -54,9 +54,9 @@ def unit(matrix, position):
 
 def test_a_map_is_read_on_the_grid_and_centre_of_the_reading_series():
     measured_at, read_at = (0.0, 0.0, 0.0), (12.0, -6.0, 0.0)
-    stored = recon.ExamImage.measured(ramp(16, measured_at)[0], *unit(16, measured_at))
+    stored = recon.ExamImage.from_unit(ramp(16, measured_at)[0], *unit(16, measured_at))
 
-    resampled = stored.on(*unit(32, read_at))
+    resampled = stored.resample_to_unit(*unit(32, read_at))
 
     expected = ramp(32, read_at)
     assert resampled.shape == (1, 32, 32)
@@ -65,7 +65,7 @@ def test_a_map_is_read_on_the_grid_and_centre_of_the_reading_series():
 
 
 def test_a_map_stores_the_geometry_of_the_image_its_unit_reconstructs():
-    stored = recon.ExamImage.measured(np.ones((16, 16)), *unit(16, (1.0, 2.0, 3.0)))
+    stored = recon.ExamImage.from_unit(np.ones((16, 16)), *unit(16, (1.0, 2.0, 3.0)))
 
     assert stored.data.shape == (1, 16, 16)
     assert stored.geometry["position"] == (1.0, 2.0, 3.0)
@@ -80,12 +80,12 @@ def test_a_series_reads_the_receive_field_of_its_own_plane_with_mean_one():
     for z in (0.0, 5.0):
         position = (0.0, 0.0, z)
         fields.add(
-            recon.ExamImage.measured(
+            recon.ExamImage.from_unit(
                 (1.0 + z) * (3.0 + ramp(16, position)[0]), *unit(16, position)
             )
         )
 
-    field = fields.on(*unit(32, (12.0, -6.0, 5.0)))
+    field = fields.resample_to_unit(*unit(32, (12.0, -6.0, 5.0)))
 
     expected = 3.0 + ramp(32, (12.0, -6.0, 0.0))[0]
     inside = (slice(4, -4), slice(4, -4))
@@ -103,9 +103,9 @@ def test_a_series_whose_slice_no_stored_plane_covers_reads_no_receive_field():
 
     fields = ReceiveFields()
     fields.add(
-        recon.ExamImage.measured(
+        recon.ExamImage.from_unit(
             ramp(16, (0.0, 0.0, 0.0))[0], *unit(16, (0.0, 0.0, 0.0))
         )
     )
 
-    assert fields.on(*unit(16, (0.0, 0.0, 10.0))) is None
+    assert fields.resample_to_unit(*unit(16, (0.0, 0.0, 10.0))) is None

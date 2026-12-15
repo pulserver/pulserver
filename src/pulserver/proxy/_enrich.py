@@ -188,7 +188,7 @@ class SequenceTable:
         no file names one or the table cannot be read.
     recon_parameters : dict of str to str
         The definitions the chain's files list in ``ReconParameters``
-        (:func:`pulserver.design.recon_parameters`), by name, their values as
+        (:func:`pulserver.design.set_recon_parameters`), by name, their values as
         written; a later file's value replaces an earlier one's.
 
     Examples

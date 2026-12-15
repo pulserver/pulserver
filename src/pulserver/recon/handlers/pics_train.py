@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["PLUGIN", "PicsTrainRecon"]
 
-from ..gadgets import AsymmetricEcho, Prewhiten, RemoveReadoutOversampling
+from ..gadgets import Prewhiten, RemoveReadoutOversampling, ZeroFillAsymmetricEcho
 from .pics import PicsRecon
 
 
@@ -51,7 +51,11 @@ class PicsTrainRecon(PicsRecon):
             intensity_correction=intensity_correction,
         )
         self.merge = ("contrast",)
-        self.gadgets = (Prewhiten(), AsymmetricEcho(), RemoveReadoutOversampling())
+        self.gadgets = (
+            Prewhiten(),
+            ZeroFillAsymmetricEcho(),
+            RemoveReadoutOversampling(),
+        )
 
 
 PLUGIN = PicsTrainRecon()

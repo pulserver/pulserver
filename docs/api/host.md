@@ -16,7 +16,7 @@ described in {doc}`../user-guide/running`, and the identity of a design in
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.host.call` | Answer one design call in the calling process: its exit status and reply. |
+| {obj}`~pulserver.host.answer_design_call` | Answer one design call in the calling process: its exit status and reply. |
 
 ## Designs
 

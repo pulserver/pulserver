@@ -199,10 +199,10 @@ phantom = virtual.Phantom(
     ]
 )
 tissue = phantom.tissue(2e-3, field_t=3.0, coil=virtual.COILS["head8/head32"])
-noise = virtual.ReceiveNoise.of_tissue(tissue, std=2e-6)
+noise = virtual.ReceiveNoise.from_tissue(tissue, std=2e-6)
 readouts = virtual.simulate(store / scan / design / "sequence.seq", tissue, noise=noise)
 series = work / "series.h5"
-virtual.record(series, scan, design, readouts)
+virtual.write_series(series, scan, design, readouts)
 # sphinx_gallery_end_ignore
 # %%
 # Simulated series
@@ -297,7 +297,7 @@ class Pics(recon.ReconPlugin):
         return recon.ReconResult(image.abs().squeeze(0).numpy())
 
 
-outputs = Pics().run(str(series), store=str(store))
+outputs = Pics().reconstruct_file(str(series), store=str(store))
 image = np.squeeze(
     next(output for output in outputs if isinstance(output, ismrmrd.Image)).data
 )
@@ -349,7 +349,7 @@ class KeepW(recon.ReconPlugin):
         return None
 
 
-KeepW().run(str(series), store=str(store))
+KeepW().reconstruct_file(str(series), store=str(store))
 raw = np.concatenate(noise_samples, axis=1)
 whitened = whitening["W"] @ raw
 

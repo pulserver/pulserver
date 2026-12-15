@@ -144,7 +144,7 @@ class GradRepetition:
     ...     _ = seq.add_block(block)
     >>> seq.set_definition("TR", [10e-3])
     >>> from pulserver.design import GradRepetition
-    >>> repetition = GradRepetition.of(seq, "main", period=10e-3)
+    >>> repetition = GradRepetition.from_sequence(seq, "main", period=10e-3)
     >>> repetition.name, repetition.period
     ('main', 0.01)
     >>> round(repetition.shape.peak)
@@ -174,7 +174,7 @@ class GradRepetition:
             )
 
     @classmethod
-    def of(
+    def from_sequence(
         cls,
         sequence: pp.Sequence,
         name: str,
@@ -209,7 +209,7 @@ class GradRepetition:
         -------
         GradRepetition or None
             ``None``, logged, where ``sequence`` cannot be segmented or the
-            period cannot hold the copies: :meth:`GradLayout.of` leaves it
+            period cannot hold the copies: :meth:`GradLayout.from_repetitions` leaves it
             out, and the check of the stored design costs its heating.
 
         Examples
@@ -224,7 +224,7 @@ class GradRepetition:
         ...     _ = seq.add_block(block)
         >>> seq.set_definition("TR", [10e-3])
         >>> from pulserver.design import GradRepetition
-        >>> GradRepetition.of(seq, "main", period=10e-3, copies=1).shape.duration
+        >>> GradRepetition.from_sequence(seq, "main", period=10e-3, copies=1).shape.duration
         0.00684
         """
         from . import _costs
@@ -292,7 +292,7 @@ class GradLayout:
     ...     _ = seq.add_block(block)
     >>> seq.set_definition("TR", [10e-3])
     >>> from pulserver.design import GradLayout, GradRepetition
-    >>> layout = GradLayout.of([GradRepetition.of(seq, "main", period=10e-3)])
+    >>> layout = GradLayout.from_repetitions([GradRepetition.from_sequence(seq, "main", period=10e-3)])
     >>> [repetition.name for repetition in layout.repetitions]
     ['main']
     """
@@ -309,13 +309,15 @@ class GradLayout:
         object.__setattr__(self, "repetitions", tuple(self.repetitions))
 
     @classmethod
-    def of(cls, repetitions: Sequence[GradRepetition | None]) -> GradLayout | tuple[()]:
+    def from_repetitions(
+        cls, repetitions: Sequence[GradRepetition | None]
+    ) -> GradLayout | tuple[()]:
         """Return the layout of the repetitions given, ``None`` left out; empty where none is given.
 
         Parameters
         ----------
         repetitions : sequence of GradRepetition or None
-            Typically the results of :meth:`GradRepetition.of`, in chain order.
+            Typically the results of :meth:`GradRepetition.from_sequence`, in chain order.
 
         Returns
         -------
@@ -326,7 +328,7 @@ class GradLayout:
         Examples
         --------
         >>> from pulserver.design import GradLayout
-        >>> GradLayout.of([None])
+        >>> GradLayout.from_repetitions([None])
         ()
         """
         kept = tuple(r for r in repetitions if r is not None)

@@ -85,17 +85,17 @@ is checked and converted as `generate` does.
 
 ### In-process calls
 
-{func}`~pulserver.host.call` answers a design call in the calling process:
+{func}`~pulserver.host.answer_design_call` answers a design call in the calling process:
 
 ```python
-from pulserver.host import DesignStore, call
+from pulserver.host import DesignStore, answer_design_call
 
 limits = {"max_grad": 40.0, "grad_unit": "mT/m", "max_slew": 150.0,
           "slew_unit": "T/m/s", "B0": 3.0}
 block = "[Protocol]\nTE: 5000\nnx: 96\n[Protocol End]\n"
-status, reply = call("validate", plugins="sequences", plugin="gre2d",
+status, reply = answer_design_call("validate", plugins="sequences", plugin="gre2d",
                      limits=limits, block=block)
-status, reply = call("generate", plugins="sequences", plugin="gre2d",
+status, reply = answer_design_call("generate", plugins="sequences", plugin="gre2d",
                      limits=limits, block=block,
                      store=DesignStore("designs", "scan"))
 ```
