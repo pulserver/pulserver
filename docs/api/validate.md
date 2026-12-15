@@ -1,4 +1,4 @@
-# Validation
+# Playout validation API
 
 Checking that a sequence plays as it was written: the gradients it asks for
 against a recording of a machine playing it, or against the waveforms its own

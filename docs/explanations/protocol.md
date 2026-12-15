@@ -3,7 +3,7 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- Every edit is answered by your plugin's `evaluate`; the scanner shows the value the design achieves.
+- Every edit is answered by the sequence plugin's `evaluate`; the scanner shows the value the design achieves.
 - The shipped plugins design a few repetitions and extrapolate the scan time, so a reply takes tens of milliseconds.
 - A resolved protocol sent back resolves to itself, and so to the same design.
 ```
@@ -11,7 +11,7 @@
 A requested value is not always achievable: an echo time may be shorter than
 the readout permits, a bandwidth is realized on the ADC raster, and *Minimum*
 has no number until the sequence is designed. So every edit in the scanner UI
-is answered by your plugin. Lesson 2 of the {doc}`Course <../examples/course>`
+is answered by the sequence plugin. Lesson 2 of the {doc}`Course <../examples/course>`
 writes such a plugin.
 
 ## Capabilities
@@ -24,10 +24,10 @@ writes such a plugin.
 - **Completes a request with the initial values of the entries it omits.**
 
   Code: {meth}`~pulserver.design.SequencePlugin.validate`. Test: *an entry's default is the protocol's initial value in place of the app's* (`test_resolution.py`).
-- **Resolves a request through your `evaluate` and replies with the values the design achieves.**
+- **Resolves a request through the plugin's `evaluate` and replies with the values the design achieves.**
 
   Code: {meth}`~pulserver.design.SequencePlugin.evaluate`, {class}`~pulserver.design.Evaluation`. Tests: *a minimum request resolves to the designed value* (`test_resolution.py`); *a valid reply carries the protocol duration and note of the evaluation* (`test_sequence_plugin.py`).
-- **Refuses an infeasible request with your sequence's error message, and an undeclared entry by name.**
+- **Refuses an infeasible request with the sequence function's error message, and an undeclared entry by name.**
 
   Code: {meth}`~pulserver.design.SequencePlugin.validate`. Tests: *an infeasible protocol is invalid with the design error as info*; *a request for an undeclared entry is invalid and names it* (`test_resolution.py`); *a pypulseq feasibility assertion is an expected rejection* (`test_sequence_plugin.py`).
 - **Resolves a resolved protocol to itself.**
@@ -65,7 +65,7 @@ writes such a plugin.
 
 ## Division of responsibility
 
-- **Your plugin decides what `evaluate` reports**: one designed TR, times from block durations, or the request accepted as it is. The default accepts the protocol and builds nothing.
+- **The plugin decides what `evaluate` reports**: one designed TR, times from block durations, or the request accepted as it is. The default accepts the protocol and builds nothing.
 - **The interpreter draws the UI**, converts microseconds to the milliseconds the operator types, and fills the prescription entries.
 
 ## Method
@@ -73,7 +73,7 @@ writes such a plugin.
 ### Resolution
 
 1. Every omitted entry takes its initial value, so a request is a complete prescription.
-2. The wire values become the sequence function's SI arguments, a {class}`~pulserver.design.Protocol`, which your plugin evaluates under the design limits ({doc}`../user-guide/running`). A sequence function that cannot realize the prescription raises.
+2. The wire values become the sequence function's SI arguments, a {class}`~pulserver.design.Protocol`, which the plugin evaluates under the design limits ({doc}`../user-guide/running`). A sequence function that cannot realize the prescription raises.
 3. The reply carries the achieved protocol in wire values, the scan time, a note and, if asked, the RF and gradient layouts. The shipped plugins read `TE`, `TR` and `SliceThickness` from the definitions of the sequence they built, and the bandwidth from its dwell time.
 
 A scan repeats one TR, so the shipped plugins design one line, partition,
@@ -104,7 +104,7 @@ a limit without moving another timing ({ref}`padding-block`).
 
 A preset is a negative time shown as a word, such as *Minimum*
 ({class}`~pulserver.protocol.TEPreset`, {class}`~pulserver.protocol.TRPreset`).
-Your plugin maps it to `None` (shortest achievable), a time, or a function of
+The plugin maps it to `None` (shortest achievable), a time, or a function of
 the limits, and the reply carries the time the design achieved.
 
 Times travel as integer microseconds and other floats at the six significant

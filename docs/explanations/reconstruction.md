@@ -3,9 +3,9 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- Your plugin receives k-space already sorted into units, one per image or group of images, closed by MRD flags.
+- A recon plugin receives k-space already sorted into units, one per image or group of images, closed by MRD flags.
 - Its images carry the values it returned, with the geometry of the acquisition nearest the k-space centre.
-- Calibration is shared across the series of an exam, and reused only where every recorded field matches.
+- Calibration is shared across the series of an exam: an exam's coil maps are resliced onto a later series' grid where the coils, whitening and frame of reference match.
 ```
 
 A recon plugin is written as in Gadgetron: gadgets act on each readout as it
@@ -19,10 +19,10 @@ write such a plugin.
 
 :::{container} capabilities
 
-- **Runs your gadgets on each readout before it is buffered.**
+- **Runs the plugin's gadgets on each readout before it is buffered.**
 
   Code: {class}`~pulserver.recon.Gadget`. Tests: *gadgets run before a readout is buffered* (`test_units.py`); *the completed echo is symmetric about the sample at its echo*; *a scan of full echoes is cropped to the reconstruction matrix* (`test_gadgets.py`).
-- **Groups readouts into units by branch, encoding space and image counters, except those you name as axes.**
+- **Groups readouts into units by branch, encoding space and image counters, except those the plugin names as axes.**
 
   Code: {class}`~pulserver.recon.ReconPlugin`. Tests: *an image counter separates units unless it is an axis of the unit*; *interleaved slices each close at their own flag with their own readouts* (`test_units.py`).
 - **Closes a unit when its branch's flag has arrived at every position along its axes.**
@@ -37,7 +37,7 @@ write such a plugin.
 - **Reconstructs closed units in a worker thread while the next readouts arrive, its outputs in the order the units closed.**
 
   Code: `recon_in_worker` of {class}`~pulserver.recon.ReconPlugin`. Tests: *units reconstructed in a worker give the outputs of the stream in its order*; *an exception raised by a unit in the worker reaches the stream* (`test_units.py`).
-- **Writes each image header from the acquisition nearest the k-space centre, and keeps the values your plugin returns.**
+- **Writes each image header from the acquisition nearest the k-space centre, and keeps the values the plugin returns.**
 
   Code: {class}`~pulserver.recon.ReconResult`. Tests: *the position and physiology are those of the acquisition nearest the k space centre*; *the ratios between the images of a series survive to the mrd images and the dicom pixels* (`test_images.py`).
 - **Prewhitens on arrival, from the series' noise readouts or the exam's noise covariance.**
@@ -56,8 +56,6 @@ write such a plugin.
 
   Code: `src/pulserver/_zoo/recon/pics.py`. Tests: *every other phase encode and the centre reconstruct to the image of all lines*; *a partial fourier image is closer to the full one than the solve of its lines alone*; *a real image times its phase restores the lines partial fourier leaves out*; *a multi echo scan sends the real and imaginary parts of each echo as series of their own*; *channels beyond the virtual coils are compressed before the maps and the solve* (`test_pics.py`).
 - **Corrects the images of every shipped reconstruction in one order, each step on unless the scan or the site turns it off: a Fermi filter of the solved image's k-space, gradient nonlinearity, and the N4 receive field of the magnitude, one per slice and set.**
-
-  The receive field is fitted to each slice of a 2D multi-slice series on its own and normalised to mean 1 inside that slice's object, so intensity ratios between slices are not kept. A scan turns the step off with `IntensityCorrection`.
 
   Code: {class}`~pulserver.recon.Corrections`, `fermi_filtered`, `gradient_unwarped`, `IntensityCorrection`. Tests: *each correction is made unless the header turns it off*; *the corrections run in order fermi then unwarp then n4 and each says so*; *a header stating no coil table is not unwarped and the log says why* (`test_pics.py`); *every shipped reconstruction makes the three corrections by default*; *a streams corrections build the unwarp of each geometry once* (`test_correct.py`); *the filtered image has the k space of the image times the fermi window* (`test_correct.py`); *a shaded uniform object is flattened and keeps its mean*; *separate compartments keep their intensity ratios at two fitting levels*; *later contrasts and repetitions of a slice share its first field* (`test_intensity_correction.py`); *the magnitudes the rss takes are intensity corrected and the complex echoes are not* (`test_qsm.py`).
 - **Computes the calibration of a series once and reuses it: coil maps, density compensation, the encoding's largest eigenvalue.**
@@ -78,7 +76,7 @@ write such a plugin.
 ## Division of responsibility
 
 - **bartorch** computes the whitening, the compression basis, the coil maps, the reconstruction, the Fermi window, the gradient nonlinearity correction and the N4 field.
-- **Your plugin** chooses the gadgets, the axes, the triggers and the reconstruction.
+- **The plugin** chooses the gadgets, the axes, the triggers and the reconstruction.
 
 ## Method
 
@@ -98,7 +96,7 @@ Calibration stored by one series of an exam and reused by the next with the same
 
 A unit is the readouts of one branch (such as `imaging` or `navigator`) and
 encoding space that share their slice, contrast, phase, repetition, set and
-average counters. The counters you name in `axes`, such as the echoes, become
+average counters. The counters a plugin names in `axes`, such as the echoes, become
 axes of its k-space instead. Readouts flagged as calibration go to `ref`,
 calibration-and-imaging to both, phase correction to neither, as in Gadgetron's
 acquisition bucket. A unit still open at the end of the stream is
@@ -130,7 +128,7 @@ was not used, a unit reaching outside the calibration volume among them. The mod
 
 ## Examples
 
-- {doc}`../generated/gallery/01-course/06_reconstruction_plugin`: a plugin over the units of `gre2d`.
+- {doc}`../generated/gallery/01-course/07_recon_plugin`: a plugin over the units of `gre2d`.
 - {doc}`../user-guide/reconstruction-plugins`: writing a plugin, with prewhitening, compression and maps.
 - {doc}`reconstruction-session`: how a series reaches the plugin.
 - {doc}`../api/recon`: the plugin interface.

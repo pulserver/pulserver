@@ -1,4 +1,4 @@
-# Design call internals
+# Design call implementation
 
 What a design call does with the scanner limits, the warm design server's
 caches, the sequence description a series carries and the design intake. The
@@ -72,6 +72,7 @@ axes to `max_grad` and `max_slew`, since a rotation can put the whole vector on
 one physical axis. The manifest's `design_rotation` records `any` or
 `prescribed`.
 
+(slew-rate-search)=
 ### Slew-rate search
 
 A design past `pns_limit`, or, for a scan following poses, past `max_slew`
@@ -84,10 +85,9 @@ representative sequence a plugin's evaluation states
 - Each step is modelled on the readings gathered so far. The first step uses
   the nerve response the plugin's last search found, or that of one ramp under
   the nerve model, so a request past a limit is mostly evaluated twice.
-- Readings are held to 97 % of each limit. The representative sequence bounds
-  the nerve response of the scan but not the slew rate on a physical axis of
-  an oblique prescription, which the check of the generated design finds;
-  `generate` then lowers the slew rate again.
+- Readings are held to 97 % of each limit. The check of the generated design
+  finds what the representative sequence does not bound
+  ({ref}`representative-sequence`), and `generate` lowers the slew rate again.
 - Where the plugin cannot lay the design out at the modelled rate, the rate is
   lowered further.
 - A request still past its limits after the last pass is refused, and so is a
@@ -235,10 +235,7 @@ scan, without dummy repetitions: the lines or partitions at the centre and edge
 of k-space, eight spokes or interleaves, an echo train, or an inversion shot of
 one slice. Most call the sequence function with the arguments that reduce it to
 those repetitions; `epi3d` builds one repetition from the modules its function
-is built from. `evaluate` is a simplified design: it states the scan time
-exactly, an upper bound of the RF and one repetition whose gradients stand for
-the scan's, and leaves to `generate` whatever takes a fit, an optimization or
-the whole scan. Where the angles of a train are solved for, the train at their
+is built from. Where the angles of a train are solved for, the train at their
 largest angle lasts as long, so `fse3d` designs that train and asks the solve
 for the effective TE, for whether a train exists and for the RMS of its angles,
 once per train under a warm design server.
@@ -270,6 +267,7 @@ where the receiver's sample limit prevents that count the interval increases
 instead. The displayed pixel bandwidth uses the achieved ADC window duration.
 A prescription the design refuses is invalid, with the message of its error.
 
+(representative-sequence)=
 ### Representative sequence
 
 The representative sequence is what the design service checks for nerve
@@ -290,9 +288,7 @@ The nerve response read on these is the scan's largest under a nerve model that
 is the same on every axis, and so are the slew rate and the amplitude on an
 axis-aligned prescription. The slew rate on a physical axis of an oblique
 prescription is not bounded, since the scan plays the other edge of k-space
-too. The design service therefore holds the readings to 97 % of the limits, and
-the check of the generated design finds any excess for `generate` to lower the
-slew rate again.
+too.
 
 ### RF layout
 

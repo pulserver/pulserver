@@ -11,7 +11,7 @@
 The scanner's reconstruction client opens a connection per series, sends a
 config, the MRD header and the acquisitions, and reads images back. The proxy
 on the other end refuses a series it cannot serve, enriches it from its design
-({doc}`raw-data`), and runs your recon plugin on it. Lessons 6 to 8 of the
+({doc}`raw-data`), and runs the recon plugin on it. Lessons 6 to 8 of the
 {doc}`Course <../examples/course>` run series through it.
 
 ## Capabilities
@@ -66,7 +66,7 @@ on the other end refuses a series it cannot serve, enriches it from its design
 ## Division of responsibility
 
 - **The client** sends the series and shows what comes back ({doc}`../developer-guide/internals/reconstruction-client`).
-- **Your recon plugin** turns the series into images ({doc}`reconstruction`).
+- **The recon plugin** turns the series into images ({doc}`reconstruction`).
 
 ## Method
 

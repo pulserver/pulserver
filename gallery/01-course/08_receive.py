@@ -1,7 +1,7 @@
 """
-==============================
-8. Online recon with receive()
-==============================
+======================================
+8. Per-readout processing with gadgets
+======================================
 
 In lesson 7 your recon plugin waited for the last line of the slice, then
 did everything in ``recon``. On a scanner the readouts arrive one by one

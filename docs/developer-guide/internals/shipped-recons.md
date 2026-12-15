@@ -41,10 +41,9 @@ The magnitude images are divided by the field N4 estimates from the first magnit
 DICOM history entry `N4`; recon parameter `IntensityCorrection`; plugin argument `intensity_correction`.
 
 
-A recon parameter of 0, `off`, `false` or `no` turns its step off, and any other
-number, `on`, `true` or `yes` on; without one, the plugin's argument decides,
-and every argument defaults to on. `IntensityCorrectionLevels` states the
-fitting levels of the receive field, four where absent.
+The recon parameters and plugin arguments that turn a step off are in
+{doc}`../../user-guide/reconstruction-plugins`;
+`IntensityCorrectionLevels` is four where absent.
 
 When a series starts, the log states which steps are on and why any is off, such
 as a header that states no gradient coil table, and each step logs a line when

@@ -1,4 +1,4 @@
-# MRD data
+# MRD data API
 
 Acquisitions, header entries and images as a reconstruction plugin reads them,
 and the definitions and readouts a Pulseq sequence states.

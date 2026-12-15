@@ -45,7 +45,6 @@ How each plugin evaluates a protocol is described in
 
 ### Protocol conventions
 
-
 - A 3D sequence takes its number of partitions from the number of slices.
 - `Ry` undersamples the phase encode of the Cartesian sequences, the spokes of
   the radial ones and the interleaves of the spiral ones; `Rz` undersamples
@@ -165,8 +164,7 @@ next trigger. No timing re-acquires a rejected beat.
 
 ## Reconstructions
 
-Each reconstruction is searched after every `--recon-plugins` directory. The
-corrections each applies and the method of each are in
+The corrections each applies and the method of each are in
 {doc}`../developer-guide/internals/shipped-recons`.
 
 | Plugin | Reconstructs |

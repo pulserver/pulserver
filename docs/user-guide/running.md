@@ -159,20 +159,14 @@ limits for the prescription's rotation:
 | `plan_b1_roles` | `1` on a validation that plans its request's module roles afresh, as an interpreter warms the plan; otherwise a validation takes the last plan of its plugin variant |
 | `design_period_<name>_us` | Length in µs a scanner asks for the period `<name>` of the `[Padding]` block, longer than the one the evaluation states; the plugin reads it with `design_period` |
 
-A sequence that sets `EnablePmc`, as the navigator option of `fse3d` and
-`mprage3d` does, is designed under the `_any_rotation` limits when `pmc_enable`
-is 1, and the check also holds its gradient amplitude and slew rate summed over
-the three axes to `max_grad` and `max_slew`.
+A sequence that sets `EnablePmc` is designed under the `_any_rotation` limits
+when `pmc_enable` is 1.
 
-A design that stimulates peripheral nerves past `pns_limit`, or sums to a slew
-rate past `max_slew` for a scan following poses, is designed again at a lower
-slew rate, at most three times; `validate` does the same on the representative
-sequence a plugin's evaluation states ({ref}`evaluating-a-protocol`). A design
-past a gradient amplitude limit is refused. Each file of a design records the
-slew rate, gradient amplitude and peak B1 it was designed under in
-`DesignMaxSlew`, `DesignMaxGrad` and `DesignMaxB1`, and the manifest records them
-with the number of passes. The search and the manifest keys are in
-{doc}`../developer-guide/internals/design-calls`.
+A design past `pns_limit`, or, for a scan following poses, past `max_slew`
+summed over the axes, is designed again at a lower slew rate; a design past a
+gradient amplitude limit is refused ({ref}`slew-rate-search`). Each file
+records the slew rate, gradient amplitude and peak B1 it was designed under in
+`DesignMaxSlew`, `DesignMaxGrad` and `DesignMaxB1`.
 
 Options prefixed `ir_` configure the IR conversion:
 
@@ -255,11 +249,9 @@ another plugin, whatever modification time it shows.
 ### Design store
 
 The store holds one directory per scan, `<store>/<scan>/`, and a scan's
-directory holds its design, `<store>/<scan>/<id>/`, laid out as
-{doc}`../explanations/architecture` shows. A design is reused while its scan
-holds it: a call that resolves to the same design replies with it, and one
-that resolves to another stores the new design in place of the scan's
-previous one. `prune` removes whole scans, least recently used first: those
+directory holds its design, `<store>/<scan>/<id>/`
+({doc}`../developer-guide/internals/layout`). A call that resolves to another
+design replaces the scan's previous one. `prune` removes whole scans, least recently used first: those
 unused for longer than `--max-age-days`, then others until the store holds at
 most `--max-bytes`. A scan used within the last day is kept whatever the
 limits, since it may still be playing or reconstructing. A store that receives

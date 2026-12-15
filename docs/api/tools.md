@@ -1,4 +1,4 @@
-# Plugin tools
+# Plugin tools API
 
 Measures an {meth}`~pulserver.design.SequencePlugin.evaluate` reads off one
 designed repetition: the edge prescriptions it designs, the values the design

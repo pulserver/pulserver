@@ -7,7 +7,7 @@ units and defaults in {doc}`../api/index`, and the wire formats in
 
 | Page | Contents |
 | --- | --- |
-| {doc}`installation` | Platforms, installation, site packages and reporting problems |
+| {doc}`installation` | Platforms, installation and site packages |
 | {doc}`running` | Design calls, design server, reconstruction proxy and server, playout validation |
 | {doc}`scanner-sequences` | Writing a sequence plugin: protocol entries, evaluation, layouts, options |
 | {doc}`reconstruction-plugins` | Writing a reconstruction plugin; offline reconstruction |

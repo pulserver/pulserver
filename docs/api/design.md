@@ -1,4 +1,4 @@
-# Scanner sequences
+# Scanner sequences API
 
 A sequence function bound to the entries of the scanner protocol.
 

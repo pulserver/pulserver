@@ -30,10 +30,8 @@ that change, so that the product of the amplitude and the listed `peak_hz` is th
 peak RF amplitude the instance plays.
 
 A layout is one TR: the instances one TR plays, and the TR as its `period`,
-over which a scanner averages their RF. Its size does not depend on the matrix.
-The shipped plugins state the first TR of the repetition they design, its shot
-repeated once per slice of the largest packet, and a balanced steady state the
-TR after its half-angle pulse. A definition is named by its number in the
+over which a scanner averages their RF. Its size does not depend on the matrix;
+the TR the shipped plugins state is in {doc}`design-calls`. A definition is named by its number in the
 sequence the evaluation builds, in the order of first play. The listing carries
 the definitions of the evaluation at the default protocol, and a layout names
 the pulses of the listing only where the protocol does not change which pulses
@@ -44,15 +42,13 @@ them without listing again: the listing's evaluation places every band the
 plugin offers and its fat saturation, and the shipped plugins number the
 saturation pulses after the others, so one placed or removed changes no other
 number. The layout is always one TR of the main sequence, the last of the
-chain, which the console's entries set. A prescan of the chain that repeats at
-its own TR, such as the calibration or the field pair of the EPI plugins, is
-costed by a scanner over its own repetition when the design is checked, never
-on the TR; a period of its own that the scanner may lengthen is stated in the
-`[Padding]` block ({ref}`padding-block`).
+chain, which the console's entries set. A prescan that repeats at its own TR
+is costed over its own repetition when the design is checked; a period of its
+own that the scanner may lengthen is stated in the `[Padding]` block
+({ref}`padding-block`).
 
-The layout is an estimate for the prescription. An evaluation that states none
-states no estimate and is valid, and what the scanner checks before the scan is
-the stored design ({doc}`../../explanations/architecture`).
+The layout is optional; what the scanner checks before the scan is the stored
+design.
 
 (grad-layout)=
 ## Gradient layout

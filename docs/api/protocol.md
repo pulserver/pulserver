@@ -1,4 +1,4 @@
-# Protocol
+# Protocol API
 
 The entries of a scanner protocol, and the text blocks that carry them between
 the design calls and the scanner interpreter.

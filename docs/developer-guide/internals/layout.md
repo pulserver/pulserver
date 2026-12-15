@@ -22,13 +22,9 @@ designs/
     motion.csv, .png      the poses published to it, as a table and a plot
 ```
 
-A design is reused while its scan holds it; a design call that resolves to
-another design stores it in place of the scan's previous one. The
-reconstruction client names the scan and the design in the MRD header, and the
-proxy reads the design from `<store>/<scan>/<id>/`.
-
-The proxy reads the Pulseq files, not the cache: the cache is derived for
-playout, and the Pulseq files are the design of record.
+The proxy reads the design the MRD header names from `<store>/<scan>/<id>/`;
+reuse and the design of record are described in
+{doc}`../../explanations/architecture`.
 
 ## Interfaces
 

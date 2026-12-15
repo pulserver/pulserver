@@ -13,7 +13,6 @@ authors.
 | {doc}`protocol-wire` | RF layout, protocol keys and values, and the protocol text blocks |
 | {doc}`reconstruction-client` | The MRD messages, header and acquisitions a scanner's reconstruction client sends |
 | {doc}`reconstruction-proxy` | Reconstruction units, image headers and DICOM pixel values, enrichment and trajectory rules, readout placement and workers |
-| {doc}`rf-phase-convention` | Sign and units of RF phase for drives, shims and the VOP check |
 | {doc}`sar-ratios` | pTx SAR ratios from VOPs against a reference pulse |
 | {doc}`sequence-definitions` | The `[DEFINITIONS]` entries pulserver and the interpreters read or write |
 | {doc}`shipped-recons` | The corrections and the method of each shipped reconstruction |
@@ -29,7 +28,6 @@ layout
 protocol-wire
 reconstruction-client
 reconstruction-proxy
-rf-phase-convention
 sar-ratios
 sequence-definitions
 shipped-recons

@@ -29,10 +29,9 @@ gradients it plays, its rotation included.
 
 The cache carries each readout's frequency and phase offsets, taken at the
 middle of its sampling window, and no phase modulation: the scanner
-demodulates by the offsets alone. The reconstruction proxy applies the rest,
-$2\pi\,\mathbf{d}\cdot(\mathbf{k}(t) - \mathbf{k}(t_c) - \dot{\mathbf{k}}(t_c)(t - t_c))$
-about the window centre $t_c$, from the readout's k-space and the offset
-$\mathbf{d}$ the design was converted at. Where the MRD header states the
+demodulates by the offsets alone. The reconstruction proxy applies the rest
+about the window centre, from the readout's k-space and the offset the design
+was converted at ({doc}`../../explanations/raw-data`). Where the MRD header states the
 object at another position (`fov_offset_mm`), such as one a motion correction
 updates, the proxy also applies $2\pi\,\Delta\mathbf{d}\cdot\mathbf{k}(t)$
 for the difference, which needs no new cache. The reconstruction then

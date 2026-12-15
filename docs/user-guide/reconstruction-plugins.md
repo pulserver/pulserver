@@ -43,14 +43,9 @@ beyond the managed environment are installed as described in
 ## Reconstruction units
 
 A reconstruction unit is the set of readouts reconstructed together
-({doc}`../explanations/reconstruction`): those of one branch and one encoding
-space that share their slice, contrast, cardiac phase, repetition, set and
-average counters. A counter named in `axes` becomes an axis of the unit's
-k-space instead, so that the echoes or averages of an image are one unit. A unit
-closes when the flag `triggers` names for its branch has arrived at every
-position along its `axes` and `merge` counters, and `recon` is called with it
-once. The rules are specified in
-{ref}`reconstruction-units`.
+({doc}`../explanations/reconstruction`). A unit closes when the flag `triggers`
+names for its branch has arrived at every position along its `axes` and `merge`
+counters, and `recon` is called with it once ({ref}`reconstruction-units`).
 
 A plugin that sets `recon_in_worker = True` has `recon` run in one worker
 thread, a unit at a time in the order the units closed, while the readouts that
@@ -148,8 +143,6 @@ modules, not from the plugin file.
 
 ## Readout gadgets
 
-Readouts are placed by their echo along the readout and by their encoding
-counters along the encoded axes, as {ref}`reconstruction-placement` specifies.
 Two gadgets bring the readouts to the reconstruction matrix, run in this order.
 {class}`~pulserver.recon.AsymmetricEcho` zero-fills a partial echo to the full
 echo that is symmetric about its `center_sample`, and declares the zeros
@@ -331,12 +324,11 @@ class Noise(recon.ReconPlugin):
         self.gadget(recon.Prewhiten).publish()
 ```
 
-A later series is given the exam's maps where the coil labels, whitening and
-frame of reference equal its own, resliced onto its grid; otherwise
-{class}`~pulserver.recon.MissingCalibration` is raised, naming the first field
-that differs with both values, and the failure text the client receives carries
-the message. `required=False` returns `None` instead of raising. The conditions
-are specified in {doc}`../developer-guide/internals/calibration`.
+A later series is given the exam's maps where they apply
+({doc}`../developer-guide/internals/calibration`); otherwise
+{class}`~pulserver.recon.MissingCalibration` is raised, naming each source
+consulted and why it was not used, and the client receives the message.
+`required=False` returns `None` instead.
 
 ## DICOM output
 
@@ -464,9 +456,8 @@ the encoded space and the receiver channels:
 
 ## Shipped reconstructions
 
-The shipped plugins are listed in {doc}`../api/zoo`. They are searched after
-every `--plugins` directory, so a client can name one, such as `pics_noncart`,
-without a file of its own, and a file of the same name replaces it.
+The shipped plugins are listed in {doc}`../api/zoo`; a client names one, such
+as `pics_noncart`, without a file of its own.
 
 Each shipped plugin corrects every image in three steps, in this order. A recon
 parameter of 0, `off`, `false` or `no` turns its step off, and any other number,
@@ -479,9 +470,9 @@ argument defaults to on.
 | Gradient nonlinearity | `GradientUnwarp` | `gradient_unwarp` |
 | Receive-field (N4) intensity correction | `IntensityCorrection` | `intensity_correction` |
 
-`IntensityCorrectionLevels` states the fitting levels of the receive field. A
+`IntensityCorrectionLevels` states the fitting levels of the receive field; a
 scan of a vial phantom whose intensity ratios are measured states 2, or
-`IntensityCorrection` 0 to send the magnitude as solved:
+`IntensityCorrection` 0:
 
 ```python
 from pulserver.design import recon_parameters
@@ -497,9 +488,8 @@ from pulserver.recon.handlers.pics import PicsRecon
 PLUGIN = PicsRecon(intensity_correction=False)
 ```
 
-The corrections and the method of each plugin are described in
+The corrections and the method of each plugin are in
 {doc}`../developer-guide/internals/shipped-recons`.
-
 
 ## See also
 

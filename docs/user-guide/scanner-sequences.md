@@ -116,6 +116,9 @@ generated ({ref}`evaluating-a-protocol`).
 
 ```
 
+RF phases and frequencies keep Pulseq's units; their sign convention is in
+{ref}`transmit-phase-convention`.
+
 ## Protocol resolution
 
 {meth}`~pulserver.design.SequencePlugin.listing` is the protocol with its
@@ -283,15 +286,13 @@ option a choice does not offer, is invalid in the same way.
 
 An evaluation that designs the sequence, or a few repetitions of it, states that
 design as its representative `sequence`: the repetitions whose gradients are the
-largest of the scan, such as the views at the edges of k-space, so that what is
-read on them bounds what the scan plays. The design service checks peripheral
-nerve stimulation and slew rate on it, rotated to the prescription, and
-evaluates the protocol again at a lower slew rate while it exceeds them, as
-`generate` does with the whole design ({ref}`scanner-limits`). Without a
-representative sequence, the console shows the protocol at the design limits and
-only `generate` lowers the slew rate. A plugin that sets
+largest of the scan, such as the views at the edges of k-space. The design
+service checks nerve stimulation and slew rate on it, rotated to the
+prescription, and lowers the slew rate as `generate` does
+({ref}`slew-rate-search`). Without a representative sequence, only `generate`
+lowers it. A plugin that sets
 {attr}`~pulserver.design.SequencePlugin.strict_limits` is never designed again:
-its files set `StrictLimits`, and a design past a limit is refused.
+a design past a limit is refused.
 
 {meth}`~pulserver.design.SequencePlugin.generate` builds the sequence of a
 requested protocol. The default calls the sequence function with the arguments
@@ -406,14 +407,6 @@ needs nothing of its own for it ({ref}`scanner-limits`).
 The layout is optional. An evaluation that states none, or none for a
 subsequence, leaves the heating of what it leaves out to the scanner's check
 of the stored design, which refuses a scan that does not fit.
-
-## RF phase and frequency units
-
-Phases and frequencies keep Pulseq's units: an RF phase shape holds cycles, RF
-and ADC phase offsets and RF shim phases are in radians, and frequency offsets
-are in hertz. The ppm offsets are resolved to hertz and radians at the scanner's
-Larmor frequency when the IR is built. The sign convention of transmit phase is
-specified in {ref}`transmit-phase-convention`.
 
 (plugin-options)=
 ## Options

@@ -4,14 +4,14 @@
 :class: tldr
 
 - The proxy rewrites each MRD stream from the design the header names, before any reconstruction code reads it.
-- Every readout gets its counters from your labels, its flags, echo sample and, where k moves, its trajectory.
+- Every readout gets its counters from the sequence's labels, its flags, echo sample and, where k moves, its trajectory.
 - The samples are left as received, except for the field-of-view phase the scanner's offsets cannot apply.
 ```
 
 A scanner plays the IR cache and records samples, so the MRD stream its client
 sends says every readout is line 0 of slice 0. The sequence knows which line,
 slice, echo and navigator each readout is, and where each sample lies in
-k-space. The proxy writes that into the stream, which stays ISMRMRD v1, so your
+k-space. The proxy writes that into the stream, which stays ISMRMRD v1, so a
 recon plugin receives what a Gadgetron reconstruction receives from a product
 sequence. Lesson 6 of the {doc}`Course <../examples/course>` prints the stream
 before and after.
@@ -23,7 +23,7 @@ before and after.
 - **Sets each readout's encoding counters from the Pulseq labels in force at it.**
 
   Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *counters are the labels each readout sees* (`test_enrich.py`); *labels are the values in force at each readout* (`test_mrd_sequence.py`).
-- **Sets the first-in and last-in flags from the counters, and the flags your labels set, such as navigator data.**
+- **Sets the first-in and last-in flags from the counters, and the flags the sequence's labels set, such as navigator data.**
 
   Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *a slice closes once per echo*; *only the last readout of a chain ends the measurement* (`test_enrich.py`).
 - **Describes each encoding space from the sequence: full-echo readout, 2D slices as slices, navigators apart.**
@@ -59,7 +59,7 @@ before and after.
 ## Division of responsibility
 
 - **The scanner's client** sends every readout in play order, dummies and navigators included, with the design identifier and the recon plugin's name ({doc}`../developer-guide/internals/reconstruction-client`).
-- **Your recon plugin** sorts the readouts into k-space by their counters ({doc}`reconstruction`).
+- **The recon plugin** sorts the readouts into k-space by their counters ({doc}`reconstruction`).
 
 ## Method
 

@@ -1,7 +1,7 @@
 """
-=========================
-4. Scanner representation
-=========================
+==========================================
+4. Safety checks and PulSeg representation
+==========================================
 
 When the operator presses *Scan*, pulserver does three things before the
 scanner plays a single block: it designs the whole scan with your sequence
@@ -75,9 +75,9 @@ print("\n".join(problems) or "no problems")
 
 # %%
 # The design is refused. On a scanner the design service then designs it again
-# at a lower slew rate, as this lesson does by hand below; for a plugin that
-# asks to be held strictly, this message is what the operator reads instead
-# of a scan starting, and nothing is played.
+# at a lower slew rate, as this lesson does by hand below; for a strict plugin
+# (``strict_limits``), this message is what the operator reads instead of a
+# scan starting, and nothing is played.
 # :doc:`/explanations/safety-checks` lists every check and what each one
 # needs from the scanner.
 #
@@ -164,10 +164,10 @@ plt.show()
 # --------
 #
 # The scanner does not read the Pulseq file block by block while it plays.
-# pulserver first finds what repeats: the TR, here 6 blocks played once per
-# line and once per dummy TR (64 lines and 25 dummies). It cuts the TR into **segments**, short runs of
-# blocks the scanner prepares once, and lists the order to play them in. The
-# result is the **cache** the scanner loads, written beside the Pulseq file by
+# pulserver first finds what repeats: the TR, played once per line and once
+# per dummy TR. It cuts the TR into **segments**, short runs of blocks the
+# scanner prepares once, and lists the order to play them in. The result is
+# the **cache** the scanner loads, written beside the Pulseq file by
 # :func:`~pulserver.ir.convert`:
 print(ir.convert(path, system).name)
 

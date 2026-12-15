@@ -461,8 +461,8 @@ except ValueError as error:
 #   converted at the boundary.
 # - ``generate()`` decides what plays on *Scan*; a list is a chain, prescans
 #   first.
-# - Without ``evaluate()`` the operator is flying blind: no scan time, and
-#   impossible protocols accepted until *Scan*.
+# - Without ``evaluate()`` the operator sees no scan time, and impossible
+#   protocols are accepted until *Scan*.
 #
 # Task statement
 # --------------

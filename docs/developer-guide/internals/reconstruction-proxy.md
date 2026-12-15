@@ -1,4 +1,4 @@
-# Reconstruction proxy
+# Reconstruction proxy implementation
 
 Reconstruction units, their buffers and images, and the scheduling and
 enrichment of each series by the proxy

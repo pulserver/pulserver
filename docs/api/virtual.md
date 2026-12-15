@@ -1,4 +1,4 @@
-# Virtual scanner
+# Virtual scanner API
 
 The stand-ins for the scanner: the cache played on a phantom's tissue by the
 Fourier engine, the raw data sent as the scanner's reconstruction client sends

@@ -92,13 +92,10 @@ patient safety.
 - **SAR, RF coil heating and gradient heating**, in the vendor's routines,
   from the RF pulses and gradients the interpreter passes on, as for a product
   sequence. Before the design, a scanner may cost them from the RF and
-  gradient layouts an evaluation states ({ref}`grad-layout`). In server mode
-  it may lower the design's gradient amplitude, `design_max_grad`, or its
-  peak B1, `design_max_b1`, which lengthens the pulses and lowers their
-  energy, and, under a *Minimum* TR, lengthen the TR where the plugin pads it
-  in a closing delay ({ref}`padding-block`); the host designs under the
-  limits it is sent, and each file records them. The stored design is costed
-  in every mode, and a scan that does not fit is refused.
+  gradient layouts an evaluation states ({ref}`grad-layout`), and lower
+  `design_max_grad` or `design_max_b1`, or lengthen a padded *Minimum* TR
+  ({ref}`padding-block`). The stored design is costed in every mode, and a
+  scan that does not fit is refused.
 
 ## Method
 
@@ -143,14 +140,11 @@ which sums over the axes. The nerve model responds to a ramp of amplitude step
 $\Delta G$ at slew rate $S$ with $\Delta G / (b\,(c + \Delta G/S))$, for
 rheobase $b$ and chronaxie $c$: a short ramp at a high slew rate stimulates
 less than its slew rate alone suggests, so the slew rate a scan may play
-depends on the amplitudes it ramps. A design whose response under the coil's
-limits exceeds `pns_limit` is designed again at a lower slew rate, chosen from
-the response measured ({doc}`../developer-guide/internals/ir-cache`). The
-console's protocol is evaluated the same way, on the plugin's representative
-sequence, which plays the largest phase encodes of the scan, and the design
-starts at the slew rate that evaluation ended at. A strict plugin is refused
-as designed instead, and states so in its files with the `StrictLimits`
-definition ({doc}`../developer-guide/internals/sequence-definitions`).
+depends on the amplitudes it ramps. A design whose response exceeds
+`pns_limit` is designed again at a lower slew rate chosen from the response
+measured, and the console's protocol is evaluated the same way on the plugin's
+representative sequence ({ref}`slew-rate-search`). A strict plugin is refused
+as designed instead and states so in its `StrictLimits` definition.
 
 ### Limit sources
 

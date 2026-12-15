@@ -1,4 +1,4 @@
-# Reconstruction client
+# Reconstruction client messages
 
 The reconstruction client is the scanner-side program that streams the raw
 data of each series to the reconstruction proxy and returns the images to the

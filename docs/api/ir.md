@@ -1,4 +1,4 @@
-# IR conversion
+# IR conversion API
 
 Segmentation of a Pulseq sequence and its `NextSequence` chain into the binary
 IR cache the scanner interpreter loads beside the sequence file.
