@@ -16,6 +16,13 @@ scanner, and routes the raw data to a reconstruction. Sequences are Pulseq,
 from pypulseqpp or any tool that writes a `.seq` file. Two Python plugins
 define a scan: one designs the sequence, one reconstructs it.
 
+- **Documentation:** <https://pulserver.github.io/pulserver/stable/>
+- **Source code:** <https://github.com/pulserver/pulserver>
+- **Bug reports:** <https://github.com/pulserver/pulserver/issues>
+- **Try it out:** <https://pulserver.github.io/MaRGE/>
+
+## Main features
+
 - **Console parameters.** TE, TR, scan time and refusals update on every
   edit, from one designed repetition.
 - **Checks before playout.** Timing, gradient and slew limits, nerve
