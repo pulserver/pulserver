@@ -1,5 +1,13 @@
 # Protocol resolution
 
+```{admonition} TL;DR
+:class: tldr
+
+- A protocol entry maps a console parameter to an argument of the sequence function, with unit, range and presets.
+- `evaluate` resolves a request (e.g. TE *Minimum*) to the protocol the design achieves, with the scan time and the RF and gradient layouts.
+- Times travel as integer µs, so a resolved protocol resolves to itself.
+```
+
 A scanner console edits a list of parameters, but a sequence is computed from SI arguments, and some of the values the operator sees, such as the shortest echo time, are known only after the sequence has been designed. A request for $T_E$ = *Minimum* is resolved to the protocol the design achieves, and a resolved protocol resolves to itself.
 
 ## Protocol and sequence arguments
@@ -27,7 +35,7 @@ where:
 
 The steps are:
 
-1. Omitted entries take their initial values.
+1. Omitted entries take the `default=` value their entry states.
 2. Wire values become SI arguments in a {class}`~pulserver.design.Protocol`.
 3. `evaluate` returns the achieved protocol, the scan time, a note and, when asked, the layouts. An exception from the sequence function refuses the request and its message is the note.
 

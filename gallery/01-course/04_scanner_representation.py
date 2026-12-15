@@ -33,7 +33,16 @@ import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
-system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+system = pp.Opts(
+    max_grad=50,
+    grad_unit="mT/m",
+    max_slew=200,
+    slew_unit="T/m/s",
+    rf_raster_time=2e-6,
+    grad_raster_time=4e-6,
+    adc_raster_time=2e-6,
+    block_duration_raster=4e-6,
+)
 
 seq = gre2d(system, n_x=64, n_y=64)
 path = Path(tempfile.mkdtemp()) / "gre2d.seq"
@@ -119,7 +128,16 @@ plt.show()
 #
 # Design at a lower slew rate and check against the same scanner. A scanner
 # can send such a design limit (``design_max_slew``).
-gentle = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=100, slew_unit="T/m/s")
+gentle = pp.Opts(
+    max_grad=50,
+    grad_unit="mT/m",
+    max_slew=100,
+    slew_unit="T/m/s",
+    rf_raster_time=2e-6,
+    grad_raster_time=4e-6,
+    adc_raster_time=2e-6,
+    block_duration_raster=4e-6,
+)
 
 seq = gre2d(gentle, n_x=64, n_y=64)
 seq.write(path)
@@ -257,7 +275,7 @@ plt.show()
 #
 # .. code-block:: text
 #
-#    Design pypulseqpp's gre2d at 64 x 64 for a 40 mT/m, 150 T/m/s scanner and
+#    Design pypulseqpp's gre2d at 64 x 64 for a 50 mT/m, 200 T/m/s scanner with GE rasters and
 #    check it with pulserver.ir.check_limits against a chronaxie PNS model
 #    (chronaxie 360 us, rheobase 20 T/m/s, alpha 0.333). If it is refused,
 #    redesign it at 100 T/m/s and check again. Convert the accepted design

@@ -336,7 +336,8 @@ above govern docstrings.
 | `docs/misc/` | Licensing, related projects, contributors | |
 
 The prose style of one type is not carried into another. An explanation page
-teaches one concept from zero: an opening that states the problem, sections in
+teaches one concept from zero: a TL;DR of three or four bullets under the
+title, an opening that states the problem, sections in
 teaching order with every equation followed by its symbol list, a worked
 example, figures, one note box naming the API objects and one tip box naming
 the gallery example; every heading names a concept, and the index is a bare
@@ -361,8 +362,10 @@ applications, advanced branches or specialised workflows that are not
 necessary for that core competence. `docs/examples/index.md` carries a Course
 table and a Tours table, which `tests/test_docs.py` holds to the gallery.
 
-`tests/test_docs.py` holds every explanation page to that layout: no TL;DR, no
-Capabilities list, no second person, one note and one tip.
+`tests/test_docs.py` holds every explanation page to that layout: a TL;DR
+admonition under the title, no Capabilities list, no second person, one note
+and one tip; and every gallery script to a **Learning objectives** list in its
+opening.
 
 Figures take their typography, size and layout from `docs/figure_style.py`,
 which sphinx-gallery applies before each script: no script sets font sizes,

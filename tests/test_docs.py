@@ -130,9 +130,14 @@ TLDR = "```{admonition} TL;DR\n:class: tldr\n"
 
 
 @pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
-def test_an_explanation_has_no_tldr_capabilities_or_second_person(page):
+def test_an_explanation_opens_with_a_tldr_and_has_no_capabilities_or_second_person(
+    page,
+):
     text = page.read_text()
-    assert "TL;DR" not in text
+    title, rest = text.split("\n", 1)
+    assert title.startswith("# ")
+    assert rest.lstrip("\n").startswith(TLDR)
+    assert text.count("TL;DR") == 1
     assert "\n## Capabilities" not in text
     assert not re.search(r"\byou(r|rs)?\b", text, flags=re.I), "uses the second person"
 
@@ -142,6 +147,15 @@ def test_an_explanation_ends_with_one_note_and_one_tip(page):
     text = page.read_text()
     assert text.count("```{note}") == 1
     assert text.count("```{tip}") == 1
+
+
+GALLERY_SCRIPTS = sorted(GALLERY.glob("*/[0-9]*.py"))
+
+
+@pytest.mark.parametrize("script", GALLERY_SCRIPTS, ids=lambda script: script.stem)
+def test_a_gallery_script_states_its_learning_objectives_in_its_opening(script):
+    opening = script.read_text().split('"""', 2)[1]
+    assert "**Learning objectives**\n\n- " in opening
 
 
 def test_no_landing_page_carries_a_tldr():

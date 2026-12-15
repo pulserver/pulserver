@@ -7,6 +7,13 @@ This tour writes the ``evaluate()`` of a 3D gradient echo with
 :doc:`pulserver.tools </api/tools>` and the layouts of :doc:`pulserver.design </api/design>`, and checks
 each value against the whole scan.
 
+**Learning objectives**
+
+- Design only the centre and edge views of a 3D encoding.
+- Read the achieved TE and TR from that design.
+- State the RF and gradient layouts of the scan from one repetition.
+- Count the scan time without designing the scan.
+
 **Prerequisites:** lessons 2 and 3 of the :doc:`course </examples/course>`.
 
 The sequence is pypulseqpp's ``gre3d``, one view per TR. ``evaluate()``
@@ -25,7 +32,16 @@ import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre3D_sequence import gre3d
 
-system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+system = pp.Opts(
+    max_grad=50,
+    grad_unit="mT/m",
+    max_slew=200,
+    slew_unit="T/m/s",
+    rf_raster_time=2e-6,
+    grad_raster_time=4e-6,
+    adc_raster_time=2e-6,
+    block_duration_raster=4e-6,
+)
 args = {
     "flip_angle_deg": 12.0,
     "n_x": 128,

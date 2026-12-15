@@ -1,5 +1,13 @@
 # PulSeg representation
 
+```{admonition} TL;DR
+:class: tldr
+
+- A scanner prepares a few waveforms and plays them many times; a sequence is converted into that form.
+- The model is PulSeg's: base blocks, virtual segments, segment instances and the execution stream.
+- Between repetitions only gradient amplitudes and the RF and ADC phase and frequency change.
+```
+
 A scanner does not hold thousands of distinct waveforms. It prepares a few and plays them many times, changing only what each repetition needs. The checked gradient echo is converted into that form, in the terms of PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)): base blocks, virtual segments, segment instances and the execution stream, with the RF phase convention the cache uses.
 
 ## Distinct waveforms

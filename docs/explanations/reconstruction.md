@@ -1,5 +1,13 @@
 # Reconstruction units
 
+```{admonition} TL;DR
+:class: tldr
+
+- A reconstruction plugin has two kinds of steps: gadgets on each readout as it arrives, and a `recon` function on gathered k-space.
+- A unit is the k-space collected up to a trigger flag, such as the last readout of a slice.
+- Returned images carry the geometry of the acquisition.
+```
+
 An MR reconstruction processes data in two ways. Some steps act on a readout as it arrives: removing the readout oversampling, whitening the noise, compressing the receiver channels. Others need k-space gathered: a Fourier transform, a parallel-imaging solve, a coil-sensitivity estimate. A reconstruction plugin expresses both, and returns images that carry the geometry of the acquisition.
 
 ## Gadgets and units

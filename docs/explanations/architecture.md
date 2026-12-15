@@ -1,5 +1,13 @@
 # Scan pipeline and design store
 
+```{admonition} TL;DR
+:class: tldr
+
+- A scan passes three stages: design, playout on the scanner, reconstruction.
+- pulserver runs them in two services, the design host and the reconstruction proxy, joined by a design store.
+- Each design is stored once under the digest of what it depends on, and the raw data name it.
+```
+
 An MR scan passes through three stages on different computers: the sequence is designed, the scanner plays it, and the digitized signals are reconstructed into images. pulserver runs a Pulseq sequence through these stages on a clinical scanner as if it were a product sequence: it answers the console while the operator edits the protocol, checks and converts the design into what the scanner plays, and completes and reconstructs the raw data.
 
 A typical exam is a calibration scan followed by a 2D spoiled gradient echo, `gre2d`, of 2 interleaved slices and a 64 x 64 matrix, with $T_E$ set to *Minimum* and the slices prescribed 45° oblique. The stages of such an exam run in two services, joined by a design store.

@@ -48,10 +48,14 @@ from pulserver.protocol import UIParam, format_values, parse_listing
 
 system = """[Limits]
 B0: 3.0
-max_grad: 40
+max_grad: 50
 grad_unit: mT/m
-max_slew: 150
+max_slew: 200
 slew_unit: T/m/s
+rf_raster_time: 2e-6
+grad_raster_time: 4e-6
+adc_raster_time: 2e-6
+block_duration_raster: 4e-6
 [Limits End]
 """
 store = Path(tempfile.mkdtemp())
