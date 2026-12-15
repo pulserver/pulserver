@@ -263,10 +263,12 @@ class RampSampling(Gadget):
         return ramp
 
     def _ramp_of(self, k, columns, fov, delay, dwell):
+        # The gradient delay, in sample intervals.
+        samples = 0.0
         if delay and dwell:
-            k = delayed(k, delay / (1e-6 * float(dwell)))
+            samples = delay / (1e-6 * float(dwell))
         positions = k * fov / columns
-        key = positions.tobytes()
+        key = (positions.tobytes(), samples)
         if key not in self.operators:
             import torch
             from bartorch import tools
@@ -275,26 +277,13 @@ class RampSampling(Gadget):
             if positions[-1] < positions[0]:
                 grid = grid[::-1]
             operator = tools.epi_ramp_operator(
-                torch.from_numpy(positions), torch.from_numpy(grid.copy()), columns
+                torch.from_numpy(positions),
+                torch.from_numpy(grid.copy()),
+                columns,
+                delay=samples,
             )
             self.operators[key] = operator.numpy().T.astype(np.complex64)
         return self.operators[key], bool(positions[-1] < positions[0])
-
-
-def delayed(k: np.ndarray, samples: float) -> np.ndarray:
-    """Return the trajectory ``k`` sampled ``samples`` sample intervals earlier, as a delayed gradient plays it.
-
-    ``k[i]`` becomes the designed trajectory at ``i - samples``, interpolated
-    linearly between samples and extrapolated linearly past the first and the
-    last.
-    """
-    index = np.arange(k.size, dtype=np.float64) - samples
-    inner = np.interp(index, np.arange(k.size), k)
-    before = index < 0
-    after = index > k.size - 1
-    inner[before] = k[0] + (k[1] - k[0]) * index[before]
-    inner[after] = k[-1] + (k[-1] - k[-2]) * (index[after] - (k.size - 1))
-    return inner
 
 
 def _echo_index(acquisition) -> int:
