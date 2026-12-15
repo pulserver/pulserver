@@ -200,15 +200,11 @@ class Bssfp2D(SequencePlugin):
         gating = _gating(protocol)
         n_dummy = _dummies(args, tr, gating)
         frames = args["n_phases"] if gating == "none" else 1
-        played = frames * lines
-        if frames_lines:
-            played = sum(frames_lines)
+        played = sum(frames_lines) if frames_lines else frames * lines
         train = once + (n_dummy + played - 1) * tr
         # A frame of an ungated cine plays every line once; a gated one's
         # cardiac phase plays the lines of a segment.
-        frame_time = None
-        if args["n_phases"] > 1:
-            frame_time = lines * tr
+        frame_time = lines * tr if args["n_phases"] > 1 else None
         if gating != "none":
             g = _segmented(args, tr, protocol)
             frame_time = g["views_per_segment"] * tr
@@ -313,11 +309,7 @@ def _interleaved_lines(args) -> list[int]:
     kept = max(args["ry"], round(args["n_y"] * args["phase_resolution"]))
     first = args["n_y"] // 2 - kept // 2
     central = [line for line in lines if first <= line < first + kept]
-    counts = []
-    for frame in range(args["n_phases"]):
-        frame_lines = central[frame % args["ry"] :: args["ry"]]
-        counts.append(len(frame_lines))
-    return counts
+    return [len(central[f % args["ry"] :: args["ry"]]) for f in range(args["n_phases"])]
 
 
 def _dummies(args, tr: float, gating: str) -> int:
@@ -399,5 +391,4 @@ def _gated(system, protocol) -> dict:
     line = design_clear_of_forbidden_bands(
         bssfp2d, system, _one_line_arguments(args, protocol)
     )
-    arguments_.update(_segmented(args, line.definitions["TR"][0], protocol))
-    return arguments_
+    return arguments_ | _segmented(args, line.definitions["TR"][0], protocol)

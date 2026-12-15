@@ -143,9 +143,7 @@ class RampSampling(Gadget):
 
     def space_geometry(self, space):
         """Return the ``(columns, fov)`` of encoding space ``space``'s readout grid, ``fov`` in m; ``None`` for a space without geometry."""
-        if 0 <= space < len(self.geometry):
-            return self.geometry[space]
-        return None
+        return self.geometry[space] if 0 <= space < len(self.geometry) else None
 
     def operator(self, acquisition, samples):
         """Return the matrix that takes a readout of ``samples`` samples onto its space's readout grid, as this gadget does, and whether the grid runs reversed.
@@ -208,14 +206,11 @@ class RampSampling(Gadget):
     def _on_grid(self, acquisition, columns):
         """Set the ``center_sample`` and discards of a readout already on its grid of ``columns`` points, as :meth:`resample` sets them."""
         ramp = self._ramp(acquisition)
-        reverse = False
-        if ramp is not None:
-            reverse = bool(ramp[1])
-        acquisition.center_sample = columns // 2
-        if reverse:
-            acquisition.center_sample = columns - 1 - columns // 2
-        acquisition.discard_pre = 0
-        acquisition.discard_post = 0
+        reverse = bool(ramp[1]) if ramp is not None else False
+        acquisition.center_sample = (
+            columns - 1 - columns // 2 if reverse else columns // 2
+        )
+        acquisition.discard_pre = acquisition.discard_post = 0
 
     def resample(self, acquisition, data, delay_s=None):
         """Return one readout resampled onto its space's readout grid, the trajectory delayed by ``delay_s``.
@@ -229,11 +224,10 @@ class RampSampling(Gadget):
             return data
         matrix, reverse = ramp
         columns = matrix.shape[1]
-        acquisition.center_sample = columns // 2
-        if reverse:
-            acquisition.center_sample = columns - 1 - columns // 2
-        acquisition.discard_pre = 0
-        acquisition.discard_post = 0
+        acquisition.center_sample = (
+            columns - 1 - columns // 2 if reverse else columns // 2
+        )
+        acquisition.discard_pre = acquisition.discard_post = 0
         return data @ matrix
 
     def _ramp(self, acquisition, delay_s=None):
@@ -245,9 +239,7 @@ class RampSampling(Gadget):
         if self.geometry[space] is None:
             return None
         columns, fov = self.geometry[space]
-        delay = self.delay_s
-        if delay_s is not None:
-            delay = float(delay_s)
+        delay = self.delay_s if delay_s is None else float(delay_s)
         k = np.asarray(traj, dtype=np.float64)[:, 0]
         dwell = acquisition_label(acquisition, "sample_time_us", None)
         # The readouts of one polarity share their trajectory: the delay and
@@ -381,9 +373,7 @@ class EpiPhaseCorrection(Gadget):
         self.navigator_profiles = {}
         self.line_operators = {}
         stated = _navigator_echo_scale(getattr(context, "header", None))
-        self.echo_scale = 1.0
-        if stated is not None:
-            self.echo_scale = stated
+        self.echo_scale = 1.0 if stated is None else stated
         self.echo_scale_stated = stated is not None
         self.pair_scale = _pair_navigator_scale(getattr(context, "header", None))
         self.excitation = None
@@ -411,15 +401,10 @@ class EpiPhaseCorrection(Gadget):
         if self._delay_fitted or self.ramp is None:
             return
         self._delay_fitted = True
-        has_trajectory = False
-        for acquisition, _, _ in collected:
-            if np.size(getattr(acquisition, "traj", None)) > 1:
-                has_trajectory = True
-        if not has_trajectory:
+        if not any(np.size(getattr(a, "traj", None)) > 1 for a, _, _ in collected):
             return
         step = DELAY_STEP_S
-        delays = [0.0, step]
-        terms = [linear_term(0.0), linear_term(step)]
+        delays, terms = [0.0, step], [linear_term(0.0), linear_term(step)]
         for _ in range(DELAY_ITERATIONS):
             slope = (terms[-1] - terms[-2]) / (delays[-1] - delays[-2])
             if not np.isfinite(slope) or slope == 0.0:
@@ -451,10 +436,7 @@ class EpiPhaseCorrection(Gadget):
             echoes = [echo for echo, _ in collected]
             lines = [line for _, line in collected]
             polarity = [reverse for _, _, reverse in lines]
-            rows = []
-            for row, flag in enumerate(polarity):
-                if flag:
-                    rows.append(row)
+            rows = [r for r, flag in enumerate(polarity) if flag]
 
             def fit(delay=None, lines=lines, polarity=polarity):
                 return tools.estimate_epi_echo_phase(
@@ -474,14 +456,10 @@ class EpiPhaseCorrection(Gadget):
                     error,
                 )
                 continue
-            table = {}
-            for row, echo in enumerate(echoes):
-                table[echo] = coefficients[row]
-            reversed_echoes = []
-            for echo, flag in zip(echoes, polarity, strict=True):
-                if flag:
-                    reversed_echoes.append(echo)
-            last = max(reversed_echoes, default=None)
+            table = {echo: coefficients[row] for row, echo in enumerate(echoes)}
+            last = max(
+                (e for e, r in zip(echoes, polarity, strict=True) if r), default=None
+            )
             self.references[location] = (table, last)
             self.latest = location
             _log.info(
@@ -507,9 +485,7 @@ class EpiPhaseCorrection(Gadget):
         echo = _echo_index(acquisition)
         if echo in table:
             return table[echo]
-        if last is None:
-            return None
-        return table[last]
+        return None if last is None else table[last]
 
     def __call__(self, acquisition, data):
         import torch
@@ -544,8 +520,7 @@ class EpiPhaseCorrection(Gadget):
             samples = data.shape[-1]
             acquisition.center_sample = samples - 1 - echo_centre(acquisition, samples)
             before, after = discards(acquisition)
-            acquisition.discard_pre = after
-            acquisition.discard_post = before
+            acquisition.discard_pre, acquisition.discard_post = after, before
             phase = self._reference_phase(acquisition)
             if phase is None:
                 phase = self.phase
@@ -561,9 +536,7 @@ class EpiPhaseCorrection(Gadget):
         if self.excitation is not None and scale is not None:
             excitation = self.excitation * scale
             if reverse:
-                if phase is not None:
-                    excitation = phase + excitation
-                phase = excitation
+                phase = excitation if phase is None else phase + excitation
             else:
                 # A forward line takes the phase correct_lines gives a
                 # reversed one, flipped back into its own order first.
@@ -716,8 +689,7 @@ EPI_UNIT_ENDS = (
 )
 
 #: First trial delay of the read gradient (s), and the secant steps after it.
-DELAY_STEP_S = 1e-6
-DELAY_ITERATIONS = 3
+DELAY_STEP_S, DELAY_ITERATIONS = 1e-6, 3
 
 #: Largest read-gradient delay (s) applied to the trajectory; a larger fit
 #: points at a reference that does not describe the train.
@@ -929,35 +901,28 @@ class Epi2dRecon(PicsRecon):
         t2star: float | None = PAIR_T2STAR,
         jacobian_weight: float | None = None,
     ) -> None:
-        linear_iterations = EPI_LINEAR_ITERATIONS
-        if iterations is not None:
-            linear_iterations = int(iterations)
         super().__init__(
             0.0,
-            linear_iterations,
+            EPI_LINEAR_ITERATIONS if iterations is None else int(iterations),
             virtual_coils,
             kspace_filter=kspace_filter,
             gradient_unwarp=gradient_unwarp,
             intensity_correction=intensity_correction,
         )
         self.triggers = {"imaging": EPI_UNIT_ENDS}
-        self.l2 = EPI_LINEAR_L2
-        if l2 is not None:
-            self.l2 = float(l2)
-        self.shot_iterations = SHOT_PHASE_CG_ITERATIONS
-        if iterations is not None:
-            self.shot_iterations = int(iterations)
+        self.l2 = EPI_LINEAR_L2 if l2 is None else float(l2)
+        self.shot_iterations = (
+            SHOT_PHASE_CG_ITERATIONS if iterations is None else int(iterations)
+        )
         self.shot_phase = bool(shot_phase)
         if jacobian_weight is not None and not 0.0 < jacobian_weight <= 1.0:
             raise ValueError(f"jacobian_weight is in (0, 1], got {jacobian_weight}")
         if t2star is not None and not t2star > 0.0:
             raise ValueError(f"t2star is positive, got {t2star}")
-        self.t2star = None
-        if t2star is not None:
-            self.t2star = float(t2star)
-        self.jacobian_weight = None
-        if jacobian_weight is not None:
-            self.jacobian_weight = float(jacobian_weight)
+        self.t2star = None if t2star is None else float(t2star)
+        self.jacobian_weight = (
+            None if jacobian_weight is None else float(jacobian_weight)
+        )
         self.jacobian = {}
         self.pair_jacobian = {}
         self.pair_geometry = PairGeometry()
@@ -1009,11 +974,10 @@ class Epi2dRecon(PicsRecon):
         self.single_band_references = []
         self._skips_logged = set()
         self.diffusion = DiffusionMaps.from_header(context.header)
-        scan_echo_time = None
-        if self.diffusion is None:
-            scan_echo_time = _pair_echo_time(context.header)
         self.jacobian = jacobian_options(
-            self.jacobian_weight, self.t2star, scan_echo_time
+            self.jacobian_weight,
+            self.t2star,
+            None if self.diffusion is not None else _pair_echo_time(context.header),
         )
         self.pair_geometry = PairGeometry.from_header(context.header)
         # The field is fitted at the pair's own echo time where the header
@@ -1034,9 +998,11 @@ class Epi2dRecon(PicsRecon):
         if not weighting:
             weighting = "the full Jacobian"
         _log.info("susceptibility field and unwarp weighted by %s", weighting)
-        self.hysco = None
-        if importlib.util.find_spec(PYHYSCO_PACKAGE) is None:
-            self.hysco = f"PyHySCO is not installed (no package {PYHYSCO_PACKAGE})"
+        self.hysco = (
+            None
+            if importlib.util.find_spec(PYHYSCO_PACKAGE) is not None
+            else f"PyHySCO is not installed (no package {PYHYSCO_PACKAGE})"
+        )
 
     def unit_image(self, context, data):
         if data.data is None:
@@ -1063,9 +1029,11 @@ class Epi2dRecon(PicsRecon):
         volume = kspace if kspace.ndim == 4 else kspace[:, None]
         volume = torch.from_numpy(np.ascontiguousarray(volume, dtype=np.complex64))
         in_plane = self._band_positions(data, volume.shape[1]) is not None
-        shots = None
-        if self.shot_phase and (in_plane or volume.shape[1] == 1):
-            shots = shot_masks(data.data, tuple(volume.shape[1:]))
+        shots = (
+            shot_masks(data.data, tuple(volume.shape[1:]))
+            if self.shot_phase and (in_plane or volume.shape[1] == 1)
+            else None
+        )
         maps = self._maps(context, data, volume, segmented=shots is not None)
         location = int(data.counters.get("slice", 0))
         unit_set = int(data.counters.get("set", 0))
@@ -1081,9 +1049,8 @@ class Epi2dRecon(PicsRecon):
         filled = None
         if shots is None:
             filled = self._planes_grappa_filled(volume, data, in_plane, context.device)
-        self.solver = "SENSE"
+        self.solver = "GRAPPA" if filled is not None else "SENSE"
         if filled is not None:
-            self.solver = "GRAPPA"
             self.shot_segments = None
             image = coil_combined(filled, maps)
         else:
@@ -1094,14 +1061,13 @@ class Epi2dRecon(PicsRecon):
                     pair_template = self._pair_template(data, volume)
                     templates.append(("its field pair's forward planes", pair_template))
             image = self._solved(volume, maps, context, reference, shots, templates)
-        one_plane = volume.shape[1] == 1
-        needs_full_maps = (
+        if (
             shots is not None
             and unit_set == SBREF_SET
-            and one_plane
+            and volume.shape[1] == 1
             and location not in self.full_resolution_maps
-        )
-        if needs_full_maps and fully_encoded(volume[:, 0]):
+            and fully_encoded(volume[:, 0])
+        ):
             image = self._maps_after_shots(context, data, volume, location, maps.dtype)
         if unit_set == SBREF_SET:
             self.phase_references[location] = image
@@ -1139,10 +1105,7 @@ class Epi2dRecon(PicsRecon):
         if kspace.ndim == 3:
             image = image[0]
         resized = bartorch.resize(torch.as_tensor(image), shape[-image.ndim :]).numpy()
-        filter_axes = None
-        if in_plane:
-            filter_axes = (-2, -1)
-        return self._filtered(resized, filter_axes)
+        return self._filtered(resized, (-2, -1) if in_plane else None)
 
     def _from_single_band_references(self, data, volume, maps, reference):
         """Return a multiband unit's maps and the image its shot phases are fitted against, each band's from its slice's SBRef where one is stored.
@@ -1176,22 +1139,17 @@ class Epi2dRecon(PicsRecon):
         corrected = volume
         device = getattr(context, "device", None)
         if self.shot_segments is not None:
-            on = volume.device
-            if device is not None:
-                on = torch.device(device)
+            on = torch.device(device) if device is not None else volume.device
             masks, phases = self.shot_segments
             corrected = shot_corrected(volume.to(on), masks.to(on), phases.to(on)).cpu()
         voxel_mm = _voxel_mm(context, data)
         fitted = full_resolution_maps(corrected[:, 0], None, device, voxel_mm)
         fitted = fitted[:, None].to(dtype)
         self.full_resolution_maps[location] = fitted
-        shot_note = ""
-        if self.shot_segments is not None:
-            shot_note = ", its shot phases removed"
         _log.info(
             "coil maps of slice %d fitted to its fully encoded SBRef%s",
             location,
-            shot_note,
+            "" if self.shot_segments is None else ", its shot phases removed",
         )
         return coil_combined(corrected, fitted)
 
@@ -1216,10 +1174,11 @@ class Epi2dRecon(PicsRecon):
         for position in plane_positions(
             buffer.reference, buffer.space, volume.shape[1]
         ):
-            found = []
-            for along, image in self.pair_planes:
-                if abs(along - position) <= BAND_TOLERANCE_MM:
-                    found.append(image)
+            found = [
+                image
+                for along, image in self.pair_planes
+                if abs(along - position) <= BAND_TOLERANCE_MM
+            ]
             if not found:
                 return None
             planes.append(_on_plane(found[-1], tuple(volume.shape[2:]))[None])
@@ -1286,8 +1245,7 @@ class Epi2dRecon(PicsRecon):
         location = int(unit.counters.get("slice", 0))
         if kspace.shape[0] == 1:
             stored = ExamImage.from_unit(image, context, unit)
-            matrix_yx = tuple(stored.geometry["matrix_size"][1::-1])
-            if stored.data.shape[-2:] == matrix_yx:
+            if stored.data.shape[-2:] == tuple(stored.geometry["matrix_size"][1::-1]):
                 images = context.exam.get(BODY_COIL_IMAGES) or ReceiveFields()
                 images.add(stored)
                 context.exam.set(BODY_COIL_IMAGES, images)
@@ -1295,9 +1253,7 @@ class Epi2dRecon(PicsRecon):
             return
         start = time.perf_counter()
         bodies = context.exam.get(BODY_COIL_IMAGES)
-        body = None
-        if bodies is not None:
-            body = bodies.resample_to_unit(context, unit)
+        body = None if bodies is None else bodies.resample_to_unit(context, unit)
         if body is not None:
             body = bartorch.resize(torch.as_tensor(body), image.shape).numpy()
             field = body_coil_receive_field(image, body)
@@ -1322,8 +1278,7 @@ class Epi2dRecon(PicsRecon):
                 tuple(unit.ref.space.recon_fov[-2:]),
             )
             stored = ExamImage.from_unit(field, context, unit)
-            matrix_yx = tuple(stored.geometry["matrix_size"][1::-1])
-            if stored.data.shape[-2:] == matrix_yx:
+            if stored.data.shape[-2:] == tuple(stored.geometry["matrix_size"][1::-1]):
                 fields = context.exam.get(RECEIVE_FIELDS) or ReceiveFields()
                 fields.add(stored)
                 context.exam.set(RECEIVE_FIELDS, fields)
@@ -1343,11 +1298,7 @@ class Epi2dRecon(PicsRecon):
                 location,
             )
             return
-        extents = []
-        for n in shape:
-            if n > 1:
-                extents.append(n)
-        squeezed = tuple(extents)
+        squeezed = tuple(n for n in shape if n > 1)
         if len(squeezed) != 2:
             return
         if field.shape != squeezed:
@@ -1380,8 +1331,7 @@ class Epi2dRecon(PicsRecon):
         by ``iterations`` conjugate-gradient steps from zero at ``l2``.
         """
         sampled = volume.abs().sum(dim=0) > 0
-        segments = None
-        start = None
+        segments, start = None, None
         if shots is not None:
             if templates is None:
                 templates = [("its SBRef", reference)]
@@ -1389,13 +1339,11 @@ class Epi2dRecon(PicsRecon):
                 volume, maps, sampled, shots, templates, context, self.l2
             )
         self.shot_segments = segments
-        fills = _fills_acquired_range(sampled.numpy())
-        if partial_fourier_axes(sampled.numpy()):
-            fills = False
+        fills = _fills_acquired_range(sampled.numpy()) and not partial_fourier_axes(
+            sampled.numpy()
+        )
         if fills:
-            if segments is None:
-                return coil_combined(volume, maps)
-            return start
+            return coil_combined(volume, maps) if segments is None else start
         if start is not None:
             return start
         unfolded = self._unfolded(volume, maps, sampled, context, self.l2)
@@ -1425,13 +1373,8 @@ class Epi2dRecon(PicsRecon):
         if bool(sampled.all()) or data.data is None:
             return None
         home = volume.device
-        on = home
-        if device:
-            on = torch.device(device)
+        on = torch.device(device) if device else home
         reversed_ = int(data.counters.get("set", 0)) in REVERSED_SETS
-        polarity = 0
-        if reversed_:
-            polarity = 1
         positions = plane_positions(
             data.data.reference, data.data.space, volume.shape[1]
         )
@@ -1448,7 +1391,7 @@ class Epi2dRecon(PicsRecon):
                 filled.append(plane)
                 continue
             calibration = _slice_calibration(
-                self.slice_calibrations, position, polarity
+                self.slice_calibrations, position, 1 if reversed_ else 0
             )
             if calibration is None:
                 return None
@@ -1492,18 +1435,16 @@ class Epi2dRecon(PicsRecon):
         )
         kernels = self.grappa_kernels.get(key)
         if kernels is None:
-            stored = []
-            for unit_set, along, kspace in self.single_band_kspace:
-                stored.append((unit_set - SBREF_SET, along, kspace))
-            polarity = 0
-            if reversed_:
-                polarity = 1
             references = []
             for position in positions:
-                reference = _slice_calibration(stored, position, polarity)
-                if reference is None:
-                    return None
-                if reference.shape[-2:] != tuple(volume.shape[-2:]):
+                reference = _slice_calibration(
+                    [(s - SBREF_SET, a, k) for s, a, k in self.single_band_kspace],
+                    position,
+                    1 if reversed_ else 0,
+                )
+                if reference is None or reference.shape[-2:] != tuple(
+                    volume.shape[-2:]
+                ):
                     return None
                 references.append(torch.as_tensor(reference)[:, lines.cpu()])
             kernels = tools.slice_grappa_kernel(
@@ -1525,9 +1466,7 @@ class Epi2dRecon(PicsRecon):
         """Return the unit's image by :class:`bartorch.apps.SenseUnfolding`, kept for later units of the same maps and sampling, or ``None`` where the lattice calls for conjugate gradients."""
         import collections
 
-        grid = tuple(volume.shape[1:])
-        if volume.shape[1] == 1:
-            grid = tuple(volume.shape[2:])
+        grid = tuple(volume.shape[2:] if volume.shape[1] == 1 else volume.shape[1:])
         pattern = sampled.reshape(grid)
         key = (
             _fingerprint(maps),
@@ -1542,9 +1481,7 @@ class Epi2dRecon(PicsRecon):
             unfolding = cache[key]
         else:
             unfolding = self._unfolding(maps, pattern, grid, context, l2)
-            cost = 0
-            if unfolding is not None:
-                cost = unfolding.inverse.numel() * 8
+            cost = 0 if unfolding is None else unfolding.inverse.numel() * 8
             cache[key] = unfolding
             limit = max(EPI_UNFOLD_CACHE_BYTES, cost)
             while len(cache) > 1:
@@ -1567,9 +1504,7 @@ class Epi2dRecon(PicsRecon):
         import torch
         from bartorch import apps
 
-        on = maps.device
-        if context.device:
-            on = torch.device(context.device)
+        on = torch.device(context.device) if context.device else maps.device
         max_set = min(EPI_UNFOLD_MAX_SET, EPI_UNFOLD_MAX_BYTES // (8 * math.prod(grid)))
         try:
             unfolding = apps.SenseUnfolding(
@@ -1614,9 +1549,7 @@ class Epi2dRecon(PicsRecon):
 
         begin = time.perf_counter()
         device = context.device
-        on = volume.device
-        if device is not None:
-            on = torch.device(device)
+        on = torch.device(device) if device is not None else volume.device
         placed = (volume.to(on), maps.to(on), masks.to(on))
         steps = self.shot_iterations
         merged = cg_sense(volume, maps, sampled, steps, device, l2=l2)
@@ -1638,18 +1571,18 @@ class Epi2dRecon(PicsRecon):
                 shots=(masks, torch.exp(1j * phases).cpu()),
             ).to(on)
 
-        starts = []
-        for name, image in templates:
-            if image is not None and tuple(image.shape) == tuple(volume.shape[1:]):
-                starts.append((name, image))
+        starts = [
+            (name, image)
+            for name, image in templates
+            if image is not None and tuple(image.shape) == tuple(volume.shape[1:])
+        ]
         if not starts:
             first = masks[0][..., None].expand(sampled.shape) & sampled
             first_shot = cg_sense(volume * first, maps, first, steps, device, l2=l2)
             starts = [("its first shot alone", first_shot)]
         best = None
         for against, template in starts:
-            image = matched_template(template.to(on), merged.to(on))
-            phases = flat
+            image, phases = matched_template(template.to(on), merged.to(on)), flat
             residual = math.inf
             for _ in range(SHOT_PHASE_ITERATIONS):
                 fitted = fit_shot_phases(*placed, image, phases, basis)
@@ -1657,10 +1590,7 @@ class Epi2dRecon(PicsRecon):
                 lower = tools.shot_residual(*placed, solved, fitted)
                 if lower >= residual:
                     break
-                previous = residual
-                image = solved
-                phases = fitted
-                residual = lower
+                image, phases, previous, residual = solved, fitted, residual, lower
                 if previous - residual < SHOT_PHASE_TOLERANCE * previous:
                     break
             _log.info(
@@ -1675,19 +1605,15 @@ class Epi2dRecon(PicsRecon):
                 best = (residual, phases, image, against)
         seconds = time.perf_counter() - begin
         if best is None or not best[0] < before:
-            reference_note = ""
-            if not starts:
-                reference_note = ": it has no reference image"
             _log.info(
                 "a unit of %d shots is solved as one%s (%.2f s)",
                 count,
-                reference_note,
+                "" if starts else ": it has no reference image",
                 seconds,
             )
             return None, merged
         residual, phases, image, against = best
-        phases = phases.cpu()
-        image = image.cpu()
+        phases, image = phases.cpu(), image.cpu()
         _log.info(
             "shot phases of a unit of %d shots kept, fitted against %s: data "
             "residual %.3f, %.3f solved as one, in %.2f s",
@@ -1763,13 +1689,10 @@ class Epi2dRecon(PicsRecon):
         )
         refined = refined[:, None].to(maps.device, maps.dtype)
         self.full_resolution_maps[location] = refined
-        filled_note = ""
-        if calibration is not None:
-            filled_note = "SPIRiT-filled "
         _log.info(
             "coil maps of slice %d fitted at full resolution to its %sSBRef in %.2f s",
             location,
-            filled_note,
+            "" if calibration is None else "SPIRiT-filled ",
             time.perf_counter() - start,
         )
         return refined
@@ -1783,9 +1706,7 @@ class Epi2dRecon(PicsRecon):
         for entry_set, along, values in self.slice_calibrations:
             if abs(along - position) <= BAND_TOLERANCE_MM:
                 found.append((entry_set != 0, values))
-        if not found:
-            return None
-        return min(found, key=lambda entry: entry[0])[1]
+        return min(found, key=lambda entry: entry[0])[1] if found else None
 
     def recon(self, context: ReconContext, branch: str, data: ReconData):
         del branch
@@ -1839,9 +1760,7 @@ class Epi2dRecon(PicsRecon):
             "PYTHON",
             self.solver,
         ]
-        planes = None
-        if image.ndim == 3:
-            planes = self._band_positions(data, image.shape[0])
+        planes = self._band_positions(data, image.shape[0]) if image.ndim == 3 else None
         if corrections is not None:
             image = corrections.unwarped(image, context, data, planes)
             history += corrections.applied()
@@ -1893,15 +1812,14 @@ class Epi2dRecon(PicsRecon):
                 )
         planes.sort(key=lambda plane: plane[0])
         space = pairs[0][1]
-        voxel_sizes = []
-        for fov, n in zip(space.recon_fov, space.recon_matrix, strict=False):
-            voxel_sizes.append(1e3 * fov / n)
-        voxel = tuple(voxel_sizes)[-2:]
+        voxel = tuple(
+            1e3 * fov / n
+            for fov, n in zip(space.recon_fov, space.recon_matrix, strict=False)
+        )[-2:]
         image = np.stack([plane[3] for plane in planes])
         reference = np.stack([plane[4] for plane in planes])
         if len(planes) == 1:
-            image = image[0]
-            reference = reference[0]
+            image, reference = image[0], reference[0]
         else:
             spacing = float(np.median(np.diff([plane[0] for plane in planes])))
             voxel = (spacing, *voxel)
@@ -1920,10 +1838,7 @@ class Epi2dRecon(PicsRecon):
             self.hysco = "its field could not be estimated"
             return
         field = field if field.ndim == 3 else field[None]
-        fov_mm = []
-        for f in space.recon_fov[-2:]:
-            fov_mm.append(1e3 * float(f))
-        fov = tuple(fov_mm)
+        fov = tuple(1e3 * float(f) for f in space.recon_fov[-2:])
         slice_cosines = []
         for v in getattr(pairs[0][2], "slice_dir", (0, 0, 1)):
             slice_cosines.append(float(v))
@@ -1952,10 +1867,7 @@ class Epi2dRecon(PicsRecon):
             field = context.exam.get(SUSCEPTIBILITY_FIELD)
         if field is not None and self.hysco is None:
             planes = image if image.ndim == 3 else image[None]
-            fov_mm = []
-            for f in buffer.space.recon_fov[-2:]:
-                fov_mm.append(1e3 * float(f))
-            fov = tuple(fov_mm)
+            fov = tuple(1e3 * float(f) for f in buffer.space.recon_fov[-2:])
             mm_per_hz = self.pair_geometry.train_mm_per_hz(fov[0])
             displacement, reason = field.at(
                 plane_positions(buffer.reference, buffer.space, planes.shape[0]),
@@ -1965,9 +1877,11 @@ class Epi2dRecon(PicsRecon):
                 mm_per_hz=mm_per_hz,
                 fov=fov,
             )
-            voxel = field.voxel
-            if mm_per_hz is not None:
-                voxel = (fov[0] / planes.shape[-2], fov[1] / planes.shape[-1])
+            voxel = (
+                field.voxel
+                if mm_per_hz is None
+                else (fov[0] / planes.shape[-2], fov[1] / planes.shape[-1])
+            )
             if displacement is not None:
                 if self.corrections is not None:
                     self.corrections.record_step(
@@ -2041,12 +1955,7 @@ class PlaneField(NamedTuple):
         ``mm_per_hz`` and resampled onto the series' grid of ``shape``
         (:func:`regridded`).
         """
-        stated = (
-            self.mm_per_hz is not None
-            and self.fov is not None
-            and mm_per_hz is not None
-            and fov is not None
-        )
+        stated = None not in (self.mm_per_hz, self.fov, mm_per_hz, fov)
         resampled = stated and train != self.train
         if self.train is not None and train != self.train and not stated:
             return (
@@ -2098,10 +2007,8 @@ def regridded(fields, fov, to_fov, shape):
     import torch
 
     lines, columns = fields.shape[-2] - 1, fields.shape[-1]
-    pixel_lines = to_fov[0] / shape[-2]
-    pixel_columns = to_fov[1] / shape[-1]
-    edges = (np.arange(shape[-2] + 1) - shape[-2] // 2 - 0.5) * pixel_lines
-    centres = (np.arange(shape[-1]) - shape[-1] // 2) * pixel_columns
+    edges = (np.arange(shape[-2] + 1) - shape[-2] // 2 - 0.5) * (to_fov[0] / shape[-2])
+    centres = (np.arange(shape[-1]) - shape[-1] // 2) * (to_fov[1] / shape[-1])
     line = np.clip(edges * lines / fov[0] + lines // 2 + 0.5, 0, lines)
     column = np.clip(centres * columns / fov[1] + columns // 2, 0, columns - 1)
     coord = np.stack(np.broadcast_arrays(line[:, None], column[None, :]), axis=-1)
@@ -2160,17 +2067,18 @@ class PairGeometry(NamedTuple):
 
     def pair_mm_per_hz(self, fov_mm) -> float | None:
         """Return the pair's displacement (mm) per Hz over a phase-encode field of view of ``fov_mm``."""
-        if self.echo_spacing is None or self.line_step is None:
+        if None in (self.echo_spacing, self.line_step):
             return None
         return self.echo_spacing / self.line_step * fov_mm
 
     def train_mm_per_hz(self, fov_mm) -> float | None:
         """Return the scan's displacement (mm) per Hz over ``fov_mm``, ``None`` unless the pair's is stated too."""
-        pair_stated = self.echo_spacing is not None and self.line_step is not None
-        train_stated = (
-            self.train_echo_spacing is not None and self.train_line_step is not None
-        )
-        if not (pair_stated and train_stated):
+        if None in (
+            self.echo_spacing,
+            self.line_step,
+            self.train_echo_spacing,
+            self.train_line_step,
+        ):
             return None
         return self.train_echo_spacing / self.train_line_step * fov_mm
 
@@ -2179,20 +2087,14 @@ def _train(buffer) -> tuple:
     """Return what a series shares with a field pair whose field it takes: in-plane matrix and field of view, dwell time and phase-encode line step."""
     profile = buffer.mask.reshape(-1, *buffer.mask.shape[-2:]).any(axis=(0, 2))
     lines = np.flatnonzero(profile)
-    step = 1
-    if lines.size > 1:
-        step = int(np.diff(lines).min())
+    step = int(np.diff(lines).min()) if lines.size > 1 else 1
     space = buffer.space
-    matrix = []
-    for n in space.recon_matrix[-2:]:
-        matrix.append(int(n))
-    fov = []
-    for f in space.recon_fov[-2:]:
-        fov.append(round(float(f), 6))
-    sample_time = None
-    if buffer.sample_time is not None:
-        sample_time = round(float(buffer.sample_time), 9)
-    return (tuple(matrix), tuple(fov), sample_time, step)
+    return (
+        tuple(int(n) for n in space.recon_matrix[-2:]),
+        tuple(round(float(f), 6) for f in space.recon_fov[-2:]),
+        None if buffer.sample_time is None else round(float(buffer.sample_time), 9),
+        step,
+    )
 
 
 def plane_positions(acquisition, space, count) -> list[float]:
@@ -2331,7 +2233,7 @@ def _acquired_box(sampled):
 
     box = torch.ones(sampled.shape, dtype=torch.bool)
     for axis in range(sampled.ndim):
-        others = _other_axes(sampled.ndim, axis)
+        others = tuple(a for a in range(sampled.ndim) if a != axis)
         lines = sampled.cpu().any(dim=others).nonzero().flatten()
         index = torch.arange(sampled.shape[axis])
         shape = [1] * sampled.ndim
@@ -2345,7 +2247,7 @@ def _acquired_region(kspace):
     acquired = np.abs(kspace).sum(axis=0) > 0
     spans = []
     for axis in range(acquired.ndim):
-        others = _other_axes(acquired.ndim, axis)
+        others = tuple(a for a in range(acquired.ndim) if a != axis)
         lines = np.flatnonzero(acquired.any(axis=others))
         spans.append(slice(int(lines[0]), int(lines[-1]) + 1))
     return np.ascontiguousarray(kspace[(slice(None), *spans)])
@@ -2362,14 +2264,11 @@ def _voxel_mm(context, data):
         return None
     space = encodings[index].encodedSpace
     fov, matrix = space.fieldOfView_mm, space.matrixSize
-    sizes = []
-    for axis in ("z", "y", "x"):
-        extent = float(getattr(fov, axis) or 0)
-        points = max(int(getattr(matrix, axis) or 1), 1)
-        sizes.append(extent / points)
-    if min(sizes) <= 0:
-        return None
-    return tuple(sizes)
+    voxel = tuple(
+        float(getattr(fov, axis) or 0) / max(int(getattr(matrix, axis) or 1), 1)
+        for axis in ("z", "y", "x")
+    )
+    return None if min(voxel) <= 0 else voxel
 
 
 def _maps_estimate(context, data):
@@ -2386,10 +2285,7 @@ def map_crop(voxel_mm=None):
     """
     if EPI_MAP_CROP is None:
         return {}
-    size = 2.0
-    if voxel_mm:
-        positive = [v for v in voxel_mm if v > 0]
-        size = min(positive)
+    size = min(v for v in voxel_mm if v > 0) if voxel_mm else 2.0
     return {"crop": EPI_MAP_CROP, "margin": math.ceil(EPI_MAP_MARGIN_MM / size)}
 
 
@@ -2403,9 +2299,7 @@ def epi_nlinv_estimate(kspace, voxel_mm=None):
     ``voxel_mm`` is the voxel size of ``kspace`` in mm.
     """
     slab = kspace.ndim == 4 and kspace.shape[1] > 1
-    options = {}
-    if EPI_SOBOLEV is not None:
-        options["sobolev"] = EPI_SOBOLEV
+    options = {} if EPI_SOBOLEV is None else {"sobolev": EPI_SOBOLEV}
     if slab:
         options["phase_pole"] = False
     return nlinv_estimate(kspace, **options, **map_crop(voxel_mm))
@@ -2431,9 +2325,7 @@ def band_maps(context, data, shape):
         along = float(np.asarray(position) @ np.asarray(normal))
         stored.append((key_set, along, maps.maps))
     planes = _band_planes(stored, data, shape)
-    if planes is None:
-        return None
-    return torch.from_numpy(planes)
+    return None if planes is None else torch.from_numpy(planes)
 
 
 def _band_planes(stored, data, shape):
@@ -2472,8 +2364,7 @@ def _on_plane(image, shape):
     """Return a 2D complex ``image`` on a plane of ``shape``, Fourier-interpolated over the same field of view where its matrix differs."""
     import bartorch
 
-    if image.dim() > 2:
-        image = image.reshape(image.shape[-2:])
+    image = image.reshape(image.shape[-2:]) if image.dim() > 2 else image
     if tuple(image.shape) == tuple(shape):
         return image
     axes = (-2, -1)
@@ -2511,25 +2402,17 @@ def virtual_coils_for(virtual_coils: int, acceleration: float) -> int:
     return virtual_coils
 
 
-def _other_axes(ndim: int, axis: int) -> tuple[int, ...]:
-    others = []
-    for other in range(ndim):
-        if other != axis:
-            others.append(other)
-    return tuple(others)
-
-
 def _fills_acquired_range(sampled: np.ndarray) -> bool:
     """Whether every line between the first and last acquired along each encoded axis was acquired."""
     lines = sampled.any(axis=-1)
     for axis in range(lines.ndim):
-        profile = lines.any(axis=_other_axes(lines.ndim, axis))
+        profile = lines.any(axis=tuple(a for a in range(lines.ndim) if a != axis))
         acquired = np.flatnonzero(profile)
         if acquired.size and not profile[acquired[0] : acquired[-1] + 1].all():
             return False
     inside = np.ones(lines.shape, dtype=bool)
     for axis in range(lines.ndim):
-        profile = lines.any(axis=_other_axes(lines.ndim, axis))
+        profile = lines.any(axis=tuple(a for a in range(lines.ndim) if a != axis))
         acquired = np.flatnonzero(profile)
         shape = [1] * lines.ndim
         shape[axis] = -1
@@ -2542,9 +2425,7 @@ def _fills_acquired_range(sampled: np.ndarray) -> bool:
 
 def _axes(volume):
     """Return the Fourier axes of ``(coils, z, y, x)`` k-space: ``(y, x)``, and ``z`` where it has more than one point."""
-    if volume.shape[1] > 1:
-        return (-1, -2, -3)
-    return (-1, -2)
+    return (-1, -2, -3) if volume.shape[1] > 1 else (-1, -2)
 
 
 def coil_combined(kspace, maps):
@@ -2596,9 +2477,7 @@ def cg_sense(
     import torch
     from bartorch import optim, tools
 
-    grid = tuple(kspace.shape[1:])
-    if kspace.shape[1] == 1:
-        grid = tuple(kspace.shape[2:])
+    grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     pattern = sampled.reshape(grid).to(torch.complex64)
     measured = kspace * sampled
     encoding = sense_encoding(
@@ -2606,9 +2485,7 @@ def cg_sense(
     )
     if shots is not None:
         encoding = tools.shot_encoding(encoding, *shots)
-    on = measured.device
-    if device is not None:
-        on = torch.device(device)
+    on = torch.device(device) if device is not None else measured.device
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
     scaling = optim.data_scaling(
         shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
@@ -2745,8 +2622,7 @@ def matched_template(template, image):
     unit would otherwise be carried into the later shots' phases.
     """
     support = image.abs() > SHOT_PHASE_TEMPLATE_SUPPORT * image.abs().max()
-    t = template[support]
-    m = image[support]
+    t, m = template[support], image[support]
     power = (t.conj() @ t).real
     if not power > 0:
         return template
@@ -2807,9 +2683,7 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
     scale = np.sum(image) / max(np.sum(reverse), 1e-30)
     if image.ndim == 2:
         smoothness = {"alpha": SLICE_FIELD_SMOOTHNESS}
-        up = image
-        down = reverse
-        voxel = tuple(voxel_size)
+        up, down, voxel = image, reverse, tuple(voxel_size)
     else:
         smoothness = {"alpha": SLAB_FIELD_SMOOTHNESS}
         # (partition, phase, readout) to (phase, readout, partition), the
@@ -2901,9 +2775,7 @@ def _pair_echo_time(header) -> float | None:
         first = float(echo_times[0])
     except (IndexError, TypeError, ValueError):
         return None
-    if first > 0.0:
-        return 1e-3 * first
-    return None
+    return 1e-3 * first if first > 0.0 else None
 
 
 def jacobian_options(weight, t2star, echo_time):

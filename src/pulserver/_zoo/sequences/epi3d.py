@@ -264,9 +264,7 @@ class Epi3D(SequencePlugin):
         # states it.
         periods = ()
         own_tr = protocol.arguments.get("field_pair_tr")
-        first_file = 1
-        if CALIBRATION == "gre" and calibration is not None:
-            first_file = 2
+        first_file = 2 if CALIBRATION == "gre" and calibration is not None else 1
         files = (first_file, first_file + 1)
         if args.get("field_pair", True) and args.get("field_pair_spin_echo", True):
             each, pair_tr, pair_grad = _spin_echo_pair(
@@ -371,23 +369,16 @@ def _spin_echo_pair(
         calibration="gre",
         sbref=False,
     )
-    forward = []
-    for part in chain:
-        if str(part.definitions["Name"]).endswith("_forward"):
-            forward.append(part)
-    (one,) = forward
+    (one,) = [s for s in chain if str(s.definitions["Name"]).endswith("_forward")]
     raster = one.system.block_duration_raster
     shot = one.definitions["TR"][0] / shots
     cycle = None if tr is None else tr / shots
     sizes, cycles = slice_packets(n_slices, cycle, shot, raster)
     dummy = args.get("field_pair_dummies")
-    if dummy is None:
-        dummy = args["n_dummy"]
-    settling = {"n_dummy": dummy, "flip_angle_deg": 90.0}
-    settle_cycle = max(cycles)
-    if cycle is not None:
-        settle_cycle = cycle
-    played = dummy_count(settling, settle_cycle) + shots
+    settling = {"n_dummy": args["n_dummy"] if dummy is None else dummy}
+    played = (
+        dummy_count(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
+    )
     duration = played * sum(cycles)
     grad = None
     if _repetitions(one) == _excitations(one):
@@ -496,12 +487,8 @@ def _dummy_shots(args: dict, shot: float, frames: int, volume: int) -> int:
     if n_dummy is None:
         # Every shot excites the slab.
         excitations = dummy_count(args, shot)
-        n_dummy = excitations
-        if frames > 1:
-            n_dummy = math.ceil(excitations / volume)
-    played = n_dummy
-    if frames > 1:
-        played = n_dummy * volume
+        n_dummy = math.ceil(excitations / volume) if frames > 1 else excitations
+    played = n_dummy * (volume if frames > 1 else 1)
     if not NAVIGATOR:
         # The reference plays in the last dummy shot, so there is one.
         played = max(played, 1)
@@ -653,8 +640,7 @@ def _shot(
     train lines alone.
     """
     n_y, n_z = args["n_y"], args["n_z"]
-    sign = -1.0 if reversed_encode else 1.0
-    ky = sign * (line - n_y // 2) / (n_y / 2)
+    ky = (-1.0 if reversed_encode else 1.0) * (line - n_y // 2) / (n_y / 2)
     kz = (partition - n_z // 2) / (n_z / 2)
     swap = {
         id(train.gy_pre): pp.scale_grad(train.gy_pre, ky),
@@ -678,9 +664,7 @@ def _shot(
     if wait_shift is not None:
         swap[id(wait_shift)] = pp.make_delay(wait_shift.delay + step)
     wait_tr = getattr(train, "wait_tr", None)
-    closing = pad - step
-    if wait_tr is not None:
-        closing += wait_tr.delay
+    closing = pad + (0.0 if wait_tr is None else wait_tr.delay) - step
     navigator = {id(event) for event in getattr(train, "gx_navigator", ())}
     readouts = {id(event) for event in train.gx}
     read = 0
@@ -708,9 +692,7 @@ def _edge_shot(system: pp.Opts, module, pad: float) -> pp.Sequence:
     for block in module.blocks:
         if block[0] is not wait_tr:
             seq.add_block(*block)
-    closing = pad
-    if wait_tr is not None:
-        closing += wait_tr.delay
+    closing = pad + (0.0 if wait_tr is None else wait_tr.delay)
     if closing > 0:
         seq.add_block(pp.make_delay(closing))
     return seq

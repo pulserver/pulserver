@@ -253,9 +253,7 @@ class Fse3D(SequencePlugin):
         # The views fill whole trains; dummies and, under the wave, the
         # wave-free trains of the calibration region play the same train.
         trains = math.ceil((calibrating + imaging) / args["etl"])
-        references = 0
-        if WAVE:
-            references = math.ceil(calibrating / args["etl"])
+        references = math.ceil(calibrating / args["etl"]) if WAVE else 0
         found = _solved_train(fse3d, system, solved)
         sampling = [args[name] for name in _SAMPLING]
         heaviest_key = repr(
@@ -350,8 +348,7 @@ def _trains(args, centre_echo):
         seed=SHUFFLE_SEED,
         train_length=etl,
     )
-    sampled = set(calibrating)
-    sampled.update(imaging)
+    sampled = sorted({*calibrating, *imaging})
     ordering = "pclo"
     if args["ordering"] == "shuffling":
         ordering = "complementary"
@@ -360,7 +357,7 @@ def _trains(args, centre_echo):
         ordering = "centric"
         centre_echo = None
     trains = pp.make_view_trains(
-        sorted(sampled),
+        sampled,
         (n_y, n_z),
         etl,
         ordering,
@@ -369,10 +366,7 @@ def _trains(args, centre_echo):
         pad=True,
     )
     startup = [None] * args["busse_startup_echoes"]
-    played = []
-    for train in trains:
-        played.append(startup + train)
-    return played
+    return [startup + train for train in trains]
 
 
 def _check_centre_first(args):
@@ -423,9 +417,7 @@ def _one_train(app, system, designed, args):
     trains = app(system, **designed)
     if round(trains.duration()[0] / trains.definitions["TR"][0]) == 1:
         return trains, trains
-    centre = dict(designed)
-    centre["ry"] = args["n_y"]
-    centre["rz"] = args["n_z"]
+    centre = dict(designed) | {"ry": args["n_y"], "rz": args["n_z"]}
     return app(system, **centre), trains
 
 
@@ -481,21 +473,13 @@ def _busse_layout(train, tr, rms_deg):
     energy and its largest angle.
     """
     instances = RfLayout.from_sequence(train, period=tr).instances
-    definitions = instances.definitions
-    definition = np.asarray(instances.definition)
+    definitions, definition = instances.definitions, np.asarray(instances.definition)
     amplitude = np.asarray(instances.amplitude, dtype=float).copy()
-
-    is_refocusing = []
-    for number in definition:
-        is_refocusing.append(definitions[number].use == "refocusing")
-    refocusing = np.flatnonzero(is_refocusing)
-
-    flips = []
-    for number in definition[refocusing]:
-        flips.append(definitions[number].flip_deg)
-    flips = np.array(flips)
-
+    refocusing = np.flatnonzero(
+        [definitions[d].use == "refocusing" for d in definition]
+    )
     peak = amplitude[refocusing[1:]].max(initial=0.0)
+    flips = np.array([definitions[d].flip_deg for d in definition[refocusing]])
     amplitude[refocusing] = rms_deg / flips
     if len(refocusing) > 1:
         amplitude[refocusing[1]] = peak

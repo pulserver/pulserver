@@ -171,9 +171,7 @@ class Mprage3D(SequencePlugin):
             train_length=length,
         )
         trains = math.ceil((calibrating + imaging) / length)
-        references = 0
-        if WAVE:
-            references = math.ceil(calibrating / length)
+        references = math.ceil(calibrating / length) if WAVE else 0
         one = {
             "n_dummy": 0,
             "ordering": "radial",
@@ -187,10 +185,7 @@ class Mprage3D(SequencePlugin):
         # are bounded by shots of the centre and edge lines at the centre and
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
-        edge_args = dict(args)
-        edge_args.update(one)
-        edge_args.update(edge_arguments(args, "y", "z"))
-        edges = mprage3d(system, **edge_args)
+        edges = mprage3d(system, **(args | one | edge_arguments(args, "y", "z")))
         # The gradient layout states the heaviest shot of the scan: the
         # shot's encodes rescaled to the views of the heaviest train.
         heaviest = heaviest_encoding(
@@ -255,11 +250,10 @@ def _trains(args, length):
         seed=SHUFFLE_SEED,
         train_length=length,
     )
-    views = set(calibrating)
-    views.update(imaging)
+    views = sorted({*calibrating, *imaging})
     ordering = "radial"
     if args["ordering"] == "shuffling":
         ordering = "complementary"
     return pp.make_view_trains(
-        sorted(views), (args["n_y"], args["n_z"]), length, ordering, seed=SHUFFLE_SEED
+        views, (args["n_y"], args["n_z"]), length, ordering, seed=SHUFFLE_SEED
     )

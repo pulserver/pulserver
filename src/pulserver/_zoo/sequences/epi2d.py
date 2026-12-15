@@ -202,20 +202,13 @@ class Epi2D(SequencePlugin):
         raster = system.block_duration_raster
         # The field pair is designed at its shortest TR, so its one group
         # times a shot; the TR it plays is counted from `args`.
-        group_args = dict(args)
-        group_args.update(one)
-        group_args["field_pair_tr"] = None
-        *prescans, volume = epi2d(system, **group_args)
+        *prescans, volume = epi2d(system, **(args | one | {"field_pair_tr": None}))
         stem = volume.definitions["Name"]
         named = {seq.definitions["Name"]: seq for seq in prescans}
-        references = 0
-        if f"{stem}_reference" in named:
-            references = 1
+        references = 1 if f"{stem}_reference" in named else 0
         volumes = references + n_frames
         shot = volume.definitions["TR"][0] / n_shots
-        group_cycle_args = dict(args)
-        group_cycle_args["n_slices"] = groups
-        sizes, cycles = _cycles(group_cycle_args, shot, raster)
+        sizes, cycles = _cycles(args | {"n_slices": groups}, shot, raster)
         # The time series, and the reference volume that follows a
         # calibration without FLEET's two polarities, each play their dummy
         # cycles first, packet by packet.
@@ -223,12 +216,8 @@ class Epi2D(SequencePlugin):
         if n_dummy is None:
             # As the function plays them: a slice is excited once a cycle.
             excitations = dummy_count(args, max(cycles))
-            n_dummy = excitations
-            if n_frames > 1:
-                n_dummy = math.ceil(excitations / n_shots)
-        dummy_cycles = n_dummy
-        if n_frames > 1:
-            dummy_cycles = n_dummy * n_shots
+            n_dummy = math.ceil(excitations / n_shots) if n_frames > 1 else excitations
+        dummy_cycles = n_dummy * (n_shots if n_frames > 1 else 1)
         if not NAVIGATOR:
             # The reference plays in the last dummy cycle, so there is one.
             dummy_cycles = max(dummy_cycles, 1)
@@ -244,8 +233,7 @@ class Epi2D(SequencePlugin):
         layout = RfLayout.from_sequence(
             volume, copies=max(sizes), period=tr, banded=True
         )
-        values = achieved_values(self, volume)
-        values[UIParam.TR] = tr
+        values = achieved_values(self, volume) | {UIParam.TR: tr}
         # A TR plays a cycle per shot of a slice, each the shots of a packet
         # and the wait that closes it.
         per_shot, left = divmod(_repetitions(volume), n_shots)
@@ -355,22 +343,13 @@ def _stack_prescans(args, named, stem, raster, own_pair_tr=None):
         # One frame: a slice is excited once a cycle, and the reference
         # plays in the last dummy cycle. A spin-echo pair settles at 90 degrees.
         spin_echo = float(one.definitions.get("FieldPairSpinEcho", [0.0])[0]) > 0
-        settling = dict(args)
-        if spin_echo:
-            settling["flip_angle_deg"] = 90.0
-        settle_cycle = max(cycles)
-        if tr is not None:
-            settle_cycle = tr / shots
-        dummy_cycles = dummy_count(settling, settle_cycle)
+        settling = args | {"flip_angle_deg": 90.0} if spin_echo else args
+        dummy_cycles = dummy_count(settling, max(cycles) if tr is None else tr / shots)
         if args["phase_reference"]:
             dummy_cycles = max(dummy_cycles, 1)
         played = dummy_cycles + shots
-        stack_tr = shots * max(cycles)
-        if tr is not None:
-            stack_tr = tr
-        own = tr
-        if name in _FIELD_PAIR:
-            own = own_pair_tr
+        stack_tr = shots * max(cycles) if tr is None else tr
+        own = own_pair_tr if name in _FIELD_PAIR else tr
         stated.append(
             _Stack(
                 name,
@@ -501,11 +480,10 @@ def _repetitions(sequence) -> int:
 def _excitations(sequence):
     """Return the excitation pulses ``sequence`` plays."""
     instances = sequence.rf_instances()
-    count = 0
-    for number in instances.definition:
-        if instances.definitions[number].use == "excitation":
-            count += 1
-    return count
+    return sum(
+        instances.definitions[number].use == "excitation"
+        for number in instances.definition
+    )
 
 
 def _first_readout(main):

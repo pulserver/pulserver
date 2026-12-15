@@ -142,14 +142,11 @@ class Gre3D(SequencePlugin):
             partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=args["elliptical_sampling"],
         )
-        views = calibrating + imaging
-        if WAVE:
-            views += calibrating
+        views = (calibrating if WAVE else 0) + calibrating + imaging
         one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
         main = gre3d(system, **(args | one))
         total = main.duration()[0]
-        n_repetitions = max(1, round(total / main.definitions["TR"][0]))
-        tr = total / n_repetitions
+        tr = total / max(1, round(total / main.definitions["TR"][0]))
         values = achieved_values(self, main)
         return Evaluation(
             protocol.replace(values),

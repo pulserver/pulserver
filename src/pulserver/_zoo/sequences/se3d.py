@@ -128,8 +128,7 @@ class Se3D(SequencePlugin):
         one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
         main = se3d(system, **(args | one))
         total = main.duration()[0]
-        n_repetitions = max(1, round(total / main.definitions["TR"][0]))
-        tr = total / n_repetitions
+        tr = total / max(1, round(total / main.definitions["TR"][0]))
         values = achieved_values(self, main)
         return Evaluation(
             protocol.replace(values),

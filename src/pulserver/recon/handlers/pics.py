@@ -195,9 +195,9 @@ class PicsRecon(ReconPlugin):
             axes=("average",),
             reject_flags=AcquisitionFlag.IS_PHASECORR_DATA,
         )
-        compression = ()
-        if virtual_coils is not None:
-            compression = (CompressChannels(virtual_coils),)
+        compression = (
+            () if virtual_coils is None else (CompressChannels(virtual_coils),)
+        )
         self.gadgets = (
             Prewhiten(),
             *compression,
@@ -265,9 +265,7 @@ class PicsRecon(ReconPlugin):
             if corrections.intensity is not None:
                 _prescribe_exam_field(context, data, corrections.intensity)
             results = corrections.intensity_corrected(results, data)
-        if len(results) > 1:
-            return results
-        return results[0]
+        return results if len(results) > 1 else results[0]
 
     def unit_image(
         self, context: ReconContext, data: ReconData
@@ -305,8 +303,7 @@ class PicsRecon(ReconPlugin):
             return False
         limits = getattr(encodings[index], "encodingLimits", None)
         contrast = getattr(limits, "contrast", None)
-        maximum = getattr(contrast, "maximum", 0) or 0
-        return int(maximum) > 0
+        return int(getattr(contrast, "maximum", 0) or 0) > 0
 
     def image(
         self,
@@ -333,7 +330,6 @@ class PicsRecon(ReconPlugin):
         )
         if partial_fourier_axes(sampled.numpy()):
             phase = apps.partial_fourier_phase(image, sampled)
-            real_start = (image * phase.conj()).real.to(image.dtype)
             image = pics_image(
                 volume,
                 maps,
@@ -341,7 +337,7 @@ class PicsRecon(ReconPlugin):
                 self.wavelet,
                 self.iterations,
                 context.device,
-                x0=real_start,
+                x0=(image * phase.conj()).real.to(image.dtype),
                 phase=phase,
             )
         image = image.numpy()
@@ -461,32 +457,22 @@ def nlinv_estimate(
     """
     from bartorch import apps
 
-    image = shape or ()
-    if traj is None:
-        image = kspace.shape[1:]
-    grid = []
-    for n in image:
-        if n > 1:
-            grid.append(min(CALIBRATION_LINES, n))
-    detectable = phase_pole
-    if grid and min(grid) <= math.ceil(max(grid) / 20):
-        detectable = False
+    image = kspace.shape[1:] if traj is None else (shape or ())
+    grid = [min(CALIBRATION_LINES, n) for n in image if n > 1]
+    detectable = phase_pole and (not grid or min(grid) > math.ceil(max(grid) / 20))
     options = {}
     if sobolev is not None:
         options["sobolev"] = sobolev
     if crop is not None:
         options["crop"] = crop
         options["margin"] = margin
-    phase_pole_step = None
-    if detectable:
-        phase_pole_step = PHASE_POLE_STEP
     return apps.nlinv_maps(
         kspace,
         traj,
         size=CALIBRATION_LINES,
         radius=CALIBRATION_LINES / 2,
         shape=shape,
-        phase_pole=phase_pole_step,
+        phase_pole=PHASE_POLE_STEP if detectable else None,
         **options,
     )
 
@@ -503,12 +489,8 @@ def compressed(
     ``data`` is returned as it is when it holds no more channels than that, or
     ``virtual_coils`` is ``None``.
     """
-    buffer = data.data
-    if buffer is None:
-        buffer = data.ref
-    if virtual_coils is None or buffer is None:
-        return data
-    if buffer.coils <= virtual_coils:
+    buffer = data.data if data.data is not None else data.ref
+    if virtual_coils is None or buffer is None or buffer.coils <= virtual_coils:
         return data
     return CoilCompression(virtual_coils, by_slice=by_slice)(context, data)
 
@@ -551,27 +533,19 @@ def pics_image(
     import torch
     from bartorch import optim, priors
 
-    grid = tuple(kspace.shape[1:])
-    if kspace.shape[1] == 1:
-        grid = tuple(kspace.shape[2:])
+    grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     measured = kspace * sampled
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
     encoding = pics_encoding(kspace, maps, sampled, device, phase)
-    on = kspace.device
-    if device is not None:
-        on = torch.device(device)
-    scaling = optim.data_scaling(shifted)
-    if not scaling:
-        shifted_grid = shifted.reshape(kspace.shape[0], *grid).to(on)
-        scaling = optim.data_scaling(shifted_grid, A=encoding)
+    on = torch.device(device) if device is not None else kspace.device
+    scaling = optim.data_scaling(shifted) or optim.data_scaling(
+        shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
+    )
     scaling = scaling or 1.0
     data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid).to(on)
-    start = {}
-    if x0 is not None:
-        start["x0"] = (x0 * (1.0 / scaling)).reshape(grid).to(on)
+    start = {} if x0 is None else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on)}
     if wavelet > 0:
-        image_axes = tuple(range(-1, -len(grid) - 1, -1))
-        axes = wavelet_axes(grid, image_axes)
+        axes = wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1)))
         image = optim.fista(
             data,
             encoding,
@@ -626,13 +600,9 @@ def pics_echoes(
     from bartorch import linop, optim, priors
 
     echoes, coils = int(kspace.shape[0]), int(kspace.shape[1])
-    grid = tuple(kspace.shape[2:])
-    if kspace.shape[2] == 1:
-        grid = tuple(kspace.shape[3:])
+    grid = tuple(kspace.shape[3:] if kspace.shape[2] == 1 else kspace.shape[2:])
     shape = (echoes, *grid)
-    on = kspace.device
-    if device is not None:
-        on = torch.device(device)
+    on = torch.device(device) if device is not None else kspace.device
     pattern = sampled.reshape(grid).to(torch.complex64)
     measured = kspace * sampled
     first_echo = bartorch.fftmod(measured[0], axes=(-1, -2, -3), inverse=True)
@@ -663,9 +633,7 @@ def pics_encoding(kspace, maps, sampled, device, phase=None):
     import torch
     from bartorch import linop
 
-    grid = tuple(kspace.shape[1:])
-    if kspace.shape[1] == 1:
-        grid = tuple(kspace.shape[2:])
+    grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     pattern = sampled.reshape(grid).to(torch.complex64)
     if phase is not None:
         maps = maps * phase.reshape(1, *maps.shape[1:])
@@ -690,12 +658,9 @@ def sense_encoding(maps, pattern, device, motion=None):
         pattern = torch.as_tensor(pattern).to(device)
     grid = tuple(pattern.shape)
     if motion is not None:
-        masks, voxel, rotations, shifts = motion[:4]
-        base = None
-        if len(motion) > 4:
-            base = motion[4]
-        if base is not None:
-            return base.posed(rotations, shifts)
+        masks, voxel, rotations, shifts, *base = motion
+        if base and base[0] is not None:
+            return base[0].posed(rotations, shifts)
         return tools.rigid_encoding(
             maps, masks, voxel, rotations, shifts, device=device
         )
@@ -712,37 +677,29 @@ def shot_sense_base(maps, masks, voxel, device):
     """Return the at-rest shot SENSE base of a segmented slab (:func:`bartorch.tools.shot_sense`), posed per volume: the maps on ``device``, each shot's lines and their transforms, its maps at rest, or with the first coil's phase moving with the object under ``POSED_MOVING_PHASE = "coil0"``."""
     from bartorch import tools
 
-    moving = None
-    if POSED_MOVING_PHASE == "coil0":
-        moving = maps[0]
+    moving = maps[0] if POSED_MOVING_PHASE == "coil0" else None
     return tools.shot_sense(maps, masks, voxel, device=device, moving_phase=moving)
 
 
 def sense_coil_batch(coils: int, grid: tuple[int, ...]) -> int:
     """Return the coils per slab of a SENSE encoding over ``grid``: ``0``, every coil at once, where they fit in ``SENSE_SLAB_BYTES``, else as many as fit, at least one."""
     fitting = SENSE_SLAB_BYTES // (SENSE_BYTES_PER_POINT * math.prod(grid))
-    if fitting >= coils:
-        return 0
-    return max(1, int(fitting))
+    return 0 if fitting >= coils else max(1, int(fitting))
 
 
 def partial_fourier_axes(sampled: np.ndarray) -> bool:
     """Return whether any axis of the boolean mask ``sampled`` is partial Fourier (:func:`bartorch.apps.partial_fourier_range`)."""
     from bartorch import apps
 
-    for axis in range(sampled.ndim):
-        if apps.partial_fourier_range(sampled, axis) is not None:
-            return True
-    return False
+    return any(
+        apps.partial_fourier_range(sampled, axis) is not None
+        for axis in range(sampled.ndim)
+    )
 
 
 def wavelet_axes(shape: tuple[int, ...], axes: tuple[int, ...]) -> tuple[int, ...]:
     """Return the ``axes`` of an image of ``shape`` with at least ``WAVELET_MIN_POINTS`` points."""
-    kept = []
-    for axis in axes:
-        if shape[axis] >= WAVELET_MIN_POINTS:
-            kept.append(axis)
-    return tuple(kept)
+    return tuple(axis for axis in axes if shape[axis] >= WAVELET_MIN_POINTS)
 
 
 def averaged(buffer: ReconBuffer) -> np.ndarray:

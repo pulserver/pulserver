@@ -119,16 +119,14 @@ class QsmRecon(WaveCaipi, PicsRecon):
         result = super().recon(context, branch, data)
         if not isinstance(result, list):
             return result
-        parts = {}
-        for part in result:
-            parts[part.series_index] = part
+        parts = {r.series_index: r for r in result}
         te = _echo_times(context.header)
         if len(te) < 2 or REAL_SERIES not in parts or IMAGINARY_SERIES not in parts:
-            magnitudes_only = []
-            for part in result:
-                if part.series_index not in (REAL_SERIES, IMAGINARY_SERIES):
-                    magnitudes_only.append(part)
-            return magnitudes_only
+            return [
+                r
+                for r in result
+                if r.series_index not in (REAL_SERIES, IMAGINARY_SERIES)
+            ]
         real = np.asarray(parts[REAL_SERIES].data)
         imaginary = np.asarray(parts[IMAGINARY_SERIES].data)
         image = real + 1j * imaginary
@@ -143,9 +141,7 @@ class QsmRecon(WaveCaipi, PicsRecon):
         order = sorted(held)
         echoes = np.stack([held[e][0] for e in order])
         corrected = [held[e][1] for e in order]
-        magnitudes = corrected
-        if None in corrected:
-            magnitudes = None
+        magnitudes = None if None in corrected else corrected
         return self.maps(context, data, echoes, te, magnitudes)
 
     def maps(
@@ -186,18 +182,15 @@ class QsmRecon(WaveCaipi, PicsRecon):
         xyz = np.ascontiguousarray(np.transpose(echoes, (0, 3, 2, 1)))
         magnitude = np.abs(xyz).astype(np.float32)
         phase = (np.angle(xyz) * PHASE_SIGN).astype(np.float32)
-        device = context.device
-        if not device:
-            device = "cpu"
-            if torch.cuda.is_available():
-                device = "cuda"
+        device = context.device or ("cuda" if torch.cuda.is_available() else "cpu")
 
         def back(volume: Any) -> np.ndarray:
-            array = volume
-            if hasattr(volume, "detach"):
-                array = volume.detach().cpu().numpy()
-            array = np.asarray(array, np.float32)
-            return np.ascontiguousarray(np.transpose(array, (2, 1, 0)))
+            array = (
+                volume.detach().cpu().numpy() if hasattr(volume, "detach") else volume
+            )
+            return np.ascontiguousarray(
+                np.transpose(np.asarray(array, np.float32), (2, 1, 0))
+            )
 
         def result(name: str, volume: Any, tag: str) -> ReconResult:
             return ReconResult(
@@ -213,10 +206,7 @@ class QsmRecon(WaveCaipi, PicsRecon):
         target = SWI_TE_3T * 3.0 / b0
         nearest = int(np.argmin([abs(t - target) for t in te]))
         if anatomy != "phantom":
-            swi_echo = xyz[nearest]
-            if PHASE_SIGN != 1:
-                swi_echo = np.conj(swi_echo)
-            sw = swi(swi_echo, voxel)
+            sw = swi(xyz[nearest] if PHASE_SIGN == 1 else np.conj(xyz[nearest]), voxel)
             out.append(result("swi", sw.mip, "SWI_MINIP"))
         common = {"b0": b0, "b0_dir": b0_dir, "device": device}
         if anatomy == "phantom":
@@ -273,8 +263,11 @@ def _rss(echoes: np.ndarray, magnitudes: list[ReconResult] | None) -> ReconResul
     rss = (
         bt.rss(torch.from_numpy(stack.astype(np.float64)), 0).numpy().astype(np.float32)
     )
-    attributes["SeriesDescriptionAdditional"] = "_RSS"
-    return ReconResult(rss, series_index=SERIES["rss"], attributes=attributes)
+    return ReconResult(
+        rss,
+        series_index=SERIES["rss"],
+        attributes={**attributes, "SeriesDescriptionAdditional": "_RSS"},
+    )
 
 
 def synthstrip_weights() -> str | None:
@@ -337,13 +330,11 @@ def _t2star_ms(magnitude: np.ndarray, phase: np.ndarray, te: list[float]) -> np.
 
     rss = bt.rss(torch.from_numpy(magnitude.astype(np.float64)), 0).numpy()
     obj = torch.from_numpy(object_mask(rss))
-    mag = torch.from_numpy(magnitude)
-    pha = torch.from_numpy(phase)
+    mag, pha = torch.from_numpy(magnitude), torch.from_numpy(phase)
     dphi = fastqsm.unwrap(echo_difference(mag[:2], pha[:2]), mag[0], obj)
     fit = core_fit_field(mag, pha, dphi, te, mag.device)
     r2 = torch.as_tensor(fit.r2star).float()
-    positive = (r2 > 0) & obj
-    t2 = torch.where(positive, 1e3 / r2.clamp_min(1e-6), torch.zeros_like(r2))
+    t2 = torch.where((r2 > 0) & obj, 1e3 / r2.clamp_min(1e-6), torch.zeros_like(r2))
     return t2.numpy()
 
 

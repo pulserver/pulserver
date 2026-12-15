@@ -185,8 +185,7 @@ def binned(
     lines = np.asarray(lines)
     weights = np.zeros((n_phases, n_lines, phases.size), dtype=np.float32)
     centres = np.arange(n_phases) / n_phases
-    if reach is None:
-        reach = 2.0 / n_phases
+    reach = 2.0 / n_phases if reach is None else reach
     for line in range(n_lines):
         taken = np.flatnonzero((lines == line) & np.isfinite(phases))
         if taken.size == 0:
@@ -194,8 +193,7 @@ def binned(
         where = phases[taken]
         if interpolate:
             order = np.argsort(where)
-            taken = taken[order]
-            where = where[order]
+            taken, where = taken[order], where[order]
             for j, centre in enumerate(centres):
                 after = np.searchsorted(where, centre) % taken.size
                 before = (after - 1) % taken.size
@@ -212,8 +210,7 @@ def binned(
                 weights[j, line, taken[before]] += 1.0 - past / gap
                 weights[j, line, taken[after]] += past / gap
             continue
-        offset = where[None, :] - centres[:, None]
-        distance = np.abs((offset + 0.5) % 1.0 - 0.5)
+        distance = np.abs((where[None, :] - centres[:, None] + 0.5) % 1.0 - 0.5)
         kernel = np.clip(1.0 - distance * n_phases, 0.0, None)
         total = kernel.sum(axis=1, keepdims=True)
         kernel = np.divide(kernel, total, out=np.zeros_like(kernel), where=total > 0)
@@ -269,11 +266,7 @@ class Readouts:
         """Return the readouts ``buffer`` holds, each taken from where it was placed."""
         axes = buffer.axes
         line_axis = axes.index("phase_encode") - 1
-        rows = []
-        lines = []
-        times = []
-        physiology = []
-        phase = []
+        rows, lines, times, physiology, phase = [], [], [], [], []
         for header in buffer.headers:
             position = buffer.position(header)
             rows.append(buffer.kspace[(slice(None), *position)])
@@ -528,9 +521,7 @@ class CineRecon(PicsRecon):
         n_phases = int(float(phases_stated))
         n_lines = buffer.kspace.shape[buffer.axes.index("phase_encode")]
         trigger_times = None
-        temporal = TEMPORAL
-        if self.temporal is not None:
-            temporal = self.temporal
+        temporal = TEMPORAL if self.temporal is None else self.temporal
         if gating == "retrospective" or (ordering == "golden" and self.binning):
             channel = self._channel(readouts.physiology)
             stamps = readouts.physiology[:, channel]
@@ -599,8 +590,7 @@ class CineRecon(PicsRecon):
             for r, (p, y) in enumerate(
                 zip(readouts.phase, readouts.lines, strict=True)
             ):
-                frame_index = np.searchsorted(labels, p)
-                kspace[:, frame_index, y] = readouts.kspace[r]
+                kspace[:, np.searchsorted(labels, p), y] = readouts.kspace[r]
         volume = torch.from_numpy(np.ascontiguousarray(kspace, dtype=np.complex64))
         maps = self._maps(context, data, volume)
         lines = acquired_lines(volume)
@@ -639,13 +629,10 @@ class CineRecon(PicsRecon):
         stamped = _stamped_channels(readouts.physiology)
         if not stamped:
             return readouts
-        channel = stamped[0]
-        if self.binning:
-            channel = CHANNELS.index(self.binning)
+        channel = CHANNELS.index(self.binning) if self.binning else stamped[0]
         stamps = readouts.physiology[:, channel]
-        opened = np.concatenate(([True], np.diff(readouts.phase) < 0))
-        opening_readout = np.flatnonzero(opened)[np.cumsum(opened) - 1]
-        opening = stamps[opening_readout]
+        opened = np.r_[True, np.diff(readouts.phase) < 0]
+        opening = stamps[np.flatnonzero(opened)[np.cumsum(opened) - 1]]
         kept = stamps == opening
         beats = np.unique(stamps[stamps > 0])
         intervals = np.diff(beats)
@@ -667,17 +654,13 @@ class CineRecon(PicsRecon):
             CHANNELS[channel],
             int((~kept).sum()),
         )
-        headers = []
-        for header, keep in zip(readouts.headers, kept, strict=True):
-            if keep:
-                headers.append(header)
         return Readouts(
             readouts.kspace[kept],
             readouts.lines[kept],
             readouts.times[kept],
             readouts.physiology[kept],
             phase[kept],
-            headers,
+            [h for h, k in zip(readouts.headers, kept, strict=True) if k],
         )
 
     def _channel(self, physiology: np.ndarray) -> int:
