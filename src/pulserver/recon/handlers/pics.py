@@ -537,20 +537,24 @@ def pics_image(
         shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
     )
     scaling = scaling or 1.0
+    data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid).to(on)
+    start = {} if x0 is None else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on)}
     if wavelet > 0:
         axes = wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1)))
-        solve = optim.FISTA(
-            priors.Wavelet(axes, wavelet), step=FISTA_STEP, maxiter=iterations
-        )
-    elif phase is not None:
-        solve = optim.CG(
-            lambda_=max(float(l2), REAL_SOLVE_MIN_L2), maxiter=int(iterations)
+        image = optim.fista(
+            data,
+            encoding,
+            priors.Wavelet(axes, wavelet),
+            step=FISTA_STEP,
+            maxiter=iterations,
+            **start,
         )
     else:
-        solve = optim.CG(lambda_=max(float(l2), CG_MIN_L2), maxiter=int(iterations))
-    data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid)
-    start = {} if x0 is None else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on)}
-    image = scaling * solve(data.to(on), encoding, **start)
+        floor = REAL_SOLVE_MIN_L2 if phase is not None else CG_MIN_L2
+        image = optim.cg(
+            data, encoding, max(float(l2), floor), maxiter=int(iterations), **start
+        )
+    image = scaling * image
     image = image.to(kspace.device).reshape(kspace.shape[1:])
     if phase is None:
         return image
@@ -607,7 +611,10 @@ def pics_echoes(
         device=device,
         coil_batch=sense_coil_batch(coils, shape),
     )
-    solve = optim.FISTA(
+    data = (measured * (1.0 / scaling)).reshape(echoes, coils, *grid)
+    image = scaling * optim.fista(
+        data.to(on),
+        encoding,
         priors.Wavelet(
             wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1))),
             joint_weight(wavelet, echoes),
@@ -616,8 +623,6 @@ def pics_echoes(
         step=FISTA_STEP,
         maxiter=iterations,
     )
-    data = (measured * (1.0 / scaling)).reshape(echoes, coils, *grid)
-    image = scaling * solve(data.to(on), encoding)
     return image.to("cpu").reshape(kspace.shape[:1] + kspace.shape[2:])
 
 

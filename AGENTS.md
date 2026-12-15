@@ -54,7 +54,7 @@ resolve, the installed API is right and this table is wrong: fix the table.
 | Non-Cartesian onto the grid | `bt.tools.igrog(kspace, traj, shape, calib)`, then `bt.linop.CartesianSense` |
 | SENSE encoding | `bt.linop.CartesianSense(maps, image_shape, pattern)`, `bt.linop.NoncartesianSense`, `bt.linop.WaveSense` |
 | Off-resonance in the model | `bt.linop.FieldCorrected(encoding, field_map, readout_time, method="svd")`; field from phase `bt.tools.field_map_from_phase` |
-| CG and other solvers | `bt.optim.cg(y, A, lambda_)` or `bt.optim.CG(...)`; `bt.optim.ADMM`, `FISTA`, `IST`, `PRIDU`, `POCS` / `bt.optim.pocs`; step size `bt.optim.maxeigen` |
+| CG and other solvers | `bt.optim.cg(y, A, lambda_, maxiter=n)`; `bt.optim.fista(y, A, term, maxiter=n)`, `bt.optim.admm`, `ist`, `pridu`, `pocs`; step size `bt.optim.maxeigen` |
 | Regularised SENSE (PICS) | `bt.apps.pics(kspace, maps, regularizers=[...])` with `bt.priors.Wavelet`, `TotalVariation`, `TotalGeneralizedVariation`, `LocallyLowRank`; `bt.apps.pocsense` |
 | Noise prewhitening | `bt.tools.whiten(kspace, noise)` |
 | Coil compression (SVD / geometric) | `bt.tools.cc(calib, channels=8, matrix=True, geometric=True)` for the matrix, `bt.tools.ccapply(kspace, matrix, channels=8, geometric=True)` to apply it (`svd=True` for SVD) |

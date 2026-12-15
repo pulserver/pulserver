@@ -2062,8 +2062,13 @@ def cg_sense(
         if x0 is None
         else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on, torch.complex64)}
     )
-    solve = optim.CG(lambda_=max(float(l2), CG_MIN_L2), maxiter=int(iterations))
-    image = scaling * solve(data.to(on), encoding, **start)
+    image = scaling * optim.cg(
+        data.to(on),
+        encoding,
+        max(float(l2), CG_MIN_L2),
+        maxiter=int(iterations),
+        **start,
+    )
     return image.to(kspace.device).reshape(kspace.shape[1:])
 
 

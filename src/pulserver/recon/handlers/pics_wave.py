@@ -92,11 +92,12 @@ class WaveCaipi:
             **sampling,
         )
         scaling = optim.data_scaling(measured, A=encoding)
-        solve = optim.FISTA(
+        image = scaling * optim.fista(
+            measured * (1.0 / scaling),
+            encoding,
             priors.Wavelet(wavelet_axes(shape, (-1, -2, -3)), self.wavelet),
             maxiter=self.iterations,
         )
-        image = scaling * solve(measured * (1.0 / scaling), encoding)
         return self._filtered(image.numpy())
 
     def wave_operands(
@@ -232,8 +233,7 @@ def wave_echoes(
         device=device,
         **sampling,
     )
-    solve = optim.FISTA(term, maxiter=iterations)
-    image = solve(waves.mul_(1.0 / scaling), encoding)
+    image = optim.fista(waves.mul_(1.0 / scaling), encoding, term, maxiter=iterations)
     return image.mul_(scaling).to("cpu")
 
 

@@ -335,12 +335,13 @@ class PicsNoncartRecon(ReconPlugin):
             "largest eigenvalue of the normal operator",
             per_location=False,
         )
-        solve = optim.FISTA(
+        image = scaling * optim.fista(
+            measured * (1.0 / scaling),
+            encoding,
             [priors.Wavelet(encoded, self.wavelet)],
             maxiter=self.iterations,
             step=FISTA_STEP / eigenvalue,
         )
-        image = scaling * solve(measured * (1.0 / scaling), encoding)
         image = image.cpu().numpy().reshape(grid)
         if self.corrections is not None:
             image = self.corrections.filtered(image)

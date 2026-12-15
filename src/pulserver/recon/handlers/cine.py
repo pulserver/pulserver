@@ -377,8 +377,9 @@ def cine_image(
     terms = [priors.Wavelet(wavelet_axes((ny, nx), (-1, -2)), spatial)]
     if frames > 1 and temporal > 0:
         terms.append(priors.TotalVariation((0,), temporal))
-    solve = optim.ADMM(terms, maxiter=iterations, cg_maxiter=10)
-    return scaling * solve(measured * (1.0 / scaling), encoding)
+    return scaling * optim.admm(
+        measured * (1.0 / scaling), encoding, terms, maxiter=iterations, cg_maxiter=10
+    )
 
 
 class CineRecon(PicsRecon):

@@ -768,7 +768,7 @@ class Epi2dRecon(PicsRecon):
     closed form per aliasing set of its lattice where the lattice allows
     (:class:`bartorch.apps.SenseUnfolding`, :meth:`_unfolded`), else by
     ``iterations`` conjugate-gradient steps from zero at Tikhonov weight
-    ``l2`` (:class:`bartorch.optim.CG`). The lines partial Fourier leaves out
+    ``l2`` (:func:`bartorch.optim.cg`). The lines partial Fourier leaves out
     stay zero, as product fMRI reconstructions leave them.
 
     A slice or multiband unit whose lines come from
@@ -2205,13 +2205,14 @@ def full_resolution_maps(kspace, calibration, device, voxel_mm=None):
         sampling = linop.Diagonal(
             (kspace.abs().sum(dim=0, keepdim=True) > 0).to(torch.complex64), shape
         )
-        solve = optim.CG(
+        kspace = optim.cg(
+            kspace,
+            sampling,
             terms=optim.Tikhonov(
                 SPIRIT_WEIGHT, operator=linop.spirit_consistency(kernel, grid)
             ),
             maxiter=SPIRIT_ITERATIONS,
-        )
-        kspace = solve(kspace, sampling).reshape(shape)
+        ).reshape(shape)
     fitted = apps.nlinv_maps(
         kspace, size=max(grid), sobolev=EPI_SOBOLEV, **map_crop(voxel_mm)
     )
@@ -2518,8 +2519,13 @@ def cg_sense(
         if x0 is None
         else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on, torch.complex64)}
     )
-    solve = optim.CG(lambda_=max(float(l2), CG_MIN_L2), maxiter=int(iterations))
-    image = scaling * solve(data.to(on), encoding, **start)
+    image = scaling * optim.cg(
+        data.to(on),
+        encoding,
+        max(float(l2), CG_MIN_L2),
+        maxiter=int(iterations),
+        **start,
+    )
     return image.to(kspace.device).reshape(kspace.shape[1:])
 
 
@@ -2623,8 +2629,8 @@ def shot_corrected(kspace, masks, phases, iterations=SHOT_PHASE_COIL_STEPS):
     ]
     data = torch.stack([kspace * mask.to(kspace.dtype)[..., None] for mask in masks])
     images = transform.H(kspace.contiguous())
-    solved = optim.CG(maxiter=int(iterations))(
-        data.contiguous(), linop.stack(shots), x0=images
+    solved = optim.cg(
+        data.contiguous(), linop.stack(shots), x0=images, maxiter=int(iterations)
     )
     return transform(solved.reshape(shape).contiguous()).reshape(shape)
 
