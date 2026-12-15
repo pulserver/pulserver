@@ -559,7 +559,7 @@ plt.show()
 #
 #
 # An evaluation that designs the sequence states the achieved values. The ``TE``
-# and ``TR`` definitions record them; :func:`pypulseqpp.sequences.chain_duration` sums a
+# and ``TR`` definitions record them; ``pypulseqpp.sequences.chain_duration`` sums a
 # chain's durations:
 #
 # .. code-block:: pycon
