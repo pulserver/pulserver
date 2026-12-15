@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>GradControl &#8212; pulserver documentation</title>
+    <title>ReconBuffer.readouts &#8212; pulserver documentation</title>
   
   
   
@@ -52,7 +52,7 @@
     <script src="../_static/copybutton.js?v=f281be69"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/pulserver.design.GradControl';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/pulserver.recon.ReconBuffer.readouts';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
@@ -62,7 +62,7 @@
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <script src="../_static/capabilities.js?v=421ebb92"></script>
-    <link rel="canonical" href="https://pulserver.github.io/pulserver/latest/generated/pulserver.design.GradControl.html" />
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/latest/generated/pulserver.recon.ReconBuffer.readouts.html" />
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -348,7 +348,7 @@
       
       
       
-      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/generated/pulserver.design.GradControl.rst" target="_blank"
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/generated/pulserver.recon.ReconBuffer.readouts.rst" target="_blank"
    class="btn btn-sm btn-source-edit-button dropdown-item"
    title="Suggest edit"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -365,7 +365,7 @@
       
       
       
-      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fgenerated/pulserver.design.GradControl.html&body=Your%20issue%20content%20here." target="_blank"
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fgenerated/pulserver.recon.ReconBuffer.readouts.html&body=Your%20issue%20content%20here." target="_blank"
    class="btn btn-sm btn-source-issues-button dropdown-item"
    title="Open an issue"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -395,7 +395,7 @@
       
       
       
-      <li><a href="../_sources/generated/pulserver.design.GradControl.rst" target="_blank"
+      <li><a href="../_sources/generated/pulserver.recon.ReconBuffer.readouts.rst" target="_blank"
    class="btn btn-sm btn-download-source-button dropdown-item"
    title="Download source file"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -478,7 +478,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>GradControl</h1>
+    <h1>ReconBuffer.readouts</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -488,7 +488,7 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradControl"><code class="docutils literal notranslate"><span class="pre">GradControl</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconBuffer.readouts"><code class="docutils literal notranslate"><span class="pre">ReconBuffer.readouts()</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -500,12 +500,24 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="gradcontrol">
-<h1>GradControl<a class="headerlink" href="#gradcontrol" title="Link to this heading">#</a></h1>
-<dl class="py data">
-<dt class="sig sig-object py" id="pulserver.design.GradControl">
-<span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">GradControl</span></span><a class="headerlink" href="#pulserver.design.GradControl" title="Link to this definition">#</a></dt>
-<dd><p>alias of <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="xref py py-attr docutils literal notranslate"><span class="pre">TR</span></code>] | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a></p>
+  <section id="reconbuffer-readouts">
+<h1>ReconBuffer.readouts<a class="headerlink" href="#reconbuffer-readouts" title="Link to this heading">#</a></h1>
+<dl class="py method">
+<dt class="sig sig-object py" id="pulserver.recon.ReconBuffer.readouts">
+<span class="sig-prename descclassname"><span class="pre">ReconBuffer.</span></span><span class="sig-name descname"><span class="pre">readouts</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_buffers.html#ReconBuffer.readouts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconBuffer.readouts" title="Link to this definition">#</a></dt>
+<dd><p>Return the placed readouts without laying them out on the grid.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><ul class="simple">
+<li><p><strong>lines</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">placement</span> <span class="pre">axes)</span></code> int64 index of each placed readout along
+the placement axes of <a class="reference internal" href="pulserver.recon.ReconBuffer.kspace.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a>, in C order of the grid.</p></li>
+<li><p><strong>mask</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">readout)</span></code>, the samples of each line that were placed.</p></li>
+<li><p><strong>kspace</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">lines,</span> <span class="pre">readout)</span></code>, zero where <code class="docutils literal notranslate"><span class="pre">mask</span></code> is false. A line
+placed more than once holds its last placement.</p></li>
+</ul>
+</p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>
@@ -539,7 +551,7 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradControl"><code class="docutils literal notranslate"><span class="pre">GradControl</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconBuffer.readouts"><code class="docutils literal notranslate"><span class="pre">ReconBuffer.readouts()</span></code></a></li>
 </ul>
   </nav></div>
 

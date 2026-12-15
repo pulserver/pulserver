@@ -862,35 +862,29 @@ estimates the RF of a prescription before the design is generated. The layout
 is one TR: the RF instances that TR plays, with the TR as its <code class="docutils literal notranslate"><span class="pre">period</span></code>.
 <a class="reference internal" href="../generated/pulserver.design.RfLayout.of.html#pulserver.design.RfLayout.of" title="pulserver.design.RfLayout.of"><code class="xref py py-meth docutils literal notranslate"><span class="pre">RfLayout.of</span></code></a> takes the RF instances of a
 sequence that is one TR, as <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.rf_instances.html#pypulseqpp.Sequence.rf_instances" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_instances()</span></code></a> returns
-them, and the control each instance’s amplitude follows: the flip angle,
-<code class="docutils literal notranslate"><span class="pre">UIParam.FLIP</span></code>, or a float user entry, <code class="docutils literal notranslate"><span class="pre">UIParam.user_value(n)</span></code>, either declared
-in <code class="docutils literal notranslate"><span class="pre">protocol</span></code>. One control applies to every instance; a list gives one per
-instance in play order, <code class="docutils literal notranslate"><span class="pre">None</span></code> for an instance no entry scales. The scanner
-multiplies the amplitude of an instance by the ratio of the value of its
-control in the protocol it plays to the value in the evaluated protocol. The
-<code class="docutils literal notranslate"><span class="pre">period</span></code> is the TR in seconds, and the duration of the sequence where omitted:</p>
+them, each at the amplitude the evaluated protocol plays. The <code class="docutils literal notranslate"><span class="pre">period</span></code> is the
+TR in seconds, and the duration of the sequence where omitted:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">RfLayout</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_rf_layout</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">Costed</span><span class="p">(</span><span class="n">PulseAcquire</span><span class="p">):</span>
 <span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">protocol</span><span class="p">):</span>
 <span class="gp">... </span>        <span class="n">one_tr</span> <span class="o">=</span> <span class="n">pulse_acquire</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">protocol</span><span class="o">.</span><span class="n">arguments</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"averages"</span><span class="p">:</span> <span class="mi">1</span><span class="p">}))</span>
-<span class="gp">... </span>        <span class="n">layout</span> <span class="o">=</span> <span class="n">RfLayout</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">one_tr</span><span class="p">,</span> <span class="n">UIParam</span><span class="o">.</span><span class="n">FLIP</span><span class="p">)</span>
+<span class="gp">... </span>        <span class="n">layout</span> <span class="o">=</span> <span class="n">RfLayout</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">one_tr</span><span class="p">)</span>
 <span class="gp">... </span>        <span class="n">scan_time</span> <span class="o">=</span> <span class="n">protocol</span><span class="p">[</span><span class="n">UIParam</span><span class="o">.</span><span class="n">NEX</span><span class="p">]</span> <span class="o">*</span> <span class="n">protocol</span><span class="p">[</span><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span><span class="p">]</span>
 <span class="gp">... </span>        <span class="k">return</span> <span class="n">Evaluation</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="n">scan_time</span><span class="p">,</span> <span class="n">rf_layout</span><span class="o">=</span><span class="n">layout</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">reply</span> <span class="o">=</span> <span class="n">Costed</span><span class="p">()</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="p">{</span><span class="s2">"nex"</span><span class="p">:</span> <span class="mi">4</span><span class="p">})</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">format_rf_layout</span><span class="p">(</span><span class="n">reply</span><span class="o">.</span><span class="n">rf_layout</span><span class="p">),</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
 <span class="go">[RfLayout]</span>
 <span class="go">period 0.1</span>
-<span class="go">run 0 1 flip 1</span>
+<span class="go">run 0 1 1</span>
 <span class="go">[RfLayout End]</span>
 
 </pre></div>
 </div>
 <p>A sequence shorter than the TR, such as one TR without its closing delay, is
-stated with the TR: <code class="docutils literal notranslate"><span class="pre">RfLayout.of(seq,</span> <span class="pre">UIParam.FLIP,</span> <span class="pre">period=tr)</span></code>.</p>
+stated with the TR: <code class="docutils literal notranslate"><span class="pre">RfLayout.of(seq,</span> <span class="pre">period=tr)</span></code>.</p>
 <p>The layout is optional. An evaluation that states none is valid and states no
-estimate; one whose control is not an entry of <code class="docutils literal notranslate"><span class="pre">protocol</span></code>, or has no positive
-value in the evaluated protocol, is invalid. What the scanner checks before the
+estimate. What the scanner checks before the
 scan is the stored design, not the layout. The blocks that carry the layout are
 described in <a class="reference internal" href="../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>.</p>
 </section>
@@ -906,28 +900,29 @@ of <code class="docutils literal notranslate"><span class="pre">groups</span></c
 the shots of a 3D EPI volume, is costed one group at a time.
 <a class="reference internal" href="../generated/pulserver.design.GradRepetition.of.html#pulserver.design.GradRepetition.of" title="pulserver.design.GradRepetition.of"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.of</span></code></a> finds that
 repetition in a designed sequence (<a class="reference internal" href="../generated/pulserver.ir.heaviest_repetitions.html#pulserver.ir.heaviest_repetitions" title="pulserver.ir.heaviest_repetitions"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_repetitions()</span></code></a>).
-A period is the protocol’s TR, <code class="docutils literal notranslate"><span class="pre">control=UIParam.TR</span></code>, which must then be the
-evaluated TR, or the design’s own, <code class="docutils literal notranslate"><span class="pre">control=None</span></code>, such as a prescan’s:</p>
+The repetition named <code class="docutils literal notranslate"><span class="pre">main</span></code> is the main sequence’s, and its period is the
+protocol’s TR, which must then be the evaluated TR; any other repetition’s
+period is the design’s own, such as a prescan’s:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">GradLayout</span><span class="p">,</span> <span class="n">GradRepetition</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_grad_layout</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">Heated</span><span class="p">(</span><span class="n">Gre2D</span><span class="p">):</span>
 <span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">protocol</span><span class="p">):</span>
 <span class="gp">... </span>        <span class="n">seq</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="n">protocol</span><span class="o">.</span><span class="n">arguments</span><span class="p">)</span>
 <span class="gp">... </span>        <span class="n">tr</span> <span class="o">=</span> <span class="n">seq</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"TR"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-<span class="gp">... </span>        <span class="n">main</span> <span class="o">=</span> <span class="n">GradRepetition</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="s2">"main"</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="n">tr</span><span class="p">,</span> <span class="n">control</span><span class="o">=</span><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span><span class="p">)</span>
+<span class="gp">... </span>        <span class="n">main</span> <span class="o">=</span> <span class="n">GradRepetition</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="s2">"main"</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="n">tr</span><span class="p">)</span>
 <span class="gp">... </span>        <span class="k">return</span> <span class="n">Evaluation</span><span class="p">(</span><span class="n">protocol</span><span class="o">.</span><span class="n">replace</span><span class="p">({</span><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span><span class="p">:</span> <span class="n">tr</span><span class="p">}),</span>
 <span class="gp">... </span>                          <span class="n">sequences</span><span class="o">.</span><span class="n">duration</span><span class="p">(</span><span class="n">seq</span><span class="p">),</span> <span class="n">grad_layout</span><span class="o">=</span><span class="n">GradLayout</span><span class="p">((</span><span class="n">main</span><span class="p">,)))</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">reply</span> <span class="o">=</span> <span class="n">Heated</span><span class="p">()</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="p">{</span><span class="s2">"nx"</span><span class="p">:</span> <span class="mi">96</span><span class="p">})</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">block</span> <span class="o">=</span> <span class="n">format_grad_layout</span><span class="p">(</span><span class="n">reply</span><span class="o">.</span><span class="n">grad_layout</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">block</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">block</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">],</span> <span class="n">sep</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
 <span class="go">shape 0 19 250000</span>
-<span class="go">repetition main TR 250000 0 1666666.62 1 1</span>
+<span class="go">repetition main 250000 0 1666666.62 1 1</span>
 
 </pre></div>
 </div>
 <p>A scanner in server mode that costs the layout and finds the TR too short
-for the heating raises the minimum TR the console shows. Where a period
-without a control is too short, it lowers the gradient amplitude the plugin
+for the heating raises the minimum TR the console shows. Where the period
+of another repetition is too short, it lowers the gradient amplitude the plugin
 is designed under instead, <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code>, which reaches the hooks with
 the scanner limits, so a plugin needs nothing of its own for it
 (<a class="reference internal" href="running.html#scanner-limits"><span class="std std-ref">Scanner limits</span></a>).</p>
@@ -973,31 +968,34 @@ every <code class="docutils literal notranslate"><span class="pre">--plugins</sp
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pics</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pics_wave</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cine</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">qsm</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">pics_train</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pics_train_wave</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_radial2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_radial2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">nufft</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_radial2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_radial2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_stack_of_stars3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">nufft</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_stack_of_stars3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mprage_stack_of_stars3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">nufft_train</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mprage_stack_of_stars3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pics_noncart_train</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">epi_2d</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">epi3d</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">epi3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">epi_3d</span></code></p></td>
 </tr>
 </tbody>
@@ -1426,10 +1424,7 @@ included, at a constant refocusing angle, the largest of the Busse train;
 slice of the largest packet, with the TR as its period; for the balanced
 steady state, the TR after the half-angle pulse. The TR of a fast spin echo
 holds an echo train, that of an MPRAGE an inversion shot, and that of <code class="docutils literal notranslate"><span class="pre">epi3d</span></code>
-a volume. The flip angle is the control of every excitation of the plugins
-with a <code class="docutils literal notranslate"><span class="pre">flip</span></code> entry, which an MPRAGE’s inversion is not. The spin-echo
-plugins, <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> among them, have none, and the amplitude of their
-excitation and refocusing pulses is that of the design. The prescans of
+a volume. The prescans of
 <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> and <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> each repeat at their own shortest TR, which the console’s
 TR does not set: the calibration, FLEET or gradient echo, and the volumes of
 the whole stack or slab, the field pair and the SBRef. The layout is the
@@ -1447,17 +1442,25 @@ one group per shot of a slice, each cycle closed by its wait, and for
 <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> one group per shot of a volume, a shot built from its modules with
 every encode at the edge of k-space, which bounds every shot’s gradients.
 Those two also state their calibration’s shot, FLEET or gradient echo, at
-its shortest, over the period the calibration plays, named <code class="docutils literal notranslate"><span class="pre">calibration</span></code>
-without a control: <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> the heaviest shot of the calibration it
+its shortest, over the period the calibration plays, named <code class="docutils literal notranslate"><span class="pre">calibration</span></code>: <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> the heaviest shot of the calibration it
 designs for one slice group, <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> that of the calibration as it plays,
 or its edge shot where a shot is not one repetition, as where a reversed
 shot leaves line 0 unsampled. And they state the field pair’s shots over
-its own TR, named <code class="docutils literal notranslate"><span class="pre">field_pair</span></code> without a control, where <code class="docutils literal notranslate"><span class="pre">epi3d</span></code>’s pair
+its own TR, named <code class="docutils literal notranslate"><span class="pre">field_pair</span></code>, where <code class="docutils literal notranslate"><span class="pre">epi3d</span></code>’s pair
 reads the scan’s lines, without partial Fourier. Each is stated at its
-shortest, at the slew rate the evaluation is made at. The
-balanced SSFP cine, the fast spin echo and the MPRAGEs, whose shot is a
-train the evaluation designs one excitation of, state none, and neither does
-the SBRef.</p></li>
+shortest, at the slew rate the evaluation is made at. The balanced SSFP
+cine states the heaviest TR of its centre and edge lines; the fast spin echo
+its whole echo train and <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code> its whole inversion shot, each the
+train the evaluation designs with its phase encodes rescaled to those of
+the scan’s train of most encode energy (<a class="reference internal" href="../generated/pulserver.tools.heaviest_views.html#pulserver.tools.heaviest_views" title="pulserver.tools.heaviest_views"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_views()</span></code></a>);
+the stacks of stars and spirals the inversion shot of their edge
+partition. Each is stated over the TR. The SBRef states none.</p></li>
+<li><p><strong>Console values.</strong> Every plugin states the bandwidth of a pixel of its
+readout, the inverse of the first readout’s sampling window, which an
+oversampled readout needs: the console’s own quotient of the receive
+bandwidth by the readout matrix is too large by the oversampling. The fast
+spin echo and the EPIs state their echo spacing; the time series and the
+cine their frame time.</p></li>
 </ul>
 </section>
 </section>

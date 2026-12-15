@@ -528,7 +528,10 @@
     <span class="n">te</span><span class="p">:</span> <span class="nb">float</span>
     <span class="c1">#: The root mean square of the refocusing angles the train plays, its</span>
     <span class="c1">#: startup echoes among them, in degrees.</span>
-    <span class="n">rms_deg</span><span class="p">:</span> <span class="nb">float</span></div>
+    <span class="n">rms_deg</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="c1">#: The acquired echo at the k-space centre, from 0, as the design orders</span>
+    <span class="c1">#: its views by.</span>
+    <span class="n">centre_echo</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span></div>
 
 
 
@@ -564,7 +567,11 @@
         <span class="p">]</span>
     <span class="p">)</span>
     <span class="n">found</span><span class="p">,</span> <span class="n">kept</span> <span class="o">=</span> <span class="n">_memo</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">_TRAINS</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kept</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="ow">not</span> <span class="n">found</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kept</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="p">{</span><span class="s2">"refused"</span><span class="p">,</span> <span class="s2">"centre_echo"</span><span class="p">}</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span>
+    <span class="p">):</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">train</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="n">designed</span><span class="p">)</span>
         <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">AssertionError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
@@ -575,11 +582,12 @@
             <span class="n">kept</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="s2">"te"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"EffectiveEchoTime"</span><span class="p">][</span><span class="mi">0</span><span class="p">]),</span>
                 <span class="s2">"rms_deg"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">square</span><span class="p">(</span><span class="n">angles</span><span class="p">)))),</span>
+                <span class="s2">"centre_echo"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">definitions</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"BusseCentreEcho"</span><span class="p">,</span> <span class="p">[</span><span class="mi">0</span><span class="p">])[</span><span class="mi">0</span><span class="p">]),</span>
             <span class="p">}</span>
         <span class="n">_memo</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">_TRAINS</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">kept</span><span class="p">)</span>
     <span class="k">if</span> <span class="s2">"refused"</span> <span class="ow">in</span> <span class="n">kept</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">kept</span><span class="p">[</span><span class="s2">"refused"</span><span class="p">])</span>
-    <span class="k">return</span> <span class="n">SolvedTrain</span><span class="p">(</span><span class="n">kept</span><span class="p">[</span><span class="s2">"te"</span><span class="p">],</span> <span class="n">kept</span><span class="p">[</span><span class="s2">"rms_deg"</span><span class="p">])</span></div>
+    <span class="k">return</span> <span class="n">SolvedTrain</span><span class="p">(</span><span class="n">kept</span><span class="p">[</span><span class="s2">"te"</span><span class="p">],</span> <span class="n">kept</span><span class="p">[</span><span class="s2">"rms_deg"</span><span class="p">],</span> <span class="n">kept</span><span class="p">[</span><span class="s2">"centre_echo"</span><span class="p">])</span></div>
 
 
 
@@ -617,7 +625,7 @@
 <span class="sd">    at the peak above, so the layout states both the energy and the largest</span>
 <span class="sd">    angle.</span>
 <span class="sd">    """</span>
-    <span class="n">base</span> <span class="o">=</span> <span class="n">rf_layout</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">scaled</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="n">rf_layout</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
     <span class="n">instances</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">instances</span>
     <span class="n">definitions</span> <span class="o">=</span> <span class="n">instances</span><span class="o">.</span><span class="n">definitions</span>
     <span class="n">definition</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span><span class="p">)</span>
@@ -670,7 +678,6 @@
     <span class="n">kept</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">played</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">RfLayout</span><span class="p">(</span>
         <span class="n">pp</span><span class="o">.</span><span class="n">RfInstances</span><span class="p">(</span><span class="n">definitions</span><span class="p">,</span> <span class="n">definition</span><span class="p">[</span><span class="n">kept</span><span class="p">],</span> <span class="n">played</span><span class="p">[</span><span class="n">kept</span><span class="p">]),</span>
-        <span class="nb">tuple</span><span class="p">(</span><span class="kc">None</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">kept</span><span class="p">),</span>
         <span class="n">period</span><span class="p">,</span>
     <span class="p">)</span></div>
 

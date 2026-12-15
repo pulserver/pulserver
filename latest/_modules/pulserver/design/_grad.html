@@ -434,18 +434,15 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Literal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatKey</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
 
-<span class="c1">#: What a period follows: the protocol's TR, or, for ``None``, nothing the</span>
-<span class="c1">#: console sets: the period the design plays, such as a prescan's own.</span>
-<span class="n">GradControl</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="n">FloatKey</span><span class="o">.</span><span class="n">TR</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+<span class="c1">#: The name of the main sequence's repetition, whose period is the protocol's TR.</span>
+<span class="n">MAIN</span> <span class="o">=</span> <span class="s2">"main"</span>
 
 <span class="c1">#: The characters of the name of a repetition: one wire token.</span>
 <span class="n">_NAME</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Za-z0-9_]+"</span><span class="p">)</span>
@@ -545,9 +542,10 @@
 <span class="sd">    ``shape`` back to back and then no gradient until its share of the</span>
 <span class="sd">    period ends, such as the shots of a volume each closed by its own wait.</span>
 <span class="sd">    A scanner costs one group over ``period / groups``, as if it played</span>
-<span class="sd">    without end. Where a period that is the protocol's TR does not fit, a</span>
-<span class="sd">    scanner can raise the minimum TR; a period without a control is the</span>
-<span class="sd">    design's own, which the design limits it is made under set.</span>
+<span class="sd">    without end. The period of the repetition named ``main`` is the</span>
+<span class="sd">    protocol's TR, which a scanner can raise where it does not fit; any other</span>
+<span class="sd">    period is the design's own, such as a prescan's, which the design limits</span>
+<span class="sd">    it is made under set.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -561,24 +559,18 @@
 <span class="sd">        The repetitions one group plays, all costed as ``shape``.</span>
 <span class="sd">    groups</span>
 <span class="sd">        The groups one period plays.</span>
-<span class="sd">    control</span>
-<span class="sd">        ``FloatKey.TR`` where the period is the protocol's TR; ``None``</span>
-<span class="sd">        where the design sets it, as for a prescan at its own period.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the name is not a token, ``copies`` or ``groups`` is below one, or</span>
 <span class="sd">        the period is shorter than the copies of every group.</span>
-<span class="sd">    TypeError</span>
-<span class="sd">        If ``control`` is neither ``FloatKey.TR`` nor ``None``.</span>
 <span class="sd">    """</span>
 
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
     <span class="n">shape</span><span class="p">:</span> <span class="n">GradShape</span>
     <span class="n">period</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">copies</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
-    <span class="n">control</span><span class="p">:</span> <span class="n">GradControl</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -586,10 +578,6 @@
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="s2">"a repetition is named by letters, digits and underscores, not "</span>
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span>
-            <span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">control</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">control</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">FloatKey</span><span class="o">.</span><span class="n">TR</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"a gradient period follows the TR or nothing, not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">control</span><span class="si">!r}</span><span class="s2">"</span>
             <span class="p">)</span>
         <span class="k">for</span> <span class="n">count</span><span class="p">,</span> <span class="n">what</span> <span class="ow">in</span> <span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">copies</span><span class="p">,</span> <span class="s2">"copy"</span><span class="p">),</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">groups</span><span class="p">,</span> <span class="s2">"group"</span><span class="p">)):</span>
             <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">)</span> <span class="o">!=</span> <span class="n">count</span> <span class="ow">or</span> <span class="n">count</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
@@ -611,7 +599,6 @@
         <span class="o">*</span><span class="p">,</span>
         <span class="n">copies</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
         <span class="n">period</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">control</span><span class="p">:</span> <span class="n">GradControl</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradRepetition</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the heaviest repetition of ``sequence`` (:meth:`GradShape.heaviest`), ``groups`` groups of ``copies`` a period.</span>
@@ -621,7 +608,7 @@
         <span class="n">shape</span> <span class="o">=</span> <span class="n">_heaviest</span><span class="p">(</span><span class="n">sequence</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">period</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">period</span> <span class="o">=</span> <span class="n">groups</span> <span class="o">*</span> <span class="n">copies</span> <span class="o">*</span> <span class="n">shape</span><span class="o">.</span><span class="n">duration</span>
-        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">shape</span><span class="p">,</span> <span class="n">period</span><span class="p">,</span> <span class="n">copies</span><span class="p">,</span> <span class="n">control</span><span class="p">,</span> <span class="n">groups</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">shape</span><span class="p">,</span> <span class="n">period</span><span class="p">,</span> <span class="n">copies</span><span class="p">,</span> <span class="n">groups</span><span class="p">)</span></div>
 </div>
 
 

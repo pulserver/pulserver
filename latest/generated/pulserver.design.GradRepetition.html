@@ -511,9 +511,10 @@
 <code class="docutils literal notranslate"><span class="pre">shape</span></code> back to back and then no gradient until its share of the
 period ends, such as the shots of a volume each closed by its own wait.
 A scanner costs one group over <code class="docutils literal notranslate"><span class="pre">period</span> <span class="pre">/</span> <span class="pre">groups</span></code>, as if it played
-without end. Where a period that is the protocol’s TR does not fit, a
-scanner can raise the minimum TR; a period without a control is the
-design’s own, which the design limits it is made under set.</p>
+without end. The period of the repetition named <code class="docutils literal notranslate"><span class="pre">main</span></code> is the
+protocol’s TR, which a scanner can raise where it does not fit; any other
+period is the design’s own, such as a prescan’s, which the design limits
+it is made under set.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Attributes<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -522,16 +523,11 @@ design’s own, which the design limits it is made under set.</p>
 <li><p><strong>period</strong> (<em>float</em>) – The period in seconds, at least the copies’ duration.</p></li>
 <li><p><strong>copies</strong> (<em>int</em>) – The repetitions one group plays, all costed as <code class="docutils literal notranslate"><span class="pre">shape</span></code>.</p></li>
 <li><p><strong>groups</strong> (<em>int</em>) – The groups one period plays.</p></li>
-<li><p><strong>control</strong> (<em>Literal[pulserver.protocol._keys.FloatKey.TR] | None</em>) – <code class="docutils literal notranslate"><span class="pre">FloatKey.TR</span></code> where the period is the protocol’s TR; <code class="docutils literal notranslate"><span class="pre">None</span></code>
-where the design sets it, as for a prescan at its own period.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><ul class="simple">
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the name is not a token, <code class="docutils literal notranslate"><span class="pre">copies</span></code> or <code class="docutils literal notranslate"><span class="pre">groups</span></code> is below one, or
-    the period is shorter than the copies of every group.</p></li>
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">control</span></code> is neither <code class="docutils literal notranslate"><span class="pre">FloatKey.TR</span></code> nor <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
-</ul>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the name is not a token, <code class="docutils literal notranslate"><span class="pre">copies</span></code> or <code class="docutils literal notranslate"><span class="pre">groups</span></code> is below one, or
+    the period is shorter than the copies of every group.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -548,22 +544,19 @@ where the design sets it, as for a prescan at its own period.</p></li>
 <p class="rubric">Attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.control.html#pulserver.design.GradRepetition.control" title="pulserver.design.GradRepetition.control"><code class="xref py py-obj docutils literal notranslate"><span class="pre">control</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.copies.html#pulserver.design.GradRepetition.copies" title="pulserver.design.GradRepetition.copies"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copies</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.copies.html#pulserver.design.GradRepetition.copies" title="pulserver.design.GradRepetition.copies"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copies</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.groups.html#pulserver.design.GradRepetition.groups" title="pulserver.design.GradRepetition.groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">groups</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.groups.html#pulserver.design.GradRepetition.groups" title="pulserver.design.GradRepetition.groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">groups</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.name.html#pulserver.design.GradRepetition.name" title="pulserver.design.GradRepetition.name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">name</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.name.html#pulserver.design.GradRepetition.name" title="pulserver.design.GradRepetition.name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">name</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.shape.html#pulserver.design.GradRepetition.shape" title="pulserver.design.GradRepetition.shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shape</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.shape.html#pulserver.design.GradRepetition.shape" title="pulserver.design.GradRepetition.shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shape</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.period.html#pulserver.design.GradRepetition.period" title="pulserver.design.GradRepetition.period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">period</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.period.html#pulserver.design.GradRepetition.period" title="pulserver.design.GradRepetition.period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">period</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>

@@ -33,4 +33,5 @@
    :toctree:
    :nosignatures:
 
+   ~ReconPlugin.compact_buffers
    ~ReconPlugin.recon_in_worker

@@ -427,22 +427,15 @@
                 <article class="bd-article">
                   
   <h1>Source code for pulserver.design._rf</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""The RF an evaluation plays and the scanner controls its amplitudes follow."""</span>
+<span></span><span class="sd">"""The RF an evaluation plays."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Literal</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatKey</span><span class="p">,</span> <span class="n">UserKey</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
-
-<span class="c1">#: A scanner control the amplitude of an RF instance is proportional to: the</span>
-<span class="c1">#: flip angle, or a float user entry.</span>
-<span class="n">RfControl</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="n">FloatKey</span><span class="o">.</span><span class="n">FLIP</span><span class="p">]</span> <span class="o">|</span> <span class="n">UserKey</span>
 
 
 <div class="viewcode-block" id="RfLayout">
@@ -452,55 +445,26 @@
 <span class="w">    </span><span class="sd">"""The RF definitions a plugin plays and the instances of one TR.</span>
 
 <span class="sd">    An instance plays the RF amplitude ``amplitude * peak_hz * waveform`` of its</span>
-<span class="sd">    definition, as :meth:`pypulseqpp.Sequence.rf_instances` states. A control</span>
-<span class="sd">    scales its instance with the protocol: a scanner that plays another value of</span>
-<span class="sd">    the control multiplies the amplitude by the ratio of that value to the value</span>
-<span class="sd">    in the evaluated protocol. An instance with control ``None`` plays at the</span>
-<span class="sd">    amplitude it was evaluated at.</span>
+<span class="sd">    definition, as :meth:`pypulseqpp.Sequence.rf_instances` states.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    instances</span>
 <span class="sd">        The definitions, numbered by first play, and the instances of one TR in</span>
 <span class="sd">        play order.</span>
-<span class="sd">    control</span>
-<span class="sd">        One entry per instance: the control its amplitude is proportional to,</span>
-<span class="sd">        or ``None``.</span>
 <span class="sd">    period</span>
 <span class="sd">        The TR in seconds.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If ``control`` does not hold one entry per instance, or ``period`` is</span>
-<span class="sd">        not positive.</span>
-<span class="sd">    TypeError</span>
-<span class="sd">        If a control is neither ``None``, ``FloatKey.FLIP`` nor a</span>
-<span class="sd">        :class:`~pulserver.protocol.UserKey` member. Other keys do not scale</span>
-<span class="sd">        RF, and a plain string is not a member.</span>
+<span class="sd">        If ``period`` is not positive.</span>
 <span class="sd">    """</span>
 
     <span class="n">instances</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">RfInstances</span>
-    <span class="n">control</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">RfControl</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
     <span class="n">period</span><span class="p">:</span> <span class="nb">float</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control</span><span class="p">)</span> <span class="o">!=</span> <span class="n">count</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"an RF layout needs one control per instance: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
-                <span class="sa">f</span><span class="s2">"controls for </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2"> instances"</span>
-            <span class="p">)</span>
-        <span class="k">for</span> <span class="n">control</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">control</span><span class="p">:</span>
-            <span class="k">if</span> <span class="p">(</span>
-                <span class="n">control</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                <span class="ow">and</span> <span class="n">control</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">FloatKey</span><span class="o">.</span><span class="n">FLIP</span>
-                <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">UserKey</span><span class="p">)</span>
-            <span class="p">):</span>
-                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                    <span class="s2">"an RF amplitude is proportional to the flip angle or to a user "</span>
-                    <span class="sa">f</span><span class="s2">"entry, not to </span><span class="si">{</span><span class="n">control</span><span class="si">!r}</span><span class="s2">"</span>
-                <span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">period</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"the period of an RF layout is positive, not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">period</span><span class="si">!r}</span><span class="s2">"</span>
@@ -509,37 +473,18 @@
 <div class="viewcode-block" id="RfLayout.of">
 <a class="viewcode-back" href="../../../generated/pulserver.design.RfLayout.of.html#pulserver.design.RfLayout.of">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span>
-        <span class="bp">cls</span><span class="p">,</span>
-        <span class="n">repetition</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span>
-        <span class="n">control</span><span class="p">:</span> <span class="n">RfControl</span> <span class="o">|</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">RfControl</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="o">*</span><span class="p">,</span>
-        <span class="n">period</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RfLayout</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">repetition</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">period</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RfLayout</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the layout of the RF instances of one TR.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        repetition : pypulseqpp.Sequence</span>
 <span class="sd">            One TR: the sequence whose RF instances are the layout.</span>
-<span class="sd">        control : RfControl | Iterable[RfControl | None] | None</span>
-<span class="sd">            The control of every instance, or ``None`` for none; or one control</span>
-<span class="sd">            per instance, in play order. A single key is one control.</span>
 <span class="sd">        period : float, default=None</span>
 <span class="sd">            The TR in seconds. The duration of ``repetition`` where omitted.</span>
 <span class="sd">        """</span>
-        <span class="n">instances</span> <span class="o">=</span> <span class="n">repetition</span><span class="o">.</span><span class="n">rf_instances</span><span class="p">()</span>
-        <span class="k">if</span> <span class="p">(</span>
-            <span class="n">control</span> <span class="ow">is</span> <span class="kc">None</span>
-            <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
-            <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">)</span>
-        <span class="p">):</span>
-            <span class="n">controls</span> <span class="o">=</span> <span class="p">(</span><span class="n">control</span><span class="p">,)</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">controls</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">control</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
-            <span class="n">instances</span><span class="p">,</span>
-            <span class="n">controls</span><span class="p">,</span>
+            <span class="n">repetition</span><span class="o">.</span><span class="n">rf_instances</span><span class="p">(),</span>
             <span class="n">repetition</span><span class="o">.</span><span class="n">duration</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">period</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">period</span><span class="p">,</span>
         <span class="p">)</span></div>
 </div>

@@ -512,7 +512,7 @@ writes it, times the reconstructed field of view along its axis, so
 that an <code class="docutils literal notranslate"><span class="pre">N</span></code>-point image matrix spans <code class="docutils literal notranslate"><span class="pre">[-N/2,</span> <span class="pre">N/2)</span></code>. Axes the
 acquisitions do not carry are 0. The phase-encoding axis is the last
 placement axis, so this is <code class="docutils literal notranslate"><span class="pre">(*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples,</span> <span class="pre">3)</span></code> against
-<code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code> as <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code>.</p>
+<a class="reference internal" href="pulserver.recon.ReconBuffer.kspace.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a> as <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">float32</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> when no acquisition carried a trajectory.</p>

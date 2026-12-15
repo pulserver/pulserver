@@ -472,7 +472,7 @@
     <span class="n">_choice</span><span class="p">,</span>
     <span class="n">_parameter</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._grad</span><span class="w"> </span><span class="kn">import</span> <span class="n">GradLayout</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._grad</span><span class="w"> </span><span class="kn">import</span> <span class="n">MAIN</span><span class="p">,</span> <span class="n">GradLayout</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._options</span><span class="w"> </span><span class="kn">import</span> <span class="n">Declared</span><span class="p">,</span> <span class="n">OptionValue</span><span class="p">,</span> <span class="n">declared_options</span><span class="p">,</span> <span class="n">loading_options</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._rf</span><span class="w"> </span><span class="kn">import</span> <span class="n">RfLayout</span>
 
@@ -1001,7 +1001,7 @@
             <span class="k">if</span> <span class="n">evaluation</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">evaluation</span> <span class="o">=</span> <span class="n">Evaluation</span><span class="p">(</span><span class="n">protocol</span><span class="p">)</span>
             <span class="n">_costs</span><span class="o">.</span><span class="n">log_costs</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">recorded</span><span class="p">,</span> <span class="n">evaluation</span><span class="p">)</span>
-            <span class="n">layout</span> <span class="o">=</span> <span class="n">_stated_layout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="p">,</span> <span class="n">evaluation</span><span class="p">)</span>
+            <span class="n">layout</span> <span class="o">=</span> <span class="n">_stated_layout</span><span class="p">(</span><span class="n">evaluation</span><span class="p">)</span>
             <span class="n">grad</span> <span class="o">=</span> <span class="n">_stated_grad_layout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="p">,</span> <span class="n">evaluation</span><span class="p">)</span>
             <span class="n">periods</span> <span class="o">=</span> <span class="n">_stated_periods</span><span class="p">(</span><span class="n">evaluation</span><span class="p">)</span>
             <span class="n">wire</span> <span class="o">=</span> <span class="n">evaluation</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">to_wire</span><span class="p">()</span>
@@ -1090,18 +1090,13 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_stated_layout</span><span class="p">(</span>
-    <span class="n">declared</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Entry</span><span class="p">],</span> <span class="n">evaluation</span><span class="p">:</span> <span class="n">Evaluation</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RfLayout</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_stated_layout</span><span class="p">(</span><span class="n">evaluation</span><span class="p">:</span> <span class="n">Evaluation</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RfLayout</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the RF layout of an evaluation, ``None`` where it states none or plays no RF.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    TypeError</span>
 <span class="sd">        If ``rf_layout`` is neither an :class:`RfLayout` nor empty.</span>
-<span class="sd">    ValueError</span>
-<span class="sd">        If a control is not an entry of ``declared``, or its value in the</span>
-<span class="sd">        evaluated protocol is not positive.</span>
 <span class="sd">    """</span>
     <span class="n">layout</span> <span class="o">=</span> <span class="n">evaluation</span><span class="o">.</span><span class="n">rf_layout</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layout</span><span class="p">,</span> <span class="n">RfLayout</span><span class="p">):</span>
@@ -1110,18 +1105,6 @@
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"rf_layout is an RfLayout or empty, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
-    <span class="k">for</span> <span class="n">control</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">layout</span><span class="o">.</span><span class="n">control</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">control</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"the RF layout is scaled by </span><span class="si">{</span><span class="n">control</span><span class="si">}</span><span class="s2">, which is not an entry of "</span>
-                <span class="s2">"the protocol"</span>
-            <span class="p">)</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="n">evaluation</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">control</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Real</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"the RF layout is scaled by </span><span class="si">{</span><span class="n">control</span><span class="si">}</span><span class="s2">, whose evaluated value "</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2"> is not positive"</span>
-            <span class="p">)</span>
     <span class="k">return</span> <span class="n">layout</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">layout</span><span class="o">.</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
 
 
@@ -1155,9 +1138,8 @@
 <span class="sd">    TypeError</span>
 <span class="sd">        If ``grad_layout`` is neither a :class:`GradLayout` nor empty.</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a period follows the TR and the TR is not an entry of</span>
-<span class="sd">        ``declared``, or the period is not the evaluated TR to the</span>
-<span class="sd">        microsecond.</span>
+<span class="sd">        If the ``main`` repetition's period is not the evaluated TR to the</span>
+<span class="sd">        microsecond, or the TR is not an entry of ``declared``.</span>
 <span class="sd">    """</span>
     <span class="n">layout</span> <span class="o">=</span> <span class="n">evaluation</span><span class="o">.</span><span class="n">grad_layout</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layout</span><span class="p">,</span> <span class="n">GradLayout</span><span class="p">):</span>
@@ -1167,22 +1149,22 @@
             <span class="sa">f</span><span class="s2">"grad_layout is a GradLayout or empty, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="k">for</span> <span class="n">repetition</span> <span class="ow">in</span> <span class="n">layout</span><span class="o">.</span><span class="n">repetitions</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">repetition</span><span class="o">.</span><span class="n">control</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">repetition</span><span class="o">.</span><span class="n">name</span> <span class="o">!=</span> <span class="n">MAIN</span><span class="p">:</span>
             <span class="k">continue</span>
-        <span class="k">if</span> <span class="n">repetition</span><span class="o">.</span><span class="n">control</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"the gradient period of </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> is the "</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">control</span><span class="si">}</span><span class="s2">, which is not an entry of the protocol"</span>
+                <span class="s2">"the main gradient period is the TR, which is not an entry of the "</span>
+                <span class="s2">"protocol"</span>
             <span class="p">)</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="n">evaluation</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">repetition</span><span class="o">.</span><span class="n">control</span><span class="p">)</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">evaluation</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span><span class="p">)</span>
         <span class="k">if</span> <span class="p">(</span>
             <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
             <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Real</span><span class="p">)</span>
             <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">value</span> <span class="o">-</span> <span class="n">repetition</span><span class="o">.</span><span class="n">period</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-6</span>
         <span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"the gradient period of </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">period</span><span class="si">!r}</span><span class="s2"> s, "</span>
-                <span class="sa">f</span><span class="s2">"is not the evaluated </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">control</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span>
+                <span class="sa">f</span><span class="s2">"the main gradient period, </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">period</span><span class="si">!r}</span><span class="s2"> s, is not the "</span>
+                <span class="sa">f</span><span class="s2">"evaluated TR </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span>
             <span class="p">)</span>
     <span class="k">return</span> <span class="n">layout</span> <span class="k">if</span> <span class="n">layout</span><span class="o">.</span><span class="n">repetitions</span> <span class="k">else</span> <span class="kc">None</span>
 

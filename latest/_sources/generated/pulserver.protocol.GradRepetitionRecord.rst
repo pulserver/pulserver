@@ -18,7 +18,6 @@
 
    ~GradRepetitionRecord.groups
    ~GradRepetitionRecord.name
-   ~GradRepetitionRecord.control
    ~GradRepetitionRecord.period_us
    ~GradRepetitionRecord.shape
    ~GradRepetitionRecord.amplitude_hz_per_m

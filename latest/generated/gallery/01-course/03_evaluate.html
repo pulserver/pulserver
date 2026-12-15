@@ -495,6 +495,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluate"><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#console-values">Console values</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-and-gradient-layouts">RF and gradient layouts</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#system-limits-who-does-what">System limits: who does what</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluate-vs-generate"><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> vs <code class="docutils literal notranslate"><span class="pre">generate()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#latency">Latency</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-turn">Your turn</a></li>
@@ -698,8 +699,8 @@ so <em>Minimum</em> comes back as a number;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>, the RF of one TR, from which the scanner computes SAR and
 peak B1;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>, the gradients of one TR and the period they repeat at,
-from which the scanner computes gradient heating; <code class="docutils literal notranslate"><span class="pre">control=UIParam.TR</span></code>
-marks that period as the operator’s TR (see below);</p></li>
+from which the scanner computes gradient heating; the repetition named
+<code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code> has the operator’s TR as its period (see below);</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sequence</span></code>, the TR itself, on which pulserver checks nerve stimulation
 and slew rate before the scan is designed.</p></li>
 </ul>
@@ -753,9 +754,9 @@ scan’s size, now named once for both hooks.</p>
 </span>        <span class="k">return</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><span class="n">Evaluation</span></a><span class="p">(</span>  <span class="c1"># the reply to the console</span><span class="w">
 </span>            <span class="n">protocol</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">te</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">tr</span></a><span class="p">}</span><span class="p">)</span><span class="p">,</span>  <span class="c1"># Minimum -&gt; ms</span><span class="w">
 </span>            <span class="n">duration</span><span class="p">,</span>  <span class="c1"># scan time on the console</span><span class="w">
-</span>            <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.rf_layout.html#pulserver.tools.rf_layout" title="pulserver.tools.rf_layout"><span class="n">rf_layout</span></a><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.rf_layout.html#pulserver.tools.rf_layout" title="pulserver.tools.rf_layout"><span class="n">rf_layout</span></a><span class="p">(</span><span class="n">one_tr</span><span class="p">,</span> <span class="n">scaled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="p">,</span>  <span class="c1"># SAR, peak B1</span><span class="w">
+</span>            <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.rf_layout.html#pulserver.tools.rf_layout" title="pulserver.tools.rf_layout"><span class="n">rf_layout</span></a><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.rf_layout.html#pulserver.tools.rf_layout" title="pulserver.tools.rf_layout"><span class="n">rf_layout</span></a><span class="p">(</span><span class="n">one_tr</span><span class="p">)</span><span class="p">,</span>  <span class="c1"># SAR, peak B1</span><span class="w">
 </span>            <span class="n">grad_layout</span><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-method reference internal" href="../../pulserver.design.GradLayout.of.html#pulserver.design.GradLayout.of" title="pulserver.design.GradLayout.of"><span class="n">GradLayout</span><span class="o">.</span><span class="n">of</span></a><span class="p">(</span>  <span class="c1"># gradient heating</span><span class="w">
-</span>                <span class="p">[</span><a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.grad_repetition.html#pulserver.tools.grad_repetition" title="pulserver.tools.grad_repetition"><span class="n">grad_repetition</span></a><span class="p">(</span><span class="n">one_tr</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">main</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">tr</span></a><span class="p">,</span> <span class="n">control</span><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">)</span><span class="p">]</span><span class="w">
+</span>                <span class="p">[</span><a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.grad_repetition.html#pulserver.tools.grad_repetition" title="pulserver.tools.grad_repetition"><span class="n">grad_repetition</span></a><span class="p">(</span><span class="n">one_tr</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">main</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">tr</span></a><span class="p">)</span><span class="p">]</span><span class="w">
 </span>            <span class="p">)</span><span class="p">,</span><span class="w">
 </span>            <span class="n">sequence</span><span class="o">=</span><span class="n">one_tr</span><span class="p">,</span>  <span class="c1"># PNS and slew, checked before generate()</span><span class="w">
 </span>        <span class="p">)</span><span class="w">
@@ -809,28 +810,105 @@ stretched, before the operator presses <em>Scan</em>.</p>
 </span><span class="k">for</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><span class="n">repetition</span></a> <span class="ow">in</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="tuple"><span class="n">validation</span><span class="o">.</span><span class="n">grad_layout</span><span class="o">.</span><span class="n">repetitions</span></a><span class="p">:</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="w">
 </span>        <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">gradient layout: </span><span class="s2">'</span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">repetition</span><span class="o">.</span><span class="n">name</span></a><span class="si">}</span><span class="s2">'</span><span class="s2">, one TR every </span><span class="s2">&quot;</span><span class="w">
-</span>        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">repetition</span><span class="o">.</span><span class="n">period</span></a><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ms, period follows </span><span class="si">{</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><span class="n">repetition</span><span class="o">.</span><span class="n">control</span></a><span class="si">}</span><span class="s2">&quot;</span><span class="w">
+</span>        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">repetition</span><span class="o">.</span><span class="n">period</span></a><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ms</span><span class="s2">&quot;</span><span class="w">
 </span>    <span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>RF layout: 1 pulse per TR of 6.92 ms
-gradient layout: 'main', one TR every 6.92 ms, period follows TR
+gradient layout: 'main', one TR every 6.92 ms
 </pre></div>
 </div>
 <p>One pulse per TR, at the amplitude of this protocol’s flip angle, and one
 gradient repetition, whose period is the TR. That is all a scanner needs to
 cost the protocol, and it is why <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> never needs the scan.</p>
-<p><code class="docutils literal notranslate"><span class="pre">control=UIParam.TR</span></code> on the gradient repetition tells the scanner what
-to lengthen when the gradient heating does not fit in the period:</p>
+<p>The name of a gradient repetition tells the scanner what to lengthen when
+the gradient heating does not fit in the period:</p>
 <ul class="simple">
-<li><p>with it, the period is the operator’s TR. The scanner computes the TR at
-which the heating fits; with TR on <em>Minimum</em> it validates again at that
-TR, so the console shows the longer TR, as a product sequence does;</p></li>
-<li><p>without it, the period belongs to the subsequence, as for a prescan
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>, the main sequence’s repetition: the period is the operator’s
+TR. The scanner computes the TR at which the heating fits; with TR on
+<em>Minimum</em> it validates again at that TR, so the console shows the longer
+TR, as a product sequence does;</p></li>
+<li><p>any other name: the period belongs to the subsequence, as for a prescan
 played at its own rate. No console TR lengthens it: at download the
 scanner lengthens the period the design states for that subsequence, or
 lowers the gradients.</p></li>
 </ul>
-<p>Here the only repetition is the imaging TR, so it carries the control.</p>
+<p>Here the only repetition is the imaging TR, so it is <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>.</p>
+</section>
+<section id="system-limits-who-does-what">
+<h2>System limits: who does what<a class="headerlink" href="#system-limits-who-does-what" title="Link to this heading">#</a></h2>
+<p>A product sequence fits its timing to the scanner’s limits itself. Here
+the work is split three ways. <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> computes no SAR, heating or
+nerve response. It decides what the other two compute them on, and it
+designs within the limits it is given.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 30.0%" />
+<col style="width: 26.0%" />
+<col style="width: 26.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Limit</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code></p></th>
+<th class="head"><p>pulserver</p></th>
+<th class="head"><p>scanner</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Gradient amplitude, slew rate, peak B1</p></td>
+<td><p>designs within <code class="docutils literal notranslate"><span class="pre">system</span></code>, which carries the derated limits</p></td>
+<td><p>lowers the slew rate in <code class="docutils literal notranslate"><span class="pre">system</span></code> when the nerve check fails</p></td>
+<td><p>derates the gradient amplitude and peak B1 in <code class="docutils literal notranslate"><span class="pre">system</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Nerve stimulation</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sequence</span></code>: the repetition with the largest gradients</p></td>
+<td><p>checks it, and calls <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> again at a lower slew rate
+until it passes; at predownload, checks the whole generated scan
+as it converts it</p></td>
+<td><p>sends its nerve model</p></td>
+</tr>
+<tr class="row-even"><td><p>Mechanical resonance</p></td>
+<td><p>designs within <code class="docutils literal notranslate"><span class="pre">system</span></code>, which carries the forbidden bands: the
+EPI and spectral-spatial modules move their echo or subpulse
+spacing out of them, and arbitrary-gradient readouts lower their
+amplitude where they fall in one; where the TR sets the frequency,
+as in bSSFP, <a class="reference internal" href="../../pulserver.tools.band_clear_design.html#pulserver.tools.band_clear_design" title="pulserver.tools.band_clear_design"><code class="xref py py-func docutils literal notranslate"><span class="pre">band_clear_design()</span></code></a> steps a
+<em>Minimum</em> TR past a band</p></td>
+<td><p>refuses the protocol when <code class="docutils literal notranslate"><span class="pre">sequence</span></code>, repeated over two resonance
+windows, drives a band; at predownload, checks the whole generated
+scan as it converts it</p></td>
+<td><p>sends its forbidden bands</p></td>
+</tr>
+<tr class="row-odd"><td><p>Gradient heating</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>: the heaviest repetition of each subsequence, at
+its period</p></td>
+<td><p>checks that the <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code> period is the TR</p></td>
+<td><p>computes the TR the heating needs: on <em>Minimum</em> it validates again
+at that TR, otherwise it refuses; for another subsequence it
+lengthens its period or lowers the gradients at download</p></td>
+</tr>
+<tr class="row-even"><td><p>SAR, RF amplifier</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>: the RF of one TR, at its period</p></td>
+<td><p>passes it on</p></td>
+<td><p>computes the TR the RF needs, and lengthens or refuses as for
+heating</p></td>
+</tr>
+<tr class="row-odd"><td><p>TE, TR, scan time</p></td>
+<td><p>the values the design reaches; raises where it cannot</p></td>
+<td><p>passes them on</p></td>
+<td><p>shows them</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So the TR the operator sees can be longer than the one <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code>
+designed: the scanner asks again at the longer TR, and <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code>
+designs that one. No one lengthens a TR the operator typed to clear a
+resonance band: that protocol is refused. What <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> must get
+right is the choice of repetition. A repetition lighter than the
+heaviest the scan plays lets the preview pass a protocol that the checks
+at predownload refuse. Here line 0 bounds every TR; lesson 5 shows the
+case where the heaviest echo train has to be built.</p>
 </section>
 <section id="evaluate-vs-generate">
 <h2><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> vs <code class="docutils literal notranslate"><span class="pre">generate()</span></code><a class="headerlink" href="#evaluate-vs-generate" title="Link to this heading">#</a></h2>
@@ -946,6 +1024,9 @@ sits at its centre: the minimum TE grows by half the extra readout.
 <li><p>Return what the protocol achieves, the scan time, and the RF and gradient
 layouts: the scanner previews SAR, peak B1, heating and nerve stimulation
 from them, like a product.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> chooses the repetition the limits are computed on and
+designs within <code class="docutils literal notranslate"><span class="pre">system</span></code>; pulserver and the scanner compute the limits
+and lengthen the TR or lower the slew rate.</p></li>
 <li><p>Build the TR from the same functions the scan uses, and test that
 <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> and <code class="docutils literal notranslate"><span class="pre">generate()</span></code> agree.</p></li>
 </ul>
@@ -957,13 +1038,13 @@ from them, like a product.</p></li>
 args = protocol.arguments, design one TR with gre2d itself, line 0 (the
 largest phase encode) and no dummies. Return the TE and TR achieved, the
 scan time counted as the noise scan plus (dummies + lines) x TR,
-rf_layout(one_tr, scaled=True), a GradLayout of one grad_repetition at
+rf_layout(one_tr), a GradLayout of one grad_repetition at
 the TR, and that TR as the sequence. Test that
 evaluate and generate give the same TR and scan time for three
 protocols, and time validate against design from 32 to 512 lines.
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.174 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.155 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-03-evaluate-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/e5853ea157667a910d96bb47b2b0770f/03_evaluate.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03_evaluate.ipynb</span></code></a></p>
@@ -1031,6 +1112,7 @@ protocols, and time validate against design from 32 to 512 lines.
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluate"><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#console-values">Console values</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-and-gradient-layouts">RF and gradient layouts</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#system-limits-who-does-what">System limits: who does what</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluate-vs-generate"><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> vs <code class="docutils literal notranslate"><span class="pre">generate()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#latency">Latency</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-turn">Your turn</a></li>

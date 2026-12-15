@@ -26,11 +26,9 @@ from.
    recon_parameters
    RECON_PARAMETERS
    RfLayout
-   RfControl
    GradLayout
    GradRepetition
    GradShape
-   GradControl
    TimeParam
    FloatParam
    IntParam
@@ -281,6 +279,7 @@ from.
    rf_layout
    rf_power
    grad_repetition
+   heaviest_views
    SolvedTrain
    bounding_train
    solved_train

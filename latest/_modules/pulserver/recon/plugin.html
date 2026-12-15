@@ -1215,6 +1215,10 @@
 <span class="sd">    recon_in_worker : bool</span>
 <span class="sd">        Run :meth:`recon` in a worker thread; ``False`` by default, so</span>
 <span class="sd">        :meth:`receive` returns the output of every unit it closes.</span>
+<span class="sd">    compact_buffers : bool</span>
+<span class="sd">        Hold the imaging readouts of a non-Cartesian space each on its own</span>
+<span class="sd">        (:class:`ReconBuffer` ``compact``) until the plugin reads the grid;</span>
+<span class="sd">        ``False`` by default.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1240,6 +1244,7 @@
 <span class="sd">    """</span>
 
     <span class="n">recon_in_worker</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">compact_buffers</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -1667,7 +1672,11 @@
         <span class="n">key</span> <span class="o">=</span> <span class="n">unit_key</span><span class="p">(</span><span class="n">branch</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">merge</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_units</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_units</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">ReconUnit</span><span class="p">(</span>
-                <span class="n">key</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_spaces</span><span class="p">,</span> <span class="n">buffered</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">buffered</span><span class="p">,</span> <span class="n">merged</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_merged</span>
+                <span class="n">key</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_spaces</span><span class="p">,</span>
+                <span class="n">buffered</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">buffered</span><span class="p">,</span>
+                <span class="n">merged</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_merged</span><span class="p">,</span>
+                <span class="n">compact</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">compact_buffers</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_units</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
 

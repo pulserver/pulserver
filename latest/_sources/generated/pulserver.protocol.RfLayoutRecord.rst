@@ -19,4 +19,3 @@
    ~RfLayoutRecord.period
    ~RfLayoutRecord.definition
    ~RfLayoutRecord.amplitude
-   ~RfLayoutRecord.control

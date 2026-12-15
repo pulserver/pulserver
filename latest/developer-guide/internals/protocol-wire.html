@@ -519,8 +519,7 @@ grammar is implemented in <code class="xref py py-mod docutils literal notransla
 <p>The RF a protocol plays depends on the protocol. An evaluation may state it as
 an <a class="reference internal" href="../../generated/pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">RfLayout</span></code></a>, from which a scanner estimates the RF of
 a prescription without designing it: the RF definitions of a sequence, the RF
-instances of one TR in play order, and for each instance the protocol entry its
-amplitude follows.</p>
+instances of one TR in play order.</p>
 <p>A definition is one RF pulse: a complex waveform at unit peak magnitude, its
 timing and its use. Instances of a definition differ in amplitude and in
 frequency and phase offset. In the sequence an evaluation builds, the amplitude
@@ -528,12 +527,6 @@ of an instance is relative to the first instance of its definition with a
 nonzero amplitude, so a refocusing train with a flip angle schedule is one
 definition with one instance per pulse, and RF spoiling, which steps the phase
 offset, adds no definition (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.rf_instances.html#pypulseqpp.Sequence.rf_instances" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_instances()</span></code></a>).</p>
-<p>A control of an instance is the flip angle, or a float user entry, of the
-plugin’s protocol. It states that the amplitude of the instance is proportional
-to the entry: a scanner that plays a protocol with another value of the entry
-multiplies the amplitude by the ratio of that value to the value in the
-evaluated protocol, which is positive. An instance without a control is played
-at the amplitude it was evaluated at.</p>
 <p>A validation states the amplitude of an instance over the <code class="docutils literal notranslate"><span class="pre">peak_hz</span></code> the listing
 states for its definition, not over the first instance of the definition in the
 evaluation of the validation. A protocol that changes a flip angle changes the
@@ -584,11 +577,11 @@ the cycles of a TR for a multi-shot 2D EPI. A scanner costs one group over
 <code class="docutils literal notranslate"><span class="pre">period</span> <span class="pre">/</span> <span class="pre">groups</span></code>, as if it played without end, and the period fits where the
 cost does not exceed it: a stream one group long, whatever the volume. The cost is not linear in the dead time, so a scanner
 finds the least period that fits by a search on the cost, not by scaling it.</p>
-<p>A period follows one of two controls. The protocol’s TR: the period is the
-evaluated TR, and the least period that fits is a minimum TR the console
-shows, as the RF layout’s is. None: the period is the design’s own, such as
-that of an EPI calibration’s shots or of its field pair, which nothing the
-console sets lengthens. Where a period does not fit, a scanner in server mode
+<p>The name sets what a period follows. The repetition named <code class="docutils literal notranslate"><span class="pre">main</span></code>, the main
+sequence’s: the period is the evaluated TR, and the least period that fits is
+a minimum TR the console shows, as the RF layout’s is. Any other name: the
+period is the design’s own, such as that of an EPI calibration’s shots or of
+its field pair, which nothing the console sets lengthens. Where a period does not fit, a scanner in server mode
 can lower the gradient amplitude the plugin is designed under,
 <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code>, which the next <code class="docutils literal notranslate"><span class="pre">validate</span></code> and <code class="docutils literal notranslate"><span class="pre">generate</span></code> carry
 (<a class="reference internal" href="../../user-guide/running.html#scanner-limits"><span class="std std-ref">Scanner limits</span></a>); every file records the amplitude it was designed
@@ -678,11 +671,11 @@ magnitude over all channels and samples, with the RF shim applied; the frequency
 and phase offsets of the event are playout parameters and are not applied.</p>
 <p><code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> follows the value block of a valid <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply asked with
 <code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>. The instances are run-length encoded in play order, one <code class="docutils literal notranslate"><span class="pre">run</span></code>
-line for consecutive instances of one definition, control and printed
+line for consecutive instances of one definition and printed
 amplitude, and carry no samples:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[RfLayout]
 period &lt;s&gt;
-run &lt;index&gt; &lt;amplitude&gt; &lt;control|-&gt; &lt;count&gt;
+run &lt;index&gt; &lt;amplitude&gt; &lt;count&gt;
 [RfLayout End]
 </pre></div>
 </div>
@@ -694,8 +687,7 @@ at its default protocol as well. A run whose definition the listing does not
 state, or states with a peak of zero, carries its amplitude relative to the first
 instance of its definition with a nonzero amplitude in the evaluation of the
 request, as does every run where the evaluation at the default protocol is
-invalid. <code class="docutils literal notranslate"><span class="pre">control</span></code> is the wire name of the entry the amplitude is proportional
-to, or <code class="docutils literal notranslate"><span class="pre">-</span></code>. A reader skips the blocks it does not know.</p>
+invalid. A reader skips the blocks it does not know.</p>
 <p><code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> follows the value block, and the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block where both
 are asked, of a valid <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply asked with <code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>, before the
 <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block. It lists the distinct shapes first, then one <code class="docutils literal notranslate"><span class="pre">repetition</span></code>
@@ -706,7 +698,7 @@ shape &lt;index&gt; &lt;points&gt; &lt;duration_us&gt;
 &lt;x&gt; ...
 &lt;y&gt; ...
 &lt;z&gt; ...
-repetition &lt;name&gt; &lt;control|-&gt; &lt;period_us&gt; &lt;shape&gt; &lt;amplitude_hz_per_m&gt; &lt;copies&gt; &lt;groups&gt;
+repetition &lt;name&gt; &lt;period_us&gt; &lt;shape&gt; &lt;amplitude_hz_per_m&gt; &lt;copies&gt; &lt;groups&gt;
 [GradLayout End]
 </pre></div>
 </div>
@@ -718,8 +710,7 @@ y and z at each corner over the shape’s peak, its largest magnitude on any
 axis, linear between corners and zero after the last up to <code class="docutils literal notranslate"><span class="pre">duration_us</span></code>. A
 shape that plays no gradient is zero. Repetitions whose shapes print alike
 share one, so a copy at another amplitude adds no shape. A <code class="docutils literal notranslate"><span class="pre">repetition</span></code> line
-gives the name, letters, digits and underscores; the wire name of the protocol
-entry its period is, <code class="docutils literal notranslate"><span class="pre">TR</span></code>, or <code class="docutils literal notranslate"><span class="pre">-</span></code> for a period the design sets; the period in µs; the
+gives the name, letters, digits and underscores; the period in µs; the
 number of a shape stated before it; the amplitude in Hz/m, which
 <code class="docutils literal notranslate"><span class="pre">amplitude</span> <span class="pre">×</span> <span class="pre">shape</span></code> plays; the copies of a group and the groups of a period,
 each at least one. Times and amplitudes

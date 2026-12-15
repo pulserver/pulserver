@@ -18,6 +18,8 @@
    ~ReconBuffer.grid_trajectory
    ~ReconBuffer.points
    ~ReconBuffer.position
+   ~ReconBuffer.readouts
+   ~ReconBuffer.release
    ~ReconBuffer.select
 
 
@@ -29,7 +31,10 @@
    :nosignatures:
 
    ~ReconBuffer.axes
+   ~ReconBuffer.compact
    ~ReconBuffer.extents
    ~ReconBuffer.image_shape
+   ~ReconBuffer.kspace
    ~ReconBuffer.readout_time
    ~ReconBuffer.reference
+   ~ReconBuffer.trajectory

@@ -536,20 +536,14 @@ from.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RfLayout</span></code></a></p></td>
 <td><p>The RF definitions a plugin plays and the instances of one TR.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.RfControl.html#pulserver.design.RfControl" title="pulserver.design.RfControl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RfControl</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradLayout</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradLayout</span></code></a></p></td>
 <td><p>The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></p></td>
 <td><p>A subsequence's heaviest repetition and the period it repeats at.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.GradShape.html#pulserver.design.GradShape" title="pulserver.design.GradShape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradShape</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.GradShape.html#pulserver.design.GradShape" title="pulserver.design.GradShape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradShape</span></code></a></p></td>
 <td><p>The gradients of one repetition, as corner points along the logical axes.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.GradControl.html#pulserver.design.GradControl" title="pulserver.design.GradControl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradControl</span></code></a></p></td>
-<td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.TimeParam.html#pulserver.design.TimeParam" title="pulserver.design.TimeParam"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TimeParam</span></code></a></p></td>
 <td><p>A time UI entry bound to an argument of the sequence function, in seconds.</p></td>
@@ -1150,34 +1144,37 @@ from.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.grad_repetition.html#pulserver.tools.grad_repetition" title="pulserver.tools.grad_repetition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grad_repetition</span></code></a></p></td>
 <td><p>Return the heaviest repetition of <code class="docutils literal notranslate"><span class="pre">sequence</span></code> (<a class="reference internal" href="generated/pulserver.design.GradShape.heaviest.html#pulserver.design.GradShape.heaviest" title="pulserver.design.GradShape.heaviest"><code class="xref py py-meth docutils literal notranslate"><span class="pre">heaviest()</span></code></a>), <code class="docutils literal notranslate"><span class="pre">groups</span></code> groups of <code class="docutils literal notranslate"><span class="pre">copies</span></code> a <code class="docutils literal notranslate"><span class="pre">period</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.SolvedTrain.html#pulserver.tools.SolvedTrain" title="pulserver.tools.SolvedTrain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SolvedTrain</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.heaviest_views.html#pulserver.tools.heaviest_views" title="pulserver.tools.heaviest_views"><code class="xref py py-obj docutils literal notranslate"><span class="pre">heaviest_views</span></code></a></p></td>
+<td><p>Return a copy of <code class="docutils literal notranslate"><span class="pre">train</span></code> with its phase encodes rescaled to those of the heaviest of <code class="docutils literal notranslate"><span class="pre">trains</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.SolvedTrain.html#pulserver.tools.SolvedTrain" title="pulserver.tools.SolvedTrain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SolvedTrain</span></code></a></p></td>
 <td><p>What the solve of a Busse train tells its evaluation.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.bounding_train.html#pulserver.tools.bounding_train" title="pulserver.tools.bounding_train"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bounding_train</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.bounding_train.html#pulserver.tools.bounding_train" title="pulserver.tools.bounding_train"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bounding_train</span></code></a></p></td>
 <td><p>Return the arguments that design the constant train standing for a Busse train.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.solved_train.html#pulserver.tools.solved_train" title="pulserver.tools.solved_train"><code class="xref py py-obj docutils literal notranslate"><span class="pre">solved_train</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.solved_train.html#pulserver.tools.solved_train" title="pulserver.tools.solved_train"><code class="xref py py-obj docutils literal notranslate"><span class="pre">solved_train</span></code></a></p></td>
 <td><p>Return the effective TE and the RMS refocusing angle of a Busse train, as its design finds them.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.check_centre_first.html#pulserver.tools.check_centre_first" title="pulserver.tools.check_centre_first"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_centre_first</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.check_centre_first.html#pulserver.tools.check_centre_first" title="pulserver.tools.check_centre_first"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_centre_first</span></code></a></p></td>
 <td><p>Refuse a request the <code class="docutils literal notranslate"><span class="pre">busse_radial</span></code> view order cannot play.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.one_train.html#pulserver.tools.one_train" title="pulserver.tools.one_train"><code class="xref py py-obj docutils literal notranslate"><span class="pre">one_train</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.one_train.html#pulserver.tools.one_train" title="pulserver.tools.one_train"><code class="xref py py-obj docutils literal notranslate"><span class="pre">one_train</span></code></a></p></td>
 <td><p>Return one echo train of an FSE scan, and the representative sequence of its evaluation.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.echo_train_layout.html#pulserver.tools.echo_train_layout" title="pulserver.tools.echo_train_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">echo_train_layout</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.echo_train_layout.html#pulserver.tools.echo_train_layout" title="pulserver.tools.echo_train_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">echo_train_layout</span></code></a></p></td>
 <td><p>Return the RF layout of the train of an FSE scan that plays the most RF power.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.STACK_PRESCANS.html#pulserver.tools.STACK_PRESCANS" title="pulserver.tools.STACK_PRESCANS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">STACK_PRESCANS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.STACK_PRESCANS.html#pulserver.tools.STACK_PRESCANS" title="pulserver.tools.STACK_PRESCANS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">STACK_PRESCANS</span></code></a></p></td>
 <td><p>Prescans of an EPI scan that image the whole stack or slab as volumes of their own: the field pair and the single-band reference (SBRef).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.FIELD_PAIR.html#pulserver.tools.FIELD_PAIR" title="pulserver.tools.FIELD_PAIR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FIELD_PAIR</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.FIELD_PAIR.html#pulserver.tools.FIELD_PAIR" title="pulserver.tools.FIELD_PAIR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FIELD_PAIR</span></code></a></p></td>
 <td><p>The field pair among <a class="reference internal" href="generated/pulserver.tools.STACK_PRESCANS.html#pulserver.tools.STACK_PRESCANS" title="pulserver.tools.STACK_PRESCANS"><code class="xref py py-data docutils literal notranslate"><span class="pre">STACK_PRESCANS</span></code></a>, repeated at a period of its own, <code class="docutils literal notranslate"><span class="pre">field_pair</span></code>, which no layout of the TR states.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.stack_prescans.html#pulserver.tools.stack_prescans" title="pulserver.tools.stack_prescans"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stack_prescans</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.stack_prescans.html#pulserver.tools.stack_prescans" title="pulserver.tools.stack_prescans"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stack_prescans</span></code></a></p></td>
 <td><p>Return the sequences of an EPI chain, main sequence last, named <code class="docutils literal notranslate"><span class="pre">&lt;scan&gt;_&lt;name&gt;</span></code> for a name of <code class="docutils literal notranslate"><span class="pre">STACK_PRESCANS</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.stretched_pair.html#pulserver.tools.stretched_pair" title="pulserver.tools.stretched_pair"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stretched_pair</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.stretched_pair.html#pulserver.tools.stretched_pair" title="pulserver.tools.stretched_pair"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stretched_pair</span></code></a></p></td>
 <td><p>Return an EPI app's arguments with the field pair at no shorter a TR than a scanner asked back for <code class="docutils literal notranslate"><span class="pre">field_pair</span></code>.</p></td>
 </tr>
 </tbody>

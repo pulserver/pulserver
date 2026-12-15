@@ -527,13 +527,19 @@ header declares is valid, for data compressed before placement.</p></li>
 <li><p><strong>crop</strong> (<em>Mapping</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>]</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">{axis:</span> <span class="pre">(first,</span> <span class="pre">stop)}</span></code> for the <code class="docutils literal notranslate"><span class="pre">phase_encode</span></code> and <code class="docutils literal notranslate"><span class="pre">partition</span></code>
 axes: the positions of the space’s grid the buffer holds, the whole axis
 where an axis is not named.</p></li>
-<li><p><strong>dtype</strong> (<a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><em>numpy.dtype</em></a><em>, </em><em>default=np.complex64</em>) – Complex dtype of <code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code>.</p></li>
+<li><p><strong>dtype</strong> (<a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><em>numpy.dtype</em></a><em>, </em><em>default=np.complex64</em>) – Complex dtype of <a class="reference internal" href="pulserver.recon.ReconBuffer.kspace.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a>.</p></li>
+<li><p><strong>compact</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Hold each placed readout on its own instead of on the grid: memory
+follows the readouts placed, not the grid, for k-space that samples a
+small part of its grid. <a class="reference internal" href="pulserver.recon.ReconBuffer.readouts.html#pulserver.recon.ReconBuffer.readouts" title="pulserver.recon.ReconBuffer.readouts"><code class="xref py py-meth docutils literal notranslate"><span class="pre">readouts()</span></code></a> reads them as they are;
+the first read of <a class="reference internal" href="pulserver.recon.ReconBuffer.trajectory.html#pulserver.recon.ReconBuffer.trajectory" title="pulserver.recon.ReconBuffer.trajectory"><code class="xref py py-attr docutils literal notranslate"><span class="pre">trajectory</span></code></a> lays out the trajectories, and the
+first read of <a class="reference internal" href="pulserver.recon.ReconBuffer.kspace.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a> the samples, which are dense from then
+on. <code class="xref py py-attr docutils literal notranslate"><span class="pre">headers</span></code> holds headers without samples.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Attributes<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
 <li><p><strong>kspace</strong> (<em>ndarray</em>) – Shaped as <a class="reference internal" href="pulserver.recon.ReconBuffer.axes.html#pulserver.recon.ReconBuffer.axes" title="pulserver.recon.ReconBuffer.axes"><code class="xref py py-attr docutils literal notranslate"><span class="pre">axes</span></code></a> names.</p></li>
-<li><p><strong>mask</strong> (<em>ndarray</em>) – Boolean, <code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code> without the coil axis: samples that were placed.</p></li>
+<li><p><strong>mask</strong> (<em>ndarray</em>) – Boolean, <a class="reference internal" href="pulserver.recon.ReconBuffer.kspace.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a> without the coil axis: samples that were placed.</p></li>
 <li><p><strong>origin</strong> (<em>dict of str to int</em>) – Position on the space’s grid of the first entry of each placement axis
 of <a class="reference internal" href="pulserver.recon.ReconBuffer.axes.html#pulserver.recon.ReconBuffer.axes" title="pulserver.recon.ReconBuffer.axes"><code class="xref py py-attr docutils literal notranslate"><span class="pre">axes</span></code></a>; 0 along an axis that is not cropped.</p></li>
 <li><p><strong>readout</strong> (<em>tuple of int or None</em>) – First and last sample of the readout axis placed, inclusive; <code class="docutils literal notranslate"><span class="pre">None</span></code>
@@ -546,7 +552,8 @@ dimensions reading 0.</p></li>
 space, where every echo is placed there; in a non-Cartesian space that
 of the first acquisition that states it, after alignment.</p></li>
 <li><p><strong>sample_time</strong> (<em>float or None</em>) – Dwell time in seconds, from the first acquisition that states it.</p></li>
-<li><p><strong>headers</strong> (<em>list</em>) – Placed acquisitions, in placement order.</p></li>
+<li><p><strong>headers</strong> (<em>list</em>) – Placed acquisitions, in placement order; their headers alone
+(<code class="docutils literal notranslate"><span class="pre">ismrmrd.AcquisitionHeader</span></code>) in a <code class="docutils literal notranslate"><span class="pre">compact</span></code> buffer.</p></li>
 </ul>
 </dd>
 </dl>
@@ -583,6 +590,12 @@ of the first acquisition that states it, after alignment.</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.position.html#pulserver.recon.ReconBuffer.position" title="pulserver.recon.ReconBuffer.position"><code class="xref py py-obj docutils literal notranslate"><span class="pre">position</span></code></a></p></td>
 <td><p>Index along each placement axis of <code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code> this acquisition fills.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.readouts.html#pulserver.recon.ReconBuffer.readouts" title="pulserver.recon.ReconBuffer.readouts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">readouts</span></code></a></p></td>
+<td><p>Return the placed readouts without laying them out on the grid.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.release.html#pulserver.recon.ReconBuffer.release" title="pulserver.recon.ReconBuffer.release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">release</span></code></a></p></td>
+<td><p>Free <code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code> and <code class="xref py py-attr docutils literal notranslate"><span class="pre">trajectory</span></code>; <code class="xref py py-attr docutils literal notranslate"><span class="pre">mask</span></code>, the headers and the geometry stay.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.select.html#pulserver.recon.ReconBuffer.select" title="pulserver.recon.ReconBuffer.select"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select</span></code></a></p></td>
 <td><p>Return the <code class="docutils literal notranslate"><span class="pre">(kspace,</span> <span class="pre">mask)</span></code> at one position along named axes.</p></td>
 </tr>
@@ -595,17 +608,26 @@ of the first acquisition that states it, after alignment.</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.axes.html#pulserver.recon.ReconBuffer.axes" title="pulserver.recon.ReconBuffer.axes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">axes</span></code></a></p></td>
 <td><p>Name of every axis of <code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code>, in order.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.extents.html#pulserver.recon.ReconBuffer.extents" title="pulserver.recon.ReconBuffer.extents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extents</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.compact.html#pulserver.recon.ReconBuffer.compact" title="pulserver.recon.ReconBuffer.compact"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compact</span></code></a></p></td>
+<td><p>Whether the readouts are still held on their own, not yet laid out on the grid.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.extents.html#pulserver.recon.ReconBuffer.extents" title="pulserver.recon.ReconBuffer.extents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extents</span></code></a></p></td>
 <td><p>Extent of each axis of <code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code>, by name.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.image_shape.html#pulserver.recon.ReconBuffer.image_shape" title="pulserver.recon.ReconBuffer.image_shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">image_shape</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.image_shape.html#pulserver.recon.ReconBuffer.image_shape" title="pulserver.recon.ReconBuffer.image_shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">image_shape</span></code></a></p></td>
 <td><p>Image matrix the header prescribes; see <code class="xref py py-attr docutils literal notranslate"><span class="pre">EncodingSpace.recon_matrix</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.kspace.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">kspace</span></code></a></p></td>
+<td><p>K-space on the grid, shaped as <code class="xref py py-attr docutils literal notranslate"><span class="pre">axes</span></code> names.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.readout_time.html#pulserver.recon.ReconBuffer.readout_time" title="pulserver.recon.ReconBuffer.readout_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">readout_time</span></code></a></p></td>
 <td><p>Sample times relative to the echo, <code class="docutils literal notranslate"><span class="pre">(readout,)</span></code> in seconds.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.reference.html#pulserver.recon.ReconBuffer.reference" title="pulserver.recon.ReconBuffer.reference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reference</span></code></a></p></td>
 <td><p>The placed acquisition nearest the k-space centre, <code class="docutils literal notranslate"><span class="pre">None</span></code> while none is placed.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconBuffer.trajectory.html#pulserver.recon.ReconBuffer.trajectory" title="pulserver.recon.ReconBuffer.trajectory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trajectory</span></code></a></p></td>
+<td><p></p></td>
 </tr>
 </tbody>
 </table>

@@ -24,7 +24,6 @@
    :toctree:
    :nosignatures:
 
-   ~GradRepetition.control
    ~GradRepetition.copies
    ~GradRepetition.groups
    ~GradRepetition.name

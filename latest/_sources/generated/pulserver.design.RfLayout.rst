@@ -25,5 +25,4 @@
    :nosignatures:
 
    ~RfLayout.instances
-   ~RfLayout.control
    ~RfLayout.period

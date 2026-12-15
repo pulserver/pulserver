@@ -972,14 +972,11 @@
 <span class="sd">    amplitude</span>
 <span class="sd">        The peak RF amplitude of each instance over the ``peak_hz`` the listing</span>
 <span class="sd">        states for its definition.</span>
-<span class="sd">    control</span>
-<span class="sd">        The control each amplitude is proportional to, or ``None``.</span>
 <span class="sd">    """</span>
 
     <span class="n">period</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">definition</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
-    <span class="n">amplitude</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
-    <span class="n">control</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">ProtocolKey</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span></div>
+    <span class="n">amplitude</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span></div>
 
 
 
@@ -1087,7 +1084,7 @@
 <span class="w">    </span><span class="sd">"""Format the RF layout of a validation, as the ``validate`` design call replies it.</span>
 
 <span class="sd">    The instances are run-length encoded in play order: consecutive instances</span>
-<span class="sd">    of one definition and control, with amplitudes that print alike, are one</span>
+<span class="sd">    of one definition, with amplitudes that print alike, are one</span>
 <span class="sd">    ``run`` line holding their count, so a train of equal pulses is one line.</span>
 <span class="sd">    No samples are carried; a run names its definition by the number the</span>
 <span class="sd">    ``[RfDefinitions]`` block of the listing gives it.</span>
@@ -1111,7 +1108,6 @@
             <span class="n">_g</span><span class="p">(</span><span class="n">amplitude</span> <span class="o">*</span> <span class="n">factors</span><span class="p">[</span><span class="n">number</span><span class="p">])</span>
             <span class="k">for</span> <span class="n">amplitude</span><span class="p">,</span> <span class="n">number</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">instances</span><span class="o">.</span><span class="n">amplitude</span><span class="p">,</span> <span class="n">numbers</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="p">),</span>
-        <span class="p">(</span><span class="s2">"-"</span> <span class="k">if</span> <span class="n">control</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">control</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">control</span> <span class="ow">in</span> <span class="n">layout</span><span class="o">.</span><span class="n">control</span><span class="p">),</span>
         <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">begin</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">_RF_LAYOUT</span>
@@ -1201,7 +1197,7 @@
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the block is not closed, states no period, or holds a line that is</span>
-<span class="sd">        neither the period nor a run of four values with a positive count.</span>
+<span class="sd">        neither the period nor a run of three values with a positive count.</span>
 <span class="sd">    """</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="n">_block</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="n">_RF_LAYOUT</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">lines</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1209,21 +1205,19 @@
     <span class="n">period</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">definition</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">amplitude</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">control</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ProtocolKey</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">filter</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">lines</span><span class="p">):</span>
         <span class="n">word</span><span class="p">,</span> <span class="o">*</span><span class="n">fields</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">word</span> <span class="o">==</span> <span class="s2">"period"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="n">period</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-        <span class="k">elif</span> <span class="n">word</span> <span class="o">==</span> <span class="s2">"run"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+        <span class="k">elif</span> <span class="n">word</span> <span class="o">==</span> <span class="s2">"run"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
             <span class="n">definition</span> <span class="o">+=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">])]</span> <span class="o">*</span> <span class="n">count</span>
             <span class="n">amplitude</span> <span class="o">+=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">])]</span> <span class="o">*</span> <span class="n">count</span>
-            <span class="n">control</span> <span class="o">+=</span> <span class="p">[</span><span class="kc">None</span> <span class="k">if</span> <span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"-"</span> <span class="k">else</span> <span class="n">_key</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">])]</span> <span class="o">*</span> <span class="n">count</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a line of an RF layout: </span><span class="si">{</span><span class="n">line</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">period</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"an RF layout states its period"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">RfLayoutRecord</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">definition</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">amplitude</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">control</span><span class="p">))</span></div>
+    <span class="k">return</span> <span class="n">RfLayoutRecord</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">definition</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">amplitude</span><span class="p">))</span></div>
 
 
 
@@ -1261,10 +1255,7 @@
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    name</span>
-<span class="sd">        The subsequence it stands for.</span>
-<span class="sd">    control</span>
-<span class="sd">        The key of the protocol entry the period is, the TR; ``None`` for a</span>
-<span class="sd">        period the design sets.</span>
+<span class="sd">        The subsequence it stands for; ``main``'s period is the protocol's TR.</span>
 <span class="sd">    period_us</span>
 <span class="sd">        The period, in µs.</span>
 <span class="sd">    shape</span>
@@ -1280,7 +1271,6 @@
 <span class="sd">    """</span>
 
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">control</span><span class="p">:</span> <span class="n">ProtocolKey</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="n">period_us</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">shape</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">amplitude_hz_per_m</span><span class="p">:</span> <span class="nb">float</span>
@@ -1363,7 +1353,7 @@
 <span class="sd">    times in µs, then the gradient along x, y and z at each corner over its</span>
 <span class="sd">    largest magnitude on any axis, one line each. Repetitions whose shapes</span>
 <span class="sd">    print alike share one. A ``repetition`` line per subsequence names its</span>
-<span class="sd">    shape and gives its name, control, period in µs, amplitude in Hz/m,</span>
+<span class="sd">    shape and gives its name, period in µs, amplitude in Hz/m,</span>
 <span class="sd">    copies and groups. Returns an empty string for a layout without</span>
 <span class="sd">    repetitions.</span>
 <span class="sd">    """</span>
@@ -1386,9 +1376,8 @@
         <span class="n">number</span> <span class="o">=</span> <span class="n">shapes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">head</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">body</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">shapes</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">number</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
             <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"shape </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">head</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">body</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="n">control</span> <span class="o">=</span> <span class="s2">"-"</span> <span class="k">if</span> <span class="n">repetition</span><span class="o">.</span><span class="n">control</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">repetition</span><span class="o">.</span><span class="n">control</span><span class="o">.</span><span class="n">value</span>
         <span class="n">played</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"repetition </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">control</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_g</span><span class="p">(</span><span class="mf">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">repetition</span><span class="o">.</span><span class="n">period</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
+            <span class="sa">f</span><span class="s2">"repetition </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_g</span><span class="p">(</span><span class="mf">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">repetition</span><span class="o">.</span><span class="n">period</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_g</span><span class="p">(</span><span class="n">peak</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">copies</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">groups</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="n">begin</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">_GRAD_LAYOUT</span>
@@ -1409,7 +1398,7 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If the block is not closed, a shape is cut short or does not hold the</span>
 <span class="sd">        corners its line states, or a line is neither a shape, a list of a</span>
-<span class="sd">        shape nor a repetition of seven values naming a shape stated before it.</span>
+<span class="sd">        shape nor a repetition of six values naming a shape stated before it.</span>
 <span class="sd">    """</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="n">_block</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="n">_GRAD_LAYOUT</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">lines</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1432,16 +1421,15 @@
                 <span class="p">)</span>
             <span class="p">)</span>
             <span class="n">at</span> <span class="o">+=</span> <span class="mi">5</span>
-        <span class="k">elif</span> <span class="n">word</span> <span class="o">==</span> <span class="s2">"repetition"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">==</span> <span class="mi">7</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">shapes</span><span class="p">):</span>
+        <span class="k">elif</span> <span class="n">word</span> <span class="o">==</span> <span class="s2">"repetition"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">==</span> <span class="mi">6</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">shapes</span><span class="p">):</span>
             <span class="n">repetitions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                 <span class="n">GradRepetitionRecord</span><span class="p">(</span>
                     <span class="n">name</span><span class="o">=</span><span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-                    <span class="n">control</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"-"</span> <span class="k">else</span> <span class="n">_key</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
-                    <span class="n">period_us</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
-                    <span class="n">shape</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">]),</span>
-                    <span class="n">amplitude_hz_per_m</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">4</span><span class="p">]),</span>
-                    <span class="n">copies</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">5</span><span class="p">]),</span>
-                    <span class="n">groups</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">6</span><span class="p">]),</span>
+                    <span class="n">period_us</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                    <span class="n">shape</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+                    <span class="n">amplitude_hz_per_m</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">]),</span>
+                    <span class="n">copies</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">4</span><span class="p">]),</span>
+                    <span class="n">groups</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">5</span><span class="p">]),</span>
                 <span class="p">)</span>
             <span class="p">)</span>
             <span class="n">at</span> <span class="o">+=</span> <span class="mi">1</span>
