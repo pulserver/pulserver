@@ -50,8 +50,10 @@ from pypulseqpp.sequences import steady_state_dummies
 from pulserver.design import IntParam, SequencePlugin
 from pulserver.protocol import UIParam
 
-FOV = 0.22  # m
-DWELL = 10e-6  # s, on the ADC raster
+def receive_dwell(system, bandwidth_hz):
+    """Dwell time in s of a receive bandwidth (1 / dwell) in Hz, on the ADC raster."""
+    raster = system.adc_raster_time
+    return raster * round(1 / (bandwidth_hz * raster))
 
 
 def gre2d(
@@ -62,6 +64,8 @@ def gre2d(
     tr=None,
     n_lines=128,
     n_readout=128,
+    fov=0.22,
+    readout_bandwidth_hz=100e3,
     slice_thickness=5e-3,
     n_dummy=None,
     lines=None,
@@ -69,6 +73,8 @@ def gre2d(
     """2D RF-spoiled gradient echo, one TR per phase-encode line.
 
     te, tr: in s; None plays the shortest the events allow.
+    fov: in m, square in-plane.
+    readout_bandwidth_hz: receive bandwidth 1 / dwell of the 2x oversampled readout.
     n_dummy: TRs without ADC before the first line; None reaches the steady state.
     lines: the phase-encode lines to play; all of them by default.
     """
@@ -76,17 +82,18 @@ def gre2d(
     rf, gz, gz_rephase = pp.make_sinc_pulse(
         math.radians(flip_deg), duration=1e-3, slice_thickness=slice_thickness,
         return_gz=True, system=system, use="excitation")  # fmt: skip
+    dwell = receive_dwell(system, readout_bandwidth_hz)
     readout = pp.make_trapezoid(
-        "x", flat_area=n_readout / FOV, flat_time=2 * n_readout * DWELL, system=system
+        "x", flat_area=n_readout / fov, flat_time=2 * n_readout * dwell, system=system
     )
     adc = pp.make_adc(  # 2x oversampled
-        2 * n_readout, dwell=DWELL, delay=readout.rise_time, system=system
+        2 * n_readout, dwell=dwell, delay=readout.rise_time, system=system
     )
     prephase = pp.make_trapezoid("x", area=-readout.area / 2, duration=1e-3, system=system)
-    spoiler = pp.make_trapezoid("z", area=2 * n_readout / FOV, duration=2e-3, system=system)
+    spoiler = pp.make_trapezoid("z", area=2 * n_readout / fov, duration=2e-3, system=system)
     # The largest phase encode, line 0; every line plays it scaled.
     phase = pp.make_trapezoid(
-        "y", area=-n_lines / 2 / FOV, duration=1e-3, system=system
+        "y", area=-n_lines / 2 / fov, duration=1e-3, system=system
     )
 
     # Shortest TE: from the RF centre to the centre of the readout.
@@ -141,7 +148,7 @@ def gre2d(
         seq.add_block(spoiler, pp.scale_grad(encode, -1))  # rewind, spoil
         seq.add_block(fill)
 
-    seq.set_definition("FOV", [FOV, FOV, slice_thickness])
+    seq.set_definition("FOV", [fov, fov, slice_thickness])
     seq.set_definition("Matrix", [n_readout, n_lines, 1])
     seq.set_definition("Name", "gre2d")
     seq.set_definition("TE", te)
@@ -149,8 +156,9 @@ def gre2d(
     return seq
 
 
-def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
+def noise_scan(system, readout_bandwidth_hz=100e3, n_readouts=32, n_samples=256):
     seq = pp.Sequence(system)
+    dwell = receive_dwell(system, readout_bandwidth_hz)
     adc = pp.make_adc(n_samples, dwell=dwell, system=system)
     noise = pp.make_label(type="SET", label="NOISE", value=True)
     for _ in range(n_readouts):
