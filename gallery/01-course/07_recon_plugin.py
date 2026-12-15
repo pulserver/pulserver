@@ -136,18 +136,26 @@ fft_undersampled = reconstruct(FFT(), undersampled)
 # ----------
 #
 # With half the lines missing, the FFT image folds. ``pics`` fills them in
-# from coil sensitivities and a sparsity prior: coil maps by
-# ``bartorch.apps.nlinv_maps``, then a wavelet-regularized solve. bartorch
-# takes coils, z, y, x, so a 2D slice gets ``[:, None]``. Subclassing ``FFT``
-# keeps its gadget and trigger:
+# from coil sensitivities and a sparsity prior, with the settings of the
+# shipped ``pics`` reconstruction:
+#
+# - coil maps by ``bartorch.apps.nlinv_maps`` (``bart nlinv``) fitted to the
+#   central 48 lines, the phase poles the maps share moved into the image
+#   after Gauss-Newton step 6;
+# - a wavelet-regularized solve, weight 0.005 relative to the data scaling,
+#   30 iterations.
+#
+# bartorch takes coils, z, y, x, so a 2D slice gets ``[:, None]``.
+# Subclassing ``FFT`` keeps its gadget and trigger:
 from bartorch import apps, priors
 
 
 class Pics(FFT):
     def recon(self, context, branch, data):  # noqa: ARG002
         kspace = torch.from_numpy(data.data.kspace)[:, None]  # (coils, z, y, x)
-        maps = apps.nlinv_maps(kspace)
-        image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+        maps = apps.nlinv_maps(kspace, size=48, radius=24, phase_pole=6)
+        wavelet = priors.Wavelet((-1, -2), 0.005)
+        image = apps.pics(kspace, maps, regularizers=wavelet, maxiter=30)
         return recon.ReconResult(image.abs().squeeze(0).numpy())
 
 
@@ -199,8 +207,9 @@ plt.show()
 #
 #        def recon(self, context, branch, data):
 #            kspace = torch.from_numpy(data.data.kspace)[:, None]  # (coils, z, y, x)
-#            maps = apps.nlinv_maps(kspace)
-#            image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+#            maps = apps.nlinv_maps(kspace, size=48, radius=24, phase_pole=6)
+#            wavelet = priors.Wavelet((-1, -2), 0.005)
+#            image = apps.pics(kspace, maps, regularizers=wavelet, maxiter=30)
 #            return recon.ReconResult(image.abs().squeeze(0).numpy())
 #
 #
@@ -208,6 +217,15 @@ plt.show()
 #
 # The shipped ``pics`` of lesson 1 adds prewhitening, partial Fourier,
 # asymmetric echoes and exam-wide coil maps.
+#
+# :func:`~pulserver.recon.load_recon_plugin` loads a file as the proxy does
+# and returns its ``PLUGIN``:
+#
+# .. code-block:: python
+#
+#    from pulserver.recon import load_recon_plugin
+#
+#    plugin = load_recon_plugin("recon/my_pics.py")
 #
 
 # %%
