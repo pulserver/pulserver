@@ -207,24 +207,9 @@ def test_the_time_stamp_is_the_earliest_of_the_units_acquisitions():
     assert image.acquisition_time_stamp == 10
 
 
-@pytest.mark.parametrize("index", [1, -1])
-def test_an_integer_reference_warns_and_still_indexes_the_units_acquisitions(index):
-    head = header(encoding((200.0, 200.0, 5.0)))
-    readouts = unit(position=lambda line: (float(line), 0.0, 0.0))
-
-    with pytest.warns(DeprecationWarning, match="reference") as caught:
-        (image,) = images(
-            run(
-                lambda data: ReconResult(
-                    np.zeros(data.data.image_shape), reference=index
-                ),
-                head,
-                readouts,
-            )
-        )
-
-    assert tuple(image.position) == tuple(readouts[index].position)
-    assert caught[0].filename == __file__
+def test_an_integer_reference_is_refused():
+    with pytest.raises(TypeError, match="acquisition"):
+        ReconResult(np.zeros((4, 4)), reference=1)
 
 
 def test_an_acquisition_is_a_reference_without_a_warning():
@@ -244,20 +229,6 @@ def test_an_acquisition_is_a_reference_without_a_warning():
         )
 
     assert tuple(image.position) == (3.0, 0.0, 0.0)
-
-
-def test_a_reference_that_is_not_in_the_unit_is_refused():
-    head = header(encoding((200.0, 200.0, 5.0)))
-
-    with (
-        pytest.warns(DeprecationWarning),
-        pytest.raises(IndexError, match="reference 8"),
-    ):
-        run(
-            lambda data: ReconResult(np.zeros(data.data.image_shape), reference=LINES),
-            head,
-            unit(),
-        )
 
 
 # %% the values of an image are the reconstruction's
@@ -424,17 +395,6 @@ def test_a_volume_sent_as_dicom_keeps_the_ratios_between_its_partitions():
     assert sent[2].pixel_array.max() == 32768
     for plane, dataset in zip(volume, sent, strict=True):
         np.testing.assert_allclose(decoded(dataset), plane, atol=slope)
-
-
-def test_an_integer_reference_of_a_volume_is_warned_of_once():
-    with pytest.warns(DeprecationWarning, match="reference") as caught:
-        run(
-            lambda data: ReconResult(np.ones((3, 4, N_X)), reference=1),
-            header(encoding((200.0, 200.0, 5.0))),
-            unit(),
-        )
-
-    assert len(caught) == 1
 
 
 # %% colour results

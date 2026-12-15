@@ -6,7 +6,6 @@ __all__ = ["run_application"]
 
 import ctypes
 import dataclasses
-import numbers
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -237,13 +236,6 @@ def _unit_header(
     reference = result.reference
     if reference is None:
         reference = _reference_acquisition(bucket.data, header, space)
-    elif isinstance(reference, numbers.Integral):
-        if not -len(bucket.data) <= reference < len(bucket.data):
-            raise IndexError(
-                f"ReconResult reference {reference} is outside a bucket of "
-                f"{len(bucket.data)} acquisitions"
-            )
-        reference = bucket.data[reference]
     return {
         "acquisition": reference,
         "field_of_view": _field_of_view(header, space),

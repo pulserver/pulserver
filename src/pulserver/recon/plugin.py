@@ -53,7 +53,6 @@ import os
 import pickle
 import threading
 import time
-import warnings
 from abc import ABC, abstractmethod
 from collections.abc import (
     Callable,
@@ -105,9 +104,7 @@ class ReconResult:
     reference
         Acquisition the image takes its geometry from, such as an element of
         ``headers``. ``None`` is the unit's reference
-        acquisition, :attr:`~pulserver.recon.ReconBuffer.reference`. An integer indexes the
-        imaging acquisitions of the unit, negative values counting from the
-        end, and is deprecated.
+        acquisition, :attr:`~pulserver.recon.ReconBuffer.reference`.
     series_index
         MRD ``image_series_index``, which also selects the DICOM series.
     image_index
@@ -143,11 +140,9 @@ class ReconResult:
 
     def __post_init__(self) -> None:
         if isinstance(self.reference, numbers.Integral):
-            warnings.warn(
-                "ReconResult(reference=<int>) is deprecated; pass an acquisition, "
-                "or None for the unit's reference acquisition",
-                DeprecationWarning,
-                stacklevel=3,
+            raise TypeError(
+                "ReconResult reference is an acquisition, or None for the "
+                "unit's reference acquisition"
             )
 
 
@@ -886,10 +881,6 @@ class ReconPlugin(ABC):
         Disable for streams whose header does not describe their encoding
         spaces; the plugin then reads :attr:`ReconData.acquisitions`, and a
         unit closes at the first flag, whatever its ``axes``.
-    chain : Sequence[Gadget], default=None
-        Deprecated alias of ``gadgets``; warns.
-    branches : Mapping[Any, str], default=None
-        Deprecated alias of ``triggers``, mapping ``{flag: branch}``; warns.
 
     Attributes
     ----------
@@ -942,28 +933,7 @@ class ReconPlugin(ABC):
         require_flags: tuple[int | str, ...] | AcquisitionFlag = (),
         reject_flags: tuple[int | str, ...] | AcquisitionFlag = (),
         buffered: bool = True,
-        chain: Sequence[Gadget] | None = None,
-        branches: Mapping[Any, str] | None = None,
     ) -> None:
-        if chain is not None:
-            warnings.warn(
-                "ReconPlugin(chain=...) is deprecated; pass gadgets=",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            if gadgets:
-                raise TypeError("pass gadgets, not both gadgets and chain")
-            gadgets = chain
-        if branches is not None:
-            warnings.warn(
-                "ReconPlugin(branches={flag: name}) is deprecated; "
-                "pass triggers={name: flag}",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            if triggers is not None:
-                raise TypeError("pass triggers, not both triggers and branches")
-            triggers = _triggers_of(branches)
         unknown = [name for name in axes if name not in _AXES]
         if unknown:
             raise ValueError(
@@ -1686,19 +1656,6 @@ def _flag_members(flags: Any) -> tuple[Any, ...]:
     if isinstance(flags, AcquisitionFlag):
         return tuple(member for member in AcquisitionFlag if member in flags)
     return tuple(flags)
-
-
-def _triggers_of(branches: Mapping[Any, str]) -> dict[str, Any]:
-    """Return ``{branch: flag}`` for the deprecated ``{flag: branch}``."""
-    triggers: dict[str, Any] = {}
-    for flag, name in branches.items():
-        if name in triggers:
-            raise ValueError(
-                f"branches maps two flags to {name!r}; declare "
-                f"triggers={{{name!r}: first | second}} instead"
-            )
-        triggers[name] = flag
-    return triggers
 
 
 def _replace(path: Path, payload: bytes) -> None:

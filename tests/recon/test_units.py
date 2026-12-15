@@ -738,41 +738,6 @@ def test_an_axis_a_unit_cannot_be_laid_out_along_is_refused():
         Recorder(axes=("kspace_encode_step_1",))
 
 
-def test_chain_is_a_deprecated_alias_of_gadgets():
-    gadget = Double()
-
-    with pytest.warns(DeprecationWarning, match="gadgets"):
-        plugin = Recorder(chain=[gadget])
-
-    assert plugin.gadgets == (gadget,)
-
-
-def test_branches_is_a_deprecated_alias_of_triggers_with_its_mapping_inverted():
-    with pytest.warns(DeprecationWarning, match="triggers"):
-        plugin = Recorder(
-            branches={SLICE: "imaging", AcquisitionFlag.LAST_IN_SET: "second"}
-        )
-
-    assert plugin.triggers == {"imaging": SLICE, "second": AcquisitionFlag.LAST_IN_SET}
-
-
-def test_two_flags_of_one_branch_are_declared_combined_in_triggers():
-    with pytest.warns(DeprecationWarning), pytest.raises(ValueError, match="triggers"):
-        Recorder(branches={SLICE: "imaging", AcquisitionFlag.LAST_IN_SET: "imaging"})
-
-
-@pytest.mark.parametrize(
-    "options",
-    [
-        {"gadgets": [Double()], "chain": [Double()]},
-        {"triggers": {"imaging": SLICE}, "branches": {SLICE: "imaging"}},
-    ],
-)
-def test_an_alias_and_its_replacement_are_not_both_accepted(options):
-    with pytest.warns(DeprecationWarning), pytest.raises(TypeError, match="not both"):
-        Recorder(**options)
-
-
 class Chained(ReconPlugin):
     """Returns each repetition's k-space sum plus half its previous output, slowly, so a unit's output depends on the unit reconstructed before it."""
 
