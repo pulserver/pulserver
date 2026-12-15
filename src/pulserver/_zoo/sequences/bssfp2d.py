@@ -179,7 +179,6 @@ class Bssfp2D(SequencePlugin):
         # centre and edge lines of one frame plays those repetitions of one
         # slice; ``once`` is the train of one line.
         args = protocol.arguments
-        one = {"n_dummy": 0} | edge_arguments(args, "y")
         calibrating, imaging = pp.make_cartesian_axis_sampling(
             args["n_y"],
             args["ry"],
@@ -194,18 +193,22 @@ class Bssfp2D(SequencePlugin):
             frames_lines = _interleaved_lines(args)
             lines = max(frames_lines)
         line = design_clear_of_forbidden_bands(
-            bssfp2d, system, _ungated(protocol) | one | _ONE_TRAIN
+            bssfp2d, system, _one_line_arguments(args, protocol)
         )
         tr = line.definitions["TR"][0]
         once = line.duration()[0] - (len(_designed_lines(args)) - 1) * tr
         gating = _gating(protocol)
         n_dummy = _dummies(args, tr, gating)
         frames = args["n_phases"] if gating == "none" else 1
-        played = sum(frames_lines) if frames_lines else frames * lines
+        played = frames * lines
+        if frames_lines:
+            played = sum(frames_lines)
         train = once + (n_dummy + played - 1) * tr
         # A frame of an ungated cine plays every line once; a gated one's
         # cardiac phase plays the lines of a segment.
-        frame_time = lines * tr if args["n_phases"] > 1 else None
+        frame_time = None
+        if args["n_phases"] > 1:
+            frame_time = lines * tr
         if gating != "none":
             g = _segmented(args, tr, protocol)
             frame_time = g["views_per_segment"] * tr
@@ -248,6 +251,15 @@ class Bssfp2D(SequencePlugin):
 #: The app's arguments for one train of one slice: ungated and in k-space
 #: order, the frames counted rather than designed.
 _ONE_TRAIN = {"n_slices": 1, "n_phases": 1, "ordering": "sequential"}
+
+
+def _one_line_arguments(args, protocol) -> dict:
+    """Return the app's arguments for the ungated train of one slice at the centre and edge lines."""
+    arguments_ = _ungated(protocol)
+    arguments_["n_dummy"] = 0
+    arguments_.update(edge_arguments(args, "y"))
+    arguments_.update(_ONE_TRAIN)
+    return arguments_
 
 
 def _designed_lines(args) -> list[int]:
@@ -301,7 +313,11 @@ def _interleaved_lines(args) -> list[int]:
     kept = max(args["ry"], round(args["n_y"] * args["phase_resolution"]))
     first = args["n_y"] // 2 - kept // 2
     central = [line for line in lines if first <= line < first + kept]
-    return [len(central[f % args["ry"] :: args["ry"]]) for f in range(args["n_phases"])]
+    counts = []
+    for frame in range(args["n_phases"]):
+        frame_lines = central[frame % args["ry"] :: args["ry"]]
+        counts.append(len(frame_lines))
+    return counts
 
 
 def _dummies(args, tr: float, gating: str) -> int:
@@ -323,12 +339,11 @@ def _dummies(args, tr: float, gating: str) -> int:
 
 def _ungated(protocol) -> dict:
     """Return the app's arguments of an ungated design of ``protocol``, in its view order."""
-    arguments_ = {
-        k: v
-        for k, v in protocol.arguments.items()
-        if k not in ("trigger_type", "trigger_window")
-    }
-    return arguments_ | {"ordering": _ordering(protocol)}
+    arguments_ = dict(protocol.arguments)
+    del arguments_["trigger_type"]
+    del arguments_["trigger_window"]
+    arguments_["ordering"] = _ordering(protocol)
+    return arguments_
 
 
 def _segmented(args, tr: float, protocol) -> dict:
@@ -381,8 +396,8 @@ def _gated(system, protocol) -> dict:
     if _gating(protocol) == "none":
         return arguments_
     args = protocol.arguments
-    one = {"n_dummy": 0} | edge_arguments(args, "y")
     line = design_clear_of_forbidden_bands(
-        bssfp2d, system, arguments_ | one | _ONE_TRAIN
+        bssfp2d, system, _one_line_arguments(args, protocol)
     )
-    return arguments_ | _segmented(args, line.definitions["TR"][0], protocol)
+    arguments_.update(_segmented(args, line.definitions["TR"][0], protocol))
+    return arguments_

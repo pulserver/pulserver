@@ -6,6 +6,8 @@ prephaser with the phase and partition encodes, the readout and the spoiler with
 both rewinders; the recovery to the next inversion.
 """
 
+import math
+
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage3D_sequence import (
     SHUFFLE_SEED,
@@ -160,7 +162,7 @@ class Mprage3D(SequencePlugin):
         args["ordering"] = ORDERING
         if args["esp"] == 0:
             args["esp"] = None
-        length = -(-args["n_y"] // args["ry"])
+        length = math.ceil(args["n_y"] / args["ry"])
         calibrating, imaging = pp.count_cartesian_plane_sampling(
             (args["n_y"], args["n_z"]),
             (args["ry"], args["rz"]),
@@ -171,8 +173,10 @@ class Mprage3D(SequencePlugin):
             sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
             train_length=length,
         )
-        trains = -(-(calibrating + imaging) // length)
-        references = -(-calibrating // length) if WAVE else 0
+        trains = math.ceil((calibrating + imaging) / length)
+        references = 0
+        if WAVE:
+            references = math.ceil(calibrating / length)
         one = {
             "n_dummy": 0,
             "ordering": "radial",
@@ -186,7 +190,10 @@ class Mprage3D(SequencePlugin):
         # are bounded by shots of the centre and edge lines at the centre and
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
-        edges = mprage3d(system, **(args | one | edge_arguments(args, "y", "z")))
+        edge_args = dict(args)
+        edge_args.update(one)
+        edge_args.update(edge_arguments(args, "y", "z"))
+        edges = mprage3d(system, **edge_args)
         # The gradient layout states the heaviest shot of the scan: the
         # shot's encodes rescaled to the views of the heaviest train.
         heaviest = heaviest_encoding(

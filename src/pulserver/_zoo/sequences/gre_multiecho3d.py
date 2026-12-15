@@ -193,11 +193,14 @@ class GreMultiecho3D(SequencePlugin):
             elliptical=args["elliptical_sampling"],
             sampling=args["sampling"],
         )
-        views = (calibrating if WAVE else 0) + calibrating + imaging
+        views = calibrating + imaging
+        if WAVE:
+            views += calibrating
         one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
         main = gre_multiecho3d(system, **(args | one))
         total = main.duration()[0]
-        tr = total / max(1, round(total / main.definitions["TR"][0]))
+        n_repetitions = max(1, round(total / main.definitions["TR"][0]))
+        tr = total / n_repetitions
         values = achieved_values(self, main)
         return Evaluation(
             protocol.replace(values),

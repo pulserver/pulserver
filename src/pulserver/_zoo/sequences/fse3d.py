@@ -6,6 +6,7 @@ phase and partition encodes, the readout and the encode rewinders.
 """
 
 import json
+import math
 from typing import NamedTuple
 
 import numpy as np
@@ -223,14 +224,21 @@ class Fse3D(SequencePlugin):
         args["busse_optimize"] = ORDERING != "shuffling"
         args["ordering"] = ORDERING
         _check_centre_first(args)
-        one = {"n_dummy": 0, "ordering": "radial"}
+        radial = {"n_dummy": 0, "ordering": "radial"}
         centre = {"ry": args["n_y"], "rz": args["n_z"], "n_acs_y": 0, "n_acs_z": 0}
+
         # The angles depend on no TR: one solve serves every TR asked for.
-        solved = args | one | centre | {"busse_optimize": False, "tr": None}
-        one |= edge_arguments(args, "y", "z") | _bounding_train(
-            args, args["busse_maximum_angle_deg"]
-        )
-        train, representative = _one_train(fse3d, system, args | one, args)
+        solved = dict(args)
+        solved.update(radial)
+        solved.update(centre)
+        solved["busse_optimize"] = False
+        solved["tr"] = None
+
+        bounding = dict(args)
+        bounding.update(radial)
+        bounding.update(edge_arguments(args, "y", "z"))
+        bounding.update(_bounding_train(args, args["busse_maximum_angle_deg"]))
+        train, representative = _one_train(fse3d, system, bounding, args)
         tr = train.duration()[0]
         calibrating, imaging = pp.count_cartesian_plane_sampling(
             (args["n_y"], args["n_z"]),
@@ -244,9 +252,21 @@ class Fse3D(SequencePlugin):
         )
         # The views fill whole trains; dummies and, under the wave, the
         # wave-free trains of the calibration region play the same train.
-        trains = -(-(calibrating + imaging) // args["etl"])
-        references = -(-calibrating // args["etl"]) if WAVE else 0
+        trains = math.ceil((calibrating + imaging) / args["etl"])
+        references = 0
+        if WAVE:
+            references = math.ceil(calibrating / args["etl"])
         found = _solved_train(fse3d, system, solved)
+        sampling = [args[name] for name in _SAMPLING]
+        heaviest_key = repr(
+            (
+                "fse3d",
+                found.centre_echo,
+                args["etl"],
+                args["busse_startup_echoes"],
+                *sampling,
+            )
+        )
         # The gradient layout states the heaviest train of the scan: the
         # train's encodes rescaled to the views of the heaviest one.
         heaviest = heaviest_encoding(
@@ -256,15 +276,7 @@ class Fse3D(SequencePlugin):
             args["n_z"],
             encodes=(-1, 1, 2),
             units_from=(representative,),
-            key=repr(
-                (
-                    "fse3d",
-                    found.centre_echo,
-                    args["etl"],
-                    args["busse_startup_echoes"],
-                    *(args[name] for name in _SAMPLING),
-                )
-            ),
+            key=heaviest_key,
         )
         values = achieved_values(self, train) | {UIParam.TE: found.te}
         return Evaluation(
@@ -400,7 +412,9 @@ def _one_train(app, system, designed, args):
     trains = app(system, **designed)
     if round(trains.duration()[0] / trains.definitions["TR"][0]) == 1:
         return trains, trains
-    centre = dict(designed) | {"ry": args["n_y"], "rz": args["n_z"]}
+    centre = dict(designed)
+    centre["ry"] = args["n_y"]
+    centre["rz"] = args["n_z"]
     return app(system, **centre), trains
 
 
@@ -439,12 +453,9 @@ def _solved_train(app, system, designed):
             "centre_echo": int(definitions.get("BusseCentreEcho", [0])[0]),
         }
 
-    key = json.dumps(
-        [
-            sorted((name, repr(value)) for name, value in designed.items()),
-            sorted((name, repr(value)) for name, value in vars(system).items()),
-        ]
-    )
+    design_key = sorted((name, repr(value)) for name, value in designed.items())
+    system_key = sorted((name, repr(value)) for name, value in vars(system).items())
+    key = json.dumps([design_key, system_key])
     kept = memoized("fse3d-busse-train", key, solve)
     if "refused" in kept:
         raise ValueError(kept["refused"])
@@ -459,14 +470,23 @@ def _busse_layout(train, tr, rms_deg):
     energy and its largest angle.
     """
     instances = RfLayout.from_sequence(train, period=tr).instances
-    definitions, definition = instances.definitions, np.asarray(instances.definition)
+    definitions = instances.definitions
+    definition = np.asarray(instances.definition)
     amplitude = np.asarray(instances.amplitude, dtype=float).copy()
-    refocusing = np.flatnonzero(
-        [definitions[d].use == "refocusing" for d in definition]
-    )
+
+    is_refocusing = []
+    for number in definition:
+        is_refocusing.append(definitions[number].use == "refocusing")
+    refocusing = np.flatnonzero(is_refocusing)
+
+    flips = []
+    for number in definition[refocusing]:
+        flips.append(definitions[number].flip_deg)
+    flips = np.array(flips)
+
     peak = amplitude[refocusing[1:]].max(initial=0.0)
-    flips = np.array([definitions[d].flip_deg for d in definition[refocusing]])
     amplitude[refocusing] = rms_deg / flips
-    amplitude[refocusing[1:2]] = peak
+    if len(refocusing) > 1:
+        amplitude[refocusing[1]] = peak
     kept = np.flatnonzero(amplitude != 0.0)
     return RfLayout(pp.RfInstances(definitions, definition[kept], amplitude[kept]), tr)

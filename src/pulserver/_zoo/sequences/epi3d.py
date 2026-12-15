@@ -6,6 +6,8 @@ line a read lobe with its blips; the rewinders; the wait to the next shot. One
 shot of every shell makes one volume TR.
 """
 
+import math
+
 import numpy as np
 import pypulseqpp as pp
 from pypulseqpp import sequences
@@ -224,7 +226,6 @@ class Epi3D(SequencePlugin):
         margin = slab_margin(args["n_z"], args["slab_oversampling"])
         args["fov_z"] = prescribed * (args["n_z"] + 2 * margin) / args["n_z"]
         args["n_z"] += 2 * margin
-        gz = [] if getattr(exc, "gz", None) is None else [exc.gz]
         shells, epi = _train(
             system,
             args,
@@ -245,7 +246,7 @@ class Epi3D(SequencePlugin):
         dummy = _dummy_shots(args, shot, args["n_frames"], volume)
         duration = (dummy + args["n_frames"] * volume) * shot
         excitation = pp.Sequence(system)
-        excitation.add_block(exc.rf, *gz)
+        excitation.add_block(exc.rf, *_selection(exc))
         excitation.set_definition(key="TR", value=tr)
         calibration, calibrating, period, repeats = _calibration(system, args, exc, epi)
         if not (CALIBRATION == "fleet" and repeats):
@@ -264,8 +265,10 @@ class Epi3D(SequencePlugin):
         # states it.
         periods = ()
         own_tr = protocol.arguments.get("field_pair_tr")
-        files = (2 if CALIBRATION == "gre" and calibration is not None else 1,)
-        files += (files[0] + 1,)
+        first_file = 1
+        if CALIBRATION == "gre" and calibration is not None:
+            first_file = 2
+        files = (first_file, first_file + 1)
         if args.get("field_pair", True) and args.get("field_pair_spin_echo", True):
             each, pair_tr, pair_grad = _spin_echo_pair(
                 given, args, planes, prescribed, own_tr
@@ -281,12 +284,10 @@ class Epi3D(SequencePlugin):
             )
             played = _dummy_shots(pair, each, 1, count) + count
             duration += 2 * played * each
-            shortest = count * (pair_epi.duration + raster)
-            periods = (
-                DesignPeriod(
-                    "field_pair", files, shortest if own_tr is None else own_tr
-                ),
-            )
+            pair_period = own_tr
+            if own_tr is None:
+                pair_period = count * (pair_epi.duration + raster)
+            periods = (DesignPeriod("field_pair", files, pair_period),)
             grad.append(
                 GradRepetition.from_sequence(
                     _edge_shot(system, pair_epi, raster),
@@ -371,26 +372,34 @@ def _spin_echo_pair(
         calibration="gre",
         sbref=False,
     )
-    (one,) = [s for s in chain if str(s.definitions["Name"]).endswith("_forward")]
+    forward = []
+    for part in chain:
+        if str(part.definitions["Name"]).endswith("_forward"):
+            forward.append(part)
+    (one,) = forward
     raster = one.system.block_duration_raster
     shot = one.definitions["TR"][0] / shots
     cycle = None if tr is None else tr / shots
     sizes, cycles = slice_packets(n_slices, cycle, shot, raster)
     dummy = args.get("field_pair_dummies")
-    settling = {"n_dummy": args["n_dummy"] if dummy is None else dummy}
-    played = (
-        dummy_count(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
-    )
+    if dummy is None:
+        dummy = args["n_dummy"]
+    settling = {"n_dummy": dummy, "flip_angle_deg": 90.0}
+    settle_cycle = max(cycles)
+    if cycle is not None:
+        settle_cycle = cycle
+    played = dummy_count(settling, settle_cycle) + shots
     duration = played * sum(cycles)
     grad = None
-    if -(-one.num_blocks // one.repetition()[0]) == _excitations(one):
+    if _repetitions(one) == _excitations(one):
         grad = GradRepetition.from_sequence(
             one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
         )
     if own is None:
-        own = shots * max(
-            cycles if tr is None else slice_packets(n_slices, None, shot, raster)[1]
-        )
+        shortest_cycles = cycles
+        if tr is not None:
+            shortest_cycles = slice_packets(n_slices, None, shot, raster)[1]
+        own = shots * max(shortest_cycles)
     return duration, own, grad
 
 
@@ -418,6 +427,14 @@ def _field_pair(args: dict, planes: int, prescribed: float) -> dict:
     return pair
 
 
+def _selection(excitation) -> list:
+    """Return the selection gradient of ``excitation`` as a list, empty for a hard pulse."""
+    gradient = getattr(excitation, "gz", None)
+    if gradient is None:
+        return []
+    return [gradient]
+
+
 def _train(system: pp.Opts, args: dict, exc, partial_y: float, partial_z: float, te):
     """Return the shells and the first train of a volume, at echo time ``te`` (s); every shot's train lasts as long."""
     n_y, n_z, ry, rz, n_shots = (
@@ -431,14 +448,13 @@ def _train(system: pp.Opts, args: dict, exc, partial_y: float, partial_z: float,
     shells = shell_bases(n_z, rz, partial_z)
     lines = start + np.arange(etl) * n_shots * ry
     lattice = n_z // 2 + caipi_shift(ry, rz) * ((lines - n_y // 2) // ry)
-    gz = [] if getattr(exc, "gz", None) is None else [exc.gz]
+    steps = np.arange(etl) * n_shots * ry
+    offsets = (lattice - shells[0]) % rz
     return shells, sequences.EpiReadout3D(
         system,
         exc.rf,
-        *gz,
-        order=np.column_stack(
-            (np.arange(etl) * n_shots * ry, (lattice - shells[0]) % rz)
-        ),
+        *_selection(exc),
+        order=np.column_stack((steps, offsets)),
         te=te,
         te_line=(n_y // 2 - start) // ry / n_shots,
         navigator_lines=_NAVIGATOR_LINES,
@@ -481,8 +497,12 @@ def _dummy_shots(args: dict, shot: float, frames: int, volume: int) -> int:
     if n_dummy is None:
         # Every shot excites the slab.
         excitations = dummy_count(args, shot)
-        n_dummy = -(-excitations // volume) if frames > 1 else excitations
-    played = n_dummy * (volume if frames > 1 else 1)
+        n_dummy = excitations
+        if frames > 1:
+            n_dummy = math.ceil(excitations / volume)
+    played = n_dummy
+    if frames > 1:
+        played = n_dummy * volume
     if not NAVIGATOR:
         # The reference plays in the last dummy shot, so there is one.
         played = max(played, 1)
@@ -533,14 +553,14 @@ def _calibration(system: pp.Opts, args: dict, exc, epi):
     else:
         low = n_y // 2 - args["n_acs_y"] // 2
         lines = range(max(low, 0), min(low + args["n_acs_y"], n_y))
-    gz = [] if getattr(exc, "gz", None) is None else [exc.gz]
+    selection = _selection(exc)
 
     def calibrating() -> pp.Sequence:
         if CALIBRATION == "fleet":
             acs = fleet_train(
                 system,
                 exc.rf,
-                *(gz or [None]),
+                getattr(exc, "gz", None),
                 epi,
                 lines,
                 acs_shots,
@@ -548,9 +568,8 @@ def _calibration(system: pp.Opts, args: dict, exc, epi):
                 **common,
             )
             return _edge_shot(system, acs, raster)
-        return _edge_shot(
-            system, sequences.LineReadout3D(system, exc.rf, *gz, **common), 0.0
-        )
+        readout = sequences.LineReadout3D(system, exc.rf, *selection, **common)
+        return _edge_shot(system, readout, 0.0)
 
     if not (lines and partitions):
         return None, calibrating, 0.0, 0
@@ -590,16 +609,15 @@ def _calibration(system: pp.Opts, args: dict, exc, epi):
                 _shot(seq, acs, args, line, partition, shot, raster, acquire=True)
         repeats = FLEET_DUMMY_SHOTS + acs_shots * len(partitions)
         return seq, calibrating, acs.duration + raster, repeats
-    gre = sequences.LineReadout3D(
-        system, weak.rf, *([] if weak_gz is None else [weak_gz]), **common
-    )
+    weak_selection = _selection(weak)
+    gre = sequences.LineReadout3D(system, weak.rf, *weak_selection, **common)
     wait_te = getattr(gre, "wait_te", None)
     wait_tr = getattr(gre, "wait_tr", None)
     for line in lines:
         for partition in extremes:
             ky = (line - n_y // 2) / (n_y / 2)
             kz = (partition - n_z // 2) / (n_z / 2)
-            seq.add_block(gre.rf, *([] if weak_gz is None else [weak_gz]))
+            seq.add_block(gre.rf, *weak_selection)
             if wait_te is not None:
                 seq.add_block(wait_te)
             seq.add_block(
@@ -636,7 +654,8 @@ def _shot(
     train lines alone.
     """
     n_y, n_z = args["n_y"], args["n_z"]
-    ky = (-1.0 if reversed_encode else 1.0) * (line - n_y // 2) / (n_y / 2)
+    sign = -1.0 if reversed_encode else 1.0
+    ky = sign * (line - n_y // 2) / (n_y / 2)
     kz = (partition - n_z // 2) / (n_z / 2)
     swap = {
         id(train.gy_pre): pp.scale_grad(train.gy_pre, ky),
@@ -645,25 +664,24 @@ def _shot(
         id(train.gz_rew): pp.scale_grad(train.gz_rew, kz),
     }
     if reversed_encode:
-        swap.update(
-            (id(blip), pp.scale_grad(blip, -1.0))
-            for blip in train.gy_blips
-            if blip is not None
-        )
+        for blip in train.gy_blips:
+            if blip is not None:
+                swap[id(blip)] = pp.scale_grad(blip, -1.0)
     if reference:
         encodes = [train.gy_pre, train.gy_rew, train.gz_pre, train.gz_rew]
-        swap.update(
-            (id(event), pp.scale_grad(event, 0.0))
-            for event in (*encodes, *train.gy_blips, *train.gz_blips)
-            if event is not None
-        )
+        encodes += [*train.gy_blips, *train.gz_blips]
+        for event in encodes:
+            if event is not None:
+                swap[id(event)] = pp.scale_grad(event, 0.0)
     lines = line + train.order[:, 0]
     step = shot * train.echo_shift_step
     wait_shift = getattr(train, "wait_shift", None)
     if wait_shift is not None:
         swap[id(wait_shift)] = pp.make_delay(wait_shift.delay + step)
     wait_tr = getattr(train, "wait_tr", None)
-    closing = pad + (0.0 if wait_tr is None else wait_tr.delay) - step
+    closing = pad - step
+    if wait_tr is not None:
+        closing += wait_tr.delay
     navigator = {id(event) for event in getattr(train, "gx_navigator", ())}
     readouts = {id(event) for event in train.gx}
     read = 0
@@ -676,13 +694,11 @@ def _shot(
             reversed_encode and reading and lines[read] == 0
         )
         read += reading
-        seq.add_block(
-            *(
-                swap.get(id(event), event)
-                for event in block
-                if sampled or event.type != "adc"
-            )
-        )
+        events = []
+        for event in block:
+            if sampled or event.type != "adc":
+                events.append(swap.get(id(event), event))
+        seq.add_block(*events)
     seq.add_block(pp.make_delay(closing))
 
 
@@ -693,7 +709,9 @@ def _edge_shot(system: pp.Opts, module, pad: float) -> pp.Sequence:
     for block in module.blocks:
         if block[0] is not wait_tr:
             seq.add_block(*block)
-    closing = pad + (0.0 if wait_tr is None else wait_tr.delay)
+    closing = pad
+    if wait_tr is not None:
+        closing += wait_tr.delay
     if closing > 0:
         seq.add_block(pp.make_delay(closing))
     return seq
@@ -728,13 +746,19 @@ def _bandwidth_note(system, requested_hz, samples, dwell):
     )
 
 
+def _repetitions(sequence) -> int:
+    """Return how many repetitions ``sequence`` plays."""
+    return math.ceil(sequence.num_blocks / sequence.repetition()[0])
+
+
 def _excitations(sequence):
     """Return the excitation pulses ``sequence`` plays."""
     instances = sequence.rf_instances()
-    return sum(
-        instances.definitions[number].use == "excitation"
-        for number in instances.definition
-    )
+    count = 0
+    for number in instances.definition:
+        if instances.definitions[number].use == "excitation":
+            count += 1
+    return count
 
 
 def _stretched_pair(system, given):
@@ -742,9 +766,9 @@ def _stretched_pair(system, given):
     asked = design_period(system, "field_pair")
     if asked is None:
         return dict(given)
-    return dict(given) | {
-        "field_pair_tr": max(asked, given.get("field_pair_tr") or 0.0)
-    }
+    arguments_ = dict(given)
+    arguments_["field_pair_tr"] = max(asked, given.get("field_pair_tr") or 0.0)
+    return arguments_
 
 
 def _pair_matrix(n: int, fov: float, prescribed: int | None) -> int:
