@@ -1,8 +1,10 @@
 # Scan pipeline and design store
 
-An MR scan passes through three stages on different computers: the sequence is designed, the scanner plays it, and the digitized signals are reconstructed into images. This page describes what pulserver does at each stage, why a design is stored once under an identifier, and how the reconstruction finds the design from the raw data alone.
+An MR scan passes through three stages on different computers: the sequence is designed, the scanner plays it, and the digitized signals are reconstructed into images. pulserver runs a Pulseq sequence through these stages on a clinical scanner as if it were a product sequence: it answers the console while the operator edits the protocol, checks and converts the design into what the scanner plays, and completes and reconstructs the raw data.
 
-## The three stages
+The pages of this section follow one exam that is not ideal: a calibration scan followed by a 2D spoiled gradient echo, `gre2d`, of 2 interleaved slices and a 64 x 64 matrix, with $T_E$ set to *Minimum* and the slices prescribed 45° oblique. Each page solves one problem the exam raises and ends with the problem its solution leaves open. This page lays out the stages, the two services that run them and the store that joins them.
+
+## Stages of a scan
 
 The operator edits a **protocol** at the console: the parameters a product sequence exposes, such as echo time $T_E$, repetition time $T_R$, matrix and flip angle. When the scan starts, the sequence is **designed**: every RF pulse, gradient and readout is computed from the protocol. The scanner then **plays** the sequence, and the digitized signals, the **raw data**, are **reconstructed** into images.
 
@@ -40,7 +42,24 @@ The MRD header carries the first 18 hexadecimal digits of the digest as three 24
 
 A design is a directory of Pulseq files, the IR cache, the resolved protocol and a manifest. A scan holds one design: committing a new design replaces the previous one, and pruning removes whole scans, least recently used first. The proxy reads the Pulseq files, not the cache. A design being written is invisible until it is whole.
 
-Worked example. Two edits that resolve to the same protocol, designed by the same plugin and packages, produce the same digest and so one stored design. Changing one package version changes the digest, so the same protocol is designed and stored again, and a series header names whichever design was played.
+Worked example. The gradient echo is resolved, designed and stored under the digest of its protocol, plugin source, package versions and VOP file. A second edit that resolves to the same protocol gives the same digest and so the same stored design. Changing one package version changes the digest, so the same protocol is designed and stored again, and the series header names whichever design was played.
+
+## Design identifiers in code
+
+```python
+from pulserver.host import design_id
+
+identity = "0123456789abcdef" * 4   # SHA-256 of what the design depends on
+design_id(identity)                 # '0123456789abcdef01'
+```
+
+- `identity` is the hexadecimal SHA-256 digest of the resolved protocol, the plugin source, the package versions and the VOP file; the design calls compute it.
+- {func}`~pulserver.host.design_id` keeps its first 18 digits, the identifier the MRD header carries as three 24-bit integers.
+- The proxy looks the design up by that identifier in the {class}`~pulserver.host.DesignStore`.
+
+## Wrapping up
+
+Every design of the exam is stored once under the digest of what it depends on, and the raw data name it. An identity only names a design once its protocol is fixed, yet the operator's request is not: *Minimum* has no number until the gradient echo has been designed, and a typed value may be one the readout cannot reach. Resolving the request is the first problem ({doc}`protocol`).
 
 ```{note}
 {func}`~pulserver.host.design_id` gives the identifier, {class}`~pulserver.host.DesignStore` the store and {class}`~pulserver.proxy.DesignIntake` the push of a design to a remote proxy.

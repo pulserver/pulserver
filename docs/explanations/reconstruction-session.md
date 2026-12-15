@@ -1,6 +1,6 @@
 # Reconstruction session
 
-For every series the scanner's reconstruction client opens a connection, sends a configuration naming the reconstruction, the MRD header and the readouts as they are acquired, and waits for images. The same exchange serves a product reconstruction; pulserver's proxy answers it. This page describes the messages of a series, how the proxy decides whether to serve it, and how reconstructions are scheduled.
+For every series the scanner's reconstruction client opens a connection, sends a configuration naming the reconstruction, the MRD header and the readouts as they are acquired, and waits for images. The same exchange serves a product reconstruction; pulserver's proxy answers it. In the example exam, the calibration scan and the gradient echo are two series and so two connections, each served, scheduled and answered on its own.
 
 ## Messages
 
@@ -34,11 +34,25 @@ Images return as MRD images or, on request, as DICOM. Images whose client has go
 
 A worker reconstructs one series and exits, and a fresh spare worker replaces it. Reconstructions are heavy, so the number running at once, the **slots**, follows the memory and the GPUs available. A series that finds no free slot, or arrives while memory is short, waits on disk while the client stays connected, and runs when a series finishes. The series of one exam share an exam cache. A series corrected for motion publishes its poses to the running scan.
 
-Worked example. A proxy has two slots. Three series arrive: the first two start in workers, the third is written to the disk queue and its client stays connected. When the first worker exits, its slot frees, the third series is read back and reconstructed, and its images return on its own connection.
+Worked example. The proxy has one slot. The calibration series arrives first and starts in a worker. The gradient echo arrives while it runs, is written to the disk queue and its client stays connected. When the calibration worker exits, its slot frees, the gradient echo is read back and reconstructed, and its images return on its own connection.
 
 ## Forwarding
 
 Where the proxy and the reconstruction run on different computers, the proxy enriches each series and forwards it to an MRD server, such as a {class}`~pulserver.proxy.ReconServer`, on another computer. The forwarded series returns the image a local worker returns.
+
+## The proxy on the command line
+
+```bash
+pulserver proxy --store designs --port 9002 --plugins recon --slots 1 --queue queue
+```
+
+- `--store` is the design store the design calls write; `--plugins` the directory of reconstruction plugin files the configuration may name.
+- `--slots` bounds the series reconstructed at once; memory and the GPUs bound it further.
+- `--queue` is the directory where a series waits on disk for a slot, its client connected.
+
+## Wrapping up
+
+The calibration scan and the gradient echo are two connections, each enriched, scheduled into a worker and answered on its own. A worker holds a whole series, yet a reconstruction cannot wait for the series to end: the slices of the gradient echo are ready long before its last readout ({doc}`reconstruction`).
 
 ```{note}
 {class}`~pulserver.proxy.ReconProxy` serves the series, {class}`~pulserver.proxy.DesignIntake` receives pushed designs and {class}`~pulserver.proxy.ReconServer` takes forwarded series; {doc}`../api/proxy` lists the objects. {doc}`../user-guide/running` states the proxy's options.
