@@ -29,7 +29,7 @@ runs one acquisition through both on the virtual scanner.
 - **Identifies an imported chain by its files, prescription and packages.**
 
   Code: `pulserver design import`. Tests: *importing the same files at the same prescription is one design*; *an import under another package version or package file is another design* (`test_design_service.py`).
-- **Gives each design a 72-bit identifier carried in three float32 header fields.**
+- **Gives each design a short identifier that the MRD header carries.**
 
   Code: {func}`~pulserver.host.design_id`. Tests: *a design identifier is three integers a float32 holds exactly*; *a design identifier holding another identity is refused* (`test_design_service.py`).
 - **Writes a design whole, once, and never modifies it.**
