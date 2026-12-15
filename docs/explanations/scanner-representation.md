@@ -101,7 +101,21 @@ A per-channel image of a small-angle excitation has the phase of $s^+_c$ plus
 the receive phase and a constant. A shim fitted to such maps under the model
 $\sum_c w_c\, s^+_c$ is written as $\overline{w_c}$.
 
-The stream tells the scanner what to play, not what each readout encodes: the labels stay in the design, so the readouts the scanner sends carry no line or slice ({doc}`raw-data`).
+## Conversion in code
+
+```python
+from pulserver import ir
+
+cache = ir.convert(path, system, fov_offset=(0.0, 0.0, 0.01))
+```
+
+- `path` is the checked Pulseq file and `system` the scanner limits; the conversion reads the file with pypulseqpp.
+- `fov_offset` is the prescription's offset in metres along the logical axes, applied as RF and ADC frequency and phase offsets.
+- {func}`~pulserver.ir.convert` writes the IR cache beside the file, with base blocks, virtual segments and the execution stream, and returns its path; it refuses where the file's timing cannot be kept.
+
+## Wrapping up
+
+The gradient echo becomes one virtual segment played once per line and slice, which the scanner prepares once. The stream tells the scanner what to play, not what each readout encodes: the labels stay in the design, so the readouts the scanner sends carry no line or slice ({doc}`raw-data`).
 
 ```{note}
 {func}`~pulserver.ir.convert` writes the cache, {class}`~pulserver.ir.Grouping` sets the boundaries, {class}`~pulserver.ir.SequencerTiming` and {class}`~pulserver.ir.WaveBudget` hold the playout constraints, and {func}`~pulserver.ir.played_blocks` reads blocks back. {doc}`../developer-guide/internals/ir-cache` describes the passes, the cache file and how the model differs from PulSeg 2.1-alpha.

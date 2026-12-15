@@ -40,7 +40,19 @@ Worked example. The proxy has one slot. The calibration series arrives first and
 
 Where the proxy and the reconstruction run on different computers, the proxy enriches each series and forwards it to an MRD server, such as a {class}`~pulserver.proxy.ReconServer`, on another computer. The forwarded series returns the image a local worker returns.
 
-A worker holds a whole series, yet a reconstruction cannot wait for the series to end: the slices of the gradient echo are ready long before its last readout ({doc}`reconstruction`).
+## The proxy on the command line
+
+```bash
+pulserver proxy --store designs --port 9002 --plugins recon --slots 1 --queue queue
+```
+
+- `--store` is the design store the design calls write; `--plugins` the directory of reconstruction plugin files the configuration may name.
+- `--slots` bounds the series reconstructed at once; memory and the GPUs bound it further.
+- `--queue` is the directory where a series waits on disk for a slot, its client connected.
+
+## Wrapping up
+
+The calibration scan and the gradient echo are two connections, each enriched, scheduled into a worker and answered on its own. A worker holds a whole series, yet a reconstruction cannot wait for the series to end: the slices of the gradient echo are ready long before its last readout ({doc}`reconstruction`).
 
 ```{note}
 {class}`~pulserver.proxy.ReconProxy` serves the series, {class}`~pulserver.proxy.DesignIntake` receives pushed designs and {class}`~pulserver.proxy.ReconServer` takes forwarded series; {doc}`../api/proxy` lists the objects. {doc}`../user-guide/running` states the proxy's options.

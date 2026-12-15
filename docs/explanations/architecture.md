@@ -44,7 +44,22 @@ A design is a directory of Pulseq files, the IR cache, the resolved protocol and
 
 Worked example. The gradient echo is resolved, designed and stored under the digest of its protocol, plugin source, package versions and VOP file. A second edit that resolves to the same protocol gives the same digest and so the same stored design. Changing one package version changes the digest, so the same protocol is designed and stored again, and the series header names whichever design was played.
 
-An identity only names a design once its protocol is fixed, yet the operator's request is not: *Minimum* has no number until the gradient echo has been designed, and a typed value may be one the readout cannot reach. Resolving the request is the first problem ({doc}`protocol`).
+## Design identifiers in code
+
+```python
+from pulserver.host import design_id
+
+identity = "0123456789abcdef" * 4   # SHA-256 of what the design depends on
+design_id(identity)                 # '0123456789abcdef01'
+```
+
+- `identity` is the hexadecimal SHA-256 digest of the resolved protocol, the plugin source, the package versions and the VOP file; the design calls compute it.
+- {func}`~pulserver.host.design_id` keeps its first 18 digits, the identifier the MRD header carries as three 24-bit integers.
+- The proxy looks the design up by that identifier in the {class}`~pulserver.host.DesignStore`.
+
+## Wrapping up
+
+Every design of the exam is stored once under the digest of what it depends on, and the raw data name it. An identity only names a design once its protocol is fixed, yet the operator's request is not: *Minimum* has no number until the gradient echo has been designed, and a typed value may be one the readout cannot reach. Resolving the request is the first problem ({doc}`protocol`).
 
 ```{note}
 {func}`~pulserver.host.design_id` gives the identifier, {class}`~pulserver.host.DesignStore` the store and {class}`~pulserver.proxy.DesignIntake` the push of a design to a remote proxy.

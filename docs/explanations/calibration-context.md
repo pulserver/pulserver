@@ -32,7 +32,24 @@ The series of one exam share an {class}`~pulserver.recon.ExamCache`, a directory
 
 Worked example. The calibration scan stores the noise covariance and coil maps of the receive array. The gradient echo has the same coils, the same whitening and the same frame of reference, and the table has not moved. Its units read the maps, reslice them onto the 64 x 64 matrix of each oblique slice and project them onto their compression basis, so the gradient echo needs no calibration readouts. Had the table moved, the exam's maps would not match, and the series would raise {class}`~pulserver.recon.MissingCalibration` unless it carried its own.
 
-Every step so far needs a scanner to produce the readouts, and scanner time is the scarcest resource in testing a plugin ({doc}`virtual-scanner`).
+## Coil maps in code
+
+```python
+from bartorch import apps
+from pulserver import recon
+
+def recon(self, context, branch, data):
+    maps = recon.coil_maps(context, data, estimate=apps.nlinv_maps)
+    ...
+```
+
+- {func}`~pulserver.recon.coil_maps` returns the maps of the unit from the first source that has them: the unit's calibration readouts, the maps its series stored, then the exam's.
+- `estimate` computes maps from calibration k-space when the unit carries some; {func}`bartorch.apps.nlinv_maps` is the usual choice.
+- Maps from another series are resliced onto the unit's grid and projected onto its compression basis; where none match, {class}`~pulserver.recon.MissingCalibration` names each source and why it failed.
+
+## Wrapping up
+
+The gradient echo reuses the calibration scan's coil maps, resliced onto its oblique slices. Every step so far needs a scanner to produce the readouts, and scanner time is the scarcest resource in testing a plugin ({doc}`virtual-scanner`).
 
 ```{note}
 {func}`~pulserver.recon.coil_maps` returns the maps for a unit, {class}`~pulserver.recon.ExamCache` holds the exam's calibration and {class}`~pulserver.recon.MissingCalibration` reports what failed; {doc}`../api/recon` lists the objects. {doc}`../developer-guide/internals/calibration` states the matching rules.

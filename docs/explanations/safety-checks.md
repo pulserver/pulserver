@@ -77,7 +77,23 @@ A design is rotated, checked on the physical axes, then refused or converted.
 
 SAR, RF coil heating and gradient heating are computed by the scanner's routines, as for a product sequence. pulserver supplies their inputs: the RF and gradient layouts of the evaluation and, for parallel transmit, SAR ratios from the virtual observation points (VOPs). A SAR ratio relates each subsequence's pulses to a 1 ms, 180° hard pulse in the default shim, the pulse the scanner's SAR routine is calibrated for. The scanner may lower the gradient amplitude or peak B1 the design is held to, or lengthen a padded *Minimum* $T_R$, and refuse a stored design that does not fit. The limits and the VOP file are part of the design's identity, so a design is always the one that was checked.
 
-A checked design is still a Pulseq file of thousands of blocks, while a scanner prepares only a few waveforms and plays them many times ({doc}`scanner-representation`).
+## Checks in code
+
+```python
+from pulserver import ir
+
+limits = ir.CheckLimits(pns_limit=0.8, adc_gap=10e-6, wave_memory=2e-3)
+problems = ir.check_limits(path, system, rotation=rotation, limits=limits)
+```
+
+- `path` is a Pulseq file of the design and `system` the scanner's gradient and RF limits, a {class}`pypulseqpp.Opts`.
+- `rotation` is the 3x3 prescription rotation; every block but those labelled `NOROT` is checked after it, on the physical axes.
+- {class}`~pulserver.ir.CheckLimits` carries the models a scanner supplies: the PNS limit as a fraction of threshold, the readout gap and the waveform memory here. A check without its model is skipped.
+- {func}`~pulserver.ir.check_limits` returns one message per violation; an empty list passes, and the design calls store nothing otherwise.
+
+## Wrapping up
+
+The gradient echo is designed under the share of the limits its 45° rotation leaves each logical axis, and checked on the physical axes before it is stored. A checked design is still a Pulseq file of thousands of blocks, while a scanner prepares only a few waveforms and plays them many times ({doc}`scanner-representation`).
 
 ```{note}
 {func}`~pulserver.ir.check_limits` and {class}`~pulserver.ir.CheckLimits` run the checks; {doc}`../api/ir` lists the objects.

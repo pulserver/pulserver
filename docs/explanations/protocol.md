@@ -51,7 +51,27 @@ Worked example. The gradient echo receives $T_E$ = *Minimum* with a matrix of 64
 
 The scanner costs RF and gradient heating from the evaluation's layouts before the design exists. The **RF layout** lists the distinct pulses of one repetition with their peak amplitudes; the **gradient layout** gives the corner points of the heaviest repetition for gradient heating. A reply may also state that a longer $T_R$ only lengthens the closing delay, so the scanner can lengthen a *Minimum* $T_R$, and it states the prescan periods the scanner may lengthen.
 
-A resolved protocol says what the gradient echo plays, not whether the scanner may play it: `evaluate` designs on the logical axes, while the 45° prescription adds gradients on the physical ones ({doc}`safety-checks`).
+## Resolution in code
+
+```python
+class Resolved(Gre2D):
+    def evaluate(self, system, protocol):
+        seq = self.app(system, **protocol.arguments)
+        achieved = {UIParam.TE: seq.definitions["TE"][0],
+                    UIParam.TR: seq.definitions["TR"][0]}
+        return Evaluation(protocol.replace(achieved), sequences.chain_duration(seq))
+
+reply = Resolved().validate(system, {"TE": TEPreset.MINIMUM, "nx": 64})
+```
+
+- `protocol.arguments` holds the request as the SI keyword arguments of the sequence function; a *Minimum* preset arrives as `None`.
+- `seq.definitions["TE"]` is the echo time the design achieved, in seconds; `protocol.replace` puts it back into the protocol.
+- `pypulseqpp.sequences.chain_duration` sums the durations of the chain: the scan time of the reply.
+- {meth}`~pulserver.design.SequencePlugin.validate` fills omitted entries, converts the wire values and calls `evaluate`; `reply.values["TE"]` is the achieved echo time in microseconds. This `evaluate` designs the whole scan for brevity; a shipped plugin designs one repetition.
+
+## Wrapping up
+
+The operator's request for the gradient echo resolves to the echo time and repetition time its design achieves, and the reply resolves to itself. A resolved protocol says what the gradient echo plays, not whether the scanner may play it: `evaluate` designs on the logical axes, while the 45° prescription adds gradients on the physical ones ({doc}`safety-checks`).
 
 ```{note}
 {class}`~pulserver.design.SequencePlugin` declares the protocol, {meth}`~pulserver.design.SequencePlugin.evaluate` and {class}`~pulserver.design.Evaluation` state the reply, {class}`~pulserver.design.RfLayout` and {class}`~pulserver.design.GradLayout` the layouts, and {doc}`../api/protocol` the entries.

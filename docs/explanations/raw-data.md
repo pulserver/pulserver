@@ -52,7 +52,23 @@ where:
 
 An ADC phase modulation stored in the file is not applied, since it would add to the shift the conversion already made. Samples are otherwise left as received.
 
-An enriched stream is one series, but an exam sends several, each needing a worker, memory and possibly a GPU while the next one is already arriving ({doc}`reconstruction-session`).
+## The design table in code
+
+```python
+from pulserver.proxy import SequenceTable
+
+table = SequenceTable.read(path)
+len(table)                 # readouts the design plays
+table.spaces[0].matrix     # (readout, phase encodes, partitions)
+```
+
+- {meth}`~pulserver.proxy.SequenceTable.read` reads the stored design's Pulseq file and lists its readouts in play order, with the counters, flags, echo sample and trajectory of each.
+- The proxy matches the n-th acquisition of the stream to the n-th row and writes that row into the acquisition's header.
+- `spaces` describes each encoding space, from which the proxy writes the encoding section of the MRD header.
+
+## Wrapping up
+
+The 128 readouts of the gradient echo reach the reconstruction with their line and slice, their echo sample and, where needed, their trajectory. An enriched stream is one series, but an exam sends several, each needing a worker, memory and possibly a GPU while the next one is already arriving ({doc}`reconstruction-session`).
 
 ```{note}
 {class}`~pulserver.proxy.SequenceTable` holds the design's readouts, and {doc}`../api/proxy` and {doc}`../api/mrd` list the enrichment and the MRD objects. {doc}`../developer-guide/internals/reconstruction-proxy` states the placement rules.

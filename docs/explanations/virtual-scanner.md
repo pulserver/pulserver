@@ -69,7 +69,23 @@ A diffusing tissue loses $e^{-bD}$ of its echo to the gradient lobes, with $b$ t
 - pTx pulses sum their channels at unit, in-phase sensitivity.
 - Coil models are BART's, not electromagnetic simulations, unless the console is given field maps.
 
-The images that come back are those of the reconstruction plugin of {doc}`reconstruction`, run on the simulated readouts; what the model leaves out is listed above, and it is what only a scanner can test.
+## A virtual acquisition in code
+
+```python
+from pulserver import virtual
+
+phantom = virtual.Phantom([virtual.Ellipse((0.0, 0.0, 0.0), (0.08, 0.065), t1=0.8, t2=0.08)])
+tissue = phantom.tissue(2e-3, field_t=3.0, coil=virtual.COILS["head8/head32"])
+readouts = virtual.simulate(design / "sequence.seq", tissue)
+```
+
+- {class}`~pulserver.virtual.Phantom` is a set of objects, each with its relaxation times; an ellipse here, in metres.
+- `tissue` samples the phantom as cubes 2 mm wide at 3 T and receives it with a 32-channel head array.
+- {func}`~pulserver.virtual.simulate` plays the stored design's IR cache on the tissue and returns the readouts a scanner's client sends.
+
+## Wrapping up
+
+The whole exam runs unchanged on a workstation, with the scanner replaced by the signal model above. The images that come back are those of the reconstruction plugin of {doc}`reconstruction`, run on the simulated readouts; what the model leaves out is listed above, and it is what only a scanner can test.
 
 ```{note}
 {class}`~pulserver.virtual.Phantom`, {class}`~pulserver.virtual.RigidMotion`, {class}`~pulserver.virtual.Girf`, {class}`~pulserver.virtual.Scan` and {func}`~pulserver.virtual.simulate` implement the model; {doc}`../api/virtual` lists the objects and {doc}`../developer-guide/internals/virtual-scanner` the full signal model.

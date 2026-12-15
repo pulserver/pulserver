@@ -26,7 +26,33 @@ An image takes its position, orientation and time stamps from the readout neares
 
 The reconstruction engine does the numerical work, usually bartorch: the whitening, compression basis, coil maps, solve, Fermi window, gradient nonlinearity correction and N4 field. The plugin chooses the gadgets, axes, triggers and reconstruction.
 
-A unit of the gradient echo carries too few lines to estimate its own coil maps: the maps it needs were measured by another series ({doc}`calibration-context`).
+## A reconstruction plugin in code
+
+```python
+from pulserver import recon
+from pulserver.mrd import AcquisitionFlag
+
+class FFT(recon.ReconPlugin):
+    def __init__(self):
+        super().__init__(
+            gadgets=[recon.RemoveReadoutOversampling()],
+            triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE},
+        )
+
+    def recon(self, context, branch, data):
+        kspace = torch.from_numpy(data.data.kspace)   # (coils, lines, samples)
+        image = bartorch.rss(bartorch.ifft(kspace, axes=(-2, -1)), axes=0)
+        return recon.ReconResult(image.abs().numpy())
+```
+
+- `gadgets` run on each readout as it arrives, before it is buffered; this one crops the readout oversampling.
+- `triggers` closes a unit of the `imaging` branch when the last line of a slice arrives.
+- `recon` receives the unit: `data.data.kspace` is its k-space, sorted by the counters the proxy wrote.
+- {class}`~pulserver.recon.ReconResult` carries the image; its geometry is that of the readout nearest the k-space centre.
+
+## Wrapping up
+
+Each slice of the gradient echo closes as a unit at its own flag and is reconstructed while the other slice is still arriving. A unit of the gradient echo carries too few lines to estimate its own coil maps: the maps it needs were measured by another series ({doc}`calibration-context`).
 
 ```{note}
 {class}`~pulserver.recon.ReconPlugin` declares a reconstruction, {class}`~pulserver.recon.Gadget`, {class}`~pulserver.recon.Prewhiten` and {class}`~pulserver.recon.CompressChannels` condition readouts, {class}`~pulserver.recon.ReconBuffer` holds k-space and {class}`~pulserver.recon.ReconResult` the images; {doc}`../api/recon` lists the objects.
