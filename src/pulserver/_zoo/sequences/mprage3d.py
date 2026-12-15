@@ -14,9 +14,6 @@ from pypulseqpp.sequences.sequence.mprage3D_sequence import (
     Ordering,
     mprage3d,
 )
-from pypulseqpp.sequences.sequence.mprage3D_sequence import (
-    trains as deal,
-)
 
 from pulserver.design import (
     AveragesParam,
@@ -258,5 +255,11 @@ def _trains(args, length):
         seed=SHUFFLE_SEED,
         train_length=length,
     )
-    views = sorted({*calibrating, *imaging})
-    return deal(views, length, args["n_y"], args["n_z"], args["ordering"])
+    views = set(calibrating)
+    views.update(imaging)
+    ordering = "radial"
+    if args["ordering"] == "shuffling":
+        ordering = "complementary"
+    return pp.make_view_trains(
+        sorted(views), (args["n_y"], args["n_z"]), length, ordering, seed=SHUFFLE_SEED
+    )

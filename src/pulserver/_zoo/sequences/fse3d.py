@@ -350,18 +350,29 @@ def _trains(args, centre_echo):
         seed=SHUFFLE_SEED,
         train_length=etl,
     )
-    sampled = sorted({*calibrating, *imaging})
-    offsets = np.asarray(sampled) - [n_y // 2, n_z // 2]
+    sampled = set(calibrating)
+    sampled.update(imaging)
+    ordering = "pclo"
     if args["ordering"] == "shuffling":
-        order = pp.make_complementary_order(offsets, etl, seed=SHUFFLE_SEED, pad=True)
+        ordering = "complementary"
+        centre_echo = None
     elif args["ordering"] == "busse_radial":
-        order = pp.make_centric_order(offsets / [n_y, n_z], etl, pad=True)
-    else:
-        order = pp.make_pclo_order(
-            offsets / [n_y, n_z], etl, center_echo=centre_echo, pad=True
-        )
+        ordering = "centric"
+        centre_echo = None
+    trains = pp.make_view_trains(
+        sorted(sampled),
+        (n_y, n_z),
+        etl,
+        ordering,
+        center_echo=centre_echo,
+        seed=SHUFFLE_SEED,
+        pad=True,
+    )
     startup = [None] * args["busse_startup_echoes"]
-    return [startup + [None if i is None else sampled[i] for i in t] for t in order]
+    played = []
+    for train in trains:
+        played.append(startup + train)
+    return played
 
 
 def _check_centre_first(args):

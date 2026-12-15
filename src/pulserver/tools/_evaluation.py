@@ -553,8 +553,9 @@ def slice_packets(
     ([4], [0.04])
     """
     per_packet = n_slices if tr is None else max(1, int(tr / shot + 1e-9))
-    count = -(-n_slices // per_packet)
-    sizes = [len(range(start, n_slices, count)) for start in range(count)]
+    sizes = []
+    for packet in pp.make_slice_packets(n_slices, per_packet):
+        sizes.append(len(packet))
     if tr is None:
         tr = max(sizes) * shot
     return sizes, [

@@ -27,7 +27,6 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     SPSP_TIMING_THICKNESS,
     TIME_BW_PRODUCT,
     Calibration,
-    caipi_shift,
     epi3d,
     fleet_lines,
     fleet_train,
@@ -447,7 +446,7 @@ def _train(system: pp.Opts, args: dict, exc, partial_y: float, partial_z: float,
     start, etl = train_lines(n_y, ry, n_shots, partial_y)
     shells = shell_bases(n_z, rz, partial_z)
     lines = start + np.arange(etl) * n_shots * ry
-    lattice = n_z // 2 + caipi_shift(ry, rz) * ((lines - n_y // 2) // ry)
+    lattice = n_z // 2 + pp.calc_caipi_shift(ry, rz) * ((lines - n_y // 2) // ry)
     steps = np.arange(etl) * n_shots * ry
     offsets = (lattice - shells[0]) % rz
     return shells, sequences.EpiReadout3D(
