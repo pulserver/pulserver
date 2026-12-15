@@ -1,5 +1,13 @@
 # Calibration context
 
+```{admonition} TL;DR
+:class: tldr
+
+- Coil maps, noise covariance and field maps from a calibration scan are stored under the exam.
+- A later series reuses them when channels, whitening, compression basis and grid match.
+- Maps are resliced onto the later series' geometry.
+```
+
 Coil sensitivities, the noise covariance and field maps usually come from a different series than the images, such as a fast calibration scan at the start of the exam. pulserver stores what a calibration scan produces under the exam, and a later series reuses it where the two series match.
 
 ## Reuse conditions

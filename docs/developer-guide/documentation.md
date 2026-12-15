@@ -121,6 +121,7 @@ links.
 An explanation teaches one concept from zero, in as much depth as the derivation needs; it is the one type that may be long. The layout follows the mri-nufft explanations. The index page is a bare toctree. A page, in order:
 
 1. **Title** naming the concept, as a textbook would: "Extended phase graphs", not "How EPG works".
+1. **TL;DR**, a `{admonition} TL;DR` with `:class: tldr`, three or four bullets stating the page's results as plain facts.
 2. **Opening**, two to four sentences: the physical or numerical problem and what the page derives. Terms are defined before first use.
 3. **Sections in teaching order**: the physical picture, the definitions and notation, the model with its equations, a worked example small enough to follow by hand, extensions and limits, and the package's conventions (axes, units, signs, ranges). Every heading names a concept.
 4. **Equations** in `$$` blocks, each followed by `where:` and a bullet list defining every symbol with its unit.

@@ -1,5 +1,13 @@
 # MRD enrichment
 
+```{admonition} TL;DR
+:class: tldr
+
+- Readouts reach the proxy without the line and slice they encode; the proxy restores the MRD counters from the stored design's labels.
+- Non-Cartesian and ramp-sampled readouts get their trajectory, integrated from the gradients.
+- The field-of-view phase the scanner cannot apply on non-constant readout gradients is applied by the proxy.
+```
+
 A scanner sends raw data as a stream of readouts, each a block of complex samples per receiver channel with a header. The readouts of a Pulseq sequence reach the reconstruction proxy without the line and slice they encode; the proxy completes the stream from the stored design, so that a reconstruction plugin receives what a product reconstruction receives, and carries the field-of-view offset into the data.
 
 ## Counters and encoding spaces

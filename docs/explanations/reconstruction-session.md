@@ -1,5 +1,13 @@
 # Reconstruction session
 
+```{admonition} TL;DR
+:class: tldr
+
+- Each series is one connection: configuration, MRD header and readouts in, images out.
+- The proxy checks the series, enriches it and runs the plugin in a worker process.
+- The number of concurrent reconstructions (slots) follows memory and GPUs; a series without a slot waits on disk.
+```
+
 For every series the scanner's reconstruction client opens a connection, sends a configuration naming the reconstruction, the MRD header and the readouts as they are acquired, and waits for images. The same exchange serves a product reconstruction; pulserver's proxy answers it. A calibration scan and a gradient echo are two series and so two connections, each served, scheduled and answered on its own.
 
 ## Messages

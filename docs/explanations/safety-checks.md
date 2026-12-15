@@ -1,5 +1,13 @@
 # Safety checks
 
+```{admonition} TL;DR
+:class: tldr
+
+- A design is checked under its oblique prescription, on the physical gradient axes, before it is stored.
+- Checks: timing and rasters, gradient amplitude and slew, RF peak, PNS, mechanical resonance, sound pressure, VOPs.
+- SAR and heating are computed by the scanner from the evaluation's layouts; the checks are estimates, not a safety guarantee.
+```
+
 A sequence that is valid Pulseq is not necessarily playable. A design is checked against the scanner's limits, under its oblique prescription, before it is stored. The checks compute estimates; passing them does not establish scanner or patient safety, and the scanner's own routines have the last say.
 
 ## Scanner limits

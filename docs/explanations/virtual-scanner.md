@@ -1,5 +1,13 @@
 # Virtual scanner model
 
+```{admonition} TL;DR
+:class: tldr
+
+- The virtual scanner plays the IR cache the scanner would play on a phantom and sends the readouts to the proxy.
+- blochsim (EPG) simulates the spins and bartorch does every transform, including the NUFFT.
+- Design calls, IR conversion, proxy and plugins run unchanged; what the model leaves out needs a scanner.
+```
+
 Testing a sequence plugin and a reconstruction on a scanner takes scanner time. The virtual scanner stands in for the scanner's interpreter and reconstruction client, so the whole chain, from a protocol edit to an image, runs on a workstation. On the virtual scanner an exam runs unchanged; the scanner's part is replaced by a signal model, which acquires a phantom along the trajectory and under the pulses the IR cache plays.
 
 ## Simulated scanner
