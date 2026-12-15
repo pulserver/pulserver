@@ -22,10 +22,9 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
-    achieved_values,
     dummy_count,
     pixel_bandwidth,
-    slice_packets,
+    readout_bandwidth,
 )
 
 #: The directions a readout turned about the slice axis is designed in: the
@@ -107,36 +106,49 @@ class SeRadial2D(SequencePlugin):
     }
 
     def evaluate(self, system, protocol):
-        # A shot plays one slice, and the shots of a packet fill one TR. One slice is
-        # designed at the shortest TR, its spokes in a few directions: the shot,
-        # the values it achieves and the largest encode the scan plays. The scan time
-        # follows from the spokes and from the packets the slices are dealt into.
         args = protocol.arguments
-        nyquist = math.ceil(math.pi / 2 * args["n"])
-        spokes = len(range(0, nyquist, args["ry"]))
+
+        # Worst case: one slice at its shortest TR, its spokes in a few directions, without
+        # dummy scans.
         one = dict(args)
-        one["n_dummy"] = 0
         one["n_slices"] = 1
+        one["n_dummy"] = 0
         one["tr"] = None
+        nyquist = math.ceil(math.pi / 2 * args["n"])
         one["ry"] = max(1, nyquist // _DIRECTIONS)
         shot = se_radial2d(system, **one)
-        duration = shot.definitions["TR"][0]
-        raster = system.block_duration_raster
-        if (
-            args["tr"] is not None
-            and pp.round_to_raster(args["tr"] - duration, raster) < 0
-        ):
+        slice_time = shot.definitions["TR"][0]
+
+        # The slices one TR cannot hold are dealt into packets; every packet
+        # plays all its spokes, each over one TR.
+        tr = args["tr"]
+        if tr is None:
+            per_packet = args["n_slices"]
+        elif pp.round_to_raster(tr - slice_time, system.block_duration_raster) < 0:
             raise ValueError(
-                f"the requested TR of {args['tr'] * 1e3:.3f} ms is shorter than the "
-                f"{duration * 1e3:.3f} ms one slice takes"
+                f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
+                f"{slice_time * 1e3:.3f} ms one slice takes"
             )
-        sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
-        tr, per_tr = max(cycles), max(sizes)
-        values = achieved_values(self, shot)
-        values[UIParam.TR] = tr
+        else:
+            per_packet = max(1, int(tr / slice_time + 1e-9))
+        packets = pp.make_slice_packets(args["n_slices"], per_packet)
+        per_tr = max(len(packet) for packet in packets)
+        if tr is None:
+            tr = per_tr * slice_time
+        tr = pp.round_to_raster(tr, system.block_duration_raster)
+
+        spokes = len(range(0, nyquist, args["ry"]))
+        scan_time = len(packets) * (dummy_count(args, tr) + spokes) * tr
+
+        values = {
+            UIParam.TE: shot.definitions["TE"][0],
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(shot),
+            UIParam.SLICE_THICKNESS: shot.definitions["SliceThickness"][0],
+        }
         return Evaluation(
             protocol.replace(values),
-            (dummy_count(args, tr) + spokes) * sum(cycles),
+            scan_time,
             rf_layout=RfLayout.from_sequence(shot, copies=per_tr, period=tr),
             grad_layout=GradLayout.from_sequence(shot, tr, copies=per_tr),
             sequence=shot,

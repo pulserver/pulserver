@@ -58,7 +58,6 @@ from pulserver.protocol import (
 )
 from pulserver.tools import (
     dummy_count,
-    slice_packets,
 )
 
 #: The calibration every scan opens with, by the value of the ``calibration``
@@ -429,7 +428,15 @@ def _spin_echo_pair(
     raster = one.system.block_duration_raster
     shot = one.definitions["TR"][0] / shots
     cycle = None if tr is None else tr / shots
-    sizes, cycles = slice_packets(n_slices, cycle, shot, raster)
+    per_packet = n_slices if cycle is None else max(1, int(cycle / shot + 1e-9))
+    sizes = []
+    for packet in pp.make_slice_packets(n_slices, per_packet):
+        sizes.append(len(packet))
+    packet_tr = max(sizes) * shot if cycle is None else cycle
+    cycles = []
+    for size in sizes:
+        wait = pp.round_to_raster(packet_tr - size * shot, raster)
+        cycles.append(pp.round_to_raster(size * shot + wait, raster))
     dummy = args.get("field_pair_dummies")
     settling = {"n_dummy": args["n_dummy"] if dummy is None else dummy}
     settling["flip_angle_deg"] = 90.0
@@ -441,10 +448,11 @@ def _spin_echo_pair(
             one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
         )
     if own is None:
-        shortest_cycles = cycles
+        # Without a TR one packet holds every slice, played back to back.
+        shortest_cycle = max(cycles)
         if tr is not None:
-            shortest_cycles = slice_packets(n_slices, None, shot, raster)[1]
-        own = shots * max(shortest_cycles)
+            shortest_cycle = pp.round_to_raster(n_slices * shot, raster)
+        own = shots * shortest_cycle
     return duration, own, grad
 
 

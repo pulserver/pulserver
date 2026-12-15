@@ -32,10 +32,9 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam, UserKey
 from pulserver.tools import (
-    achieved_values,
     design_clear_of_forbidden_bands,
-    edge_arguments,
     pixel_bandwidth,
+    readout_bandwidth,
 )
 
 #: Phase-encode order of an ungated cine, by the value of the ``ordering`` option:
@@ -273,8 +272,13 @@ class Bssfp2D(SequencePlugin):
                 )
                 cycles = per_segment * sum(segments)
                 train = once + (n_dummy + cycles - 1) * tr
+        values = {
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(line),
+            UIParam.SLICE_THICKNESS: line.definitions["SliceThickness"][0],
+        }
         return Evaluation(
-            protocol.replace(achieved_values(self, line)),
+            protocol.replace(values),
             args["n_slices"] * train,
             rf_layout=RfLayout.from_sequence(line, start=once - tr),
             grad_layout=GradLayout.from_sequence(line, tr),
@@ -293,15 +297,17 @@ def _one_line_arguments(args, protocol, options) -> dict:
     """Return the app's arguments for the ungated train of one slice at the centre and edge lines."""
     arguments_ = _ungated(protocol, options)
     arguments_["n_dummy"] = 0
-    arguments_.update(edge_arguments(args, "y"))
+    arguments_["ry"] = max(1, args["n_y"] // 2)
+    arguments_["n_acs_y"] = 0
+    arguments_["partial_fourier_y"] = 1.0
     arguments_.update(_ONE_TRAIN)
     return arguments_
 
 
 def _designed_lines(args) -> list[int]:
-    """Return the lines the evaluation designs: the centre and edge lines of :func:`~pulserver.tools.edge_arguments`."""
+    """Return the lines the evaluation designs: the centre line and the edge line of k-space, the largest phase encode."""
     calibrating, imaging = pp.make_cartesian_axis_sampling(
-        args["n_y"], edge_arguments(args, "y")["ry"], 0, partial_fourier=1.0
+        args["n_y"], max(1, args["n_y"] // 2), 0, partial_fourier=1.0
     )
     return [*calibrating, *imaging]
 

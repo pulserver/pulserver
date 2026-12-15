@@ -28,10 +28,9 @@ from pulserver.protocol import (
     UserKey,
 )
 from pulserver.tools import (
-    achieved_values,
     dummy_count,
-    edge_arguments,
     pixel_bandwidth,
+    readout_bandwidth,
 )
 
 #: The directions a readout turned about the slice axis is designed in: the
@@ -155,13 +154,23 @@ class GreStackOfSpirals3D(SequencePlugin):
             partial_fourier=args["partial_fourier_z"],
         )
         partitions = len(calibrating) + len(imaging)
+        # Worst case: interleaves in a few directions at the centre and edge
+        # partitions, without dummy scans, calibration partitions or partial Fourier.
         one = dict(args)
         one["n_dummy"] = 0
-        one.update(edge_arguments(args, "z"))
+        one["rz"] = max(1, args["n_z"] // 2)
+        one["n_acs_z"] = 0
+        one["partial_fourier_z"] = 1.0
         one["ry"] = max(1, args["n_shots"] // _DIRECTIONS)
         main = gre_stack_of_spirals3d(system, **one)
         tr = main.definitions["TR"][0]
-        values = achieved_values(self, main)
+        values = {
+            UIParam.TE: main.definitions["TE"][0],
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(main),
+            UIParam.SLICE_THICKNESS: main.definitions["FOV"][2]
+            / main.definitions["Matrix"][2],
+        }
         return Evaluation(
             protocol.replace(values),
             (dummy_count(args, tr) + interleaves * partitions) * tr,

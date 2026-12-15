@@ -34,10 +34,9 @@ from pulserver.protocol import (
     UserKey,
 )
 from pulserver.tools import (
-    achieved_values,
-    edge_arguments,
     heaviest_encoding,
     pixel_bandwidth,
+    readout_bandwidth,
 )
 
 #: Order of the views in the trains, by the value of the ``ordering`` option:
@@ -261,7 +260,13 @@ class Mprage3D(SequencePlugin):
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
         edge_args = dict(one)
-        edge_args.update(edge_arguments(args, "y", "z"))
+        edge_args["ry"] = max(1, args["n_y"] // 2)
+        edge_args["n_acs_y"] = 0
+        edge_args["partial_fourier_y"] = 1.0
+        edge_args["rz"] = max(1, args["n_z"] // 2)
+        edge_args["n_acs_z"] = 0
+        edge_args["partial_fourier_z"] = 1.0
+        edge_args["caipi_shift"] = 0
         edges = mprage3d(system, **edge_args)
         # The gradient layout states the heaviest shot of the scan: the
         # shot's encodes rescaled to the views of the heaviest train.
@@ -274,8 +279,15 @@ class Mprage3D(SequencePlugin):
             units_from=(edges,),
             key=repr(("mprage3d", length, *(args[name] for name in _SAMPLING))),
         )
+        values = {
+            UIParam.TE: shot.definitions["TE"][0],
+            UIParam.TR: shot.definitions["TR"][0],
+            UIParam.BANDWIDTH: readout_bandwidth(shot),
+            UIParam.SLICE_THICKNESS: shot.definitions["FOV"][2]
+            / shot.definitions["Matrix"][2],
+        }
         return Evaluation(
-            protocol.replace(achieved_values(self, shot)),
+            protocol.replace(values),
             (args["n_dummy"] + references + trains) * shot.definitions["TR"][0],
             rf_layout=RfLayout.from_sequence(shot),
             grad_layout=GradLayout.from_sequence(heaviest, shot.definitions["TR"][0]),

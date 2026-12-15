@@ -1,10 +1,9 @@
 # Plugin tools API
 
 Measures an {meth}`~pulserver.design.SequencePlugin.evaluate` reads off one
-designed repetition: the edge prescriptions it designs, the values the design
-achieves, the scan time, and the RF and gradient layouts; and the explicit
-saturation bands a console prescribes. Each is imported by name where a plugin
-uses it.
+designed repetition: the dummy count, the bandwidths, and the RF and gradient
+layouts; and the explicit saturation bands a console prescribes. Each is
+imported by name where a plugin uses it.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.tools
@@ -14,12 +13,10 @@ uses it.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.tools.edge_arguments` | Return the arguments that play, on each phase-encoding axis of ``axes``, the centre line and the edge of k-space. |
-| {obj}`~pulserver.tools.achieved_values` | Return the values the design achieved of the entries the plugin declares. |
 | {obj}`~pulserver.tools.dummy_count` | Return the dummy repetitions the sequence function plays before acquiring. |
 | {obj}`~pulserver.tools.pixel_bandwidth` | Return the nominal pixel bandwidth (Hz) of the first readout of a sequence. |
+| {obj}`~pulserver.tools.readout_bandwidth` | Return the receiver bandwidth in Hz of a sequence: the inverse of the dwell time of its first ADC event outside a navigator. |
 | {obj}`~pulserver.tools.heaviest_encoding` | Return a copy of one designed train with its phase encodes rescaled to those of the scan's heaviest train, for its gradient layout. |
-| {obj}`~pulserver.tools.slice_packets` | Return the slices of each packet of a 2D scan, and the TR each packet plays at. |
 | {obj}`~pulserver.tools.design_clear_of_forbidden_bands` | Design at the shortest TR, lengthened until the gradients drive none of the gradient coil's forbidden bands. |
 | {obj}`~pulserver.tools.memoized` | Return a value worked out once for every call of a warm design server. |
 

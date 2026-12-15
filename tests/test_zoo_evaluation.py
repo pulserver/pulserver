@@ -25,7 +25,7 @@ from pulserver.host import answer_design_call
 from pulserver.host._limits import design_system
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.protocol._wire import parse_rf_definitions, parse_rf_layout
-from pulserver.tools import achieved_values, saturation_band_arguments
+from pulserver.tools import readout_bandwidth, saturation_band_arguments
 from pulserver.tools._evaluation import first_readout
 
 #: The first user entry a shipped sequence's own controls take, after the shared ones.
@@ -453,6 +453,26 @@ def _protocol(plugin, changes=None):
     return Protocol.from_wire(plugin.protocol, wire, SYSTEM)
 
 
+def _achieved(plugin, main):
+    """Return the TE, TR, bandwidth and slice thickness the plugin declares, as the design ``main`` records them."""
+    definitions = main.definitions
+    values = {}
+    if UIParam.TE in plugin.protocol:
+        values[UIParam.TE] = definitions.get("EffectiveEchoTime", definitions["TE"])[0]
+    if UIParam.TR in plugin.protocol:
+        values[UIParam.TR] = definitions["TR"][0]
+    if UIParam.BANDWIDTH in plugin.protocol:
+        values[UIParam.BANDWIDTH] = readout_bandwidth(main)
+    if UIParam.SLICE_THICKNESS in plugin.protocol:
+        if plugin.protocol.get(UIParam.IMAGING_MODE) == ImagingMode.THREE_D:
+            values[UIParam.SLICE_THICKNESS] = (
+                definitions["FOV"][2] / definitions["Matrix"][2]
+            )
+        elif "SliceThickness" in definitions:
+            values[UIParam.SLICE_THICKNESS] = definitions["SliceThickness"][0]
+    return values
+
+
 def _chain(designed):
     """The sequences an app returned, the main sequence last."""
     return [designed] if isinstance(designed, pp.Sequence) else list(designed)
@@ -674,7 +694,7 @@ def test_an_evaluation_states_the_values_and_the_scan_time_of_the_design(
     evaluation = plugin.evaluate(SYSTEM, protocol)
     chain = _chain(plugin.generate(SYSTEM, protocol))
 
-    expected = protocol.replace(achieved_values(plugin, chain[-1])).to_wire()
+    expected = protocol.replace(_achieved(plugin, chain[-1])).to_wire()
     stated = evaluation.protocol.to_wire()
     if name in FITTED:
         # The evaluation states the TE of the prescribed train; the fit of its
@@ -797,7 +817,7 @@ def test_an_inversion_train_evaluation_counts_the_shots_and_excitations_of_an_un
     rounding = SYSTEM.block_duration_raster * _excitations(main)
     assert abs(evaluation.duration - main.duration()[0]) <= rounding + 1e-9
     assert evaluation.protocol.to_wire() == (
-        protocol.replace(achieved_values(plugin, main)).to_wire()
+        protocol.replace(_achieved(plugin, main)).to_wire()
     )
     assert evaluation.rf_layout.period == pytest.approx(expected.period, rel=1e-12)
     assert evaluation.rf_layout.instances.definition.tolist() == (

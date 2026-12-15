@@ -27,10 +27,9 @@ from pulserver.protocol import (
     UserKey,
 )
 from pulserver.tools import (
-    achieved_values,
     dummy_count,
-    edge_arguments,
     pixel_bandwidth,
+    readout_bandwidth,
 )
 
 
@@ -215,12 +214,27 @@ class Gre3D(SequencePlugin):
             views = 2 * calibrating + imaging
         else:
             views = calibrating + imaging
+        # Worst case: the centre and edge views of both phase-encoding axes (the
+        # largest phase encodes), without dummy scans, calibration views, partial
+        # Fourier or CAIPI shift.
         one = dict(args)
         one["n_dummy"] = 0
-        one.update(edge_arguments(args, "y", "z"))
+        one["ry"] = max(1, args["n_y"] // 2)
+        one["n_acs_y"] = 0
+        one["partial_fourier_y"] = 1.0
+        one["rz"] = max(1, args["n_z"] // 2)
+        one["n_acs_z"] = 0
+        one["partial_fourier_z"] = 1.0
+        one["caipi_shift"] = 0
         main = gre3d(system, **one)
         tr = main.definitions["TR"][0]
-        values = achieved_values(self, main)
+        values = {
+            UIParam.TE: main.definitions["TE"][0],
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(main),
+            UIParam.SLICE_THICKNESS: main.definitions["FOV"][2]
+            / main.definitions["Matrix"][2],
+        }
         return Evaluation(
             protocol.replace(values),
             (dummy_count(args, tr) + views) * tr,

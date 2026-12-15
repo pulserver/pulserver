@@ -149,10 +149,11 @@ plt.show()
 # Busse maximum angle as the flip angle. The approximations are calls of the
 # same function with different arguments.
 #
-# Two tools of :doc:`pulserver.tools </api/tools>` keep it short:
-# ``edge_arguments``, the arguments that design only the centre and edge views of the phase- and
-# partition-encoding axes; and ``heaviest_encoding``, which rescales the phase
-# encodes of a designed train to the views of the heaviest train of the scan.
+# The train is designed at the centre and edge views of the phase- and
+# partition-encoding axes only: ``ry`` and ``rz`` of half the matrix, no
+# calibration lines and no partial Fourier. ``heaviest_encoding`` from
+# :doc:`pulserver.tools </api/tools>` rescales the phase encodes of a designed
+# train to the views of the heaviest train of the scan.
 # The RF layout is ``RfLayout.from_sequence`` the bounding train, its refocusing pulses
 # rescaled to the Busse train's RMS angle.
 #
@@ -201,7 +202,7 @@ from pulserver.design import (
     TypeInInt,
 )
 from pulserver.protocol import TEPreset, UIParam
-from pulserver.tools import edge_arguments, heaviest_encoding
+from pulserver.tools import heaviest_encoding
 
 
 class Fse3D(SequencePlugin):
@@ -240,24 +241,37 @@ class Fse3D(SequencePlugin):
     def evaluate(self, system, protocol):
         args = protocol.arguments  # TE, TR, angle, etl, n_y, n_z: arguments of fse3d
         etl, n_y, n_z = args["etl"], args["n_y"], args["n_z"]
-        one_train = {"n_dummy": 0, "busse_optimize": False}
 
         # 1. Timing, PNS and slew: a constant train at the maximum angle, as
-        #    many pulses as the Busse train, at the centre and edge views.
-        constant = {
-            "flip_modulation": "constant",
-            "refocusing_angle_deg": args["busse_maximum_angle_deg"],
-            "etl": etl + STARTUP_ECHOES,
-            "busse_effective_te": None,
-        }
-        bounding = args | one_train | edge_arguments(args, "y", "z") | constant
+        #    many pulses as the Busse train, at the centre and edge views
+        #    (the largest phase encodes), without calibration lines or
+        #    partial Fourier.
+        bounding = dict(args)
+        bounding["n_dummy"] = 0
+        bounding["busse_optimize"] = False
+        bounding["ry"] = max(1, n_y // 2)
+        bounding["n_acs_y"] = 0
+        bounding["partial_fourier_y"] = 1.0
+        bounding["rz"] = max(1, n_z // 2)
+        bounding["n_acs_z"] = 0
+        bounding["partial_fourier_z"] = 1.0
+        bounding["flip_modulation"] = "constant"
+        bounding["refocusing_angle_deg"] = args["busse_maximum_angle_deg"]
+        bounding["etl"] = etl + STARTUP_ECHOES
+        bounding["busse_effective_te"] = None
         bound = busse(system, **bounding)
         tr = bound.definitions["TR"][0]
 
         # 2. Effective TE and RF energy: the Busse solve, without the fit, on
         #    the centre view alone.
-        centre = {"ry": n_y, "rz": n_z, "n_acs_y": 0, "n_acs_z": 0}
-        solved = busse(system, **args | one_train | centre)
+        centre = dict(args)
+        centre["n_dummy"] = 0
+        centre["busse_optimize"] = False
+        centre["ry"] = n_y
+        centre["rz"] = n_z
+        centre["n_acs_y"] = 0
+        centre["n_acs_z"] = 0
+        solved = busse(system, **centre)
         te = solved.definitions["EffectiveEchoTime"][0]
         rms = np.sqrt(np.mean(np.square(solved.definitions["RefocusingFlipAngles"])))
 
@@ -435,7 +449,7 @@ plt.show()
 # --------
 #
 # The constant train is designed at the centre and edge views only. Design
-# it again at the views of a full train (drop ``edge_arguments``) and compare the
+# it again at the views of a full train (``ry`` and ``rz`` of the sampling, with its calibration lines) and compare the
 # largest gradient of the two with ``seq.waveforms()``. Which one bounds the
 # scan's nerve stimulation, and why is the cheaper one enough?
 #
@@ -574,7 +588,8 @@ plt.show()
 #    Minimum preset), TR, the Busse maximum angle as FLIP, ETL, ny and the
 #    partitions. In evaluate(), never fit: design a constant train at the
 #    Busse maximum angle with etl + startup echoes, at the centre and edge
-#    views (pulserver.tools.edge_arguments), for TR, echo spacing and the
+#    views (ry and rz of half the matrix, no calibration lines, no partial
+#    Fourier), for TR, echo spacing and the
 #    representative sequence; rescale the phase encodes of a copy of it to
 #    the heaviest train of the scan (pulserver.tools.heaviest_encoding, views
 #    from make_cartesian_plane_sampling and make_pclo_order) for the

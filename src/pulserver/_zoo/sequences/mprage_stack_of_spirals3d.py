@@ -30,9 +30,8 @@ from pulserver.protocol import (
     UserKey,
 )
 from pulserver.tools import (
-    achieved_values,
-    edge_arguments,
     pixel_bandwidth,
+    readout_bandwidth,
 )
 
 #: Every partition plays the same in-plane readouts, so that the
@@ -170,10 +169,14 @@ class MprageStackOfSpirals3D(SequencePlugin):
             partial_fourier=args["partial_fourier_z"],
         )
         partitions = len(calibrating) + len(imaging)
+        # Worst case: the centre partition at its shortest TR, without dummy
+        # shots, calibration partitions or partial Fourier.
         one = dict(args)
         one["n_dummy"] = 0
         one["tr"] = None
-        one.update(edge_arguments(args, "z"))
+        one["rz"] = max(1, args["n_z"] // 2)
+        one["n_acs_z"] = 0
+        one["partial_fourier_z"] = 1.0
         shot = mprage_stack_of_spirals3d(system, **one)
         raster = system.block_duration_raster
         # The shot lasts until its last excitation has been played out, and
@@ -186,8 +189,13 @@ class MprageStackOfSpirals3D(SequencePlugin):
                 f"{(body + raster) * 1e3:.3f} ms one shot takes"
             )
         repetition = body + pp.round_to_raster(tr - body, raster)
-        values = achieved_values(self, shot)
-        values[UIParam.TR] = repetition
+        values = {
+            UIParam.TE: shot.definitions["TE"][0],
+            UIParam.TR: repetition,
+            UIParam.BANDWIDTH: readout_bandwidth(shot),
+            UIParam.SLICE_THICKNESS: shot.definitions["FOV"][2]
+            / shot.definitions["Matrix"][2],
+        }
         return Evaluation(
             protocol.replace(values),
             (args["n_dummy"] + partitions) * repetition,

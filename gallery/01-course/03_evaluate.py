@@ -783,30 +783,32 @@ plt.show()
 # %%
 
 # %%
-# Achieved values and dummy repetitions
+# Reported values and dummy repetitions
 # -------------------------------------
 #
-# Most evaluations report the same four values of the repetition they design.
-# :func:`~pulserver.tools.achieved_values` reads them from the designed main
-# sequence for the entries the plugin declares: TE and TR from its ``TE`` and
-# ``TR`` definitions, the receiver bandwidth from the dwell time of its first
-# readout, and the slice thickness. The result goes straight into
-# ``protocol.replace``:
+# Most evaluations report the same four values of the repetition they design,
+# read from the designed main sequence: TE and TR from its ``TE`` and ``TR``
+# definitions, the receiver bandwidth from the dwell time of its first readout
+# (:func:`~pulserver.tools.readout_bandwidth`), and the slice thickness. A 2D
+# sequence records the slice thickness as its ``SliceThickness`` definition; the
+# thickness of a 3D sequence is the ``z`` of its ``FOV`` definition over the ``z``
+# of its ``Matrix``. The values go straight into ``protocol.replace``:
 #
 # .. code-block:: pycon
 #
-#    >>> from pulserver.design import SequencePlugin, TypeInFloat
-#    >>> from pulserver.tools import achieved_values
+#    >>> from pulserver.tools import readout_bandwidth
 #    >>> system = pp.Opts()
 #    >>> main = pp.Sequence(system)
 #    >>> main.set_definition("TE", [5e-3])
 #    >>> main.set_definition("TR", [20e-3])
 #    >>> _ = main.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
-#    >>> class Plugin(SequencePlugin):
-#    ...     protocol = {UIParam.TE: TypeInFloat("te", default=5.0), UIParam.TR: TypeInFloat("tr", default=20.0)}
-#    >>> values = achieved_values(Plugin(), main)
-#    >>> values[UIParam.TE], values[UIParam.TR]
-#    (0.005, 0.02)
+#    >>> values = {
+#    ...     UIParam.TE: main.definitions["TE"][0],
+#    ...     UIParam.TR: main.definitions["TR"][0],
+#    ...     UIParam.BANDWIDTH: readout_bandwidth(main),
+#    ... }
+#    >>> values[UIParam.TE], values[UIParam.TR], values[UIParam.BANDWIDTH]
+#    (0.005, 0.02, 250000.0)
 #
 # The scan time counts the dummy repetitions played before acquisition.
 # :func:`~pulserver.tools.dummy_count` returns the sequence function's
@@ -857,15 +859,14 @@ plt.show()
 #    >>> band["sat1_normal_z"], band["sat1_position"], band["sat1_thickness"]
 #    (1.0, 0.06, 0.03)
 #
-# A 2D scan plays its slices in packets. :func:`~pulserver.tools.slice_packets`
-# deals the slices round-robin into as many packets as a TR fits and returns
-# the TR each packet plays at:
+# A 2D scan plays its slices in packets. ``pp.make_slice_packets(n_slices,
+# per_packet)`` deals the slices round-robin into packets of at most
+# ``per_packet`` slices, the number of slice shots one TR holds:
 #
 # .. code-block:: pycon
 #
-#    >>> from pulserver.tools import slice_packets
-#    >>> slice_packets(7, 50e-3, 12e-3, 10e-6)
-#    ([4, 3], [0.05, 0.05])
+#    >>> [len(packet) for packet in pp.make_slice_packets(7, 4)]
+#    [4, 3]
 
 # %%
 # Take-home

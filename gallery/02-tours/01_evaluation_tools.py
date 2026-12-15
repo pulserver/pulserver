@@ -10,7 +10,7 @@ each value against the whole scan.
 **Learning objectives**
 
 - Design only the centre and edge views of a 3D encoding.
-- Read the achieved TE and TR from that design.
+- Read the achieved TE, TR, bandwidth and slice thickness from that design.
 - State the RF and gradient layouts of the scan from one repetition.
 - Count the scan time without designing the scan.
 
@@ -59,17 +59,24 @@ args = {
 # Edge views
 # ----------
 #
-# :func:`~pulserver.tools.edge_arguments` makes the sequence sample only the
-# centre and outermost lines of each encoding axis. Merged over the
-# prescription, they design a few TRs with every timing and the largest
+# The sequence samples only the centre and outermost lines of each encoding
+# axis where ``ry`` is half the matrix, with no calibration lines and no partial
+# Fourier. The design plays a few TRs with every timing and the largest
 # encodes.
-from pulserver.tools import edge_arguments
+one = dict(args)
+one["n_dummy"] = 0
+one["ry"] = max(1, args["n_y"] // 2)
+one["n_acs_y"] = 0
+one["partial_fourier_y"] = 1.0
+one["rz"] = max(1, args["n_z"] // 2)
+one["n_acs_z"] = 0
+one["partial_fourier_z"] = 1.0
+print({key: one[key] for key in ("ry", "rz", "n_acs_y", "n_acs_z")})
 
-one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
-print(one)
-
-edges = gre3d(system, **(args | one))
-full = gre3d(system, **(args | {"n_dummy": 0}))
+whole = dict(args)
+whole["n_dummy"] = 0
+edges = gre3d(system, **one)
+full = gre3d(system, **whole)
 print(f"edge views: {len(edges.block_events)} blocks")
 print(f"whole scan: {len(full.block_events)} blocks")
 
@@ -77,16 +84,21 @@ print(f"whole scan: {len(full.block_events)} blocks")
 # Achieved values
 # ---------------
 #
-# :func:`~pulserver.tools.achieved_values` reads TE, TR, bandwidth and slice
-# thickness from the design; :func:`~pulserver.tools.pixel_bandwidth` is the
-# inverse of the first ADC window. Both hold for every TR.
-from pulserver.tools import pixel_bandwidth
+# TE and TR are the ``TE`` and ``TR`` definitions of the design. The receiver
+# bandwidth is :func:`~pulserver.tools.readout_bandwidth`, the inverse of the
+# dwell time of the first ADC event, and :func:`~pulserver.tools.pixel_bandwidth`
+# the inverse of its window. The slice thickness of a 3D sequence is the ``z``
+# of its ``FOV`` over the ``z`` of its ``Matrix``. All hold for every TR.
+from pulserver.tools import pixel_bandwidth, readout_bandwidth
 
 for name, seq in (("edge views", edges), ("whole scan", full)):
     te, tr = seq.definitions["TE"][0], seq.definitions["TR"][0]
+    thickness = seq.definitions["FOV"][2] / seq.definitions["Matrix"][2]
     print(
         f"{name}: TE {te * 1e3:.3f} ms, TR {tr * 1e3:.3f} ms, "
-        f"pixel bandwidth {pixel_bandwidth(seq):.1f} Hz"
+        f"bandwidth {readout_bandwidth(seq):.0f} Hz, "
+        f"pixel bandwidth {pixel_bandwidth(seq):.1f} Hz, "
+        f"slice thickness {thickness * 1e3:.2f} mm"
     )
 
 # %%

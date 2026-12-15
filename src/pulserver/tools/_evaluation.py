@@ -1,4 +1,4 @@
-"""Measurements of a designed repetition that an evaluation reports: values achieved, RF and gradient layouts, scan counts."""
+"""Measurements of a designed repetition that an evaluation reports: bandwidths, RF and gradient layouts, scan counts."""
 
 from __future__ import annotations
 
@@ -11,76 +11,10 @@ import numpy as np
 import pypulseqpp as pp
 from pypulseqpp import sequences
 
-from ..design import RfLayout, SequencePlugin
+from ..design import RfLayout
 from ..host import _memo
-from ..protocol import ImagingMode, UIParam
-from ..protocol._keys import ProtocolKey
 
 _log = logging.getLogger("pulserver.design")
-
-
-def _edge(n: int) -> int:
-    """Return the undersampling at which a lattice of ``n`` lines plays its centre line and its first.
-
-    The first line is the edge of k-space, where the phase encode is
-    largest. A lattice is laid from the centre line, so at an undersampling
-    of ``n // 2`` it holds lines ``0`` and ``n // 2``, and the last where
-    ``n`` is odd.
-    """
-    return max(1, n // 2)
-
-
-def edge_arguments(args: dict[str, Any], *axes: str) -> dict[str, Any]:
-    """Return the arguments that play, on each phase-encoding axis of ``axes``, the centre line and the edge of k-space.
-
-    The views a sequence function then designs are few, and hold the
-    largest phase encode of each axis, at one edge of k-space: the first
-    line. The nerve response read on them is the scan's largest where the
-    nerve model is the same on every axis, since no sign of an encode
-    changes it. The other edge plays the same encodes reversed: on an oblique
-    prescription, where a physical axis sums the logical ones, the scan can
-    read more slew rate there, up to 11 % over random rotations, and at a
-    given rotation up to about 19 % more amplitude on one axis (never more
-    than the largest amplitude the representative reads at any rotation);
-    the check of the generated design finds either; under
-    elliptical sampling the views between the two axes are likewise not
-    designed. The
-    lattice is whole: no calibration region, partial Fourier or CAIPI shift
-    drops or moves a line of it.
-
-    Parameters
-    ----------
-    args : dict
-        The arguments of the full design; ``n_<axis>`` is the matrix along each
-        axis, and ``caipi_shift`` and ``sampling`` are reset where present.
-    *axes : str
-        The phase-encoding axes, such as ``"y"`` and ``"z"``.
-
-    Returns
-    -------
-    dict
-        Per axis the undersampling ``r<axis>`` that leaves the centre line and
-        the first line, no calibration lines ``n_acs_<axis>`` and
-        ``partial_fourier_<axis>`` of 1; to be merged over ``args``.
-
-    Examples
-    --------
-    >>> from pulserver.tools import edge_arguments
-    >>> edge_arguments({"n_y": 64, "n_z": 32}, "y", "z")
-    {'ry': 32, 'n_acs_y': 0, 'partial_fourier_y': 1.0, 'rz': 16, 'n_acs_z': 0, 'partial_fourier_z': 1.0}
-    """
-    one: dict[str, Any] = {}
-    for axis in axes:
-        one |= {
-            f"r{axis}": _edge(args[f"n_{axis}"]),
-            f"n_acs_{axis}": 0,
-            f"partial_fourier_{axis}": 1.0,
-        }
-    if "caipi_shift" in args:
-        one["caipi_shift"] = 0
-    if "sampling" in args:
-        one["sampling"] = "lattice"
-    return one
 
 
 def first_readout(main: pp.Sequence) -> tuple[int, float]:
@@ -93,23 +27,6 @@ def first_readout(main: pp.Sequence) -> tuple[int, float]:
         adcs = adcs[np.asarray(navigator) == 0]
     row = tables.adc[adcs[0] - 1]
     return int(row[0]), float(row[1])
-
-
-def _readout_bandwidth(main: pp.Sequence) -> float:
-    """Return the receiver bandwidth in Hz of the first ADC event outside a navigator: the inverse of its dwell time."""
-    return 1.0 / first_readout(main)[1]
-
-
-#: The entries that hold the value the design achieved, and where the main
-#: sequence records it. A multi-echo sequence lists every echo time; the entry
-#: holds the first.
-_ACHIEVED: dict[ProtocolKey, Callable[[pp.Sequence], float]] = {
-    UIParam.TE: lambda main: main.definitions.get(
-        "EffectiveEchoTime", main.definitions["TE"]
-    )[0],
-    UIParam.TR: lambda main: main.definitions["TR"][0],
-    UIParam.BANDWIDTH: _readout_bandwidth,
-}
 
 
 def pixel_bandwidth(main: pp.Sequence) -> float:
@@ -163,64 +80,6 @@ def readout_bandwidth(main: pp.Sequence) -> float:
     250000.0
     """
     return 1.0 / first_readout(main)[1]
-
-
-def achieved_values(
-    plugin: SequencePlugin, main: pp.Sequence
-) -> dict[ProtocolKey, float]:
-    """Return the values the design achieved of the entries the plugin declares.
-
-    The echo time and the repetition time are the ``TE`` and ``TR``
-    definitions of ``main`` (``EffectiveEchoTime`` takes precedence for
-    contrast-equivalent FSE annotation), the receiver bandwidth the inverse of the dwell
-    time of its first ADC event outside a navigator. A 2D sequence's slice
-    thickness is its ``SliceThickness`` definition, and the requested one where
-    it states none; a 3D sequence's is its slab, the ``z`` of its ``FOV``
-    definition, over its locations, the ``z`` of its ``Matrix``.
-
-    Parameters
-    ----------
-    plugin : SequencePlugin
-        The plugin whose ``protocol`` names the entries to report.
-    main : pypulseqpp.Sequence
-        The designed main sequence.
-
-    Returns
-    -------
-    dict
-        Achieved value by key, for the ``TE``, ``TR``, ``BANDWIDTH`` and
-        ``SLICE_THICKNESS`` entries the plugin declares: seconds, seconds, Hz
-        and metres.
-
-    Examples
-    --------
-    >>> import pypulseqpp as pp
-    >>> from pulserver.design import SequencePlugin, TypeInFloat
-    >>> from pulserver.protocol import UIParam
-    >>> from pulserver.tools import achieved_values
-    >>> system = pp.Opts()
-    >>> main = pp.Sequence(system)
-    >>> main.set_definition("TE", [5e-3])
-    >>> main.set_definition("TR", [20e-3])
-    >>> _ = main.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
-    >>> class Plugin(SequencePlugin):
-    ...     protocol = {UIParam.TE: TypeInFloat("te", default=5.0), UIParam.TR: TypeInFloat("tr", default=20.0)}
-    >>> values = achieved_values(Plugin(), main)
-    >>> values[UIParam.TE], values[UIParam.TR]
-    (0.005, 0.02)
-    """
-    values = {
-        key: read(main) for key, read in _ACHIEVED.items() if key in plugin.protocol
-    }
-    if UIParam.SLICE_THICKNESS in plugin.protocol:
-        definitions = main.definitions
-        if plugin.protocol.get(UIParam.IMAGING_MODE) == ImagingMode.THREE_D:
-            values[UIParam.SLICE_THICKNESS] = (
-                definitions["FOV"][2] / definitions["Matrix"][2]
-            )
-        elif "SliceThickness" in definitions:
-            values[UIParam.SLICE_THICKNESS] = definitions["SliceThickness"][0]
-    return values
 
 
 def rf_power(layout: RfLayout) -> float:
@@ -530,55 +389,3 @@ def dummy_count(args: dict[str, Any], repetition_s: float) -> int:
     return sequences.steady_state_dummies(
         repetition_s, float(args.get("flip_angle_deg", 90.0))
     )
-
-
-def slice_packets(
-    n_slices: int, tr: float | None, shot: float, raster: float
-) -> tuple[list[int], list[float]]:
-    """Return the slices of each packet of a 2D scan, and the TR each packet plays at.
-
-    A packet holds as many slices as one ``tr`` fits shots of ``shot``
-    seconds; the slices are dealt round-robin into packets, so their sizes
-    differ by one at most. The last shot of a packet is padded to ``tr`` on
-    the block raster. Without a TR, one packet holds every slice and plays
-    them back to back.
-
-    Parameters
-    ----------
-    n_slices : int
-        Slices of the prescription.
-    tr : float or None
-        Requested repetition time in seconds; ``None`` for the shortest.
-    shot : float
-        Duration of one slice's shot in seconds, a whole number of block
-        rasters.
-    raster : float
-        Block duration raster in seconds.
-
-    Returns
-    -------
-    sizes : list of int
-        Slices of each packet.
-    trs : list of float
-        TR of each packet in seconds, a whole number of block rasters.
-
-    Examples
-    --------
-    >>> from pulserver.tools import slice_packets
-    >>> slice_packets(7, 50e-3, 12e-3, 10e-6)
-    ([4, 3], [0.05, 0.05])
-    >>> slice_packets(4, None, 10e-3, 10e-6)
-    ([4], [0.04])
-    """
-    per_packet = n_slices if tr is None else max(1, int(tr / shot + 1e-9))
-    sizes = []
-    for packet in pp.make_slice_packets(n_slices, per_packet):
-        sizes.append(len(packet))
-    if tr is None:
-        tr = max(sizes) * shot
-    return sizes, [
-        pp.round_to_raster(
-            size * shot + pp.round_to_raster(tr - size * shot, raster), raster
-        )
-        for size in sizes
-    ]

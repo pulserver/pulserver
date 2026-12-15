@@ -33,10 +33,9 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
-    achieved_values,
     dummy_count,
     pixel_bandwidth,
-    slice_packets,
+    readout_bandwidth,
 )
 
 #: The calibration every scan opens with, by the value of the ``calibration``
@@ -287,8 +286,12 @@ class Epi2D(SequencePlugin):
         layout = RfLayout.from_sequence(
             volume, copies=max(sizes), period=tr, banded=True
         )
-        values = achieved_values(self, volume)
-        values[UIParam.TR] = tr
+        values = {
+            UIParam.TE: volume.definitions["TE"][0],
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(volume),
+            UIParam.SLICE_THICKNESS: volume.definitions["SliceThickness"][0],
+        }
         # A TR plays a cycle per shot of a slice, each the shots of a packet
         # and the wait that closes it.
         per_shot, left = divmod(_repetitions(volume), n_shots)
@@ -487,7 +490,15 @@ def _cycles(
     """
     n_slices, n_shots, tr = args["n_slices"], args["n_shots"], args["tr"]
     cycle = None if tr is None else tr / n_shots
-    sizes, cycles = slice_packets(n_slices, cycle, shot, raster)
+    per_packet = n_slices if cycle is None else max(1, int(cycle / shot + 1e-9))
+    sizes = []
+    for packet in pp.make_slice_packets(n_slices, per_packet):
+        sizes.append(len(packet))
+    packet_tr = max(sizes) * shot if cycle is None else cycle
+    cycles = []
+    for size in sizes:
+        wait = pp.round_to_raster(packet_tr - size * shot, raster)
+        cycles.append(pp.round_to_raster(size * shot + wait, raster))
     if args["n_frames"] > 1 and len(sizes) > 1:
         raise ValueError(
             f"the requested TR of {tr * 1e3:.3f} ms cannot hold the {n_slices} "
