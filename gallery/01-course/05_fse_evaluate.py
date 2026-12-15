@@ -5,13 +5,13 @@
 
 In lesson 3 ``evaluate()`` designed one TR of a gradient echo and counted
 the rest. A 3D fast spin echo with a variable refocusing train, the kind of
-scan a product calls CUBE, SPACE or VISTA, breaks that recipe: its TR is a
-whole echo train, and the train's flip angles come out of an optimization
-that takes seconds. The operator cannot wait seconds on every keystroke.
+scan a product calls CUBE, SPACE or VISTA, has a TR of one whole echo train,
+and the train's flip angles come from an optimization that takes seconds,
+too long for every edit of the protocol.
 
-So ``evaluate()`` approximates. The trick is to ask what the operator and the
-scanner actually need from the train, and to get each piece the cheapest
-way that is still exact, or a safe bound.
+So ``evaluate()`` approximates: each value the operator and the scanner need
+from the train is taken from the cheapest design that gives it exactly, or
+from a safe bound.
 
 **Learning objectives**
 
@@ -332,11 +332,11 @@ print(
 print(f"echo spacing on the console: {validation.display.echo_spacing * 1e3:.2f} ms")
 
 # %%
-# Preview vs scan
-# ---------------
+# Evaluation against the generated design
+# ---------------------------------------
 #
-# Approximating is only allowed if the preview tells the truth, or errs on
-# the safe side. Check each piece against the scan ``generate()`` writes. A
+# An approximate evaluation is valid only if it is exact or errs on the
+# safe side. Check each piece against the scan ``generate()`` writes. A
 # smaller protocol keeps the full design short enough for this page: 96 by
 # 64 views, 32 echoes per train.
 import tempfile
@@ -399,8 +399,8 @@ plt.show()
 # largest angle is the maximum the operator typed in both.
 #
 # %%
-# Your turn
-# ---------
+# Exercise
+# --------
 #
 # The constant train is designed at the centre and edge views only. Design
 # it again at the views of a full train (drop ``edge_arguments``) and compare the
@@ -418,8 +418,8 @@ plt.show()
 #   computation, and make sure it is exact or bounds the scan from above.
 # - Check every approximation against ``generate()``, in a test.
 #
-# Specification
-# -------------
+# Task statement
+# --------------
 #
 # .. code-block:: text
 #

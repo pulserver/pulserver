@@ -204,8 +204,8 @@ series = work / "series.h5"
 virtual.record(series, scan, design, readouts)
 # sphinx_gallery_end_ignore
 # %%
-# The series
-# ----------
+# Simulated series
+# ----------------
 #
 # The virtual scanner records the plugin of lesson 3 at 64 lines, on a
 # phantom inside a 32-channel head array, with thermal noise correlated
@@ -391,13 +391,13 @@ plt.show()
 # its own. Right, the image ``recon`` returns.
 #
 # The buffer ``recon`` receives holds 8 channels of 128 samples instead of
-# 32 of 256, a sixteenth of the raw data, and it is filled while the scan is
+# 32 of 256, an eighth of the raw data, and it is filled while the scan is
 # still running. On a long scan, or a time series that reconstructs a volume
 # every TR, that is the difference between a reconstruction that keeps up
 # with the scanner and one that does not.
 #
-# Your turn
-# ---------
+# Exercise
+# --------
 #
 # Move ``RemoveReadoutOversampling`` to the front of the chain and run again.
 # What changes in the stages' shapes, and why would you still keep it last?
@@ -415,8 +415,8 @@ plt.show()
 # - A gadget is a ``__call__`` that hands on samples or drops a readout;
 #   use it to look inside the chain too.
 #
-# Specification
-# -------------
+# Task statement
+# --------------
 #
 # .. code-block:: text
 #

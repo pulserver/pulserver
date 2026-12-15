@@ -84,26 +84,21 @@ returned unchanged, and applied by the host when it builds the IR.
 
 ### RF layout
 
-An evaluation may also state the RF instances of one TR, at the amplitudes
-its protocol plays, so that the scanner costs the RF of the prescription
-before the design. Its size does not depend on the
-matrix; {ref}`rf-layout` states its rules.
+An evaluation may state the RF instances of one TR at the amplitudes its
+protocol plays, so that the scanner costs the RF of the prescription before
+the design ({ref}`rf-layout`).
 
 ### Gradient layout
 
-An evaluation may also state, per subsequence, its repetition of most gradient
+An evaluation may state, per subsequence, its repetition of most gradient
 energy and the period it repeats at, so that a scanner costs the gradient
-heating of the prescription before the design. In server mode the scanner
-raises the minimum TR where the TR does not fit, and lowers the gradient
-amplitude the design is made under where a period no console entry sets
-does not. {ref}`grad-layout` states its rules.
+heating of the prescription before the design ({ref}`grad-layout`).
 
 ### TR padding
 
-A reply may also say whether a longer TR only lengthens the pure delay that
-closes each repetition, so that a scanner can lengthen the TR of a *Minimum*
-TR protocol to meet a limit without moving another timing.
-{ref}`padding-block` states how it is found.
+A reply may state whether a longer TR only lengthens the pure delay that
+closes each repetition, so that a scanner can lengthen a *Minimum* TR to meet
+a limit without moving another timing ({ref}`padding-block`).
 
 ### Presets and precision
 

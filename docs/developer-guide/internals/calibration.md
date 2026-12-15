@@ -152,6 +152,21 @@ unfolded by maps displaced as its own image is, and a calibration of set 0
 alone, such as a gradient echo, serves every set. A unit that needs maps before
 the unit that estimates them has closed finds none in the first three sources.
 
+### Phase pole
+
+`pics` and `pics_noncart` fit the maps with
+`apps.nlinv_maps(kspace, phase_pole=PHASE_POLE_STEP)` (`bart nlinv --phase-pole`)
+on the central `CALIBRATION_LINES` lines, or on the trajectory's samples within
+24 grid units of the centre, zero-filled to the image grid. After Gauss-Newton
+step `PHASE_POLE_STEP` of BART's eight, the phase poles the maps share are
+moved into the image and the remaining steps refine the maps around them.
+Without the correction, maps that share a phase pole go to zero there in every
+coil and the image has a dark spot at it.
+
+BART refuses the detection on a grid with an axis shorter than a twentieth of
+its longest, rounded up, so a slab of 3 partitions or fewer on a matrix of 48 or
+more is fitted without the correction.
+
 ### Reuse
 
 Maps stored in the stream are returned only to a unit for which every field of

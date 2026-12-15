@@ -1,7 +1,7 @@
-# Services
+# Design calls and reconstruction services
 
 pulserver runs two services. The design calls answer the scanner's interpreter
-host processes: they resolve protocols and write the designs the scanner plays
+host process: they resolve protocols and write the designs the scanner plays
 into a design store, one command per call or through a warm design server. The
 reconstruction proxy receives each series from the scanner's reconstruction
 client, reads the design it was played from in a design store, and returns the
@@ -48,30 +48,31 @@ ends its process ends the call without a reply and with a nonzero exit status.
 The listing and value blocks are those of {mod}`pulserver.protocol`, described
 in {doc}`../explanations/protocol`.
 
-The RF blocks are sent only when asked for, and only where the plugin's
-evaluation states an RF layout ({ref}`stating-the-rf-layout`).
-`--rf-definitions` evaluates the plugin at its default protocol, with every
-explicit saturation band it offers placed, under `--limits`, which it then
-requires. `--rf-layout` follows a valid reply with the
-RF layout of the evaluated request, its amplitudes relative to the peaks the
-listing states under the same limits: a peak-B1 limit lengthens pulses, so
-definitions listed under another one are not those the layout refers to.
-Without `--rf-definitions`, `list` depends on the plugin file,
-its options and the installed packages only, so its reply can be written once
-at installation and read without a call. `--grad-layout` follows a valid
-reply with the gradient layout of the evaluated request, where the plugin's
-evaluation states one ({ref}`stating-the-gradient-layout`): what a scanner
-costs the gradient heating of the prescription from before it is designed.
-`--tr-padding` follows a valid reply with whether the plugin's TR may be
-padded: `allowed` where a longer TR only lengthens the pure delay that closes
-each repetition, so a scanner can lengthen the TR to meet a limit without
-moving another timing, `none` otherwise ({ref}`padding-block`). It is found
-once per plugin file and options, the first time it is asked, by designing the
-default protocol twice; a plugin without a TR entry replies `none`.
 
-`--exam` names the directory of the current exam's cache, which is passed to
-the plugin hooks that take `exam` ({ref}`exam-cache`); for such a plugin the
-files of that directory are part of the design's identity.
+The RF, gradient and padding blocks are sent only when asked for:
+
+- `--rf-layout` follows a valid reply with the RF layout of the evaluated
+  request ({ref}`stating-the-rf-layout`), its amplitudes relative to the peaks
+  the listing states under the same limits. A peak-B1 limit lengthens pulses, so
+  definitions listed under another limit are not those the layout refers to.
+- `--rf-definitions` evaluates the plugin at its default protocol, with every
+  explicit saturation band it offers placed, under `--limits`, which it then
+  requires. Without it, `list` depends on the plugin file, its options and the
+  installed packages only, so its reply can be written once at installation and
+  read without a call.
+- `--grad-layout` follows a valid reply with the gradient layout of the
+  evaluated request ({ref}`stating-the-gradient-layout`), from which the scanner
+  estimates gradient heating before the design exists.
+- `--tr-padding` follows a valid reply with `allowed` where a longer TR only
+  lengthens the pure delay that closes each repetition, so a scanner can
+  lengthen the TR to meet a limit without moving another timing, and `none`
+  otherwise ({ref}`padding-block`). It is found once per plugin file and
+  options, by designing the default protocol twice; a plugin without a TR entry
+  replies `none`.
+
+`--exam` names the directory of the current exam's cache, passed to the plugin
+hooks that take `exam` ({ref}`exam-cache`); for such a plugin the files of that
+directory are part of the design's identity.
 
 `generate` designs a request once, in the logical frame, checks it in the
 physical frame of the prescription rotation, converts it to the IR cache at the
@@ -129,43 +130,11 @@ hold the design to them as sent, so include the scanner's RF and ADC dead times,
 divisor; `pypulseqpp.Opts` sets the dead times to zero and the divisor to four
 when they are left out.
 
-`max_b1` is the peak B1 the transmit chain allows, in µT, or in the `b1_unit`
-given beside it, as the scanner states it; left out, the pulses are not
-limited. The design limit `design_max_b1`, in µT whatever `b1_unit` says,
-lowers the peak the pulses are designed to below it, as a scanner lowers it
-to bring SAR or its RF amplifier within limits; one above `max_b1` leaves
-`max_b1`. The selective and non-selective excitation and refocusing modules of
-pypulseqpp keep their own duration while the pulse peaks within
-`pypulseqpp.MAX_B1_DERATE` of the lower of the two, and are otherwise
-lengthened, flip angle and time-bandwidth product held, until it does: the
-energy of the pulse falls with its peak, and its share of the TR grows. The
-adiabatic inversions, fat inversion and T2 preparation are lengthened at
-their adiabaticity up to `ADIABATIC_MAX_STRETCH` times their duration, then
-lowered in adiabaticity to no less than `ADIABATICITY_FLOOR` of it, both of
-`pypulseqpp.sequences.excitation._base`, below which the protocol is invalid. The
-shortest TE and TR a plugin reports follow, and an echo spacing or TE given
-explicitly that a longer pulse no longer fits makes the protocol invalid.
-Spectral, spectral-spatial, two-dimensional, multiband, saturation and
-diffusion-preparation pulses are designed as given.
-
-With `design_b1_by_role`, the floor of the scanner's peak-B1 search as a
-fraction of `max_b1`, a `design_max_b1` below `max_b1` is split across the
-module roles of the request. Each role whose pulses, fitted to the floor of
-their own peak, change no value the plugin reports but the scan time (TE,
-TE2, TR, TI, echo train; a prescan's own period may grow) is in slack; the
-others, and pulses of no module, are critical. As `design_max_b1` falls from
-`max_b1` to the floor, the slack roles are lowered first, each from its own
-peak to the floor of it, over their share of the evaluation's RF energy, and
-the critical roles over the rest, to the floor of `max_b1`. The cap of the
-critical roles, which pulses of no module take too, is never below
-`design_max_b1`: a prescan pulse the evaluation does not play is derated at
-most as without the split. Each cap falls
-with `design_max_b1`, so a search over it stays a search over one value, and
-at the floor every role is at least as low as a scan-wide `design_max_b1`
-there would leave it. A role whose pulses a peak-B1 ceiling does not lengthen
-is in neither group. The roles are found by evaluating the request once per
-role: once per request a design call designs, while a validation of a request
-not planned before takes the last plan of its plugin variant.
+The design limit `design_max_b1` lowers the peak the pulses are designed to
+below `max_b1`, as a scanner lowers it to bring SAR or its RF amplifier within
+limits; pulses are lengthened to fit it ({doc}`../developer-guide/internals/design-calls`).
+`max_b1` is the peak B1 the transmit chain allows, in µT or in the `b1_unit`
+given beside it; left out, the pulses are not limited.
 
 `max_grad` and `max_slew` are the limits of the gradient coils, to which the
 checks hold every physical axis. Logical axes played together add on one
@@ -173,6 +142,7 @@ physical axis, so under an oblique prescription a design held to `max_grad` and
 `max_slew` per logical axis can exceed them on a physical one and is refused.
 Two design limits cap what each logical axis is designed under, the scanner's
 limits for the prescription's rotation:
+
 
 | Limit | Meaning |
 | --- | --- |
@@ -190,66 +160,19 @@ limits for the prescription's rotation:
 | `design_period_<name>_us` | Length in µs a scanner asks for the period `<name>` of the `[Padding]` block, longer than the one the evaluation states; the plugin reads it with `design_period` |
 
 A sequence that sets `EnablePmc`, as the navigator option of `fse3d` and
-`mprage3d` does, is turned during the scan by the poses its reconstruction
-publishes when `pmc_enable` is `1`: rotations neither its design nor the
-check saw. Such a design is made under the `_any_rotation` limits, and the
-check also holds its gradient amplitude and slew rate summed over the three
-axes to `max_grad` and `max_slew`, since a rotation can put the whole vector
-on one physical axis. A sequence without `EnablePmc`, or a scan with
-`pmc_enable` `0`, is designed under `design_max_grad` and `design_max_slew`.
-The manifest's `design_rotation` records which, `any` or `prescribed`.
+`mprage3d` does, is designed under the `_any_rotation` limits when `pmc_enable`
+is 1, and the check also holds its gradient amplitude and slew rate summed over
+the three axes to `max_grad` and `max_slew`.
 
-A design at these limits can stimulate peripheral nerves past `pns_limit`, or,
-for a scan following poses, sum to a slew rate past `max_slew` over the axes.
-`generate` then designs it again at a lower slew rate, modelled on the
-response it measured, at most three times, lowering it further where the
-plugin cannot lay the design out at that rate, and checks every problem again
-on each new design; `validate` does the same on the representative sequence a
-plugin's evaluation states ({ref}`evaluating-a-protocol`), so the console
-shows what `generate` designs. It models each step on the readings it has:
-the first on one reading, with the nerve response the plugin's last search
-found or else that of one ramp under the nerve model, so a request past a
-limit is mostly evaluated twice. It holds a reading to 97 % of its limit:
-the representative sequence bounds the nerve response of the scan, but on an
-oblique prescription the scan can read up to about 11 % more slew rate on a
-physical axis, which the check of the generated design then finds, and
-`generate` lowers the slew rate again. A request still past 97 % of a limit
-after the last pass is refused. The slew rate a request ends at is remembered:
-`generate` starts there, the same request validated again is evaluated there
-once, and the plugin's next request under the same limits is tried first
-where the readings of this one reach their target, kept where its own
-readings are within their limits and near them, and raised or lowered once,
-as modelled, where they are not. A request no `validate` searched is searched by `generate` the same
-way before it designs the scan. A design past a gradient amplitude limit is
-refused, since no slew rate brings it down. The search runs under the
-`design_max_grad` the call carries: a lower gradient amplitude, as a
-scanner sends to bring the gradient heating within its limits, makes smaller
-steps, which stimulate less, so the search can keep a faster slew rate, and
-each set of limits is remembered apart. Each file of a design records
-what it was designed under, per logical axis and with the design margin taken:
-the slew rate in its `DesignMaxSlew` definition, in T/m/s, the gradient
-amplitude in `DesignMaxGrad`, in mT/m, and, where the pulses are limited, the
-peak B1 they are fitted to in `DesignMaxB1`, in µT. The manifest records them
-as `design_max_slew_t_per_m_per_s`, `design_max_grad_mt_per_m` and
-`design_max_b1_ut`, `null` without a B1 limit, with the passes as
-`slew_passes`; its `limits` hold the design limits as sent. A strict plugin
-({attr}`~pulserver.design.SequencePlugin.strict_limits`), whose files set
-`StrictLimits`, or a design whose sequence sets `StrictLimits` itself, is
-refused as designed; the manifest's `strict_limits` records which. An imported
-chain is never designed again.
-
-A design limit above the scanner's leaves the scanner's, and one left out is the
-scanner's; a design dead time below the scanner's leaves the scanner's. The
-design dead times are the room a playout needs around an RF pulse or a readout
-in some layouts and not in others, such as a readout that starts right after
-its excitation: designs make it everywhere, and the checks, which hold a file
-to the scanner's own dead times, do not ask it of an imported chain. The plugin designs under these limits derated once by
-`pypulseqpp.apply_system_derates`: the gradient amplitude, slew rate and peak
-B1 scaled by `pypulseqpp.MAX_GRAD_DERATE`, `MAX_SLEW_DERATE` and
-`MAX_B1_DERATE`. The checks, the design's identity and its manifest keep the
-limits as the scanner sent them. `validate` resolves a request under the same limits as `generate`.
-An imported chain is not designed, and is checked against `max_grad` and
-`max_slew` alone.
+A design that stimulates peripheral nerves past `pns_limit`, or sums to a slew
+rate past `max_slew` for a scan following poses, is designed again at a lower
+slew rate, at most three times; `validate` does the same on the representative
+sequence a plugin's evaluation states ({ref}`evaluating-a-protocol`). A design
+past a gradient amplitude limit is refused. Each file of a design records the
+slew rate, gradient amplitude and peak B1 it was designed under in
+`DesignMaxSlew`, `DesignMaxGrad` and `DesignMaxB1`, and the manifest records them
+with the number of passes. The search and the manifest keys are in
+{doc}`../developer-guide/internals/design-calls`.
 
 Options prefixed `ir_` configure the IR conversion:
 
@@ -273,13 +196,9 @@ conversion resamples every file onto, and a playout that holds them otherwise
 refuses the cache.
 
 A design whose waves are streamed and cannot be loaded in time is refused,
-naming the TR from which they would be. At a *Minimum* TR, `generate` designs
-it again at that TR instead, up to six times, so the design's `TR`
-definition, its resolved protocol and the manifest's `scan_time` state the TR
-it plays. `validate` states the shortest TR the evaluation finds: whether the
-waves are streamed depends on every wave of the scan, which only the design
-holds, so the TR a console shows before the first design can be shorter than
-the one the design plays.
+naming the TR from which they would be; at a *Minimum* TR, `generate` designs it
+again at that TR ({doc}`../developer-guide/internals/design-calls`).
+
 
 The remaining options are the limits of the checks besides the gradient limits
 and rasters ({doc}`../explanations/safety-checks`). A scanner always sends its
@@ -305,28 +224,12 @@ gradient heating from it.
 | `segment_gap_us`, `segment_tail_us`, `segment_min_wait_us`, `segment_raster_us` | How the scanner's sequencer plays segments ({class}`~pulserver.ir.SequencerTiming`), in µs: the time it takes after every segment, how far an active segment plays past its blocks, the shortest wait a pure delay plays, and the raster a wait is played on, which the gap and the tail lie on. `segment_gap_us` is given with any of them |
 | `segment_quiet_margin_us`, `segment_rf_tail_us`, `segment_adc_tail_us`, `segment_trigger_tail_us` | Whether and how the sequencer ends an active segment early, inside the silence it ends on, in µs: the silence it keeps, negative or left out for a sequencer that does not; and how long the playout stays busy after an RF pulse, after a readout and after a digital output, which counts as part of them, 0 where left out |
 
-With the sequencer's timing, a design plays the time its file states or is
-refused, and its manifest records the time the scan plays, `played_time_s`,
-beside the time its blocks take, `blocks_time_s`
-(`played_time`); the two differ only by the gaps of delays
-that wait for a trigger and the gap after the scan's last segment. The gap after a segment falls in the silence the
-segment ends on, where it leaves at least the gap, the tail and the margin
-after its last gradient, RF pulse, readout or digital output and the time the
-playout stays busy after them, or in the pure delay after it: a pure delay at
-least the least wait plus two gaps and a tail long is a wait of its own and
-gives the gap back. A shorter delay stays in its segment. A segment followed
-at once by the next with too little silence at its end refuses the validation
-and the design, naming the segment, the file block it ends on and the silence
-missing, and so does a digital output whose busy time runs past the end of
-its segment, naming the output's file block. Under a sequencer that ends segments early, a design ends each
-repetition its readout builds on that silence, the gap, the tail and the
-margin after the RF and readout SSP clearances, and its shortest TR includes it
-(`pypulseqpp.Opts.segment_dead_time` and `segment_ringdown_time`, set from these limits). A train marked with the `PACK_START` and `PACK_END` labels plays as one
-segment, so only its end needs the silence or the delay
-({doc}`../explanations/scanner-representation`).
+Under the sequencer's timing a design plays the time its file states or is
+refused; the manifest records `played_time_s` beside `blocks_time_s`
+({doc}`../developer-guide/internals/design-calls`).
 
-A call refuses limits it cannot read. A design is identified by the contents
-of the VOP, vendor and acoustic files as well as by their paths.
+A call refuses limits it cannot read. A design is identified by the contents of
+the VOP, vendor and acoustic files as well as by their paths.
 
 ### In-process calls
 
@@ -346,8 +249,8 @@ status, reply = call("generate", plugins="sequences", plugin="gre2d",
                      store=DesignStore("designs", "scan"))
 ```
 
-A plugin file is imported again when its modification time changes or it
-holds another plugin, whatever modification time it shows.
+A plugin file is imported again when its modification time changes or it holds
+another plugin, whatever modification time it shows.
 
 ### Design store
 
@@ -385,53 +288,16 @@ design it cannot send.
 pulserver design serve --plugins DIR --socket PATH
 ```
 
-A call answered in its own process spends most of its time importing the
-design engine. A warm server imports it once, designs, checks and converts one
-sequence of its own, imports blochsim and PyTorch without designing a
-refocusing train with them, since a forked child cannot differentiate after its
-parent has, and imports every plugin of its `--plugins` directories.
-It answers each call forwarded to its socket in a child process forked from
-it, so a plugin that ends its process fails only its own call, with
+A warm server imports the design engine once, designs, checks and converts one
+sequence of its own, imports blochsim and PyTorch, and imports every plugin of
+its `--plugins` directories. It answers each forwarded call in a child process
+forked from it, so a plugin that ends its process fails only its own call, with
 `ERROR the design call ended with exit status N`. Calls run concurrently, one
 child each.
 
-A child ends with its call, and what it worked out in memory with it. The
-server therefore keeps, in a directory it makes under the system's temporary
-directory when it starts serving and removes when it stops, what the calls
-after it would work out again:
-
-- the reply of each `list` and `validate` call, replied again to the same
-  call while the plugin file, what it holds and the files the limits name
-  are unchanged. A `validate` reply is also dropped when a `generate` lowers the
-  slew rate of its request further, and, for a plugin whose hooks take
-  `exam`, when the files of the exam's cache change;
-- the RF definitions a plugin lists under given limits, which `validate`
-  states its `[RfLayout]` amplitudes over, so the plugin's default protocol
-  is evaluated once and not on every call;
-- the slew rate each request was lowered to, so the `generate` of a request
-  starts where its `validate` ended, and the one the plugin's last request
-  ended at, where its next request is evaluated first;
-- whether each plugin's TR may be padded, found by the first `validate`
-  that asks, under its limits, so the default protocol is designed twice once
-  per plugin file and options;
-- the effective TE of the Busse echo train of `fse3d`
-  evaluated, or why no train realizes it, so the inverse solve that finds it
-  runs once per train and limits;
-- the SLR pulses pypulseqpp designs, which it caches only in the process
-  that designed them: a selective spin echo, a saturation band or a fat
-  saturation is designed by the first call that plays it and read by the
-  calls after it.
-
-The replies, the listed RF, the slew rates and the padding kept for a plugin
-are kept under what its file holds as well as its path, the replies, listed
-RF and padding also under its modification time: another plugin staged at the same slot, or a slot
-linked to another plugin file, starts from none of these, even where the
-installer gave both files the same modification time, and a file replaced by
-an identical copy keeps its slew rate. The solved trains and pulses are keyed
-on their own arguments and shared by every plugin that asks for them.
-
-Nothing kept outlives the server, which is restarted to take up a changed
-package in any case. A call answered in its own process keeps nothing.
+The server keeps what its calls would otherwise work out again, such as
+replies, the slew rate each request was lowered to and designed pulses, until it
+stops ({doc}`../developer-guide/internals/design-calls`).
 
 `list`, `validate`, `generate` and `import` are forwarded when `--socket`, or
 the `PULSERVER_DESIGN_SOCKET` environment variable, names the socket of a
@@ -441,19 +307,15 @@ The server stops on `SIGINT` or `SIGTERM` and ends the calls it is running. The
 socket is neither authenticated nor encrypted: its file permissions decide who
 may call.
 
-The server logs one line per call to standard error, naming the call, its
-plugin, its exit status, its duration and the processor time it took. A request sent to the socket whose
-JSON carries `log`, a file path, has its child append everything else it logs
-and prints to that file, so an interpreter can keep the design calls of one
-scan beside the rest of that scan's log.
+The server logs one line per call to standard error: the call, its plugin, its
+exit status, its duration and its processor time. A request whose JSON carries
+`log`, a file path, has its child append everything else it logs and prints to
+that file, so an interpreter can keep the design calls of one scan beside the
+rest of that scan's log.
 
-With the `PULSERVER_MODULE_COSTS` environment variable set to anything but
-`0`, every evaluation also logs the load of each sequence-module role
-(`pypulseqpp.module_costs`): one `module cost` line per role for the RF of
-the representative sequence's first repetition, with the RF layout's period,
-and one per role for each subsequence of the gradient layout, over its
-heaviest repetition, with its share of the period. Energies are in Hz² s
-and (Hz/m)² s per channel axis.
+`PULSERVER_MODULE_COSTS` set to anything but `0` logs the load of each
+sequence-module role with every evaluation
+({doc}`../developer-guide/internals/design-calls`).
 
 ## Reconstruction proxy
 
@@ -489,28 +351,31 @@ pulserver proxy --store DIR --port N --forward HOST:PORT [--forward-config NAME]
 
 The proxy and its workers are described in
 {doc}`../explanations/reconstruction-session`, and the messages and header
-fields the client sends in {doc}`reconstruction-client`.
+fields the client sends in {doc}`../developer-guide/internals/reconstruction-client`.
 
 ### Series routing
 
 The MRD header of each series names the scan in the `pulserver_scan` user
-parameter and the design it was played from in `pulserver_design`, and the
-proxy refuses a series whose header names no design stored for that scan. The client's config names the reconstruction plugin, as
-a bare plugin name or the path of its file, or as either under
-`parameters.config`; the design names none. A series whose config names none
-is refused unless the proxy forwards with `--forward-config`.
+parameter and the design it was played from in `pulserver_design`. The proxy
+refuses a series whose header names no design stored for that scan.
+
+The client's config names the reconstruction plugin, as a bare plugin name or
+the path of its file, or as either under `parameters.config`; the design names
+none. A series whose config names none is refused unless the proxy forwards
+with `--forward-config`.
 
 A series that finds every slot busy, or the host's available memory short of
 one reconstruction's budget while another series runs, is written to the queue
 directory as it arrives and reconstructed once a slot and the memory are free;
-the client stays connected meanwhile. What goes back to a client whose connection has dropped is kept for
-a day: a client that opens a series with the same `measurementID` is sent it in
-place of a new reconstruction. With `--dicom-receiver`, the series' DICOM
-images are stored to the receiver instead once its reconstruction ends, all of
-them, since which ones the client read before it went cannot be told; the
-output is kept only if the receiver did not store every one. A scanner client
-whose process may be ended before a slow reconstruction finishes names its
-image database here.
+the client stays connected meanwhile.
+
+What goes back to a client whose connection has dropped is kept for a day: a
+client that opens a series with the same `measurementID` is sent it in place of
+a new reconstruction. With `--dicom-receiver`, all the series' DICOM images are
+stored to the receiver once its reconstruction ends, since which ones the client
+read before it went cannot be told; the output is kept only if the receiver did
+not store every one. Name the scanner's image database as the receiver when the
+client's process may end before a slow reconstruction finishes.
 
 ### Saved series
 
@@ -518,17 +383,17 @@ With `--save-data`, each series is also written to
 `<save-data>/mrd_<timestamp>.h5` as the proxy reconstructs it: header and
 acquisitions enriched, the header marked `pulserver_enriched`, each acquisition
 as it arrives. Until the stream ends the file is `mrd_<timestamp>.h5.part`, so
-whatever collects the directory can tell a series still arriving. `pulserver replay` runs a plugin on that file as it stands and
-gives the image the proxy did ({ref}`series-replay`). The queue directory holds a series only until it is
-reconstructed.
+whatever collects the directory can tell a series still arriving.
+`pulserver replay` runs a plugin on that file as it stands and gives the image
+the proxy did ({ref}`series-replay`). The queue directory holds a series only
+until it is reconstructed.
 
 ### Proxy lifetime
 
-A proxy started for one scan outlives whatever started it, so `--idle-timeout`
-ends it: it closes once no client has been connected for that long, counted
-from the last client leaving, and never while a series is being reconstructed.
-Without it, the proxy serves until it receives `SIGINT` or `SIGTERM`, and then
-waits for the series it is running before it exits.
+`--idle-timeout` closes a proxy once no client has been connected for that long,
+counted from the last client leaving, and never while a series is being
+reconstructed. Without it, the proxy serves until it receives `SIGINT` or
+`SIGTERM`, and then waits for the series it is running before it exits.
 
 ### Exam directory
 
@@ -553,33 +418,13 @@ forwarded. What the server returns is relayed to the client once the client's
 stream has ended whole, as from a worker; a message type the proxy cannot read
 ends the relay, and the client receives a `pulserver:` text naming the type.
 
-### Sequence description
+### Sequence description and design intake
 
-Whether forwarded or reconstructed by a worker, the series carries, after its
-header and before its first acquisition, ISMRMRD waveforms describing the
-sequence chain for a signal simulation, so that every MRD writer keeps them
-with the series: per file of the chain a header (`waveform_id` 1024) and an
-event list (1025), and one waveform per RF definition (1026), in the word
-layout {func}`~pulserver.proxy._seqdesc.waveforms` documents. The event list
-holds one row per block of one repetition, RF at the pulse centre and ADC at
-the sample nearest the k-space centre. The repetition is the one whose readout
-passes nearest the k-space centre, navigators aside, as
-`pypulseqpp.Sequence.repetition` divides the file; a file that does not repeat
-is described whole. An RF definition states the bandwidth its slice is
-selected over, which with the event's slice-select gradient gives the
-thickness. The description is meant for a reconstruction that simulates the
-signal, which chooses the signal model the rows drive, and is not relayed back
-to the client.
-
-### Design intake
-
-With `--intake-port`, the proxy runs a design intake beside it
-({class}`~pulserver.proxy.DesignIntake`), an HTTP endpoint that writes the
-designs pushed to it into `--store`. `HEAD /designs/<scan>/<id>` answers 200
-when the scan holds the design and 404 otherwise; `PUT /designs/<scan>/<id>`
-stores a bundle as the scan's design and answers 201, 200 for a design already
-stored, or 400 with the reason for a bundle that is not the design its path
-names. A `HEAD` for a stored design marks its scan as used for `prune`.
+Each series carries, after its header, ISMRMRD waveforms that describe the
+sequence chain for a signal simulation, and `--intake-port` starts the design
+intake, an HTTP endpoint that stores pushed designs in `--store`. The waveform
+layout and the intake's requests are in
+{doc}`../developer-guide/internals/design-calls`.
 
 ### Network exposure
 
@@ -620,12 +465,14 @@ enriches it, and runs through the plugin's hooks
 ({ref}`offline-reconstruction`). The design is the one the header names in the
 store `--store`, or the one whose sequence file, the first of its chain, is
 `--design`. That file must be one the manifest beside it records, and the
-manifest must name the design the header names. A series exported beside a
-copy of its design's files replays with no store. Images go to `images.h5` in `--output`, and DICOM datasets to the files
-they are named by; with `--dicom` every image is written as DICOM, as the
-proxy's `--dicom` writes it, and `--dicom-dictionary` names the private
-dictionary of the header's DICOM attributes ({ref}`dicom-attributes`). An exception raised by the plugin is not caught, so its
-traceback names the line that raised it.
+manifest must name the design the header names. A series exported beside a copy
+of its design's files replays with no store.
+
+Images go to `images.h5` in `--output`, and DICOM datasets to the files they are
+named by. With `--dicom` every image is written as DICOM, as the proxy's
+`--dicom` writes it, and `--dicom-dictionary` names the private dictionary of
+the header's DICOM attributes ({ref}`dicom-attributes`). An exception raised by
+the plugin is not caught, so its traceback names the line that raised it.
 
 ## Playout validation
 
@@ -663,14 +510,13 @@ peak B1 of the scan being played, which the recording does not carry. The
 fitted scale of the shape is printed; it is the number a machine's own
 calibration would have to supply.
 
-A machine starts a unit before it plays any of it, and drives its transmit and
-gradient channels on separate timelines, so a recording runs ahead of the
-sequence by one constant on every channel and by a second one on the transmit
-channels. State them with `--dead-time-us` and `--rf-wait-us`; they are not
-estimated, since an alignment fitted to the two waveforms could remove the
-disagreement the comparison is meant to find. The default gradient tolerance is
-what the gradients can slew through in the few raster steps by which the two
-renderings may differ.
+A recording runs ahead of the sequence by one constant on every channel and by
+a second one on the transmit channels, because a machine starts a unit before it
+plays it and drives its transmit and gradient channels on separate timelines.
+State them with `--dead-time-us` and `--rf-wait-us`; they are not estimated,
+since a fitted alignment could remove the disagreement the comparison is meant
+to find. The default gradient tolerance is what the gradients can slew through
+in the few raster steps by which the two renderings may differ.
 
 The check leaves nothing beside the sequence: where no cache exists, one is
 built beside a copy and discarded.
@@ -679,5 +525,6 @@ built beside a copy and discarded.
 
 * {doc}`../explanations/architecture`: the services, the design store and the identity of a design.
 * {doc}`../explanations/reconstruction-session`: the proxy, its workers and forwarding.
-* {doc}`reconstruction-client`: the MRD stream of a series.
+* {doc}`../developer-guide/internals/reconstruction-client`: the MRD stream of a series.
+* {doc}`../developer-guide/internals/design-calls`: limits, slew-rate search, server caches and the design intake.
 * {doc}`../api/host` and {doc}`../api/proxy`: the design calls, the proxy and the reconstruction server.

@@ -7,8 +7,8 @@ In lesson 6 your plugin received the k-space of a slice and did nothing with
 it. In this lesson it returns an image: first with a plain Fourier transform,
 then with a compressed-sensing reconstruction from bartorch, the BART
 toolbox in Python. Between the two only ``recon`` changes; the gadgets, the
-trigger and the sorting stay the same, as the Gadgetron Online Class swaps
-reconstruction engines behind one buffer.
+trigger and the sorting stay the same, so one buffer serves several
+reconstruction engines, as in the Gadgetron Online Class.
 
 **Learning objectives**
 
@@ -33,8 +33,8 @@ logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
 # %%
-# Two series
-# ----------
+# Fully sampled and undersampled series
+# -------------------------------------
 #
 # As in lesson 6, the virtual scanner records ``gre2d`` at 64 by 64 on a
 # four-coil phantom (the code is in the notebook). This time there are two
@@ -233,10 +233,10 @@ plt.show()
 # partial Fourier and asymmetric echoes, coil maps shared across the slices of
 # an exam. It is the one you used in lesson 1.
 #
-# Specification
-# -------------
+# Task statement
+# --------------
 #
-# What this lesson built, stated the way you would ask an agent for it:
+# What this lesson built, as a task:
 #
 # .. code-block:: text
 #

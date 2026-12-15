@@ -12,8 +12,8 @@ A scanner plays faster and loads less when it prepares each distinct piece of
 the sequence once and then only updates amplitudes, phases and rotations.
 pulserver finds those pieces in each file of a `NextSequence` chain, in the
 terms of PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)).
-Lesson 4 of the {doc}`Course <../examples/course>` converts `gre2d` and looks at
-its segments.
+Lesson 4 of the {doc}`Course <../examples/course>` converts `gre2d` and
+examines its segments.
 
 ## Capabilities
 
@@ -88,10 +88,10 @@ Base blocks, virtual segments and the execution stream of segment instances.
 - A **segment instance** is one occurrence of a segment: gradient scales and rotation, swapped gradient waveforms, RF amplitude, offsets and shim, ADC offsets or no acquisition, triggers, outputs and block durations.
 - The **execution stream** is the ordered list of instances, and it is the whole scan.
 
-An output trigger's delay and duration belong to the base block. Blocks that
+An output trigger's delay and duration belong to the base block: blocks that
 differ only in them share one, and every instance fires the first block's
-trigger. To vary the trigger timing, give each timing a block of its own
-duration.
+trigger. Varying the trigger timing takes a block of its own duration per
+timing.
 
 An instance plays $\mathbf{g}(t) = R\, s\, \hat{\mathbf{g}}(t)$: the base
 block's normalised waveform, scaled by $s$ and rotated by $R$.
@@ -103,7 +103,7 @@ The repetition, the TR the scanner prepares for, is what
 at the first block and is the first of these that applies:
 
 1. A `TRSize` definition in the file, when it is shorter than the sequence,
-   divides it and the blocks repeat it. This is how you declare a hyper-TR.
+   divides it and the blocks repeat it: a hyper-TR.
 2. The shortest period of the block definitions that every later block
    repeats, the last copy possibly cut short.
 3. The shortest period dividing the sequence over which blocks match in
@@ -130,113 +130,29 @@ One repetition of three segments played N times: IDs stored once, parameters per
 One repetition of three segments played N times: IDs stored once, parameters per instance.
 ```
 
-### Segmentation rules
+### Segmentation
 
 Within the repetition, a {class}`~pulserver.ir.Grouping` decides where one
-virtual segment ends and the next begins:
+virtual segment ends and the next begins.
 
-- a boundary **may** fall between two blocks only where every gradient is
-  within `boundary_gradient_hz_per_m` of zero at the join (100 Hz/m);
-- a boundary falls only between a readout and the next RF pulse, at the
-  last such join before that pulse. The pulses from the repetition's start,
-  or from the first RF pulse after a readout, up to the next readout
-  (preparation, excitation, refocusing) play in one segment with it, and a
-  spoiler after a readout plays in the readout's segment; a readout and an RF
-  pulse with no join at rest between them play in one segment;
-- a boundary **must** fall where the `NOROT` or `PMC` label changes, since the
-  scanner sets one prescription rotation per segment instance; a change under
-  a gradient is refused;
-- a **packed section**, the blocks from one marked `PACK_START` to one marked
-  `PACK_END`, both included, is cut at its start and at its end and nowhere
-  inside, so a train of repetitions plays from one segment. Both joins must
-  be at rest, the rotation must not change inside, and its pure delays,
-  however long, stay blocks of it; a pure delay right after it that is no
-  wait of its own (below) ends its segment as its quiet tail, as it ends any
-  segment, and the blocks after that are cut as from the repetition's start. `PACK_END` on one block and `PACK_START` on the next make two
-  sections back to back, and a block carrying both is a section of its own;
-- a boundary is **added** around navigator readouts (`split_navigators`),
-  around pure delays that are waits of their own (`split_edge_delays`), and
-  between runs that play other RF or ADC events (`split_by_pulses`,
-  `split_by_readouts`).
+- A boundary falls only between a readout and the next RF pulse, where every
+  gradient is near zero, and where the `NOROT` or `PMC` label changes.
+- A section marked `PACK_START` and `PACK_END` is one segment, cut at its start
+  and end only.
+- Under a sequencer's timing, a conversion preserves the file's duration or
+  refuses it, naming the segment that ends with too little silence.
 
-A pure delay is a wait of its own where the sequencer's timing allows it
-(below): one at least the shortest wait segment long, wherever it falls. A
-shorter one stays an ordinary block of the segment around it: the quiet tail
-of the segment it ends, the start of the segment it leads, or a pause between
-active blocks. The segment holds it at the length its instances wait there;
-where they wait different lengths, the scanner sets that wait per instance.
-Without a sequencer timing, every pure delay at a segment's edge is a wait of
-its own.
-
-### Segment timing
-
-A scanner's sequencer takes a gap after every segment instance and plays an
-active one a short tail past its blocks
-({class}`~pulserver.ir.SequencerTiming`). Converted under that timing, a scan
-plays the time its file states, or the conversion is refused. The sequencer
-ends an active instance early inside its **quiet tail**, the silence from its
-last event to its end: an RF pulse counts until the time the playout keeps
-busy after it, a readout likewise after its last sample, a digital output
-likewise after it ends, a gradient until it returns to zero. A digital
-output's busy time must end within its segment, or the conversion is refused,
-naming the output's block. A segment that ends on at least the gap, the tail and the
-sequencer's margin of quiet tail gives the gap back itself. Where
-it does not, the pure delay after it gives back the rest together with its
-own gap, and still waits the sequencer's least wait; a pure delay is a wait
-of its own only where it is long enough to do so whatever ends before it, the
-least wait plus two gaps and a tail
-({attr}`~pulserver.ir.SequencerTiming.shortest_wait_segment_us`). A segment
-followed at once by the next, with too little silence at its end, is refused,
-naming the segment, the file block it ends on, what its silence counts from
-and how much is missing. Such a train plays as one segment where its joins
-are under a gradient or it is a packed section, or ends each segment on
-enough silence, as every design made under the sequencer's limits does at the
-end of each repetition, its shortest TR included. The end of a packed section is a boundary like any other:
-the section, with a shorter pure delay after it as its quiet tail, ends on
-enough silence, or the wait after it gives the gap back. A delay that
-waits for a trigger keeps its time, which is the trigger's.
-`played_time` walks the scan the same way.
-
-A repetition whose pulses, timing or arbitrary gradients differ from the
-first plays its own variant of a segment, up to 64 per segment.
-
-### Vendor configuration
-
-The grouping and the number formats the cache is written in are the
-interpreter's, not the sequence's. An interpreter states them in a vendor file
-and names it with `ir_vendor_file` in the limits it sends
-({doc}`../user-guide/running`):
-
-```text
-[Grouping]
-boundary_gradient_hz_per_m: 100
-split_by_pulses: true
-split_by_readouts: true
-split_navigators: true
-split_edge_delays: true
-[Grouping End]
-[VendorProfile]
-grad_sample: float32 0
-...
-[VendorProfile End]
-```
-
-A sequencer that can start a segment under a gradient states a large
-`boundary_gradient_hz_per_m`; one that inserts switching time at every
-boundary sets `split_edge_delays: false` to keep segments few. The
-`[VendorProfile]` block gives each waveform and amplitude as a float or as an
-integer with its step, so a sequencer that plays integers converts nothing
-while it plays. The `ir_wave_` limits state the waveform memory the waves are
-laid out for ({class}`~pulserver.ir.WaveBudget`), and the `segment_` limits
-the sequencer's timing. Every field must be stated, and
-{func}`~pulserver.ir.read_vendor` refuses a file that leaves one out.
+A repetition whose pulses, timing or arbitrary gradients differ from the first
+plays its own variant of a segment. The rules, the segment timing and the
+vendor file that states the grouping are in
+{doc}`../developer-guide/internals/ir-cache`.
 
 ### Field-of-view offset
 
-The offset is applied by `prescribe` as RF and ADC
-frequency and phase offsets at the middle of each window; the remaining phase
-under a varying readout gradient is applied by the proxy ({doc}`raw-data`).
-Two offsets give two caches, and two designs.
+The scanner applies the offset as RF and ADC frequency and phase offsets at
+the middle of each window, so two offsets give two caches and two designs. The
+remaining phase under a varying readout gradient is applied by the proxy
+({doc}`raw-data`).
 
 ### Differences from PulSeg 2.1-alpha
 
@@ -245,7 +161,7 @@ Two offsets give two caches, and two designs.
 | Segment-instance boundaries | Marked by the sequence designer with `TRID` labels (§4.2) | Found within the repetition under the {class}`~pulserver.ir.Grouping`, and at the start and end of each section the designer packs with `PACK_START` and `PACK_END` |
 | `TRID` | Identifies the virtual segment an instance plays | Carried with each block; it places no segment boundary |
 | Periodicity | Not part of the model | Taken from pypulseqpp when present, and used to encode the stream |
-| Multishot gradient variants | One base block with shot variants, chosen per instance by the optional `gradient_shot_index` | Supported without a shot index: each block instance names the shape its arbitrary gradient plays (`gx_shape_id`, `gy_shape_id`, `gz_shape_id`; the first through `pulseg_get_grad_initial_shape_id`), and the shapes are held in waveform memory, all resident or streamed through slots, so one base block plays a different shape per instance |
+| Multishot gradient variants | One base block with shot variants, chosen per instance by the optional `gradient_shot_index` | No shot index: each block instance names the shape its arbitrary gradient plays, so one base block plays a different shape per instance |
 
 ## Examples
 

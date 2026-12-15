@@ -1,4 +1,4 @@
-# Reconstruction plugins and calibration context
+# Reconstruction units and calibration context
 
 ```{admonition} TL;DR
 :class: tldr
@@ -57,7 +57,7 @@ write such a plugin.
   Code: `src/pulserver/_zoo/recon/pics.py`. Tests: *every other phase encode and the centre reconstruct to the image of all lines*; *a partial fourier image is closer to the full one than the solve of its lines alone*; *a real image times its phase restores the lines partial fourier leaves out*; *a multi echo scan sends the real and imaginary parts of each echo as series of their own*; *channels beyond the virtual coils are compressed before the maps and the solve* (`test_pics.py`).
 - **Corrects the images of every shipped reconstruction in one order, each step on unless the scan or the site turns it off: a Fermi filter of the solved image's k-space, gradient nonlinearity, and the N4 receive field of the magnitude, one per slice and set.**
 
-  The receive field, fitted at four levels of N4's B-spline mesh, removes a head coil's centre-bright shading at 7 T and compresses the intensity ratios between separate compartments, such as a phantom's vials, towards one; a scan states `IntensityCorrectionLevels` 2 to keep them, or `IntensityCorrection` 0. The receive field is fitted to each slice of a 2D multi-slice series on its own and normalised to mean 1 inside that slice's object, so the shipped reconstructions do not keep intensity ratios between slices.
+  The receive field is fitted to each slice of a 2D multi-slice series on its own and normalised to mean 1 inside that slice's object, so intensity ratios between slices are not kept. A scan turns the step off with `IntensityCorrection`.
 
   Code: {class}`~pulserver.recon.Corrections`, `fermi_filtered`, `gradient_unwarped`, `IntensityCorrection`. Tests: *each correction is made unless the header turns it off*; *the corrections run in order fermi then unwarp then n4 and each says so*; *a header stating no coil table is not unwarped and the log says why* (`test_pics.py`); *every shipped reconstruction makes the three corrections by default*; *a streams corrections build the unwarp of each geometry once* (`test_correct.py`); *the filtered image has the k space of the image times the fermi window* (`test_correct.py`); *a shaded uniform object is flattened and keeps its mean*; *separate compartments keep their intensity ratios at two fitting levels*; *later contrasts and repetitions of a slice share its first field* (`test_intensity_correction.py`); *the magnitudes the rss takes are intensity corrected and the complex echoes are not* (`test_qsm.py`).
 - **Computes the calibration of a series once and reuses it: coil maps, density compensation, the encoding's largest eigenvalue.**

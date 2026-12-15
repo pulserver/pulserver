@@ -11,8 +11,8 @@
 The scanner's reconstruction client opens a connection per series, sends a
 config, the MRD header and the acquisitions, and reads images back. The proxy
 on the other end refuses a series it cannot serve, enriches it from its design
-({doc}`raw-data`), and runs your recon plugin on it. Lesson 6 of the
-{doc}`Course <../examples/course>` runs one series through it.
+({doc}`raw-data`), and runs your recon plugin on it. Lessons 6 to 8 of the
+{doc}`Course <../examples/course>` run series through it.
 
 ## Capabilities
 
@@ -65,7 +65,7 @@ on the other end refuses a series it cannot serve, enriches it from its design
 
 ## Division of responsibility
 
-- **The client** sends the series and shows what comes back ({doc}`../user-guide/reconstruction-client`).
+- **The client** sends the series and shows what comes back ({doc}`../developer-guide/internals/reconstruction-client`).
 - **Your recon plugin** turns the series into images ({doc}`reconstruction`).
 
 ## Method
@@ -97,12 +97,11 @@ series.
 
 A worker reconstructs one series and exits, which frees whatever memory the
 reconstruction allocated; the import cost is paid by a spare started in
-advance. Slots are derived from memory and the GPUs found through
-`CUDA_VISIBLE_DEVICES` or `nvidia-smi`, where bartorch can run on them. A
-series without a slot, or arriving
-while another runs and the available memory is short of one reconstruction's
-budget, is written to the queue, enriched, as it arrives, and the client stays connected until its
-images come back. {doc}`../developer-guide/internals/reconstruction-proxy`
+advance. Slots follow the available memory and the GPUs bartorch can run
+on. A series that finds no slot, or arrives while another runs and the
+available memory is short of one reconstruction's budget, is written to the
+queue, enriched, as it arrives; the client stays connected until its images
+come back. {doc}`../developer-guide/internals/reconstruction-proxy`
 states the details.
 
 ### Forwarding
@@ -116,5 +115,5 @@ enriches nothing.
 
 - {doc}`../generated/gallery/01-course/06_reconstruction_plugin`: one series through the proxy.
 - {doc}`../user-guide/running`: the proxy's options.
-- {doc}`../user-guide/reconstruction-client`: the messages and header a client sends.
+- {doc}`../developer-guide/internals/reconstruction-client`: the messages and header a client sends.
 - {doc}`../api/proxy`: {class}`~pulserver.proxy.ReconProxy` and {class}`~pulserver.proxy.ReconServer`.

@@ -230,10 +230,10 @@ plt.show()
 # - Lessons 6 to 8 follow the raw data into a reconstruction plugin you write:
 #   steps 5 and 6.
 #
-# Specification
-# -------------
+# Task statement
+# --------------
 #
-# What this lesson did, stated the way you would ask an agent for it:
+# What this lesson did, as a task:
 #
 # .. code-block:: text
 #

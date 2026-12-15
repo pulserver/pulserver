@@ -4,6 +4,7 @@ Reconstruction units, their buffers and images, and the scheduling and
 enrichment of each series by the proxy
 ({doc}`../../explanations/reconstruction`).
 
+(reconstruction-units)=
 ## Reconstruction units
 
 A reconstruction takes the readouts of one image, or of several images
@@ -91,6 +92,60 @@ of the reconstruction. The units are the reconstruction's own.
 A `(z, y, x)` result becomes one image per partition. Each image states the
 smallest and largest finite value of the result, of its magnitude where it is
 complex, in the meta attributes `ArrayMinimum` and `ArrayMaximum`.
+
+(dicom-pixel-values)=
+### DICOM pixel values
+
+A DICOM dataset stores integer pixels, made when a result with `dicom=True` is
+converted from the image the plugin returned. The dataset's rescale maps them
+to the values of the image, `value = stored × RescaleSlope + RescaleIntercept`,
+with one mapping per DICOM series, a series being the images that share
+`image_series_index`.
+
+- An integer image is stored as it is. Its dataset carries a rescale only when
+  the attributes of the result state one.
+- The first floating-point image of a series fixes the mapping of the series.
+  The intercept is 0, so that zero is stored as zero, and the slope stores the
+  peak magnitude of the image at half the stored range, which leaves headroom
+  for later images of the series up to twice as large. The stored type is
+  16-bit, signed when that image has a negative value and unsigned otherwise.
+  An image that states `ArrayMinimum` and `ArrayMaximum` is mapped as the array
+  of images it belongs to, so the mapping of a series that begins with a volume
+  does not depend on which partition arrives first. A complex image is stored
+  as its magnitude. An image with no nonzero finite value fixes no mapping.
+- Every later image of the series is stored under the mapping of the series, so
+  the ratios between the values of its images are the ratios between their
+  stored integers.
+- A mapping stated in the attributes of a result, `RescaleSlope` or
+  `RescaleIntercept`, is the mapping of that image:
+  `stored = round((value - intercept) / slope)`, a slope left out being 1 and an
+  intercept left out 0. The slope is nonzero and both are finite. When the
+  image is the first floating-point image of its series, the stated mapping is
+  also that of the series, and later images that state none are stored under
+  it:
+
+  ```python
+  return recon.ReconResult(
+      image,
+      dicom=True,
+      attributes={"RescaleSlope": 1e-4, "RescaleIntercept": 0.0},
+  )
+  ```
+
+- A value outside the range of the stored type is clipped to the nearest end of
+  the range, never wrapped, and NaN is stored as 0. The clipped pixels are
+  counted for each series, and the first clipping of a series is logged with its
+  count. An image whose peak exceeds twice the peak its series was mapped from
+  is clipped under the mapping of the series, unless the plugin states a
+  mapping.
+
+`RescaleType` is `US`, unspecified: the units are those of the reconstruction.
+
+### DICOM orientation
+
+A DICOM image is written in the radiological display orientation of the plane it lies closest to: an axial image with the patient's right on the left and anterior at the top, a coronal one with the right on the left and superior at the top, a sagittal one with anterior on the left and superior at the top. Its pixels are flipped and transposed to that orientation, never resampled; the MRD image keeps the orientation the reconstruction returned.
+
+Each `series_index` is a DICOM series of its own. The first to arrive takes the series identity the header states; each later one a series UID derived from it and, on a GE system, the series number `100 × measurementID + k` for the `k`-th after the first. A result of `image_type="rgb"` is stored as a DICOM secondary capture.
 
 (reconstruction-placement)=
 ## Placement

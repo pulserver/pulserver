@@ -1,4 +1,4 @@
-# Virtual scanner
+# Virtual scanner implementation
 
 Implementation of the virtual scanner
 ({doc}`../../explanations/virtual-scanner`): the virtual interpreter, the
@@ -442,6 +442,35 @@ gradient's amplitude to six significant figures, and a turned gradient's
 amplitude is written as the rotation leaves it, so the k-space of a file
 exported under an oblique prescription agrees with the played trajectory to a
 relative $10^{-5}$ of its extent.
+
+## Console messages
+
+Each request is a JSON object carrying `call` and an `id` that every reply to
+it repeats:
+
+| `call` | Fields | Replies |
+| --- | --- | --- |
+| `plugins` | | `plugins`: the scanner-sequence plugin names |
+| `recons` | | `recons`: the reconstruction plugin names, the shipped ones and those of `--recon-plugins` |
+| `coils` | | `coils`: each coil's `name` and its `transmit` and `receive` channels |
+| `version` | | `image`: the digest of the image the console runs in, named by `PULSERVER_IMAGE` as `<repository>@<digest>`; `latest`: the digest the registry publishes for that repository's `latest` tag; each `null` where it is not known |
+| `list`, `validate`, `generate`, `import` | `plugin`, `block` | `status` and `reply`, as `pulserver design` answers; `design` for a generated or imported design |
+| `exam` | `subject`, `coil` | `localizer`: the axial, coronal and sagittal images of the subject's phantom, as base64 DICOM files |
+| `scan` | `design`, `rotation` (nine elements), `centre_mm`, `sound`, `recon` | At a speed, `preparing` about twice a second until the clock starts, the wall-clock time left in s or `null` before there is an estimate; `clock` and `duration` after each span played, a span lasting at least a second; when asked, each span's `sound` before its clock, once the clock reaches the span's `start`, as base64 of 16-bit little-endian stereo samples at `rate` Hz; `dicom` and `name` for each image the reconstruction returns, `text`, then `done` with the status |
+| `cancel` | | Stops the scan in progress |
+
+The `recon` field of a `scan` names the reconstruction plugin of the scan,
+independently of the plugin the design was generated from. Without it, a
+design of a shipped sequence is reconstructed with the shipped reconstruction
+paired with it ({ref}`shipped-sequences`), and any other design, such as an
+imported one, is refused with an `error` naming the missing reconstruction. A
+console that reconstructs through a proxy lists the shipped reconstructions
+only, and accepts any name the proxy holds.
+
+{meth}`Console.answer <pulserver.virtual.Console.answer>` answers one request
+in process with the same replies, without the `id`, for a console that reaches
+pulserver by a route other than a WebSocket, such as the messages of a Web
+Worker running pulserver beside a browser page.
 
 ## Test coverage
 

@@ -58,7 +58,7 @@ before and after.
 
 ## Division of responsibility
 
-- **The scanner's client** sends every readout in play order, dummies and navigators included, with the design identifier and the recon plugin's name ({doc}`../user-guide/reconstruction-client`).
+- **The scanner's client** sends every readout in play order, dummies and navigators included, with the design identifier and the recon plugin's name ({doc}`../developer-guide/internals/reconstruction-client`).
 - **Your recon plugin** sorts the readouts into k-space by their counters ({doc}`reconstruction`).
 
 ## Method
@@ -96,6 +96,6 @@ rules are in {doc}`../developer-guide/internals/reconstruction-proxy`.
   `gre2d` before and after enrichment.
 - {doc}`/generated/gallery/02-tours/03_fov_offset_enrichment`: enrichment and
   reconstruction of a simulated series at a field-of-view offset.
-- {doc}`../user-guide/reconstruction-client`: the messages and header a client
+- {doc}`../developer-guide/internals/reconstruction-client`: the messages and header a client
   sends.
 - {doc}`../api/proxy`: the enrichment interface.

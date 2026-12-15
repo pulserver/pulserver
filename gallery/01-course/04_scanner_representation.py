@@ -14,7 +14,7 @@ time and look at what each one produces.
 
 - See which checks a design must pass, and what the operator reads when one
   fails.
-- Fix a failing design by designing it under gentler limits.
+- Fix a failing design by designing it at a lower slew rate.
 - See how a scan of hundreds of blocks becomes a couple of segments the
   scanner prepares once, and what changes each time it plays them.
 
@@ -126,13 +126,13 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Gentler limits
-# --------------
+# Design at a lower slew rate
+# ---------------------------
 #
 # The remedy is a change of design, not of the check: design the sequence
 # with a lower slew rate, and check it against the same scanner. A scanner can send
 # such design limits with its own (``design_max_slew``), and pulserver then
-# hands your sequence function the gentler ``system``.
+# hands your sequence function the lowered ``system``.
 gentle = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=100, slew_unit="T/m/s")
 
 seq = gre2d(gentle, n_x=64, n_y=64)
@@ -272,10 +272,10 @@ plt.show()
 # Where the segment boundaries fall can be tuned to the scanner's interpreter;
 # :doc:`/explanations/scanner-representation` explains the model.
 #
-# Specification
-# -------------
+# Task statement
+# --------------
 #
-# What this lesson did, stated the way you would ask an agent for it:
+# What this lesson did, as a task:
 #
 # .. code-block:: text
 #

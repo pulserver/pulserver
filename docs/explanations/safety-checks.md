@@ -8,7 +8,7 @@
 - SAR and heating run on the scanner, in the vendor's routines; pulserver supplies their inputs.
 ```
 
-Your sequence function designs a scan under per-axis limits, but on an oblique
+A sequence function designs a scan under per-axis limits, but on an oblique
 slice two logical axes add up on one physical gradient coil. pulserver checks
 the scan as it will play, with the limits the scanner sends, for generated and
 imported sequences alike. Lesson 4 of the {doc}`Course <../examples/course>`
@@ -33,9 +33,6 @@ patient safety.
 - **Designs under the gradient amplitude and peak B1 a scanner lowers for heating, SAR or its RF amplifier, and records them in every file.**
 
   Code: `design_max_grad`, `design_max_b1` in the call's limits; the `DesignMaxGrad` and `DesignMaxB1` definitions. Tests: *a request is validated and designed under a lowered design peak b1*; *every file records the gradient amplitude and peak b1 it was designed under*; *a lowered design gradient amplitude is one design and holds every file* (`test_design_service.py`); *the slew rate is searched at a lowered design gradient amplitude* (`test_slew_derate.py`); *the design peak b1 limit caps the coil's in microtesla* (`test_limits.py`).
-- **Says whether a longer TR only lengthens the delay closing each repetition, so a scanner may pad it.**
-
-  Code: `pulserver.host._padding`, the `[Padding]` block. Tests: *a shipped plugin pads its tr only where a closing delay absorbs it*; *the padding of a plugin is found once* (`test_tr_padding.py`).
 - **Designs a scan past the nerve or slew-rate limit again at a lower slew rate, and the console's protocol with it; refuses a strict design as designed.**
 
   Code: `pulserver.host._slew`, the representative `sequence` of {class}`~pulserver.design.Evaluation`, {attr}`~pulserver.design.SequencePlugin.strict_limits`, the `DesignMaxSlew` and `StrictLimits` definitions. Tests: *a design past the nerve limit is designed again at a lower slew rate*; *a strict plugin is refused as designed and says so in its files*; *a sequence setting StrictLimits unannounced is refused as designed*; *validate reports the slew rate generate designs at*; *a shipped FSE at the hardware slew rate is designed once within the nerve limit*; *a lower slew rate is not tried for an amplitude past its limit* (`test_slew_derate.py`). *generate searches a request no validation searched* (`test_design_memo.py`); *one design fixes the nerve response of one ramp under the nerve model*; *a request past the nerve limit is evaluated twice*; *a shipped FSE is lowered at validation from its echo train*; *the representative sequence of a shipped plugin bounds the nerve response of its scan* (`test_slew_derate.py`).
@@ -44,7 +41,7 @@ patient safety.
   Code: `design_max_grad_any_rotation`, `design_max_slew_any_rotation` and `pmc_enable` in the call's limits; `CheckLimits.follows_poses`. Tests: *a navigated scan at a site following poses is designed for every rotation*; *the vector is held to the axis limit only where poses may turn the scan*; *a sequence setting EnablePmc unannounced is refused where poses could turn it* (`test_any_rotation.py`).
 - **Resamples sampled RF pulses and arbitrary gradients onto the scanner's rasters, keeps corners, and refuses the times its rasters cannot play.**
 
-  Each raster of the file must be a whole multiple or a whole fraction of the scanner's. A sampled shape is evaluated on the line its design plays at the centres of the scanner's raster intervals; an RF pulse given at time points, such as a block pulse's two corners, and an extended trapezoid keep their corners. An event's delay, a trapezoid's times, those corners, a sampled shape's span, a block's duration and a trigger's delay and duration must lie on the scanner's raster, and a refusal names the block. Code: `off_raster_problems` and `_resample` in `src/pulserver/ir/_source.py`, run by {func}`~pulserver.ir.convert` and {func}`~pulserver.ir.check`. Tests: *a file raster converts only as an integer multiple of the scanner's* (`test_ir.py`); *an rf pulse on a finer raster plays as its twin on the system raster*; *an rf pulse given at time points keeps its corners on the system raster*; *a gradient on any whole ratio raster plays as its twin on the system raster*; *a time off the system raster is refused naming its block* (`test_ir_rasters.py`).
+  Code: `off_raster_problems` and `_resample` in `src/pulserver/ir/_source.py`, run by {func}`~pulserver.ir.convert` and {func}`~pulserver.ir.check`. Tests: *a file raster converts only as an integer multiple of the scanner's* (`test_ir.py`); *an rf pulse on a finer raster plays as its twin on the system raster*; *an rf pulse given at time points keeps its corners on the system raster*; *a gradient on any whole ratio raster plays as its twin on the system raster*; *a time off the system raster is refused naming its block* (`test_ir_rasters.py`).
 - **Checks timing: gradient continuity, dead times and ringdown.**
 
   Code: `pypulseqpp.check_timing`. Test: *a dead time the file does not leave is a timing problem* (`test_ir.py`).
@@ -63,9 +60,9 @@ patient safety.
 - **Checks PNS under the scanner's nerve model (chronaxie or SAFE), its response summed over the axes, up to a fraction of its threshold.**
 
   Code: `CheckLimits(pns=..., pns_limit=...)`, `pypulseqpp.safety.check_pns`. Test: *PNS is refused from the fraction of threshold the limits allow* (`test_ir_checks.py`).
-- **Refuses gradient trains in the forbidden bands of mechanical resonance, on the physical axis they play on, read over a 20 ms window: a train shorter than that drives a band less.** A band whose table states no amplitude is held to 8 mT/m. A stated amplitude is read as an echo-spacing lockout reads it: the band is refused when it holds a line above 6 mT/m while the axis's gradient exceeds the amplitude. A window that exceeds a band is read again over 80 ms; a steady line that then lies outside the band, at 80 % of its amplitude or more, is leakage through the 20 ms window and is not refused.
+- **Refuses gradient trains in the forbidden bands of mechanical resonance, on the physical axis they play on.**
 
-  Code: `CheckLimits(bands=...)`, `RESONANCE_WINDOW`, `RESONANCE_FLOOR`, `pypulseqpp.safety.check_mech_resonance`. Tests: *a gradient train in a forbidden band is refused on the axis it plays* (`test_ir_checks.py`); *a train drives a band over the 20 ms memory of the resonance* (`test_ir_checks.py`); *a band stating no amplitude is held to 8 mt per m* (`test_ir_checks.py`); *a stated amplitude limits the gradient while the band holds a line* (`test_ir_checks.py`); *the prescription moves a train into the forbidden band of another axis* (`test_ir_checks.py`).
+  Code: `CheckLimits(bands=...)`, `pypulseqpp.safety.check_mech_resonance`; the thresholds are in {doc}`../developer-guide/internals/ir-cache`. Tests: *a gradient train in a forbidden band is refused on the axis it plays* (`test_ir_checks.py`); *a train drives a band over the 20 ms memory of the resonance* (`test_ir_checks.py`); *a band stating no amplitude is held to 8 mt per m* (`test_ir_checks.py`); *a stated amplitude limits the gradient while the band holds a line* (`test_ir_checks.py`); *the prescription moves a train into the forbidden band of another axis* (`test_ir_checks.py`).
 - **Holds the loudest repetition to 140 dB peak and 99 dB(A) average (IEC 60601-2-33), and writes both levels into the cache.**
 
   Code: `CheckLimits(acoustic=...)`, `spl_levels`, `SplLevels`. Tests: *a repetition too loud on the physical axis it plays on is refused* (`test_ir_checks.py`); *the levels the cache carries are those the check holds to its limits* (`test_ir_checks.py`).
@@ -130,7 +127,7 @@ rotated, on each physical axis, against `max_grad` and `max_slew`, the coil's
 own per-axis limits. Each physical gradient has its own amplifier, so these
 are the limits of the scan's own rotation; the gradient summed over the axes is
 not limited by them. The rotation arrives in the protocol's `fov_rotation_ij`
-entries; your sequence function never sees it.
+entries; the sequence function never sees it.
 
 A scan that follows motion-correction poses is turned again during the scan,
 by rotations no check sees: where the site follows poses (`pmc_enable`) and
@@ -146,17 +143,14 @@ which sums over the axes. The nerve model responds to a ramp of amplitude step
 $\Delta G$ at slew rate $S$ with $\Delta G / (b\,(c + \Delta G/S))$, for
 rheobase $b$ and chronaxie $c$: a short ramp at a high slew rate stimulates
 less than its slew rate alone suggests, so the slew rate a scan may play
-depends on the amplitudes it ramps. The design limits are the coil's; a design
-whose response then exceeds `pns_limit` is designed again at a lower slew
-rate, chosen from the response it measured, as a vendor sequence lowers its
-ramps for its own waveforms. The response follows $A\,S/(S+x)$, with
-$x = \Delta G/c$ and $A = x/b$ for one ramp, so one reading fixes it under
-the nerve model, and two readings fix it for any waveform whose response follows that law. The console's protocol
-is evaluated the same way, on the plugin's representative sequence, which
-plays the largest phase encodes of the scan, and the design starts at the
-slew rate that evaluation ended at. A plugin that wants a design
-refused rather than adjusted is strict, and says so in its files with the
-`StrictLimits` definition ({doc}`../developer-guide/internals/sequence-definitions`).
+depends on the amplitudes it ramps. A design whose response under the coil's
+limits exceeds `pns_limit` is designed again at a lower slew rate, chosen from
+the response measured ({doc}`../developer-guide/internals/ir-cache`). The
+console's protocol is evaluated the same way, on the plugin's representative
+sequence, which plays the largest phase encodes of the scan, and the design
+starts at the slew rate that evaluation ended at. A strict plugin is refused
+as designed instead, and states so in its files with the `StrictLimits`
+definition ({doc}`../developer-guide/internals/sequence-definitions`).
 
 ### Limit sources
 

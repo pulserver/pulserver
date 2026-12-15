@@ -17,6 +17,7 @@ beside the public APIs of pypulseqpp and bartorch.
 | {doc}`mrd` | `pulserver.mrd` | MRD acquisitions, buckets, header entries and readout labels |
 | {doc}`ir` | `pulserver.ir` | Conversion of a design into the IR cache, its checks and playout |
 | {doc}`virtual` | `pulserver.virtual` | Phantoms, the virtual console and scan, and the reconstruction client |
+| {doc}`zoo` | `pulserver._zoo` | The sequence and reconstruction plugins pulserver ships |
 
 ## Scanner integration
 
@@ -47,6 +48,7 @@ recon
 mrd
 ir
 virtual
+zoo
 host
 proxy
 validate

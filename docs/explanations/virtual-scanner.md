@@ -1,4 +1,4 @@
-# Virtual scanner
+# Virtual scanner model
 
 ```{admonition} TL;DR
 :class: tldr
@@ -58,11 +58,11 @@ browser build of its console is at <https://pulserver.github.io/MaRGE/>.
 
 :::
 
-## Limitations
+## Division of responsibility
 
-- **RF pulses** act at their centre, without relaxation, as ideal rotations; the phase a selective pulse leaves across its slab is left out.
-- **pTx pulses** sum their channels at unit, in-phase sensitivity.
-- **Coil models** are BART's, not electromagnetic simulations, unless a console is given field maps.
+- **The virtual scanner** stands in for the scanner and its interpreter: it plays the cache, acquires the phantom and sends the readouts as a client does.
+- **blochsim** simulates the spin physics of each tissue class; **bartorch** performs every transform, including the NUFFT.
+- **The production code** (design calls, IR conversion, proxy and plugins) runs unchanged.
 
 ## Method
 
@@ -102,6 +102,12 @@ A few terms $t$ span the signals of every class and cube, so the number of
 transforms is set by the terms, not by the tissue. The playout then demodulates by the
 ADC offsets, as the scanner does. The full model is in
 {doc}`../developer-guide/internals/virtual-scanner`.
+
+### Model limitations
+
+- RF pulses act at their centre, without relaxation, as ideal rotations; the phase a selective pulse leaves across its slab is left out.
+- pTx pulses sum their channels at unit, in-phase sensitivity.
+- Coil models are BART's, not electromagnetic simulations, unless a console is given field maps.
 
 ## Examples
 

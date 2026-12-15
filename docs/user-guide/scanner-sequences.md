@@ -1,4 +1,4 @@
-# Scanner sequences
+# Writing a scanner sequence
 
 A scanner sequence is a plugin file, `<name>.py` in a `--plugins` directory,
 defining one {class}`~pulserver.design.SequencePlugin` subclass that binds a
@@ -267,14 +267,11 @@ error of that call, and not while the operator edits the protocol. An
 `evaluate` that builds or checks the design rejects such a protocol when it is
 evaluated.
 
-The console waits for every evaluation, so `evaluate` is a simplified design
-and not the design: it states the scan time exactly, an upper bound of the RF
-and one repetition whose gradients stand for the scan's, and leaves to
-`generate` whatever takes a fit, an optimization or the whole scan. Where
-the angles of a train are solved for, the train at their largest angle lasts
-as long; `fse3d` designs that train, and ask the solve, which
-takes milliseconds, for the effective TE, for whether a train exists and for
-the RMS of its angles, once per train under a warm design server.
+The console waits for every evaluation, so `evaluate` is a simplified design and
+not the design: it states the scan time, an upper bound of the RF and one
+repetition whose gradients stand for the scan's, and leaves to `generate`
+whatever takes a fit, an optimization or the whole scan.
+
 
 `ValueError` and `AssertionError`, which pypulseqpp and PyPulseq raise for an
 event or a timing they cannot realize, reject the protocol with the message of
@@ -285,14 +282,14 @@ traceback. A request that names an entry the protocol does not declare, or an
 option a choice does not offer, is invalid in the same way.
 
 An evaluation that designs the sequence, or a few repetitions of it, states that
-design as its representative `sequence`: the repetitions whose gradients are
-the largest of the scan, such as the views at the edges of k-space, so that
-what is read on them bounds what the scan plays. The design service checks peripheral
+design as its representative `sequence`: the repetitions whose gradients are the
+largest of the scan, such as the views at the edges of k-space, so that what is
+read on them bounds what the scan plays. The design service checks peripheral
 nerve stimulation and slew rate on it, rotated to the prescription, and
 evaluates the protocol again at a lower slew rate while it exceeds them, as
-`generate` does with the whole design ({ref}`scanner-limits`); without one,
-the console shows the protocol at the design limits and only `generate` lowers
-the slew rate. A plugin that sets
+`generate` does with the whole design ({ref}`scanner-limits`). Without a
+representative sequence, the console shows the protocol at the design limits and
+only `generate` lowers the slew rate. A plugin that sets
 {attr}`~pulserver.design.SequencePlugin.strict_limits` is never designed again:
 its files set `StrictLimits`, and a design past a limit is refused.
 
@@ -400,164 +397,26 @@ period is the design's own, such as a prescan's:
 
 ```
 
-A scanner in server mode that costs the layout and finds the TR too short
-for the heating raises the minimum TR the console shows. Where the period
-of another repetition is too short, it lowers the gradient amplitude the plugin
-is designed under instead, `design_max_grad`, which reaches the hooks with
-the scanner limits, so a plugin needs nothing of its own for it
-({ref}`scanner-limits`).
+If the layout exceeds the heating limit of the main sequence, the scanner raises
+the minimum TR the console shows. If it exceeds that of another repetition, the
+scanner lowers the gradient amplitude the plugin is designed under,
+`design_max_grad`, which reaches the hooks with the scanner limits, so a plugin
+needs nothing of its own for it ({ref}`scanner-limits`).
 
 The layout is optional. An evaluation that states none, or none for a
 subsequence, leaves the heating of what it leaves out to the scanner's check
 of the stored design, which refuses a scan that does not fit.
 
-(transmit-phase-convention)=
-## RF phase convention
+## RF phase and frequency units
 
 Phases and frequencies keep Pulseq's units: an RF phase shape holds cycles, RF
 and ADC phase offsets and RF shim phases are in radians, and frequency offsets
-are in hertz. The ppm offsets are resolved to hertz and radians at the
-scanner's Larmor frequency when the IR is built.
-
-An RF waveform $b_c(t)$ and an RF shim weight $w_c$ are the complex drive of
-transmit channel $c$, the envelope of a carrier $e^{+i\omega_0 t}$. Protons
-precess clockwise about the static field, and the part of the field that turns
-them is the conjugate of the drive times the channel's transmit sensitivity
-$s^+_c$, the rotating field of a unit drive:
-
-$$
-b^+(\mathbf{r}, t) = \sum_c \overline{w_c\, b_c(t)}\; s^+_c(\mathbf{r}).
-$$
-
-A drive of phase $+\phi$, on one channel through its shim weight or its
-waveform, or on every channel through the pulse's phase offset, turns the
-excited magnetization and the reconstructed image by $-\phi$; an ADC phase
-offset of $+\theta$ turns them by $+\theta$, so a receiver that follows the
-pulse's phase offset cancels it. A pulse of phase zero tips $+z$ towards $+y$.
-On the scanner, a channel driven at $+\phi$ relative to another appears at
-$-\phi$ in the reconstructed images, for RF shims and per-channel waveforms
-alike. The virtual scanner follows the same convention, and the VOP check
-takes the drives as they are written: the SAR of a pulse is $v^H Q\, v$ for
-$v_c = d\, w_c\, b_c(t)$, with $d$ the drive per hertz of RF amplitude.
-
-A per-channel image of a small-angle excitation has the phase of $s^+_c$ plus
-the receive phase and a constant. A shim fitted to such maps under the model
-$\sum_c w_c\, s^+_c$ is written as $\overline{w_c}$.
-
-(shipped-sequences)=
-## Shipped sequences
-
-pulserver ships a plugin for each of these pypulseqpp sequences, searched after
-every `--plugins` directory, so a file of the same name there replaces it:
-
-| Plugin | Paired reconstruction |
-| --- | --- |
-| `gre2d`, `se2d`, `gre_multiecho2d`, `se3d` | `pics` |
-| `gre3d` | `pics_wave` |
-| `bssfp2d` | `cine` |
-| `gre_multiecho3d` | `qsm` |
-| `fse3d`, `mprage3d` | `pics_train_wave` |
-| `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d` | `pics_noncart` |
-| `gre_stack_of_stars3d`, `gre_stack_of_spirals3d` | `pics_noncart` |
-| `mprage_stack_of_stars3d`, `mprage_stack_of_spirals3d` | `pics_noncart_train` |
-| `epi2d` | `epi_2d` |
-| `epi3d` | `epi_3d` |
-
-The paired reconstruction is the one a console uses for a shipped sequence when
-the scan names none ({doc}`virtual-scanner`); a scan can name another, and a
-scanner's reconstruction client names one in its config
-({doc}`reconstruction-client`).
-
-PROPELLER, stacks of blades, spin-echo stacks of stars and spirals, 3D
-balanced SSFP with phase cycles, coronary and inflow MRA, ZTE, and MPRAGE and
-fast spin echo with navigators for prospective motion correction are plugins
-of [pulserver-contrib](https://github.com/pulserver/pulserver-contrib), named
-with `--plugins` and `--recon-plugins` as any other plugin directory.
-
-### Shared user entries
-
-Each shipped plugin offers every one of these controls that its sequence
-function takes, at the same user entry in every plugin, each as a
-`user<n>_name` label and a `user<n>_value`; a plugin's own user entries start at
-`user12`, and `user35` lies above all of them:
-
-| User entry | Control |
-| --- | --- |
-| `user0` | Dummy scans; −1, the default, plays until the steady state, where the sequence chooses it (bSSFP, MPRAGE, ZTE and FSE count their own) |
-| `user1` | Partial echo, the fraction of the echo acquired |
-| `user2`, `user3` | Partial Fourier along the phase and the partition encodes |
-| `user4`, `user5` | Calibration (ACS) lines along the phase and the partition encodes |
-| `user6` | Readout oversampling |
-| `user7` | Echo spacing, in ms; 0 the shortest. In the MPRAGE plugins, the line spacing (inner TR) of the gradient-echo train |
-| `user8` | Refocusing flip angle, in degrees |
-| `user9` | CAIPIRINHA shift, in partitions per acquired line |
-| `user10`, `user11` | Wave-encoding amplitude, in mT/m, and cycles per readout, shown while the `wave` option is on |
-| `user35` | TTL output per volume: 0, the default, off; 1 plays a digital output on trigger channel `ext1`, 1 ms or the excitation if shorter, at the first excitation of every volume of the time series, dummy volumes included, and none in the reference volume or the calibration (`epi2d`, `epi3d`) |
-
-`bssfp2d` takes its frames from the console's number of frames. Ungated, each
-slice's k-space is acquired that many times back to back, a free-running series
-that keeps its steady state from one frame to the next; under prospective
-gating they are the cardiac phases of each heartbeat, and under retrospective
-gating the cardiac phases the reconstruction bins. Each slice opens with a
-catalyst, its first dummies ramping the flip angle linearly up to the one
-prescribed, and its default dummies bring the steady state within 5 %.
-Ungated, each slice is two files of the chain, its catalyst and dummies and
-then its frames, and every repetition rests at its ends: the scanner plays one
-repetition per segment, the same segment for every line of every frame. A
-sequencer that takes a gap between segments needs room for it at the end of
-each repetition, which this design does not leave, so a conversion under its
-timing refuses it ({doc}`../explanations/scanner-representation`).
-
-The cine has three timings, which the trigger type, the `retrospective` option
-and the trigger window select:
-
-| Trigger | Option | Acquisition | Reconstruction (`cine`) |
-|---|---|---|---|
-| None | `ordering` `"sequential"` | Every frame in k-space order | One image per frame |
-| None | `ordering` `"golden"` | Every line of the grid once a frame, in golden-ratio order, so any run of readouts is an undersampled frame | Real-time frames of an eighth of the lines; or, with `binning`, cardiac phases from the recorded ECG or pulse |
-| None | `ordering` `"interleaved"` | The central phase resolution (`user12`, `REALTIME_PHASE_RESOLUTION` by default) of the lines, every `Ry`-th a frame from the frame number modulo `Ry`, so `Ry` frames sample every line once | Real-time frames, solved together with the coil maps of the time-averaged k-space and a temporal total variation |
-| ECG | `retrospective` on | Each segment cycled over `RETROSPECTIVE_WINDOW` heartbeats at the heart rate entered, so a line spans a whole beat a fifth longer than the nominal one | Each readout placed in its beat by the recorded triggers, each line interpolated to every cardiac phase |
-| ECG, respiratory | `retrospective` off, window 0 | Each slice's first excitation waits for one trigger; the slice then runs free at the heart rate entered | One image per cardiac phase |
-| ECG, respiratory | `retrospective` off, window > 0 | Every heartbeat (breath) waits for its own trigger, opens with the catalyst and dummies again, and leaves the trigger window free for the next trigger | One image per cardiac phase |
-
-Under a respiratory trigger each breath acquires one segment of every cardiac
-phase, timed to 15 breaths a minute with at least 1.5 s left for the next
-trigger. A gated slice is one train with no rest in it between its triggers,
-and repetitions that do not acquire fill the trigger delay and each nominal
-heartbeat after its cardiac phases. The train waits for its trigger itself, so
-the scanner sets the whole slice up before the trigger arrives rather than in
-the time between the trigger and the train. Retrospective and golden binned
-cines need the physiological record (`opuser1`): the reconstruction places
-each readout in its beat by the recorded triggers and rejects beats whose
-interval differs from the median by more than `ARRHYTHMIA_REJECTION` of it,
-filling from them only the cardiac phases of a line no regular beat reaches;
-where the record is there, a prospective cine stretches such a beat to the
-median beat and drops its readouts played after the next trigger. No timing re-acquires a rejected beat, so an arrhythmia costs image
-quality rather than scan time.
-
-### Console controls
-
-The excitation, the fat saturation, the multiband factor and the explicit
-saturation bands are the console's own controls:
-
-| Plugin | Entry | Choice |
-| --- | --- | --- |
-| 3D Cartesian, stack and MPRAGE plugins | `excitation` | `slab`, `spsp` (water only) or `nonselective`; `slab` by default, `spsp` for `epi3d` |
-| `epi2d` | `FatSat` | Fat saturation before every shot; on by default |
-| `epi2d` | `multiband` | Simultaneous multislice factor; 1 plays one slice per excitation |
-| `gre2d`, `se2d` | `exsat_mask` | The explicit saturation bands placed, bit `n - 1` for band `n`; none by default |
-
-The saturation bands of `gre2d` and `se2d` are placed graphically, as a
-scanner's console places an explicit band, and each is played before every
-excitation while it is placed; a plugin offers as many bands as its module
-constant `BANDS`, 6, and refuses a mask placing more.
-`exsat<n>_normal_x`, `_y` and `_z`, `exsat<n>_loc` and `exsat<n>_thickness`
-give each band's normal along the physical axes, the distance of its centre
-from the isocentre along that normal, and its thickness, in mm. The
-field-of-view offset and rotation leave a band where it was placed.
+are in hertz. The ppm offsets are resolved to hertz and radians at the scanner's
+Larmor frequency when the IR is built. The sign convention of transmit phase is
+specified in {ref}`transmit-phase-convention`.
 
 (plugin-options)=
-### Options
+## Options
 
 Choices that set what a sequence is, rather than a value an operator tunes from
 scan to scan, are options: module constants a plugin declares with
@@ -590,55 +449,11 @@ class Spiral(SequencePlugin):
 An option that is not a flag names its choices, at most five. A request whose
 option entry holds no index of a choice is refused, and so is one stating an
 entry its options hide. The options join the design's identity and its
-manifest.
+manifest. The options of the shipped plugins are listed in
+{doc}`../api/zoo`.
 
-The shipped plugins declare their shared options at `user36` to `user44`, each
-at the same user entry in every plugin. An option one plugin alone has takes
-one of its own entries, from `user12`; `user45` reaches no console entry on a
-GE scanner:
 
-| Plugin | Option | User entry | Choices | Entries added |
-| --- | --- | --- | --- | --- |
-| `fse3d` | `ordering` | `user39` | `"radial"`, angular wedges read centre-out at the TE echo; `"busse_radial"`, radius then polar angle with the k-space centre at the first acquired echo, as a CUBE-like scan reads it; or `"shuffling"`, Poisson-disc views in random order for a time-resolved reconstruction, its train at the prescribed controls | None |
-| `mprage3d` | `ordering` | `user39` | `"radial"`, each partition's lines centre-out, or `"shuffling"`: Poisson-disc lines in random order, for a time-resolved reconstruction | None |
-| `fse3d` | Busse controls | `user14`–`user17` | Minimum angle, centre angle, startup count, acquired centre echo (`-1`: midpoint) | `flip` gives the maximum angle |
-| `fse3d` | Crusher cycles | `user19` | Read-axis crusher area in cycles across one readout voxel, default 0.5 | None |
-| `gre3d`, `gre_multiecho3d`, `mprage3d`, `fse3d` | `wave` | `user37` | Wave-CAIPI; the calibration region is acquired first without the wave, and `pics` reconstructs the wave-encoded volume | `user10` and `user11`: wave amplitude and cycles |
-| `gre3d`, `se3d`, `gre_multiecho3d` | `elliptical` | `user40` | Only the phase encodes inside the ky-kz ellipse; on by default | None |
-| `gre_multiecho2d`, `gre_multiecho3d` | `flyback` | `user41` | Monopolar echoes, on by default; off reads even echoes reversed | None |
-| `gre_multiecho3d` | `qsm_anatomy` | `user13` | `"phantom"` (0, the default), `"brain"` (1) or `"body"` (2): the maps the `qsm` reconstruction makes, stated to it as the `QsmAnatomy` recon parameter | None |
-| `gre_multiecho3d` | `sampling` | `user12` | `"lattice"`, the CAIPIRINHA lattice, the default; or `"poisson"`: a variable-density Poisson-disc draw at the undersampling `ry * rz`, for the compressed-sensing `pics` solve | None |
-| `epi2d`, `epi3d` | `calibration` | `user12` | `"fleet"` (0, the default): the central `n_acs_y` lines read by `n_shots * ry` interleaved EPI shots with the imaging train's read lobe, blip, echo spacing and echo time, a slice's (`epi3d`: a partition's) shots in rapid succession at 10 degrees, once in each phase-encode polarity, so each polarity of the EPI is unfolded by coil sensitivities distorted as its image is (Polimeni et al., Magn Reson Med 2016); `"gre"` (1): a gradient echo per line, undistorted | None |
-| `bssfp2d` | `retrospective` | `user44` | ECG gating: off, prospective, each slice triggered once, or every heartbeat with a trigger window, and acquired once per cardiac phase; on, retrospective, each segment cycled over `RETROSPECTIVE_WINDOW` heartbeats and binned into cardiac phases by the reconstruction | None |
-| `bssfp2d` | `ordering` | `user39` | Ungated: `"sequential"`, every frame in k-space order, `"golden"`, every line once a frame in golden-ratio order, for real-time or binned frames, or `"interleaved"`, the scanner's real-time cine at reduced phase resolution, every `Ry`-th line a frame | None |
-| `gre_spiral2d`, `se_spiral2d`, `gre_stack_of_spirals3d`, `mprage_stack_of_spirals3d` | `variable_density` | `user42` | Variable-density spirals | `user12`: periphery undersampling |
-
-The 3D FSE refocusing train is Busse's (Busse et al., Magn Reson Med 2006): a
-pseudo-steady-state signal prescribed by the minimum, centre and maximum
-angles, its angles solved by inverse EPG with blochsim. At generation the
-three angles are fitted, each within 20° of its prescription and the maximum
-at most the prescribed, to lower the train's RF energy plus the width of its
-point-spread function for a set of tissues and B1 scales, while the contrast
-of the reference pair changes by at most 4.5%, the energy stays within the
-prescribed train's, and the effective TE stays within 0.1 ms (or 5% of the
-echo spacing) of the prescribed train's. blochsim's forward EPG gives the
-gradients of the objective by automatic differentiation. A shuffled scan
-resolves every echo, so its train keeps the prescribed angles.
-
-Every train is packed: the read prephaser shares the excitation block and each
-echo's rewinders end in the next refocusing pulse's dead time, so the train
-plays as one segment. Startup pulses play without acquisition. The TE entry
-prescribes the effective TE, the echo time at which a constant-flip CPMG train
-of reference T1/T2 1000/100 ms gives the centre echo's signal; the nearest
-feasible centre echo is chosen, and the effective TE it gives is stated as TE
-and recorded in `EffectiveEchoTime`. The evaluation designs one train at the
-maximum angle, which lasts as long as the solved one, and asks the solve,
-which takes milliseconds, for the effective TE and the RMS of the angles; the
-console's RF estimate plays the refocusing pulses at that RMS. `busse_radial`
-requires the centre acquired echo 0, refused at evaluation otherwise. `fse3d`
-asks to be costed under the SAR burst limits.
-
-### Diffusion tables
+## Diffusion tables
 
 A diffusion sequence plays a table of b-values and directions read from a file,
 as a scanner's own diffusion sequences do: the console names the table by
@@ -683,104 +498,6 @@ class Dwi(SequencePlugin):
 The table is in the frame of the gradient channels, so its directions turn with
 the prescription.
 
-### Protocol conventions
-
-- A 3D sequence takes its number of partitions from the number of slices.
-- `Ry` undersamples the phase encode of the Cartesian sequences, the spokes of
-  the radial ones and the interleaves of the spiral ones; `Rz` undersamples
-  the partition encode of the 3D Cartesian ones.
-- The MPRAGE sequences take their inversion time as `prep_time`.
-
-### Shipped evaluation
-
-Each shipped plugin evaluates a protocol from a few repetitions of the scan:
-the lines or partitions at the centre and edge of k-space, eight spokes,
-interleaves, an echo train or an inversion shot of one slice,
-without dummy repetitions. Most call the sequence function with the
-arguments that reduce it to those repetitions; `epi3d` builds one
-repetition from the modules its function is built from.
-
-- **Scan time.** The duration of the repetition times the number of
-  repetitions the prescription plays, with the slices that share a TR counted
-  in the packets the sequence plays them in, plus the dummy repetitions: those
-  of `user0`, or, at −1, the count {func}`pypulseqpp.sequences.steady_state_dummies`
-  gives for that TR and flip angle.
-- **Resolved values.** Those the main sequence states for the prescription,
-  where the plugin has the entry: the echo time and repetition time in its `TE`
-  and `TR` definitions (`EffectiveEchoTime` takes precedence where supplied), the receiver bandwidth as the inverse of the dwell time
-  of its first ADC event, and the slice thickness in its `SliceThickness`
-  definition. A multi-echo sequence lists every echo time, and the `TE` entry
-  holds the first. `epi2d` and `epi3d` state in the protocol's note why the
-  bandwidth differs from the one asked: the sampling interval is a multiple
-  of the ADC raster. EPI adds samples at that interval to cover the
-  gradient-limited acquisition window. Where the receiver's sample limit
-  prevents that count, the interval increases instead. The displayed pixel
-  bandwidth uses the achieved ADC window duration.
-- **Invalid protocols.** A prescription the design refuses is invalid, with
-  the message of its error.
-- **Representative sequence.** The repetitions on which the design service
-  checks nerve stimulation and slew rate before the scan is designed. A
-  Cartesian sequence designs the views at the centre and at the edge of each
-  phase-encoding axis, a lattice at half the matrix with no calibration
-  region, partial Fourier or CAIPI shift: the largest phase encode of each
-  axis, at one edge of k-space. `mprage3d` designs them as short shots beside
-  the shot its scan time and RF are read from. A sequence that turns one
-  readout about the slice axis, a spoke or an interleaf, designs
-  eight of them, evenly spread in angle. The nerve response read on these is
-  the scan's largest under a nerve model that is the same on every axis, and
-  so are the slew rate and the amplitude on an axis-aligned prescription.
-  The slew rate on a physical axis of an oblique prescription is not
-  bounded: the scan plays the other edge of k-space too, and over random
-  rotations it read up to 11 % more than these views (`gre3d`, `se3d`,
-  `mprage3d`; `fse3d` 8 %), the nerve response never more. The design
-  service holds their readings to 97 % of the limits, which takes up the
-  first 3 %; past that the check of the generated design finds the excess
-  and `generate` lowers the slew rate again. That of
-  `fse3d` is the packed echo train its evaluation designs, startup echoes
-  included, at a constant refocusing angle, the largest of the Busse train;
-  `epi3d` states none.
-- **RF layout.** The first TR of the repetition, its shot repeated once per
-  slice of the largest packet, with the TR as its period; for the balanced
-  steady state, the TR after the half-angle pulse. The TR of a fast spin echo
-  holds an echo train, that of an MPRAGE an inversion shot, and that of `epi3d`
-  a volume. The prescans of
-  `epi2d` and `epi3d` each repeat at their own shortest TR, which the console's
-  TR does not set: the calibration, FLEET or gradient echo, and the volumes of
-  the whole stack or slab, the field pair and the SBRef. The layout is the
-  TR of the main sequence alone: a scanner costs each prescan over its own
-  repetition when it checks the design, lowering the peak B1 and, for the
-  field pair, lengthening the pair's own period (`field_pair` in the
-  `[Padding]` block), never the TR. The fat saturation of `epi2d` is
-  numbered after the excitation, so the excitation keeps the number the
-  listing gives it with the fat saturation on or off.
-- **Gradient layout.** The heaviest repetition of the representative design,
-  repeated as the TR plays it, over the TR: once, or once per shot of the
-  largest packet, for the plugins whose evaluation designs a few
-  repetitions; for `epi2d` the shots of a packet in
-  one group per shot of a slice, each cycle closed by its wait, and for
-  `epi3d` one group per shot of a volume, a shot built from its modules with
-  every encode at the edge of k-space, which bounds every shot's gradients.
-  Those two also state their calibration's shot, FLEET or gradient echo, at
-  its shortest, over the period the calibration plays, named `calibration`: `epi2d` the heaviest shot of the calibration it
-  designs for one slice group, `epi3d` that of the calibration as it plays,
-  or its edge shot where a shot is not one repetition, as where a reversed
-  shot leaves line 0 unsampled. And they state the field pair's shots over
-  its own TR, named `field_pair`, where `epi3d`'s pair
-  reads the scan's lines, without partial Fourier. Each is stated at its
-  shortest, at the slew rate the evaluation is made at. The balanced SSFP
-  cine states the heaviest TR of its centre and edge lines; the fast spin echo
-  its whole echo train and `mprage3d` its whole inversion shot, each the
-  train the evaluation designs with its phase encodes rescaled to those of
-  the scan's train of most encode energy ({func}`~pulserver.tools.heaviest_encoding`);
-  the stacks of stars and spirals the inversion shot of their edge
-  partition. Each is stated over the TR. The SBRef states none.
-- **Console values.** Every plugin states the bandwidth of a pixel of its
-  readout, the inverse of the first readout's sampling window, which an
-  oversampled readout needs: the console's own quotient of the receive
-  bandwidth by the readout matrix is too large by the oversampling. The fast
-  spin echo and the EPIs state their echo spacing; the time series and the
-  cine their frame time.
-
 ## Logging
 
 A plugin logs with the standard `logging` module, under a logger of its own
@@ -793,5 +510,7 @@ request names under `log`, or else to the server's standard error
 
 * {doc}`../explanations/protocol`: resolution, presets, units and precision.
 * {doc}`../api/design`: the scanner-sequence interface and its entries.
+* {doc}`../api/zoo`: the shipped sequences, their user entries and options.
+* {doc}`../developer-guide/internals/design-calls`: how the design calls and the shipped evaluations use the limits.
 * {doc}`../developer-guide/internals/sequence-definitions`: the definitions a
   design writes and the services read.

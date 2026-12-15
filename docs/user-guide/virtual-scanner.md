@@ -1,4 +1,4 @@
-# Virtual scanner
+# Running the virtual scanner
 
 The virtual scanner plays a stored design's IR cache on a phantom's tissue with
 its Fourier engine, and sends the series to a reconstruction proxy as a
@@ -82,7 +82,7 @@ loses $e^{-bD}$ at each readout. The signal model is described in
 {doc}`../explanations/virtual-scanner`.
 
 `config` names the reconstruction plugin, here the shipped `pics`, as the
-config text of a reconstruction client does ({doc}`reconstruction-client`); the
+config text of a reconstruction client does ({doc}`../developer-guide/internals/reconstruction-client`); the
 proxy refuses a series whose config names none.
 
 The phantom lies in the physical frame, whose axes are the logical ones under a
@@ -142,9 +142,9 @@ with wave.open("scan.wav", "wb") as audio:
 ```
 
 The scan is simulated in a thread of its own, ahead of the clock. At
-`speed=1.0` the clock starts once the simulation, at the rate it has run so
-far, will stay ahead of it to the end of the scan, which then lasts as long as
-on a scanner; `preparing`, when given, receives the time left before the clock
+`speed=1.0` the clock starts once the simulation, at the rate it has run so far,
+will stay ahead of it to the end of the scan, so the scan lasts as long as on a
+scanner; `preparing`, when given, receives the time left before the clock
 starts. Where the simulation falls behind, the clock waits for it. Without
 `speed`, the spans come as fast as they are simulated.
 
@@ -356,32 +356,10 @@ docker run -d --restart unless-stopped --name pulserver \
 
 ### Console messages
 
-Each request is a JSON object carrying `call` and an `id` that every reply to
-it repeats:
-
-| `call` | Fields | Replies |
-| --- | --- | --- |
-| `plugins` | | `plugins`: the scanner-sequence plugin names |
-| `recons` | | `recons`: the reconstruction plugin names, the shipped ones and those of `--recon-plugins` |
-| `coils` | | `coils`: each coil's `name` and its `transmit` and `receive` channels |
-| `version` | | `image`: the digest of the image the console runs in, named by `PULSERVER_IMAGE` as `<repository>@<digest>`; `latest`: the digest the registry publishes for that repository's `latest` tag; each `null` where it is not known |
-| `list`, `validate`, `generate`, `import` | `plugin`, `block` | `status` and `reply`, as `pulserver design` answers; `design` for a generated or imported design |
-| `exam` | `subject`, `coil` | `localizer`: the axial, coronal and sagittal images of the subject's phantom, as base64 DICOM files |
-| `scan` | `design`, `rotation` (nine elements), `centre_mm`, `sound`, `recon` | At a speed, `preparing` about twice a second until the clock starts, the wall-clock time left in s or `null` before there is an estimate; `clock` and `duration` after each span played, a span lasting at least a second; when asked, each span's `sound` before its clock, once the clock reaches the span's `start`, as base64 of 16-bit little-endian stereo samples at `rate` Hz; `dicom` and `name` for each image the reconstruction returns, `text`, then `done` with the status |
-| `cancel` | | Stops the scan in progress |
-
-The `recon` field of a `scan` names the reconstruction plugin of the scan,
-independently of the plugin the design was generated from. Without it, a
-design of a shipped sequence is reconstructed with the shipped reconstruction
-paired with it ({ref}`shipped-sequences`), and any other design, such as an
-imported one, is refused with an `error` naming the missing reconstruction. A
-console that reconstructs through a proxy lists the shipped reconstructions
-only, and accepts any name the proxy holds.
-
-{meth}`Console.answer <pulserver.virtual.Console.answer>` answers one request
-in process with the same replies, without the `id`, for a console that reaches
-pulserver by a route other than a WebSocket, such as the messages of a Web
-Worker running pulserver beside a browser page.
+A console client sends JSON requests carrying `call` and an `id`; the calls and
+their replies are listed in {doc}`../developer-guide/internals/virtual-scanner`.
+{meth}`Console.answer <pulserver.virtual.Console.answer>` answers one request in
+process, for a console that reaches pulserver by a route other than a WebSocket.
 
 ### Subjects and coils
 
@@ -407,4 +385,5 @@ streams; it is published at <https://pulserver.github.io/MaRGE/>.
 
 * {doc}`../explanations/virtual-scanner`: the stand-ins and the signal model.
 * {doc}`../api/virtual`: the phantom, the Fourier engine, the scan clock and the client.
-* {doc}`reconstruction-client`: the stream the client sends.
+* {doc}`../developer-guide/internals/reconstruction-client`: the stream the client sends.
+* {doc}`../developer-guide/internals/virtual-scanner`: the console's messages and the signal model.

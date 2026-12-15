@@ -37,8 +37,8 @@ logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
 # %%
-# The series
-# ----------
+# Simulated series
+# ----------------
 #
 # The console generates ``gre2d`` at 64 by 64, as in
 # lesson 1. :func:`~pulserver.virtual.simulate` plays it on a phantom of two
@@ -122,10 +122,10 @@ print("readout 1: ", describe(received[0]))
 print("readout 64:", describe(received[-1]))
 
 # %%
-# The header does not know the matrix, and every readout claims to be line 0
-# of slice 0, with no flags but the one that ends the measurement. Sorting these readouts into k-space is
-# impossible: the scanner played your sequence without knowing what each
-# readout encodes.
+# The header states no matrix, and every readout is labelled line 0 of
+# slice 0, with no flag but the one that ends the measurement. These readouts
+# cannot be sorted into k-space: the scanner played the sequence without
+# recording what each readout encodes.
 #
 # Header enrichment
 # -----------------
@@ -289,10 +289,10 @@ plt.show()
 # labels, and the sorting needs no sequence-specific code in the
 # reconstruction.
 #
-# Specification
-# -------------
+# Task statement
+# --------------
 #
-# What this lesson did, stated the way you would ask an agent for it:
+# What this lesson did, as a task:
 #
 # .. code-block:: text
 #

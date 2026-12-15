@@ -44,7 +44,7 @@ def send(
     and as ``read_dir``, ``phase_dir`` and ``slice_dir`` the columns of the
     prescription's ``rotation`` from logical to physical axes, the identity
     by default. Nothing else of the sequence is sent, as
-    :doc:`/user-guide/reconstruction-client` specifies. ``config``, when
+    :doc:`/developer-guide/internals/reconstruction-client` specifies. ``config``, when
     given, is the config text sent before the header, from which a proxy takes
     the reconstruction plugin. The reply is the images, DICOM
     datasets and texts in the order they arrive.

@@ -8,19 +8,9 @@ and runs it on a reconstruction worker.
 .. currentmodule:: pulserver.proxy
 ```
 
-The proxy listens on a TCP port and is started with
-
-```bash
-pulserver proxy --store DIR --port N --plugins DIR [--intake-port N] [--slots N] [--spares 1] [--dicom-receiver HOST:PORT --dicom-receiver-title AE [--viewer-port N]] [--save-data DIR] [--idle-timeout S]
-pulserver proxy --store DIR --port N --forward HOST:PORT [--forward-config NAME] [--dicom]
-```
-
-the second forwarding every enriched series to the reconstruction server at
-`HOST:PORT`, which is started with
-
-```bash
-pulserver recon --plugins DIR --port N [--slots N] [--spares 1] [--save-data DIR] [--idle-timeout S]
-```
+The proxy listens on a TCP port; with `--forward` it sends every enriched series to a
+reconstruction server. The commands and options are in
+{doc}`../user-guide/running`.
 
 The MRD header of a series names the design it was played from; the proxy
 reads that design's sequence chain and fills in the header and every
@@ -28,7 +18,7 @@ acquisition. The readouts arrive demodulated to the prescribed field-of-view
 centre by the playout; the proxy multiplies each by the phase of the
 field-of-view offset and of the reconstruction grid. Routing, slots and the
 queue are described in {doc}`../explanations/reconstruction-session`, and the messages
-and fields of a series in {doc}`../user-guide/reconstruction-client`.
+and fields of a series in {doc}`../developer-guide/internals/reconstruction-client`.
 
 ## Reconstruction of a series
 

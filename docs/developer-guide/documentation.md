@@ -121,7 +121,7 @@ Gallery examples show complete, representative scientific uses of the library.
 
 The example galleries of MRpro, MRI-NUFFT, and DeepInv are useful models: executable scientific workflows accompanied by concise methodological explanation.
 
-#### What belongs in the gallery
+#### Gallery scope
 
 A gallery example should exist because executing the workflow and examining its output demonstrates something scientifically or computationally useful. If replacing it with a short code snippet in the API reference or an explanatory page would lose essentially nothing, it probably does not belong in the gallery.
 
@@ -155,7 +155,7 @@ A substantial example will often include:
 
 These elements need not become separate headings, particularly for short examples.
 
-#### Explain decisions, not execution
+#### Prose in examples
 
 Prose should explain decisions whose significance is scientific, mathematical, numerical, or specific to the library.
 
@@ -287,7 +287,7 @@ A **gallery example** teaches a scientific, numerical or design concept through 
 
 The gallery is therefore not a catalogue of what the library ships. A reference page per object fulfils that role, and an object does not earn a gallery example by being undocumented elsewhere.
 
-#### An example is a tour of an object, not a call of it
+#### Coverage of modes
 
 An example that constructs an object in its simplest form, prints a number and draws one figure documents nothing the reference page does not already carry. Where a public interface exposes modes that materially change what it produces — acceleration, segmentation, partial sampling, a train length, a density — at least one example demonstrates one of them, and shows what it changes.
 
@@ -299,7 +299,7 @@ Where a plotting helper chooses something automatically — a representative win
 
 If the automatic choice produces a poor figure, that is a defect in the helper or in the object being drawn. Investigate it and fix it there. Hard-coding a selection in the example hides the defect from everyone who is not reading the example's source.
 
-#### Legends sit outside the panel
+#### Legend placement
 
 A legend is placed outside the axes it describes — above them, below them or beside them — in every figure, on an explanation page, in a gallery example and in a docstring plot alike. A legend inside a panel covers data, and which data it covers depends on the values the build happened to produce.
 
@@ -313,17 +313,17 @@ A figure is sized to the documentation column, `PAGE_WIDTH` of the style module;
 
 A static figure, a schematic or a logo, is a pair of SVG files, one for each theme, drawn by `scripts/make_artwork.py` and shown with the `only-light` and `only-dark` classes. An SVG whose colours follow the reader's operating-system setting through a media query disagrees with the theme the reader selected on the page and is not used.
 
-#### Geometry and traversal are different figures
+#### Sample position and acquisition order
 
 A plot of where the samples are answers a different question from a plot of the order they were acquired in, and both differ from a plot of the path between them. When the traversal matters — when a reader needs to see what happens between one acquisition and the next — draw the connections and the direction, not only coloured points.
 
 Derive an ordering or traversal figure from what the implementation records: its labels, its loop, the acquisitions themselves. A figure that reconstructs an idealised ordering from the prescription can disagree with the sequence, and is then worse than no figure.
 
-#### Diagnostics come from the implementation they illustrate
+#### Source of diagnostic figures
 
 A figure of what a check computed uses the check's own computation. Where the public interface does not return enough to draw it, extend that interface — an optional trace, a diagnostic function — rather than recomputing the algorithm in the example. Two implementations of one calculation disagree eventually, and the documentation is where it will not be noticed.
 
-#### One subject, one example
+#### Example scope
 
 Where the sampling, the ordering or the mode structure of an object is part of understanding the object, it belongs in that object's own example. Splitting it into a second example leaves the first too thin to be useful and the second detached from what it explains.
 
