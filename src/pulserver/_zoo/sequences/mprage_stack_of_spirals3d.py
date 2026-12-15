@@ -1,50 +1,45 @@
 """pypulseqpp's 3D MPRAGE on a stack of spirals bound to the scanner UI, its partitions counted by the number of slices."""
 
-import functools
-
+import numpy as np
+import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage_stack_of_spirals3D_sequence import (
     mprage_stack_of_spirals3d,
 )
 
-from pulserver._zoo._inversion import inversion_train, shots_of_spirals
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import (
-    LINE_SPACING,
-    OPTIONS,
-    OWN,
-    shortest_at_zero,
-    user_entries,
-)
 from pulserver.design import (
     ChoiceParam,
     Description,
+    Evaluation,
     FloatParam,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    OPTIONS,
+    OWN,
+    achieved,
+    axis_views,
+    rf_layout,
+)
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
 VARIABLE_DENSITY = option("variable_density", False, **OPTIONS["variable_density"])
+DENSITY = "variable" if VARIABLE_DENSITY else "constant"
+
+
+#: Every partition plays the same in-plane readouts, so that the
+#: reconstruction can Fourier transform along the partitions first.
+PARTITION_ANGLE_SHIFT = "none"
 
 
 class MprageStackOfSpirals3D(SequencePlugin):
-    # Every partition plays the same in-plane readouts, so that the
-    # reconstruction can Fourier transform along the partitions first.
-    app = shortest_at_zero(
-        slab(
-            functools.partial(
-                mprage_stack_of_spirals3d,
-                partition_angle_shift="none",
-                density="variable" if VARIABLE_DENSITY else "constant",
-            )
-        ),
-        "esp",
-    )
+    app = mprage_stack_of_spirals3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(
@@ -74,6 +69,7 @@ class MprageStackOfSpirals3D(SequencePlugin):
         UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness",
+            default=1.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -82,6 +78,18 @@ class MprageStackOfSpirals3D(SequencePlugin):
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans"),
+        UIParam.user_value(0): IntParam("n_dummy", range_max=4096),
+        UIParam.user_name(3): Description("Partial Fourier z"),
+        UIParam.user_value(3): FloatParam(
+            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(5): Description("ACS lines z"),
+        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
+        UIParam.user_name(7): Description("Line spacing (inner TR), 0 the shortest"),
+        UIParam.user_value(7): FloatParam(
+            "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
+        ),
     }
     if VARIABLE_DENSITY:
         protocol |= {
@@ -91,7 +99,68 @@ class MprageStackOfSpirals3D(SequencePlugin):
             ),
         }
 
-    protocol |= user_entries(app, protocol, LINE_SPACING)
-
     def evaluate(self, system, protocol):
-        return inversion_train(self, system, protocol, shots_of_spirals)
+        # A TR is one inversion shot: the inversion, the wait that puts the
+        # first excitation at the inversion time, the interleaves of one partition
+        # and the recovery to the TR. A shot of one interleaf is designed at the
+        # shortest TR, and the shot's duration follows from the spacing of its
+        # excitations, its ``EchoSpacing``. The layout plays the inversion and
+        # then the excitation once per interleaf of a shot.
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
+        args["density"] = DENSITY
+        if args["esp"] == 0:
+            args["esp"] = None
+        excitations = len(range(0, args["n_shots"], args["ry"]))
+        partitions = axis_views(
+            args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
+        )
+        one = {
+            "n_dummy": 0,
+            "ry": args["n_shots"],
+            "rz": args["n_z"],
+            "n_acs_z": 0,
+            "partial_fourier_z": 1.0,
+            "tr": None,
+        }
+        main = mprage_stack_of_spirals3d(system, **(args | one))
+        raster = system.block_duration_raster
+        # The shot lasts until its last excitation has been played out, and
+        # then the recovery of at least one raster.
+        body = main.definitions["TR"][0] - raster
+        body += (excitations - 1) * main.definitions["EchoSpacing"][0]
+        tr = body + raster if args["tr"] is None else args["tr"]
+        if tr - body < raster - 1e-9:
+            raise ValueError(
+                f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
+                f"{(body + raster) * 1e3:.3f} ms one shot takes"
+            )
+        repetition = body + pp.round_to_raster(tr - body, raster)
+        layout = rf_layout(main, scaled=True, period=repetition)
+        instances = layout.instances
+        # The inversion, then the excitation once per interleaf.
+        played = np.r_[0, np.tile(np.arange(1, len(instances.definition)), excitations)]
+        return Evaluation(
+            protocol.replace(achieved(self, main) | {UIParam.TR: repetition}),
+            (args["n_dummy"] + partitions) * repetition,
+            rf_layout=RfLayout(
+                pp.RfInstances(
+                    instances.definitions,
+                    instances.definition[played],
+                    instances.amplitude[played],
+                ),
+                tuple(layout.control[i] for i in played),
+                repetition,
+            ),
+            sequence=main,
+        )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
+        args["density"] = DENSITY
+        if args["esp"] == 0:
+            args["esp"] = None
+        return mprage_stack_of_spirals3d(system, **args)

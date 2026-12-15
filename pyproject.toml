@@ -24,14 +24,14 @@ classifiers = [
 ]
 
 dependencies = [
-  "pypulseqpp>=0.0.92",
+  "pypulseqpp>=0.0.103",
   "numpy>=2.2.6",
   "packaging>=24",
   "ismrmrd>=1.15.0",
   "pydicom>=3.0.2",
   "torch>=2.4",
   "blochsim>=0.0.23",
-  "bartorch>=0.0.46",
+  "bartorch>=0.0.56",
   # The virtual scanner's BrainWeb phantom and its console's server.
   "brainweb-dl>=0.4.6",
   "websockets>=16.1.1",
@@ -50,7 +50,7 @@ dev = [
   "coverage>=7.16.2,!=7.17.1",
   # Pinned, not ranged: a formatter that differs between a contributor and
   # CI makes "one entry point" a lie. Dependabot proposes the bumps.
-  "ruff==0.17.6",
+  "ruff==0.17.7",
   "pre-commit>=4.6.2",
   "build",
 ]

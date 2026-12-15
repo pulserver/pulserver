@@ -1,28 +1,11 @@
 """pypulseqpp's 3D MPRAGE bound to the scanner UI, its partitions counted by the number of slices."""
 
-import functools
-
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage3D_sequence import ORDERINGS, mprage3d
 
-from pulserver._zoo._evaluation import (
-    achieved,
-    arguments,
-    extremes,
-    rf_layout,
-    waved,
-)
-from pulserver._zoo._pmc import navigated
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import (
-    LINE_SPACING,
-    OPTIONS,
-    shortest_at_zero,
-    user_entries,
-    wave_entries,
-)
 from pulserver.design import (
     ChoiceParam,
+    Description,
     Evaluation,
     FloatParam,
     IntParam,
@@ -32,10 +15,13 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-
-#: Three-plane navigators after each train, whose pose the ``pmc``
-#: reconstruction states to the scan.
-NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
+from pulserver.tools import (
+    OPTIONS,
+    achieved,
+    extremes,
+    rf_layout,
+    waved,
+)
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
@@ -49,12 +35,7 @@ ORDERING = option("ordering", "radial", choices=ORDERINGS, **OPTIONS["ordering"]
 
 
 class Mprage3D(SequencePlugin):
-    app = (
-        navigated(shortest_at_zero(slab(mprage3d), "esp"))
-        if NAVIGATOR
-        else shortest_at_zero(slab(mprage3d), "esp")
-    )
-    app = functools.partial(app, ordering=ORDERING)
+    app = mprage3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(
@@ -87,6 +68,7 @@ class Mprage3D(SequencePlugin):
         UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness",
+            default=1.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -95,12 +77,53 @@ class Mprage3D(SequencePlugin):
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans"),
+        UIParam.user_value(0): IntParam("n_dummy", range_max=4096),
+        UIParam.user_name(1): Description("Partial echo"),
+        UIParam.user_value(1): FloatParam(
+            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(2): Description("Partial Fourier y"),
+        UIParam.user_value(2): FloatParam(
+            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(3): Description("Partial Fourier z"),
+        UIParam.user_value(3): FloatParam(
+            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(4): Description("ACS lines y"),
+        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
+        UIParam.user_name(5): Description("ACS lines z"),
+        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        ),
+        UIParam.user_name(7): Description("Line spacing (inner TR), 0 the shortest"),
+        UIParam.user_value(7): FloatParam(
+            "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
+        ),
+        UIParam.user_name(9): Description("CAIPI shift"),
+        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
     }
 
     if WAVE:
-        protocol |= wave_entries()
-
-    protocol |= user_entries(app, protocol, LINE_SPACING)
+        protocol |= {
+            UIParam.user_name(10): Description("Wave amplitude"),
+            UIParam.user_value(10): FloatParam(
+                "wave_amplitude",
+                unit="mT/m",
+                scale=0.001,
+                range_min=0.5,
+                range_max=40.0,
+                range_incr=0.1,
+                default=6.0,
+            ),
+            UIParam.user_name(11): Description("Wave cycles"),
+            UIParam.user_value(11): IntParam(
+                "wave_cycles", range_min=1, range_max=32, default=8
+            ),
+        }
 
     def evaluate(self, system, protocol):
         # A TR is one inversion shot: the inversion, then a train of one
@@ -109,38 +132,49 @@ class Mprage3D(SequencePlugin):
         # plays a shot per train after the dummy shots and, under the wave,
         # the wave-free trains of the calibration region. The design of one
         # partition's lattice without calibration fills exactly one train.
-        a = arguments(self, protocol)
-        length = -(-a["n_y"] // a["ry"])
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["ordering"] = ORDERING
+        if args["esp"] == 0:
+            args["esp"] = None
+        length = -(-args["n_y"] // args["ry"])
         calibrating, imaging = pp.count_cartesian_plane_sampling(
-            (a["n_y"], a["n_z"]),
-            (a["ry"], a["rz"]),
-            (a["n_acs_y"], a["n_acs_z"]),
-            caipi_shift=a["caipi_shift"],
-            partial_fourier=(a["partial_fourier_y"], a["partial_fourier_z"]),
+            (args["n_y"], args["n_z"]),
+            (args["ry"], args["rz"]),
+            (args["n_acs_y"], args["n_acs_z"]),
+            caipi_shift=args["caipi_shift"],
+            partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=True,
-            elliptical_acs=a["elliptical_acs"],
-            sampling="poisson" if a["ordering"] == "shuffling" else "lattice",
+            sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
             train_length=length,
         )
         trains = -(-(calibrating + imaging) // length)
-        references = -(-calibrating // length) if waved(a) else 0
+        references = -(-calibrating // length) if waved(args) else 0
         one = {
             "n_dummy": 0,
             "ordering": "radial",
-            "rz": a["n_z"],
+            "rz": args["n_z"],
             "n_acs_y": 0,
             "n_acs_z": 0,
             "caipi_shift": 0,
         }
-        shot = self.app(system, **(protocol.arguments | one))
+        shot = mprage3d(system, **(args | one))
         # The shot plays every line of the centre partition. Its gradients
         # are bounded by shots of the centre and edge lines at the centre and
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
-        edges = self.app(system, **(protocol.arguments | one | extremes(a, "y", "z")))
+        edges = mprage3d(system, **(args | one | extremes(args, "y", "z")))
         return Evaluation(
             protocol.replace(achieved(self, shot)),
-            (a["n_dummy"] + references + trains) * shot.duration()[0],
+            (args["n_dummy"] + references + trains) * shot.duration()[0],
             rf_layout=rf_layout(shot, scaled=True),
             sequence=edges,
         )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["ordering"] = ORDERING
+        if args["esp"] == 0:
+            args["esp"] = None
+        return mprage3d(system, **args)

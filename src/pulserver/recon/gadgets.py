@@ -205,10 +205,12 @@ class CompressChannels(Gadget):
     Reson Med 2013, doi:10.1002/mrm.24267), and each readout is projected
     position by position. A
     readout is taken onto its grid by ``grid(acquisition, samples)``, which
-    returns ``(matrix, reverse)`` with ``data @ matrix`` the readout on the
-    grid, run backwards where ``reverse``, or ``None`` for a readout sampled
-    on its grid; the projected readout is returned on its own samples, so the
-    resampling that follows takes it onto the grid unchanged. Without
+    returns ``(matrix, reverse[, on_grid])`` with ``data @ matrix`` the
+    readout on the grid, run backwards where ``reverse``, or ``None`` for a
+    readout sampled on its grid; the projected readout is returned on its own
+    samples, so the resampling that follows takes it onto the grid unchanged,
+    or with ``on_grid`` on the grid itself, marked so that the resampling
+    passes it on. Without
     ``grid`` every readout is taken as sampled on its grid. A readout whose
     grid is of another length than the basis's, as that of a field pair
     sampled on its own matrix, is projected by the basis resampled onto its
@@ -323,6 +325,8 @@ class CompressChannels(Gadget):
     def startup(self, context):
         super().startup(context)
         self._held: list[tuple[Any, np.ndarray]] = []
+        self._held_calibrated: dict[int, set[int]] = {}
+        self._held_leading = 0
         self._queued: list[tuple[Any, np.ndarray]] = []
         self._after_following = False
         self._passing = False
@@ -344,17 +348,24 @@ class CompressChannels(Gadget):
             self._passing = True
             return self._unchanged(acquisition, data)
         self._held.append((acquisition, np.array(data)))
+        if carries(acquisition, CALIBRATION):
+            calibration_space = int(
+                acquisition_label(acquisition, "encoding_space_ref", 0) or 0
+            )
+            self._held_calibrated.setdefault(calibration_space, set()).add(
+                int(acquisition_label(acquisition, "slice", 0) or 0)
+            )
+        if not carries(acquisition, _FOLLOWING):
+            self._held_leading += 1
         if carries(acquisition, CALIBRATION | _FOLLOWING):
             return None
         space = int(acquisition_label(acquisition, "encoding_space_ref", 0) or 0)
-        calibrated = {
-            int(acquisition_label(a, "slice", 0) or 0)
-            for a, _ in self._held
-            if carries(a, CALIBRATION)
-        }
-        if calibrated and len(calibrated) < self._slices.get(space, 1):
+        calibrated = self._held_calibrated
+        if any(
+            len(slices) < self._slices.get(on, 1) for on, slices in calibrated.items()
+        ):
             # Calibration read slice by slice, as a single-shot train carries
-            # it: the basis waits for every slice's.
+            # it: the basis waits for every slice its own space states.
             return None
         if not calibrated:
             # A Cartesian scan that opens with no calibration gives the basis
@@ -368,8 +379,7 @@ class CompressChannels(Gadget):
                 if not self.leading:
                     self._passing = True
                     return self._unchanged(*self._held.pop())
-                held = sum(not carries(a, _FOLLOWING) for a, _ in self._held)
-                centre = held >= self.leading
+                centre = self._held_leading >= self.leading
             if not centre:
                 return None
         return self.release()
@@ -391,6 +401,7 @@ class CompressChannels(Gadget):
     def _unchanged(self, acquisition: Any, data: np.ndarray) -> Any:
         """Return ``data``, after the readouts held as they arrived when there are any."""
         held, self._held = self._held, []
+        self._held_calibrated, self._held_leading = {}, 0
         return [*held, (acquisition, data)] if held else data
 
     def _batched(self, acquisition: Any, data: np.ndarray) -> Any:
@@ -412,6 +423,7 @@ class CompressChannels(Gadget):
             return []
         basis = self.context.coil_compression or self._basis()
         held, self._held, self._queued = [*self._held, *self._queued], [], []
+        self._held_calibrated, self._held_leading = {}, 0
         if self.batch > 1:
             return self._projected(held, basis)
         return [

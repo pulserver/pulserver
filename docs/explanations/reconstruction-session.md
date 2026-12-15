@@ -114,7 +114,7 @@ enriches nothing.
 
 ## Examples
 
-- {doc}`../generated/gallery/01-course/04_reconstruction_plugin`: one series through the proxy.
+- {doc}`../generated/gallery/01-course/06_reconstruction_plugin`: one series through the proxy.
 - {doc}`../user-guide/running`: the proxy's options.
 - {doc}`../user-guide/reconstruction-client`: the messages and header a client sends.
 - {doc}`../api/proxy`: {class}`~pulserver.proxy.ReconProxy` and {class}`~pulserver.proxy.ReconServer`.

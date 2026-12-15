@@ -1,14 +1,13 @@
 """pypulseqpp's 2D spiral spin echo bound to the scanner UI."""
 
-import functools
-
+import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se_spiral2D_sequence import se_spiral2d
 
-from pulserver._zoo._evaluation import evaluation, spiral_2d
-from pulserver._zoo._user import OPTIONS, OWN, user_entries
 from pulserver.design import (
     Description,
+    Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -16,16 +15,25 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    OPTIONS,
+    OWN,
+    achieved,
+    dummies,
+    grad_repetition,
+    packets,
+    rf_layout,
+    turned,
+)
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
 VARIABLE_DENSITY = option("variable_density", False, **OPTIONS["variable_density"])
+DENSITY = "variable" if VARIABLE_DENSITY else "constant"
 
 
 class SeSpiral2D(SequencePlugin):
-    app = functools.partial(
-        se_spiral2d, density="variable" if VARIABLE_DENSITY else "constant"
-    )
+    app = se_spiral2d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
         UIParam.TE: TimeParam(
@@ -62,6 +70,10 @@ class SeSpiral2D(SequencePlugin):
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
         ),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
     }
     if VARIABLE_DENSITY:
         protocol |= {
@@ -71,7 +83,39 @@ class SeSpiral2D(SequencePlugin):
             ),
         }
 
-    protocol |= user_entries(app, protocol)
-
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, spiral_2d)
+        # A shot plays one slice, and the shots of a packet fill one TR. One slice is
+        # designed at the shortest TR, its interleaves in a few directions: the shot,
+        # the values it achieves and the largest encode the scan plays. The scan time
+        # follows from the interleaves and from the packets the slices are dealt into.
+        args = protocol.arguments
+        args["density"] = DENSITY
+        interleaves = len(range(0, args["n_shots"], args["ry"]))
+        one = {"n_dummy": 0, "n_slices": 1, "tr": None, "ry": turned(args["n_shots"])}
+        shot = se_spiral2d(system, **(args | one))
+        duration = shot.definitions["TR"][0]
+        raster = system.block_duration_raster
+        if (
+            args["tr"] is not None
+            and pp.round_to_raster(args["tr"] - duration, raster) < 0
+        ):
+            raise ValueError(
+                f"the requested TR of {args['tr'] * 1e3:.3f} ms is shorter than the "
+                f"{duration * 1e3:.3f} ms one slice takes"
+            )
+        sizes, cycles = packets(args["n_slices"], args["tr"], duration, raster)
+        tr, per_tr = max(cycles), max(sizes)
+        return Evaluation(
+            protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
+            (dummies(args, tr) + interleaves) * sum(cycles),
+            rf_layout=rf_layout(shot, scaled=False, copies=per_tr, period=tr),
+            grad_layout=GradLayout.of(
+                [grad_repetition(shot, "main", tr, copies=per_tr, control=UIParam.TR)]
+            ),
+            sequence=shot,
+        )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["density"] = DENSITY
+        return se_spiral2d(system, **args)

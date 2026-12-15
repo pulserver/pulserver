@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import warnings
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -147,6 +146,22 @@ class AveragesParam:
 
 
 @dataclass(frozen=True)
+class FrequencyDirectionParam:
+    """The console's phase/frequency swap, ``swap_phase_freq``; binds no argument.
+
+    Every plugin has it unless it declares its own. The swap exchanges the
+    physical axes the readout and phase-encode directions of the prescription
+    run along, and reaches the design as the prescription rotation the
+    interpreter sends: the design stays in its logical frame, and its gradients are checked, its readouts
+    labelled and its images oriented through that rotation, so no plugin
+    acts on the value itself. ``default`` is the state the interpreter starts
+    the console at.
+    """
+
+    default: bool = True
+
+
+@dataclass(frozen=True)
 class ConfigParam:
     """A value the sequence declares to the interpreter; never shown or edited."""
 
@@ -183,36 +198,11 @@ Entry = (
     | ChoiceParam
     | StatedParam
     | AveragesParam
+    | FrequencyDirectionParam
     | ConfigParam
     | Description
     | OptionParam
 )
-
-
-def StringListParam(
-    argument: str, options: tuple[str, ...], default: str | None = None
-) -> ChoiceParam:
-    """Return a :class:`ChoiceParam` over a ``StrEnum`` built from option strings.
-
-    Deprecated: declare the enum and use :class:`ChoiceParam`. The argument
-    receives the member of the chosen option, a ``str`` equal to it.
-    ``default`` is the option the protocol starts at; ``None`` starts it at the
-    sequence function's default.
-
-    Warns
-    -----
-    DeprecationWarning
-        On every call.
-    """
-    warnings.warn(
-        "StringListParam is deprecated; use ChoiceParam with a StrEnum",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    choices = StrEnum(
-        "Options", {f"OPTION_{n}": option for n, option in enumerate(options)}
-    )
-    return ChoiceParam(argument, choices, None if default is None else choices(default))
 
 
 def _ui_float(value: float) -> float:
@@ -319,6 +309,8 @@ def _unbound_parameter(entry: Entry) -> Parameter | None:
         return Parameter(
             Kind.FLOAT, 1.0, InputMode.TYPEIN, 1.0, float(entry.range_max), 1.0, ""
         )
+    if isinstance(entry, FrequencyDirectionParam):
+        return Parameter(Kind.BOOL, entry.default)
     if isinstance(entry, StatedParam):
         return Parameter(
             Kind.STRINGLIST,
@@ -548,7 +540,7 @@ class Protocol(Mapping[ProtocolKey, Any]):
                     entry.automatic is not None and int(value) == entry.automatic
                 )
                 converted[key] = None if automatic else int(value)
-            elif isinstance(entry, BoolParam):
+            elif isinstance(entry, BoolParam | FrequencyDirectionParam):
                 converted[key] = bool(value)
             elif isinstance(entry, StatedParam):
                 converted[key] = _stated(key, entry, value)
@@ -578,7 +570,7 @@ class Protocol(Mapping[ProtocolKey, Any]):
                 wire[key] = _to_ui(value, entry.scale)
             elif isinstance(entry, IntParam):
                 wire[key] = entry.automatic if value is None else int(value)
-            elif isinstance(entry, BoolParam):
+            elif isinstance(entry, BoolParam | FrequencyDirectionParam):
                 wire[key] = bool(value)
             elif isinstance(entry, AveragesParam):
                 wire[key] = float(value)

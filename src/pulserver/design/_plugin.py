@@ -8,7 +8,6 @@ import importlib.util
 import inspect
 import logging
 import sys
-import warnings
 from collections.abc import Callable, Hashable, Mapping, MutableMapping
 from dataclasses import dataclass
 from numbers import Real
@@ -33,10 +32,12 @@ from ..protocol import (
     prescribed_rotation,
 )
 from ..protocol._keys import WIRE_NAMES
+from . import _costs
 from ._entries import (
     AveragesParam,
     Description,
     Entry,
+    FrequencyDirectionParam,
     OptionParam,
     Protocol,
     _choice,
@@ -137,31 +138,6 @@ class Evaluation:
     pixel_bandwidth: float | None = None
     frame_time: float | None = None
     periods: tuple[DesignPeriod, ...] = ()
-
-
-def _warn_deprecated(cls: type) -> None:
-    declared = cls.__dict__
-    if any(base.__dict__.get("_deprecated_alias") for base in cls.__bases__):
-        warnings.warn(
-            f"{cls.__name__} subclasses ScannerSequence, which is deprecated; "
-            "subclass SequencePlugin",
-            DeprecationWarning,
-            stacklevel=3,
-        )
-    if "recon" in declared:
-        warnings.warn(
-            f"{cls.__name__} sets recon, which has no effect: the reconstruction "
-            "is named by the reconstruction client or by the scan",
-            DeprecationWarning,
-            stacklevel=3,
-        )
-    if "follows" in declared:
-        warnings.warn(
-            f"{cls.__name__} sets follows, which has no effect: return an "
-            "RfLayout from evaluate",
-            DeprecationWarning,
-            stacklevel=3,
-        )
 
 
 def _keyed_entries(name: str, entries: Mapping[str, Entry]) -> dict[ProtocolKey, Entry]:
@@ -290,31 +266,18 @@ class SequencePlugin:
         When a subclass is defined with a ``protocol`` key the interpreter does
         not know, which its parser would drop, with one of the prescription
         entries, which pulserver applies itself, or with an entry at the user
-        entry of an option; or with both ``protocol`` and ``ui``.
+        entry of an option.
     TypeError
         When a subclass is defined with a class as ``app``.
-
-    Warns
-    -----
-    DeprecationWarning
-        When a subclass sets ``recon``, which has no effect: the reconstruction
-        is named by the reconstruction client or, on a console, by the scan.
-        When a subclass sets ``follows``, which has no effect: the RF a scanner
-        scales is the :class:`RfLayout` an evaluation returns.
-        When a subclass sets ``ui``, the deprecated name of ``protocol``, or
-        subclasses :class:`ScannerSequence`, the deprecated name of this class.
     """
 
     app: ClassVar[Callable[..., Any]]
     protocol: ClassVar[Mapping[ProtocolKey, Entry]] = {}
     strict_limits: ClassVar[bool] = False
 
-    _deprecated_alias: ClassVar[bool] = False
-
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         declared = cls.__dict__
-        _warn_deprecated(cls)
         app = declared.get("app")
         if inspect.isclass(app):
             raise TypeError(
@@ -325,19 +288,7 @@ class SequencePlugin:
             cls.app = staticmethod(app)
         module = sys.modules.get(cls.__module__)
         options = declared_options(vars(module)) if module else {}
-        if "ui" in declared:
-            if "protocol" in declared:
-                raise ValueError(
-                    f"{cls.__name__} declares both protocol and ui, the deprecated "
-                    "name of protocol"
-                )
-            warnings.warn(
-                f"{cls.__name__} sets ui, which is deprecated; declare protocol",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            entries = declared["ui"]
-        elif "protocol" in declared:
+        if "protocol" in declared:
             entries = declared["protocol"]
         elif options:
             entries = cls.protocol
@@ -346,9 +297,8 @@ class SequencePlugin:
         keyed = _keyed_entries(cls.__name__, entries)
         keyed |= _option_entries(cls.__name__, keyed, options)
         keyed.setdefault(UIParam.NEX, AveragesParam())
+        keyed.setdefault(UIParam.SWAP_PHASE_FREQ, FrequencyDirectionParam())
         cls.protocol = keyed
-        if "ui" in declared:
-            cls.ui = keyed
 
     @property
     def options(self) -> dict[str, OptionValue]:
@@ -594,9 +544,11 @@ class SequencePlugin:
         try:
             prescribed_rotation(values)
             protocol = Protocol.from_wire(self.protocol, values, system)
-            evaluation = _hook(self.evaluate, system, protocol, exam)
+            with _costs.recording() as recorded:
+                evaluation = _hook(self.evaluate, system, protocol, exam)
             if evaluation is None:
                 evaluation = Evaluation(protocol)
+            _costs.log_costs(name, recorded, evaluation)
             layout = _stated_layout(self.protocol, evaluation)
             grad = _stated_grad_layout(self.protocol, evaluation)
             periods = _stated_periods(evaluation)
@@ -629,18 +581,6 @@ class SequencePlugin:
             return valid, protocol, sequence
         asked = {key: value for key, value in values.items() if key in listing}
         return Validation(False, None, message, asked), None, None
-
-
-class ScannerSequence(SequencePlugin):
-    """Deprecated name of :class:`SequencePlugin`.
-
-    Warns
-    -----
-    DeprecationWarning
-        When a class subclasses it.
-    """
-
-    _deprecated_alias = True
 
 
 def requested_options(
@@ -843,8 +783,7 @@ def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> Sequenc
     """Import a plugin file and instantiate the one SequencePlugin it defines.
 
     The module is registered as ``pulserver_plugin_<file stem>``; loading
-    another file with the same stem replaces it. A subclass of
-    :class:`ScannerSequence` is a plugin too. ``options`` are the values the
+    another file with the same stem replaces it. ``options`` are the values the
     plugin's :func:`~pulserver.design.option` calls return in place of their
     defaults, by option name; the module is executed again for each load, so
     each combination of options is a plugin of its own.

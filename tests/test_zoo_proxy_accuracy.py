@@ -16,10 +16,10 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver import _plugins, ir
-from pulserver._zoo._evaluation import rf_power
 from pulserver.design import Protocol, load_plugin
 from pulserver.host._limits import design_system, split_limits
 from pulserver.protocol import TRPreset
+from pulserver.tools import rf_power
 
 #: A 3 T scanner's limits block as its simulator sends it: gradient and RF
 #: limits, design margins and dead times, nerve model, sequencer timing and
@@ -74,10 +74,8 @@ TWO_D = [name for name in SHIPPED if name.endswith("2d")]
 #: The plugins whose listed TR is not the shortest, which a protocol asks for.
 TIMED = {
     "fse3d",
-    "fse_pd3d",
     "gre2d",
     "gre_multiecho2d",
-    "gre_propeller2d",
     "gre_radial2d",
     "gre_spiral2d",
     "mprage3d",
@@ -85,34 +83,23 @@ TIMED = {
     "mprage_stack_of_stars3d",
     "se2d",
     "se3d",
-    "se_epi_propeller2d",
-    "se_propeller2d",
     "se_radial2d",
     "se_spiral2d",
-    "se_stack_of_blades3d",
-    "se_stack_of_spirals3d",
-    "se_stack_of_stars3d",
 }
 
 #: A smaller matrix and another flip angle, echo count or interleaves, by
 #: wire name.
 CHANGED = {
     "bssfp2d": {"flip": 30.0, "nx": 128, "ny": 96},
-    "bssfp3d": {"flip": 30.0, "nx": 128, "ny": 96, "nslices": 32},
-    "coronary_mra3d": {"flip": 50.0, "ny": 160, "nslices": 32},
-    "inflow_mra3d": {"flip": 70.0, "ny": 160, "nslices": 32},
     "epi2d": {"flip": 60.0, "nx": 64, "ny": 64},
     "epi3d": {"flip": 15.0, "nx": 64, "ny": 64, "nslices": 16},
     "fse3d": {"etl": 24, "Ry": 2, "Rz": 2},
-    "fse_pd3d": {"flip": 120.0, "etl": 24, "Ry": 2, "Rz": 2},
     "gre2d": {"flip": 30.0, "nx": 96, "ny": 96},
     "gre3d": {"flip": 20.0, "nx": 96, "ny": 96, "nslices": 32},
     "gre_multiecho2d": {"flip": 20.0, "num_echoes": 6, "ny": 96},
     "gre_multiecho3d": {"flip": 20.0, "num_echoes": 2, "ny": 96, "nslices": 32},
-    "gre_propeller2d": {"flip": 30.0, "nx": 96},
     "gre_radial2d": {"flip": 30.0, "nx": 96},
     "gre_spiral2d": {"flip": 30.0, "num_shots": 8},
-    "gre_stack_of_blades3d": {"flip": 20.0, "nx": 96, "nslices": 16},
     "gre_stack_of_spirals3d": {"flip": 20.0, "num_shots": 8, "nslices": 16},
     "gre_stack_of_stars3d": {"flip": 20.0, "nx": 96, "nslices": 16},
     "mprage3d": {"flip": 12.0, "nx": 128, "ny": 128, "nslices": 64},
@@ -120,14 +107,8 @@ CHANGED = {
     "mprage_stack_of_stars3d": {"flip": 12.0, "nx": 128, "nslices": 32},
     "se2d": {"nx": 96, "ny": 96},
     "se3d": {"nx": 96, "ny": 96, "nslices": 32},
-    "se_epi_propeller2d": {"nx": 96, "etl": 8},
-    "se_propeller2d": {"nx": 96},
     "se_radial2d": {"nx": 96},
     "se_spiral2d": {"num_shots": 8},
-    "se_stack_of_blades3d": {"nx": 96, "nslices": 16},
-    "se_stack_of_spirals3d": {"num_shots": 8, "nslices": 16},
-    "se_stack_of_stars3d": {"nx": 96, "nslices": 16},
-    "zte3d": {"flip": 4.0, "nx": 96},
 }
 
 
@@ -145,20 +126,6 @@ def _shortest(name):
     return changes
 
 
-#: Plugins loaded with options, by the name the cases use: the refocusing
-#: trains a prescribed signal or an optimization designs. The evaluation
-#: states an optimized train as a constant train at its largest angle, and a
-#: prescribed one at the RMS angle its solve gives but one pulse at the
-#: largest.
-TOGGLED = {
-    "fse3d+busse": ("fse3d", {"refocusing": "busse"}),
-    "fse3d+busse_dual_region": ("fse3d", {"refocusing": "busse_dual_region"}),
-    "fse3d+optimized": ("fse3d", {"refocusing": "optimized"}),
-    "fse_pd3d+pd_target": ("fse_pd3d", {"pd_target": True}),
-}
-#: Shorter trains, undersampled.
-TRAIN = CHANGED["fse3d"]
-
 CASES = (
     [pytest.param(name, {}, id=f"{name}-default") for name in SHIPPED]
     + [pytest.param(name, CHANGED[name], id=f"{name}-changed") for name in SHIPPED]
@@ -166,11 +133,6 @@ CASES = (
         pytest.param(name, _shortest(name), id=f"{name}-shortest")
         for name in SHIPPED
         if name in TIMED or name in TWO_D
-    ]
-    + [
-        pytest.param(key, changes, id=f"{key}-{label}")
-        for key in TOGGLED
-        for label, changes in (("default", {}), ("changed", TRAIN))
     ]
 )
 
@@ -181,17 +143,21 @@ QUANTITIES = ("duration", "rf_energy", "rf_peak", "grad_energy", "grad_period")
 #: when marked.
 KNOWN = {}
 
+#: Quantities a plugin states as an upper bound of its design, by plugin: the
+#: fitted Busse train of fse3d plays at most the RF energy of the prescribed
+#: train its evaluation states.
+UPPER_BOUND = {"fse3d": ("rf_energy",)}
 
-def _plugin(key):
-    name, options = TOGGLED.get(key, (key, {}))
-    return load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+
+def _plugin(name):
+    return load_plugin(_plugins.SEQUENCES / f"{name}.py")
 
 
 def _pulse_energies(sequence):
     """The RF energy of each pulse of ``sequence`` in Hz² s, and its block's index.
 
     Each pulse plays its amplitude squared times its definition's unit-peak
-    energy, as :func:`~pulserver._zoo._evaluation.rf_power` integrates it.
+    energy, as :func:`~pulserver.tools.rf_power` integrates it.
     """
     instances = sequence.rf_instances()
     unit = np.array(
@@ -375,6 +341,7 @@ def test_an_evaluation_states_what_its_design_plays_within_the_tolerance(
         for quantity in QUANTITIES
         if (case, quantity) not in KNOWN
         for name, ratio in _off(ratios, quantity).items()
+        if not (quantity in UPPER_BOUND.get(key, ()) and ratio > 1.0)
     }
     assert not off, f"stated over designed beyond {TOLERANCE:.0%}: {off}"
 

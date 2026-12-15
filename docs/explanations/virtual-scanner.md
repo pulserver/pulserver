@@ -45,7 +45,7 @@ browser build of its console is at <https://pulserver.github.io/MaRGE/>.
   Code: {class}`~pulserver.virtual.Phantom`. Tests: *brain t1 follows rooney s fits and csf s holds at 4 3 s*; *brain t2 matches cox and gowland at the fields they measured*; *brain t2 star matches peters at the fields they measured*; *csf has no static dephasing at any field*; *each entry precesses at the mean field its head adds over its cube* (`test_virtual_brainweb.py`).
 - **Adds diffusion, rigid motion inside receive coils that stay in place, and a gradient impulse response.**
 
-  Code: {class}`~pulserver.virtual.RigidMotion`, {class}`~pulserver.virtual.Girf`. Tests: *a diffusing tissue loses exp minus b d of its echo to the lobes*; *a subject held in a pose acquires what a phantom placed in it does*; *a moved subject is received by coils that stay in place*; *a delaying girf plays the moment its delay later* (`test_virtual_fourier.py`).
+  Code: {class}`~pulserver.virtual.RigidMotion`, {class}`~pulserver.virtual.Girf`. Tests: *a diffusing tissue loses exp minus b d of its echo to the lobes*; *a subject held in a pose acquires what a phantom placed in it does*; *a moved subject is received by coils that stay in place*; *a subject at rest until imaging moves only in the last file*; *a delaying girf plays the moment its delay later* (`test_virtual_fourier.py`).
 - **Releases readouts in real time and plays the sound of the gradients.**
 
   Code: {class}`~pulserver.virtual.Scan`. Tests: *a scan played at a speed yields each span once its clock passes it*; *the spans of a scan sound as its design sounds* (`test_virtual_clock.py`).
@@ -105,6 +105,6 @@ ADC offsets, as the scanner does. The full model is in
 
 ## Examples
 
-- {doc}`../generated/gallery/01-course/06_testing_on_the_virtual_scanner`: a sequence played and reconstructed on the virtual scanner.
+- {doc}`../generated/gallery/01-course/08_receive`: a sequence plugin and a recon plugin played and reconstructed on the virtual scanner.
 - {doc}`../api/virtual`: the phantom, the Fourier engine, the scan clock, the client and the export.
 - {doc}`../developer-guide/internals/virtual-scanner`: the signal model, its streams, bases and grids, and what a run establishes.

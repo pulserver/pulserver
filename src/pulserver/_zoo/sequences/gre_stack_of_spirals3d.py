@@ -1,18 +1,15 @@
 """pypulseqpp's stack-of-spirals gradient echo bound to the scanner UI, its partitions counted by the number of slices."""
 
-import functools
-
 from pypulseqpp.sequences.sequence.gre_stack_of_spirals3D_sequence import (
     gre_stack_of_spirals3d,
 )
 
-from pulserver._zoo._evaluation import evaluation, stack_of_spirals
-from pulserver._zoo._slab import slab
-from pulserver._zoo._user import OPTIONS, OWN, user_entries
 from pulserver.design import (
     ChoiceParam,
     Description,
+    Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -20,19 +17,27 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.tools import (
+    OPTIONS,
+    OWN,
+    achieved,
+    axis_views,
+    dummies,
+    extremes,
+    grad_repetition,
+    repetitions_of,
+    rf_layout,
+    turned,
+)
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
 VARIABLE_DENSITY = option("variable_density", False, **OPTIONS["variable_density"])
+DENSITY = "variable" if VARIABLE_DENSITY else "constant"
 
 
 class GreStackOfSpirals3D(SequencePlugin):
-    app = slab(
-        functools.partial(
-            gre_stack_of_spirals3d,
-            density="variable" if VARIABLE_DENSITY else "constant",
-        )
-    )
+    app = gre_stack_of_spirals3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(
@@ -58,6 +63,7 @@ class GreStackOfSpirals3D(SequencePlugin):
         UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness",
+            default=2.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -66,6 +72,16 @@ class GreStackOfSpirals3D(SequencePlugin):
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(3): Description("Partial Fourier z"),
+        UIParam.user_value(3): FloatParam(
+            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(5): Description("ACS lines z"),
+        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
     }
     if VARIABLE_DENSITY:
         protocol |= {
@@ -75,7 +91,34 @@ class GreStackOfSpirals3D(SequencePlugin):
             ),
         }
 
-    protocol |= user_entries(app, protocol)
-
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, stack_of_spirals)
+        # A TR plays one interleaf. Interleaves in a few directions at the centre and
+        # edge partitions are designed: the TR, the values it achieves and the largest
+        # encodes the scan plays. The scan time counts the interleaves of every acquired
+        # partition.
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["density"] = DENSITY
+        interleaves = len(range(0, args["n_shots"], args["ry"]))
+        partitions = axis_views(
+            args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
+        )
+        one = {"n_dummy": 0} | extremes(args, "z") | {"ry": turned(args["n_shots"])}
+        main = gre_stack_of_spirals3d(system, **(args | one))
+        _, tr = repetitions_of(main)
+        values = achieved(self, main)
+        return Evaluation(
+            protocol.replace(values),
+            (dummies(args, tr) + interleaves * partitions) * tr,
+            rf_layout=rf_layout(main, scaled=True),
+            grad_layout=GradLayout.of(
+                [grad_repetition(main, "main", values[UIParam.TR], control=UIParam.TR)]
+            ),
+            sequence=main,
+        )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["density"] = DENSITY
+        return gre_stack_of_spirals3d(system, **args)

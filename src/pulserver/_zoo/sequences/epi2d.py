@@ -1,7 +1,6 @@
 """pypulseqpp's 2D gradient-echo EPI bound to the scanner UI."""
 
 import dataclasses
-import functools
 from typing import Any
 
 import pypulseqpp as pp
@@ -11,23 +10,9 @@ from pypulseqpp.sequences.sequence.epi2D_sequence import (
     epi2d,
 )
 
-from pulserver._zoo._evaluation import (
-    FIELD_PAIR,
-    achieved,
-    arguments,
-    bandwidth_note,
-    count_excitations,
-    dummies,
-    first_readout,
-    grad_repetition,
-    packets,
-    pixel_bandwidth,
-    rf_layout,
-    stretched_pair,
-)
-from pulserver._zoo._user import OPTIONS, OWN, user_entries
 from pulserver.design import (
     BoolParam,
+    Description,
     DesignPeriod,
     Evaluation,
     FloatParam,
@@ -43,6 +28,21 @@ from pulserver.protocol import (
     TEPreset,
     TRPreset,
     UIParam,
+)
+from pulserver.tools import (
+    FIELD_PAIR,
+    OPTIONS,
+    OWN,
+    achieved,
+    bandwidth_note,
+    count_excitations,
+    dummies,
+    first_readout,
+    grad_repetition,
+    packets,
+    pixel_bandwidth,
+    rf_layout,
+    stretched_pair,
 )
 
 #: The calibration every scan opens with: ``"fleet"``, the
@@ -60,17 +60,15 @@ CALIBRATION = option(
 #: which lengthen the minimum TE.
 NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
 
+#: CHESS passband (ppm). Wider than the fat peak so that fat moved by the
+#: head's field at 7 T is still saturated, while water on resonance is spared.
+FAT_SATURATION_BANDWIDTH_PPM = 3.0
+
 
 class Epi2D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    app = functools.partial(
-        epi2d,
-        readout_oversampling=2.0,
-        calibration=CALIBRATION,
-        phase_reference=not NAVIGATOR,
-        navigator_lines=NAVIGATOR_LINES if NAVIGATOR else 0,
-    )
+    app = epi2d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
         # On by default: with the fat shifted many pixels along the phase
@@ -119,12 +117,38 @@ class Epi2D(SequencePlugin):
         UIParam.NUM_SHOTS: IntParam("n_shots", range_min=1, range_max=16),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.MULTIBAND: IntParam("multiband", range_min=1, range_max=8),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(2): Description("Partial Fourier y"),
+        UIParam.user_value(2): FloatParam(
+            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(4): Description("ACS lines y"),
+        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling",
+            default=2.0,
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+        ),
+        UIParam.user_name(35): Description("TTL output per volume: 0 off, 1 on"),
+        UIParam.user_value(35): IntParam(
+            "volume_output", range_min=0, range_max=1, default=0
+        ),
     }
 
-    protocol |= user_entries(app, protocol)
-
     def generate(self, system, protocol):
-        return self.app(system, **stretched_pair(system, protocol.arguments))
+        args = protocol.arguments
+        args["calibration"] = CALIBRATION
+        args["phase_reference"] = not NAVIGATOR
+        args["navigator_lines"] = NAVIGATOR_LINES if NAVIGATOR else 0
+        args["fat_saturation_bandwidth_ppm"] = FAT_SATURATION_BANDWIDTH_PPM
+        args = stretched_pair(system, args)
+        return epi2d(system, **args)
 
     def evaluate(self, system, protocol):
         # One design of one slice group, one frame and no dummies holds a shot
@@ -135,47 +159,49 @@ class Epi2D(SequencePlugin):
         # gradient layout costs a shot of that group over the TR, and a
         # calibration shot of it, at its shortest, over the period the scan's
         # calibration plays.
-        own = arguments(self, protocol)
-        a = stretched_pair(system, own)
-        multiband = a["multiband"]
-        if a["n_slices"] % multiband:
+        args = protocol.arguments
+        args["calibration"] = CALIBRATION
+        args["phase_reference"] = not NAVIGATOR
+        args["navigator_lines"] = NAVIGATOR_LINES if NAVIGATOR else 0
+        args["fat_saturation_bandwidth_ppm"] = FAT_SATURATION_BANDWIDTH_PPM
+        args = stretched_pair(system, args)
+        multiband = args["multiband"]
+        if args["n_slices"] % multiband:
             raise ValueError(
-                f"the slice count {a['n_slices']} is not a multiple of the "
+                f"the slice count {args['n_slices']} is not a multiple of the "
                 f"multiband factor {multiband}"
             )
-        groups = a["n_slices"] // multiband
+        groups = args["n_slices"] // multiband
         # The bands of a group lie `groups` slices apart, which the one group
         # designed alone keeps by spacing its slices that far apart.
-        step = groups * (a["slice_thickness"] + a["slice_spacing"])
+        step = groups * (args["slice_thickness"] + args["slice_spacing"])
         one = {
             "n_slices": multiband,
-            "slice_spacing": step - a["slice_thickness"],
+            "slice_spacing": step - args["slice_thickness"],
             "tr": None,
             "n_frames": 1,
             "n_dummy": 0,
             # The reference only fills a dummy shot, which `played` counts.
             "phase_reference": False,
         }
-        n_shots, n_frames = a["n_shots"], a["n_frames"]
+        n_shots, n_frames = args["n_shots"], args["n_frames"]
         raster = system.block_duration_raster
         # The field pair is designed at its shortest TR, so its one group
-        # times a shot; the TR it plays is counted from `a`.
-        *prescans, volume = self.app(
-            system, **(protocol.arguments | one | {"field_pair_tr": None})
-        )
+        # times a shot; the TR it plays is counted from `args`.
+        *prescans, volume = epi2d(system, **(args | one | {"field_pair_tr": None}))
         stem = volume.definitions["Name"]
         named = {seq.definitions["Name"]: seq for seq in prescans}
         references = 1 if f"{stem}_reference" in named else 0
         volumes = references + n_frames
         shot = volume.definitions["TR"][0] / n_shots
-        sizes, cycles = _cycles(a | {"n_slices": groups}, shot, raster)
+        sizes, cycles = _cycles(args | {"n_slices": groups}, shot, raster)
         # The time series, and the reference volume that follows a
         # calibration without FLEET's two polarities, each play their dummy
         # cycles first, packet by packet.
-        n_dummy = a["n_dummy"]
+        n_dummy = args["n_dummy"]
         if n_dummy is None:
             # As the function plays them: a slice is excited once a cycle.
-            excitations = dummies(a, max(cycles))
+            excitations = dummies(args, max(cycles))
             n_dummy = -(-excitations // n_shots) if n_frames > 1 else excitations
         dummy_cycles = n_dummy * (n_shots if n_frames > 1 else 1)
         if not NAVIGATOR:
@@ -187,7 +213,7 @@ class Epi2D(SequencePlugin):
         # its own shortest TR; the field pair and the SBRef each image the
         # stack once.
         calibration = named.get(f"{stem}_calibration")
-        stacks = _stack_prescans(a, named, stem, raster, own.get("field_pair_tr"))
+        stacks = _stack_prescans(args, named, stem, raster)
         # The fat saturation is numbered after the excitation, so the
         # excitation keeps the number the listing, made with it on, gives it.
         layout = rf_layout(
@@ -211,14 +237,14 @@ class Epi2D(SequencePlugin):
                 control=UIParam.TR,
             )
         ]
-        shots += _prescan_repetitions(a, calibration, stacks)
+        shots += _prescan_repetitions(args, calibration, stacks)
         return Evaluation(
             protocol.replace(values),
             played * sum(cycles)
             + (0.0 if calibration is None else groups * calibration.duration()[0])
             + sum(stack.duration for stack in stacks),
             info=bandwidth_note(
-                system, a["readout_bandwidth_hz"], *first_readout(volume)
+                system, args["readout_bandwidth_hz"], *first_readout(volume)
             ),
             rf_layout=layout,
             grad_layout=GradLayout.of(shots),
@@ -261,7 +287,7 @@ class _Stack:
     own: float
 
 
-def _stack_prescans(a, named, stem, raster, own_pair_tr=None):
+def _stack_prescans(args, named, stem, raster, own_pair_tr=None):
     """Return the field pair, forward then reversed, and the SBRef of the chain, as the function plays them.
 
     Each is counted from its one-group design in ``named`` (``n_dummy = 0``)
@@ -272,12 +298,22 @@ def _stack_prescans(a, named, stem, raster, own_pair_tr=None):
     pair's TR as prescribed, before a scanner lengthened it; ``None`` its
     shortest.
     """
-    multiband, n_shots = a["multiband"], a["n_shots"]
+    multiband, n_shots = args["multiband"], args["n_shots"]
     stated = []
     for name, slices, shots, tr in (
-        ("field_forward", a["n_slices"], n_shots * a["ry"], a.get("field_pair_tr")),
-        ("field_reversed", a["n_slices"], n_shots * a["ry"], a.get("field_pair_tr")),
-        ("sbref", a["n_slices"], n_shots, a["tr"]),
+        (
+            "field_forward",
+            args["n_slices"],
+            n_shots * args["ry"],
+            args.get("field_pair_tr"),
+        ),
+        (
+            "field_reversed",
+            args["n_slices"],
+            n_shots * args["ry"],
+            args.get("field_pair_tr"),
+        ),
+        ("sbref", args["n_slices"], n_shots, args["tr"]),
     ):
         one = named.get(f"{stem}_{name}")
         if one is None:
@@ -293,9 +329,9 @@ def _stack_prescans(a, named, stem, raster, own_pair_tr=None):
         # One frame: a slice is excited once a cycle, and the reference
         # plays in the last dummy cycle. A spin-echo pair settles at 90 degrees.
         spin_echo = float(one.definitions.get("FieldPairSpinEcho", [0.0])[0]) > 0
-        settling = a | {"flip_angle_deg": 90.0} if spin_echo else a
+        settling = args | {"flip_angle_deg": 90.0} if spin_echo else args
         dummy_cycles = dummies(settling, max(cycles) if tr is None else tr / shots)
-        if a["phase_reference"]:
+        if args["phase_reference"]:
             dummy_cycles = max(dummy_cycles, 1)
         played = dummy_cycles + shots
         stated.append(
@@ -333,7 +369,7 @@ def _own_period(slices, shots, shot, raster, tr, own, cycles):
     return shots * max(cycles)
 
 
-def _prescan_repetitions(a, calibration, stacks):
+def _prescan_repetitions(args, calibration, stacks):
     """Return the gradient repetitions of the calibration and the field pair.
 
     Each is the heaviest shot of the prescan the group designed at its
@@ -359,16 +395,16 @@ def _prescan_repetitions(a, calibration, stacks):
             grad_repetition(
                 short,
                 "field_pair",
-                a["n_shots"] * max(stack.cycles),
+                args["n_shots"] * max(stack.cycles),
                 copies=max(stack.sizes),
-                groups=a["n_shots"],
+                groups=args["n_shots"],
             )
         )
     return stated
 
 
 def _cycles(
-    a: dict[str, Any], shot: float, raster: float
+    args: dict[str, Any], shot: float, raster: float
 ) -> tuple[list[int], list[float]]:
     """Return the slices of each packet, and the duration of one cycle of each.
 
@@ -381,10 +417,10 @@ def _cycles(
         If the TR cannot hold the shots of one slice, or the slices of a
         volume when there is more than one frame.
     """
-    n_slices, n_shots, tr = a["n_slices"], a["n_shots"], a["tr"]
+    n_slices, n_shots, tr = args["n_slices"], args["n_shots"], args["tr"]
     cycle = None if tr is None else tr / n_shots
     sizes, cycles = packets(n_slices, cycle, shot, raster)
-    if a["n_frames"] > 1 and len(sizes) > 1:
+    if args["n_frames"] > 1 and len(sizes) > 1:
         raise ValueError(
             f"the requested TR of {tr * 1e3:.3f} ms cannot hold the {n_slices} "
             f"excitations of a volume, {shot * 1e3:.3f} ms each per shot"

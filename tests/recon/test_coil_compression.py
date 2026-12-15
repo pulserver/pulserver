@@ -471,6 +471,45 @@ def test_a_stack_whose_slices_each_carry_calibration_gives_one_basis_from_every_
     np.testing.assert_allclose(np.linalg.norm(kept), np.linalg.norm(samples), rtol=1e-4)
 
 
+def test_a_readout_held_for_a_missing_slices_calibration_costs_the_same_however_many_are_held(
+    monkeypatch,
+):
+    _, _, kspace = coil_phantom(8, MATRIX)
+    context = recon.ReconContext(
+        header=calibration_header(8, MATRIX, slices=2), exam=recon.ExamCache("exam")
+    )
+    gadget = started(recon.CompressChannels(4), context)
+    stream = led_by_calibration(kspace)
+    checks = []
+    original = recon.gadgets.carries
+    monkeypatch.setattr(
+        recon.gadgets, "carries", lambda *args: checks.append(1) or original(*args)
+    )
+
+    for acquisition in stream:
+        assert gadget(acquisition, np.asarray(acquisition.data)) is None
+
+    assert len(checks) <= 4 * len(stream)
+
+
+def test_a_calibration_space_of_one_slice_gives_the_basis_at_the_first_imaging_readout_of_a_slab_of_many():
+    _, _, kspace = coil_phantom(8, MATRIX)
+    header = calibration_header(8, MATRIX, slices=4, calibration=MATRIX)
+    header.encoding[1].encodingLimits.slice = None
+    context = recon.ReconContext(header=header, exam=recon.ExamCache("exam"))
+    gadget = started(recon.CompressChannels(4), context)
+    calibration = readouts(kspace, "ACQ_IS_PARALLEL_CALIBRATION", lines=range(8, 24))
+    for acquisition in calibration:
+        acquisition.encoding_space_ref = 1
+    (imaging,) = readouts(kspace, lines=[2])
+
+    held = [gadget(a, np.asarray(a.data)) for a in calibration]
+    given = gadget(imaging, np.asarray(imaging.data))
+
+    assert held == [None] * len(calibration)
+    assert [acquisition for acquisition, _ in given] == [*calibration, imaging]
+
+
 @pytest.mark.parametrize(
     "flag",
     ["ACQ_IS_NAVIGATION_DATA", "ACQ_IS_RTFEEDBACK_DATA", "ACQ_IS_PHASECORR_DATA"],
@@ -633,6 +672,42 @@ def test_a_ramp_sampled_readout_projected_geometrically_resamples_to_the_project
         compressed = projected_readout(raw, basis, (resample, reverse))
 
         assert relative_difference(compressed @ resample, expected) < 1e-4
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_a_ramp_sampled_readout_projected_onto_its_grid_is_the_grid_readout_of_its_projection(
+    batched,
+):
+    from pulserver.recon._calibration import (
+        OnGrid,
+        geometric_basis_of,
+        projected_readout,
+        projected_readouts,
+    )
+
+    rng = np.random.default_rng(2)
+    sens, obj = _readout_varying_array()
+    basis = geometric_basis_of(_readout_kspace(sens * obj[None]), 3)
+    samples, columns = 48, sens.shape[-1]
+    resample = (
+        rng.standard_normal((samples, columns))
+        + 1j * rng.standard_normal((samples, columns))
+    ).astype(np.complex64)
+    raw = (
+        rng.standard_normal((sens.shape[0], samples))
+        + 1j * rng.standard_normal((sens.shape[0], samples))
+    ).astype(np.complex64)
+
+    for reverse in (False, True):
+        expected = projected_readout(raw, basis, (resample, reverse)) @ resample
+        if batched:
+            (gridded,) = projected_readouts([raw], basis, [(resample, reverse, True)])
+        else:
+            gridded = projected_readout(raw, basis, (resample, reverse, True))
+
+        assert isinstance(gridded, OnGrid)
+        assert gridded.shape[-1] == columns
+        assert relative_difference(np.asarray(gridded), expected) < 1e-4
 
 
 def test_neighbouring_geometric_bases_give_each_virtual_channel_a_smooth_sensitivity_along_the_readout():

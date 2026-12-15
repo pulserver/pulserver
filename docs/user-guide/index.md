@@ -24,8 +24,7 @@ virtual-scanner
 
 ## Supported platforms
 
-pulserver supports Python 3.10 through 3.14; CI tests both bounds on Linux and
-macOS. On Windows, sequence design, the safety checks and conversion run from
+pulserver supports Python 3.10 through 3.14; CI tests both bounds on Linux. On Windows, sequence design, the safety checks and conversion run from
 the wheel; the warm design server and the reconstruction runtime do not, since
 they fork one process per call, listen on Unix sockets and lock files with
 `fcntl`.
@@ -33,7 +32,6 @@ they fork one process per call, listen on Unix sockets and lock files with
 | Platform | Wheel architectures |
 | --- | --- |
 | Linux | x86-64, glibc (`manylinux`) |
-| macOS | Apple silicon |
 | Windows | x86-64 |
 
 Each wheel carries the compiled extension `pulserver._ext`. A source build

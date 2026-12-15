@@ -1,8 +1,7 @@
-"""The evaluation of a shipped scanner sequence from the design of a few repetitions, extrapolated to the scan."""
+"""Measurements of a designed repetition that an evaluation reports: values achieved, RF and gradient layouts, scan counts."""
 
 from __future__ import annotations
 
-import inspect
 import logging
 import math
 from collections.abc import Callable, Mapping
@@ -13,14 +12,12 @@ import pypulseqpp as pp
 from pypulseqpp import sequences
 
 from ..design import (
-    Evaluation,
-    GradLayout,
     GradRepetition,
     GradShape,
-    Protocol,
     RfLayout,
     SequencePlugin,
     StatedParam,
+    _costs,
     _grad,
     design_period,
 )
@@ -28,10 +25,6 @@ from ..design._grad import GradControl
 from ..protocol import ImagingMode, ProtocolKey, UIParam
 
 _log = logging.getLogger("pulserver.design")
-
-#: Arguments that design the repetitions an evaluation reads, and the number
-#: of repetitions the scan plays, from the arguments of the full design.
-Repetition = Callable[[dict[str, Any]], tuple[dict[str, Any], int]]
 
 
 def edge(n: int) -> int:
@@ -45,7 +38,7 @@ def edge(n: int) -> int:
     return max(1, n // 2)
 
 
-def extremes(a: dict[str, Any], *axes: str) -> dict[str, Any]:
+def extremes(args: dict[str, Any], *axes: str) -> dict[str, Any]:
     """Return the arguments that play, on each phase-encoding axis of ``axes``, the centre line and the edge of k-space.
 
     The views a sequence function then designs are few, and hold the
@@ -66,13 +59,13 @@ def extremes(a: dict[str, Any], *axes: str) -> dict[str, Any]:
     one: dict[str, Any] = {}
     for axis in axes:
         one |= {
-            f"r{axis}": edge(a[f"n_{axis}"]),
+            f"r{axis}": edge(args[f"n_{axis}"]),
             f"n_acs_{axis}": 0,
             f"partial_fourier_{axis}": 1.0,
         }
-    if "caipi_shift" in a:
+    if "caipi_shift" in args:
         one["caipi_shift"] = 0
-    if "sampling" in a:
+    if "sampling" in args:
         one["sampling"] = "lattice"
     return one
 
@@ -163,22 +156,6 @@ _ACHIEVED: dict[ProtocolKey, Callable[[pp.Sequence], float]] = {
 def pixel_bandwidth(samples: int, dwell: float) -> float:
     """Return the nominal pixel bandwidth (Hz), the inverse ADC window duration."""
     return 1.0 / (samples * dwell)
-
-
-def arguments(plugin: SequencePlugin, protocol: Protocol) -> dict[str, Any]:
-    """Return the arguments the app designs ``protocol`` with, its defaults included.
-
-    An entry binding a name the app does not take is left out.
-    """
-    signature = inspect.signature(plugin.app)
-    taken = {
-        name: value
-        for name, value in protocol.arguments.items()
-        if name in signature.parameters
-    }
-    bound = signature.bind_partial(**taken)
-    bound.apply_defaults()
-    return bound.arguments
 
 
 def achieved(plugin: SequencePlugin, main: pp.Sequence) -> dict[ProtocolKey, float]:
@@ -323,6 +300,7 @@ def grad_repetition(
             shape.time.size == 0 or shape.time[-1] <= share
         ):
             shape = GradShape(shape.time, shape.gradient, share)
+        _costs.note_subsequence(sequence, name, share)
         return GradRepetition(name, shape, period, copies, control, groups)
     except ValueError as error:
         _log.info("no gradient period is stated for %s: %s", name, error)
@@ -406,84 +384,7 @@ def packets(
     ]
 
 
-def evaluation(
-    plugin: SequencePlugin, system: pp.Opts, protocol: Protocol, repetition: Repetition
-) -> Evaluation:
-    """Return the evaluation of a protocol from the design of a few repetitions.
-
-    ``repetition`` gives the arguments that design them, with no dummy
-    before them, and the number of repetitions the scan acquires; the dummies
-    are played before them (:func:`dummies`). The entries the design achieves
-    are read from it, the RF layout is its first TR, and it is the
-    evaluation's representative sequence: a Cartesian sequence plays the
-    views of :func:`extremes`, and one that turns a readout about the slice
-    axis plays it in :data:`DIRECTIONS` directions (:func:`turned`).
-
-    A sequence with slices is designed for one slice at the shortest TR,
-    which is one shot, and the TR and the scan time follow from the packets
-    the shot deals the slices into (:func:`packets`). The layout repeats the
-    shot once per slice of the largest packet.
-
-    Where the plugin declares the TR, the gradient layout is the heaviest
-    repetition of that design (:func:`grad_repetition`) over the TR: once,
-    or once per shot of the largest packet.
-
-    Raises
-    ------
-    ValueError
-        If the requested TR is shorter than one shot.
-    """
-    a = arguments(plugin, protocol)
-    one, repetitions = repetition(a)
-    scaled = UIParam.FLIP in plugin.protocol
-    banded = UIParam.EXSAT_MASK in plugin.protocol
-    timed = UIParam.TR in plugin.protocol
-    if "n_slices" not in a:
-        main = plugin.app(system, **(protocol.arguments | one))
-        _, duration = repetitions_of(main)
-        values = achieved(plugin, main)
-        grad = timed and grad_repetition(
-            main, "main", values[UIParam.TR], control=UIParam.TR
-        )
-        return Evaluation(
-            protocol.replace(values),
-            (dummies(a, duration) + repetitions) * duration,
-            rf_layout=rf_layout(main, scaled, banded=banded),
-            grad_layout=GradLayout.of([grad or None]),
-            sequence=main,
-        )
-    one |= {"n_slices": 1, "tr": None}
-    main = plugin.app(system, **(protocol.arguments | one))
-    shot, tr = main.definitions["TR"][0], a["tr"]
-    raster = system.block_duration_raster
-    if tr is not None and pp.round_to_raster(tr - shot, raster) < 0:
-        raise ValueError(
-            f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
-            f"{shot * 1e3:.3f} ms one slice takes"
-        )
-    sizes, cycles = packets(a["n_slices"], tr, shot, raster)
-    values = achieved(plugin, main)
-    if UIParam.TR in values:
-        values[UIParam.TR] = max(cycles)
-    grad = timed and grad_repetition(
-        main,
-        "main",
-        max(cycles),
-        copies=max(sizes),
-        control=UIParam.TR,
-    )
-    return Evaluation(
-        protocol.replace(values),
-        (dummies(a, max(cycles)) + repetitions) * sum(cycles),
-        rf_layout=rf_layout(
-            main, scaled, copies=max(sizes), period=max(cycles), banded=banded
-        ),
-        grad_layout=GradLayout.of([grad or None]),
-        sequence=main,
-    )
-
-
-def dummies(a: dict[str, Any], repetition_s: float) -> int:
+def dummies(args: dict[str, Any], repetition_s: float) -> int:
     """Return the dummy repetitions the sequence function plays before acquiring.
 
     Its ``n_dummy``, or where that is ``None`` as many as bring its steady
@@ -491,115 +392,26 @@ def dummies(a: dict[str, Any], repetition_s: float) -> int:
     (:func:`pypulseqpp.sequences.steady_state_dummies`), at its flip angle or,
     without one, a spin echo's 90 degrees.
     """
-    if a.get("n_dummy") is not None:
-        return int(a["n_dummy"])
+    if args.get("n_dummy") is not None:
+        return int(args["n_dummy"])
     return sequences.steady_state_dummies(
-        repetition_s, float(a.get("flip_angle_deg", 90.0))
+        repetition_s, float(args.get("flip_angle_deg", 90.0))
     )
 
 
-def waved(a: dict[str, Any]) -> bool:
+def waved(args: dict[str, Any]) -> bool:
     """Whether the arguments play wave-encoding gradients, under which the calibration region is acquired again without them first."""
-    return a.get("wave_amplitude", 0.0) > 0 and a.get("wave_cycles", 0) > 0
+    return args.get("wave_amplitude", 0.0) > 0 and args.get("wave_cycles", 0) > 0
 
 
-def _views(n: int, acceleration: int, n_acs: int, partial_fourier: float) -> int:
+def axis_views(n: int, acceleration: int, n_acs: int, partial_fourier: float) -> int:
+    """Return the lines a Cartesian axis of ``n`` plays: its calibration and imaging lines (:func:`pypulseqpp.make_cartesian_axis_sampling`)."""
     calibrating, imaging = pp.make_cartesian_axis_sampling(
         n, acceleration, n_acs, partial_fourier=partial_fourier
     )
     return len(calibrating) + len(imaging)
 
 
-def cartesian_2d(a: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """Centre and edge lines of a 2D Cartesian scan, and its lines."""
-    lines = _views(a["n_y"], a["ry"], a["n_acs_y"], a["partial_fourier_y"])
-    return {"n_dummy": 0} | extremes(a, "y"), lines
-
-
-def cartesian_3d(a: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """Centre and edge views of a 3D Cartesian scan, and its views.
-
-    Under the wave the views include the wave-free calibration region. The
-    views are counted with the app's ``sampling``, a lattice where it takes
-    none; the views designed are a lattice's (:func:`extremes`).
-    """
-    calibrating, imaging = pp.count_cartesian_plane_sampling(
-        (a["n_y"], a["n_z"]),
-        (a["ry"], a["rz"]),
-        (a["n_acs_y"], a["n_acs_z"]),
-        caipi_shift=a["caipi_shift"],
-        partial_fourier=(a["partial_fourier_y"], a["partial_fourier_z"]),
-        elliptical=a["elliptical_sampling"],
-        elliptical_acs=a["elliptical_acs"],
-        sampling=a.get("sampling", "lattice"),
-    )
-    references = calibrating if waved(a) else 0
-    one = {"n_dummy": 0} | extremes(a, "y", "z")
-    return one, references + calibrating + imaging
-
-
-def _nyquist_spokes(n: int) -> int:
+def nyquist_spokes(n: int) -> int:
     """Return the full spokes that sample a matrix of ``n`` at Nyquist."""
     return math.ceil(math.pi / 2 * n)
-
-
-def propeller_2d(a: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """One line of one blade of a 2D PROPELLER scan, and its lines.
-
-    A blade is ``blade_width`` lines and the Nyquist set is
-    ``ceil(pi * n / (2 * blade_width))`` blades, so a blade of one line has
-    the set of ``_nyquist_spokes(n)``, of which one in that many is played.
-    """
-    blades = math.ceil(math.pi * a["n"] / (2 * a["blade_width"]))
-    lines = len(range(0, blades, a["ry"])) * a["blade_width"]
-    one = {"n_dummy": 0, "blade_width": 1, "ry": turned(_nyquist_spokes(a["n"]))}
-    return one, lines
-
-
-def radial_2d(a: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """One spoke of a 2D radial scan, and its spokes."""
-    nyquist = _nyquist_spokes(a["n"])
-    spokes = len(range(0, nyquist, a["ry"]))
-    return {"n_dummy": 0, "ry": turned(nyquist)}, spokes
-
-
-def spiral_2d(a: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """One interleaf of a 2D spiral scan, and its interleaves."""
-    interleaves = len(range(0, a["n_shots"], a["ry"]))
-    return {"n_dummy": 0, "ry": turned(a["n_shots"])}, interleaves
-
-
-def stack_of_stars(a: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """One spoke at the centre and edge partitions of a stack of stars, and its views."""
-    nyquist = _nyquist_spokes(a["n"])
-    spokes = len(range(0, nyquist, a["ry"]))
-    partitions = _views(a["n_z"], a["rz"], a["n_acs_z"], a["partial_fourier_z"])
-    one = {"n_dummy": 0} | extremes(a, "z") | {"ry": turned(nyquist)}
-    return one, spokes * partitions
-
-
-def stack_of_blades(a: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """One line of one blade at the centre and edge partitions of a stack of blades, and its views.
-
-    The scan plays every ``ry``-th blade of the Nyquist set of ``ceil(pi n /
-    (2 blade_width))``, each of its ``blade_width`` lines at every acquired
-    partition. A blade of one line, with ``ry`` the size of its Nyquist set,
-    leaves the first blade and its one line.
-    """
-    width = a["blade_width"]
-    blades = len(range(0, math.ceil(math.pi * a["n"] / (2 * width)), a["ry"]))
-    partitions = _views(a["n_z"], a["rz"], a["n_acs_z"], a["partial_fourier_z"])
-    one = (
-        {"n_dummy": 0}
-        | extremes(a, "z")
-        | {"ry": turned(_nyquist_spokes(a["n"])), "blade_width": 1}
-    )
-    return one, blades * width * partitions
-
-
-def stack_of_spirals(a: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """One interleaf at the centre and edge partitions of a stack of spirals, and its views."""
-    interleaves = len(range(0, a["n_shots"], a["ry"]))
-    partitions = _views(a["n_z"], a["rz"], a["n_acs_z"], a["partial_fourier_z"])
-    one = {"n_dummy": 0} | extremes(a, "z") | {"ry": turned(a["n_shots"])}
-    return one, interleaves * partitions

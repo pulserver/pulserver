@@ -367,19 +367,6 @@ def test_a_stored_manifest_names_no_reconstruction(store):
     assert "recon" not in copies.manifest(copied)
 
 
-def test_a_plugin_declaring_recon_is_warned_and_ignored(tmp_path, store):
-    plugins = tmp_path / "plugins"
-    plugins.mkdir()
-    (plugins / "declared.py").write_text(
-        (PLUGINS / "tiny.py")
-        .read_text()
-        .replace("    app = tiny\n", "    app = tiny\n    recon = 'crash'\n")
-    )
-    with pytest.warns(DeprecationWarning, match="recon"):
-        design = generated(generate(store, "declared", {"TE": 5000}, plugins=plugins))
-    assert "recon" not in store.manifest(design)
-
-
 def test_an_edited_plugin_is_another_design_of_the_same_protocol(tmp_path, store):
     plugins = tmp_path / "plugins"
     plugins.mkdir()
@@ -698,6 +685,22 @@ def test_a_request_is_validated_and_designed_under_a_lowered_design_peak_b1(stor
     assert max(peaks) / seq.system.gamma * 1e6 <= held * (1 + 1e-6)
     assert seq.definitions["DesignMaxB1"][0] == pytest.approx(held)
     assert store.manifest(design)["design_max_b1_ut"] == pytest.approx(held)
+
+
+def test_a_module_peak_b1_ceiling_lengthens_the_pulse_of_that_module_only(store):
+    """A ceiling for the excitation module caps its pulse below the scan-wide peak B1."""
+    coil = {**LIMITS, "max_b1": 25.0}
+    capped = {**coil, "design_module_SpatialSelectiveExcitation_max_b1": 0.5}
+    design = generated(generate(store, "gre2d", {**GRE, "TE": 30000}, limits=capped))
+    seq = pp.io.read(store.directory(design) / "sequence.seq")
+    peaks = [
+        np.abs(seq.get_block(n).rf.signal).max()
+        for n in range(1, seq.num_blocks + 1)
+        if seq.get_block(n).rf is not None
+    ]
+    held = pp.MAX_B1_DERATE * 0.5
+    assert max(peaks) / seq.system.gamma * 1e6 <= held * (1 + 1e-6)
+    assert seq.definitions["DesignMaxB1"][0] == pytest.approx(pp.MAX_B1_DERATE * 25.0)
 
 
 def test_every_file_records_the_gradient_amplitude_and_peak_b1_it_was_designed_under(

@@ -6,6 +6,7 @@ __all__ = ["RigidMotion"]
 
 import argparse
 from collections.abc import Callable, Sequence
+from typing import Literal
 
 import numpy as np
 
@@ -14,8 +15,12 @@ class RigidMotion:
     """A subject moving as a rigid body.
 
     At time ``t``, in s from the start of the scan, the point ``p`` of the
-    subject at rest lies at ``R(t) (p - centre) + centre + offset(t)``, every
-    vector along the physical axes, in m. The receive coils stay fixed in the
+    subject at rest lies at ``R(u) (p - centre) + centre + offset(u)``, with
+    ``u = t - start``, from ``start`` on, and at ``p`` before it; every vector
+    along the physical axes, in m. The pose is continuous at ``start`` where
+    the model is at rest at ``u = 0``, as :meth:`jumps` and the virtual
+    scanner's ``--nod``, ``--drift`` and ``--jumps`` options are. The receive
+    coils stay fixed in the
     physical frame while the subject moves: the virtual scanner receives each
     point at the place its pose moves it to.
 
@@ -27,6 +32,19 @@ class RigidMotion:
         ``offset(t)``, a translation of ``(3,)`` metres; none without one.
     centre : Sequence[float], default=(0.0, 0.0, 0.0)
         The point ``rotation`` turns about, in m; the origin by default.
+    start : float | Literal['imaging'], default=0.0
+        When the subject starts moving, in s from the start of the scan.
+        ``'imaging'`` is the first imaging excitation of the sequence the
+        virtual scanner plays: the last excitation at or before the first
+        readout of the chain's last file that reads out, within that file, or
+        that readout's start where none precedes it.
+        :class:`~pulserver.virtual.FourierPlayer` takes it from the sequence's
+        timeline; :meth:`transform` refuses it.
+
+    Raises
+    ------
+    ValueError
+        If ``start`` is a string other than ``'imaging'``.
 
     Examples
     --------
@@ -42,6 +60,14 @@ class RigidMotion:
     >>> motion = RigidMotion(nod, lambda t: [0.0, 0.0, 1e-3 * t / 60.0])
     >>> motion(1.0, np.array([[0.0, 0.1, 0.0]])).round(5)
     array([[0.     , 0.09994, 0.00351]])
+
+    The same subject at rest for the first 10 s:
+
+    >>> later = RigidMotion(nod, lambda t: [0.0, 0.0, 1e-3 * t / 60.0], start=10.0)
+    >>> later(5.0, np.array([[0.0, 0.1, 0.0]])).round(5)
+    array([[0. , 0.1, 0. ]])
+    >>> later(11.0, np.array([[0.0, 0.1, 0.0]])).round(5)
+    array([[0.     , 0.09994, 0.00351]])
     """
 
     def __init__(
@@ -49,10 +75,17 @@ class RigidMotion:
         rotation: Callable[[float], np.ndarray] | None = None,
         offset: Callable[[float], Sequence[float]] | None = None,
         centre: Sequence[float] = (0.0, 0.0, 0.0),
+        *,
+        start: float | Literal["imaging"] = 0.0,
     ) -> None:
+        if isinstance(start, str) and start != "imaging":
+            raise ValueError(
+                f"a motion starts at a time in s or at 'imaging', not {start!r}"
+            )
         self.rotation = rotation
         self.offset = offset
         self.centre = np.asarray(centre, dtype=float)
+        self.start = start if isinstance(start, str) else float(start)
 
     @classmethod
     def jumps(
@@ -87,17 +120,32 @@ class RigidMotion:
         return cls(lambda t: turns[pose(t)], lambda t: shifts[pose(t)], centre)
 
     def transform(self, t: float) -> tuple[np.ndarray, np.ndarray]:
-        """Return ``(R, shift)``, with which the point ``p`` at rest lies at ``R @ p + shift`` at ``t``."""
+        """Return ``(R, shift)``, with which the point ``p`` at rest lies at ``R @ p + shift`` at ``t``.
+
+        Raises
+        ------
+        ValueError
+            If ``start`` is ``'imaging'``, or ``R`` is not a ``(3, 3)``
+            rotation.
+        """
+        if isinstance(self.start, str):
+            raise ValueError(
+                "a motion that starts at 'imaging' takes its start from the "
+                "sequence the virtual scanner plays"
+            )
+        if t < self.start:
+            return np.eye(3), np.zeros(3)
+        elapsed = t - self.start
         turn = np.eye(3)
         if self.rotation is not None:
-            turn = np.asarray(self.rotation(t), dtype=float)
+            turn = np.asarray(self.rotation(elapsed), dtype=float)
             if turn.shape != (3, 3) or not np.allclose(
                 turn @ turn.T, np.eye(3), atol=1e-9
             ):
                 raise ValueError(f"the rotation at {t} s is not a (3, 3) rotation")
         shift = self.centre - turn @ self.centre
         if self.offset is not None:
-            shift = shift + np.asarray(self.offset(t), dtype=float)
+            shift = shift + np.asarray(self.offset(elapsed), dtype=float)
         return turn, shift
 
     def __call__(self, t: float, positions: np.ndarray) -> np.ndarray:
@@ -148,13 +196,23 @@ def motion_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def subject_motion(args: argparse.Namespace) -> RigidMotion | None:
+def subject_motion(
+    args: argparse.Namespace, start: float | Literal["imaging"] = 0.0
+) -> RigidMotion | None:
     """Return the motion ``--nod``, ``--drift`` and ``--jumps`` describe, composed in that order; None without any.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        The options :func:`motion_arguments` adds, each None where not given.
+    start : float | Literal['imaging'], default=0.0
+        When the motion starts, as :class:`RigidMotion` takes it.
 
     Raises
     ------
     ValueError
-        If a nod's period or the jumps' rate is not above zero.
+        If a nod's period or the jumps' rate is not above zero, or ``start``
+        is a string other than ``'imaging'``.
     """
     parts = []
     if args.nod is not None:
@@ -181,7 +239,8 @@ def subject_motion(args: argparse.Namespace) -> RigidMotion | None:
     if not parts:
         return None
     if len(parts) == 1:
-        return parts[0]
+        (part,) = parts
+        return RigidMotion(part.rotation, part.offset, part.centre, start=start)
 
     def composed(t: float) -> tuple[np.ndarray, np.ndarray]:
         turn, shift = np.eye(3), np.zeros(3)
@@ -190,4 +249,4 @@ def subject_motion(args: argparse.Namespace) -> RigidMotion | None:
             turn, shift = r @ turn, r @ shift + s
         return turn, shift
 
-    return RigidMotion(lambda t: composed(t)[0], lambda t: composed(t)[1])
+    return RigidMotion(lambda t: composed(t)[0], lambda t: composed(t)[1], start=start)

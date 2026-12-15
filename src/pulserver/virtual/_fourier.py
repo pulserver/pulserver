@@ -4,10 +4,11 @@ from __future__ import annotations
 
 __all__ = ["FourierPlayer", "simulate"]
 
+import copy
 import logging
 import math
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -148,6 +149,12 @@ _B_STEP = 1e3
 _PERIODS = 64
 
 # The cache's RF uses.
+#: Points an entry holds across the thinnest slab an excitation selects, at
+#: least: a cube wider than a quarter of the slab is split along its normal, so
+#: that a subject moving through the slab by less than a cube is excited as
+#: continuous tissue rather than plane by plane.
+_SLAB_SAMPLES = 4
+
 _EXCITATION = 1
 _REFOCUSING = 2
 
@@ -187,7 +194,9 @@ class FourierPlayer:
     seq_path : Path | str
         The first file of the sequence's chain, beside its cache.
     tissue : Tissue
-        The phantom's tissue.
+        The phantom's tissue. An entry wider than a quarter of the thinnest
+        slab an excitation selects is played as :data:`_SLAB_SAMPLES` points
+        across it.
     cache_ext : str, default='.pseg'
         The extension of the cache beside each file.
     rotation : np.ndarray, default=None
@@ -212,7 +221,8 @@ class FourierPlayer:
         the physical frame: each readout is received with the sensitivities
         at the places its pose, held to :data:`_COIL_TURN` and
         :data:`_COIL_SHIFT`, moves the subject's points to. Relaxation and the
-        transmit field follow the subject.
+        transmit field follow the subject. A ``start`` of ``'imaging'`` is
+        taken from this sequence's timeline.
     girf : Girf, default=None
         The impulse response the gradients play through.
     noise : ReceiveNoise, default=None
@@ -256,6 +266,7 @@ class FourierPlayer:
             None if physiology is None else _physiological(timeline, physiology)
         )
         events = _events(timeline)
+        tissue = _across_slab(tissue, timeline)
         everything = _Entries.of(tissue, self.device)
         voxel = _voxel(timeline, everything, tissue.spacing)
         _warn_if_coarse(tissue, timeline.readouts.reach.max(axis=0, initial=0.0))
@@ -265,6 +276,13 @@ class FourierPlayer:
         shifted = _shifted(timeline, events, voxel, spanned)
         self._receive = tissue.receive
         self._poses = self._receiving = None
+        if motion is not None and motion.start == "imaging":
+            motion = copy.copy(motion)
+            motion.start = _imaging_start(timeline)
+            _log.info(
+                "the subject starts moving at the first imaging excitation, %.6f s",
+                motion.start,
+            )
         if motion is not None:
             echoes = _echo_poses(timeline, motion)
             self._poses = _poses(timeline, echoes, self.device)
@@ -819,9 +837,12 @@ def simulate(
 def _physiological(
     timeline: Timeline, field: PhysiologicalField
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return each readout's offset (Hz) at its excitation, its first sample's start from that excitation (s) and its dwell (s).
+    """Return each readout's offset (Hz) at its excitation, how long its first sample's start has precessed unrefocused (s) and its dwell (s).
 
-    A readout before the first excitation takes no offset.
+    The precession runs from the excitation, mirrored about each refocusing
+    pulse since (:meth:`Timeline.unrefocused_us`), so a spin echo refocuses
+    the offset at its echo. A readout before the first excitation takes no
+    offset.
     """
     readouts, pulses, played = timeline.readouts, timeline.pulses, timeline.played
     excitations = pulses.time_us[pulses.use == _EXCITATION]
@@ -832,7 +853,26 @@ def _physiological(
     excited = last >= 0
     fired_us = np.where(excited, excitations[np.clip(last, 0, None)], start_us)
     offset_hz = np.where(excited, field(1e-6 * fired_us), 0.0)
-    return offset_hz, 1e-6 * (start_us - fired_us), dwell_s
+    precessed_us = np.nan_to_num(timeline.unrefocused_us(start_us))
+    return offset_hz, 1e-6 * np.where(excited, precessed_us, 0.0), dwell_s
+
+
+def _imaging_start(timeline: Timeline) -> float:
+    """Return the first imaging excitation, in s from the start of the scan, as :class:`RigidMotion` defines it; 0 where nothing reads out."""
+    readouts, pulses, played = timeline.readouts, timeline.pulses, timeline.played
+    if not len(readouts):
+        return 0.0
+    files = played["subsequence"].astype(np.int64)
+    reading = files[readouts.block]
+    block = readouts.block[np.argmax(reading == reading.max())]
+    start_us = timeline.starts_us[block] + float(played["adc_delay_us"][block])
+    excited = (
+        (pulses.use == _EXCITATION)
+        & (files[pulses.block] == files[block])
+        & (pulses.time_us <= start_us)
+    )
+    times_us = pulses.time_us[excited]
+    return 1e-6 * float(times_us[-1] if times_us.size else start_us)
 
 
 def _echo_poses(
@@ -1049,6 +1089,65 @@ def _events(timeline: Timeline) -> _Events:
     time_us = np.concatenate([pulses.time_us, readouts.echo_us])
     order = np.lexsort((kind, time_us))
     return _Events(kind[order], index[order], block[order], time_us[order])
+
+
+def _across_slab(tissue: Tissue, timeline: Timeline) -> Tissue:
+    """Return ``tissue`` with each entry split into points :data:`_SLAB_SAMPLES` to the thinnest slab an excitation selects.
+
+    The slab's width is its profile at half the flip on resonance, along the
+    physical normal of its selection gradient; non-selective pulses select
+    none. A cube wider than ``width / _SLAB_SAMPLES`` along that normal becomes
+    that many points evenly across it, each with an equal share of its proton
+    density and its other properties, frequency included. A tissue whose
+    entries do not span the normal, such as a planar phantom, is returned
+    unchanged.
+    """
+    pulses = timeline.pulses
+    width, normal = math.inf, None
+    for at in np.flatnonzero(pulses.use == _EXCITATION):
+        if pulses.trace[at] >= 0:
+            across = float(pulses.traces[pulses.trace[at]].width)
+            direction = np.asarray(pulses.direction[at], dtype=float)
+        else:
+            gradient = np.asarray(pulses.gradient[at], dtype=float)
+            strength = float(np.linalg.norm(gradient))
+            if strength == 0.0:
+                continue
+            detuning, ratio = pulses.profiles[pulses.profile[at]]
+            half = detuning[ratio >= 0.5]
+            across = float(half[-1] - half[0]) / strength if half.size else 0.0
+            direction = gradient / strength
+        if 0.0 < across < width:
+            width, normal = across, direction / np.linalg.norm(direction)
+    if normal is None or not np.any(np.abs(np.asarray(tissue.axes) @ normal) > 1e-6):
+        return tissue
+    count = math.ceil(_SLAB_SAMPLES * tissue.spacing / width * (1.0 - 1e-9))
+    if count < 2:
+        return tissue
+    steps = ((np.arange(count) + 0.5) / count - 0.5) * tissue.spacing
+    positions = np.asarray(tissue.positions, dtype=float)
+    split = (positions[:, None, :] + steps[None, :, None] * normal).reshape(-1, 3)
+
+    def repeated(values):
+        return None if values is None else np.repeat(np.asarray(values), count, axis=0)
+
+    _log.info(
+        "each tissue entry split into %d points across the %.3g mm slab it is "
+        "excited in",
+        count,
+        1e3 * width,
+    )
+    return replace(
+        tissue,
+        positions=split,
+        density=repeated(tissue.density) / count,
+        t1=repeated(tissue.t1),
+        t2=repeated(tissue.t2),
+        t2_prime=repeated(tissue.t2_prime),
+        frequency=repeated(tissue.frequency),
+        transmit=repeated(tissue.transmit),
+        diffusion=repeated(tissue.diffusion),
+    )
 
 
 def _warn_if_coarse(tissue: Tissue, reach: np.ndarray) -> bool:

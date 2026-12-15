@@ -18,7 +18,7 @@ from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
 
 from pulserver import ir, virtual
 from pulserver.virtual import _fourier
-from pulserver.virtual._motion import _rotation
+from pulserver.virtual._motion import _rotation, subject_motion
 from pulserver.virtual._timeline import Timeline
 from pulserver.virtual._tissue import transmitted
 
@@ -881,6 +881,131 @@ def test_a_subject_that_jumps_holds_each_pose_until_its_next_move():
         np.testing.assert_allclose(turn @ turn.T, np.eye(3), atol=1e-12)
 
 
+#: A motion model at rest at zero, turning about and drifting from a centre
+#: off the isocentre.
+_CENTRE = np.array([0.01, -0.02, 0.0])
+
+
+def _turning(t):
+    return _rotation(np.array([0.1 * t, 0.0, 0.05 * t]))
+
+
+def _drifting(t):
+    return np.array([1e-3 * t, 0.0, -2e-3 * t])
+
+
+def test_a_motion_without_a_start_plays_its_model_from_the_start_of_the_scan():
+    motion = virtual.RigidMotion(_turning, _drifting, _CENTRE)
+
+    assert motion.start == 0.0
+    for t in (0.0, 0.5, 7.0):
+        turn, shift = motion.transform(t)
+        np.testing.assert_array_equal(turn, _turning(t))
+        np.testing.assert_allclose(
+            shift, _CENTRE - _turning(t) @ _CENTRE + _drifting(t), atol=1e-15
+        )
+
+
+def test_a_motion_holds_the_subject_at_rest_before_its_start():
+    motion = virtual.RigidMotion(_turning, _drifting, _CENTRE, start=2.0)
+
+    for t in (0.0, 1.0, 2.0 - 1e-9):
+        turn, shift = motion.transform(t)
+        np.testing.assert_array_equal(turn, np.eye(3))
+        np.testing.assert_array_equal(shift, np.zeros(3))
+
+
+def test_a_motion_plays_its_model_from_its_start_continuously():
+    model = virtual.RigidMotion(_turning, _drifting, _CENTRE)
+    motion = virtual.RigidMotion(_turning, _drifting, _CENTRE, start=2.0)
+
+    for t in (2.0, 2.5, 7.0):
+        for moved, modelled in zip(
+            motion.transform(t), model.transform(t - 2.0), strict=True
+        ):
+            np.testing.assert_allclose(moved, modelled, atol=1e-15)
+    for rest, started in zip(
+        motion.transform(2.0 - 1e-9), motion.transform(2.0), strict=True
+    ):
+        np.testing.assert_allclose(started, rest, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        SimpleNamespace(nod=(2.0, 4.0), drift=None, jumps=None),
+        SimpleNamespace(nod=(2.0, 4.0), drift=(0.0, 0.0, 1.0), jumps=(0.5, 1.0, 1.0)),
+    ],
+    ids=["nod", "composed"],
+)
+def test_a_subjects_motion_from_a_start_is_its_motion_from_zero_delayed(options):
+    model, motion = subject_motion(options), subject_motion(options, start=3.0)
+
+    np.testing.assert_array_equal(motion.transform(1.0)[0], np.eye(3))
+    np.testing.assert_array_equal(motion.transform(1.0)[1], np.zeros(3))
+    for t in (3.0, 4.0, 9.5):
+        for moved, modelled in zip(
+            motion.transform(t), model.transform(t - 3.0), strict=True
+        ):
+            np.testing.assert_allclose(moved, modelled, atol=1e-15)
+
+
+def test_a_motion_starts_at_a_time_or_at_imaging():
+    with pytest.raises(ValueError, match="imaging"):
+        virtual.RigidMotion(start="later")
+    with pytest.raises(ValueError, match="takes its start from the sequence"):
+        virtual.RigidMotion(start="imaging").transform(0.0)
+
+
+def test_imaging_starts_at_the_excitation_of_the_last_files_first_readout(
+    converted,
+):
+    timeline = Timeline(converted / "dedup_gre_pair.seq")
+    readouts, played = timeline.readouts, timeline.played
+    files = played["subsequence"][readouts.block]
+    first = int(np.argmax(files == files.max()))
+    block = readouts.block[first]
+    dwell = 1e-9 * float(played["adc_dwell_ns"][block])
+
+    start = _fourier._imaging_start(timeline)
+
+    assert files.max() == 1
+    assert timeline.starts_us[np.argmax(played["subsequence"] == 1)] <= 1e6 * start
+    # The fixture's echo time, TE in its definitions, is 5 ms.
+    assert 1e-6 * readouts.echo_us[first] - start == pytest.approx(5e-3, abs=dwell)
+
+
+def test_a_subject_at_rest_until_imaging_moves_only_in_the_last_file(converted):
+    path = converted / "dedup_gre_pair.seq"
+    tissue = virtual.Phantom(_POSED).tissue(1e-3)
+    timeline = Timeline(path)
+    last = timeline.played["subsequence"][timeline.readouts.block] == 1
+
+    def acquired(start=None):
+        # A shift: a turn would widen the k-space, and so the grid, of the
+        # readouts at rest too.
+        motion = None
+        if start is not None:
+            motion = virtual.RigidMotion(
+                offset=lambda t: [0.004, -0.003, 0.0], start=start
+            )
+        return virtual.simulate(path, tissue, device="cpu", motion=motion)
+
+    def joined(readouts, chosen):
+        return np.concatenate(list(itertools.compress(readouts, chosen)), axis=1)
+
+    still = acquired()
+    imaging = acquired("imaging")
+    timed = acquired(_fourier._imaging_start(timeline))
+
+    rest, moved = joined(still, ~last), joined(still, last)
+    assert np.linalg.norm(joined(imaging, ~last) - rest) <= 1e-6 * np.linalg.norm(rest)
+    assert np.linalg.norm(joined(imaging, last) - moved) > 1e-2 * np.linalg.norm(moved)
+    given = np.concatenate(timed, axis=1)
+    resolved = np.concatenate(imaging, axis=1)
+    assert np.linalg.norm(resolved - given) <= 1e-4 * np.linalg.norm(given)
+
+
 def test_a_delaying_girf_plays_the_moment_its_delay_later(converted):
     delay_s = 20e-6
     plain = Timeline(converted / "gre_2d_3sl.seq")
@@ -1095,6 +1220,41 @@ def test_a_constant_physiological_field_shifts_the_readouts_as_a_frequency_offse
     seq.add_block(pp.make_block_pulse(np.pi / 6, duration=2e-4, system=system))
     seq.add_block(pp.make_adc(64, duration=6.4e-3, system=system))
     path = tmp_path / "fid.seq"
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+    ppm = 0.2
+
+    def disk(shift_ppm):
+        return virtual.Phantom(
+            [
+                virtual.Ellipse(
+                    (0.0, 0.0, 0.0), (0.02, 0.02), t1=1.0, t2=0.1, shift_ppm=shift_ppm
+                )
+            ]
+        ).tissue(4e-3, field_t=3.0)
+
+    shifted = virtual.simulate(path, disk(ppm), device="cpu")
+    offset_hz = ppm * 1e-6 * SYSTEM.gamma * SYSTEM.B0
+    steady = virtual.PhysiologicalField([offset_hz], [1e9], phases_rad=[np.pi / 2])
+    moved = virtual.simulate(path, disk(0.0), device="cpu", physiology=steady)
+
+    for a, b in zip(shifted, moved, strict=True):
+        np.testing.assert_allclose(b, a, atol=2e-3 * np.abs(a).max())
+
+
+def test_a_spin_echo_refocuses_a_constant_physiological_field_as_it_refocuses_a_frequency_offset(
+    tmp_path,
+):
+    system = pp.Opts(B0=3.0)
+    seq = pp.Sequence(system)
+    seq.add_block(pp.make_block_pulse(np.pi / 2, duration=2e-4, system=system))
+    seq.add_block(pp.make_delay(10e-3))
+    seq.add_block(
+        pp.make_block_pulse(np.pi, duration=2e-4, use="refocusing", system=system)
+    )
+    seq.add_block(pp.make_delay(6.8e-3))
+    seq.add_block(pp.make_adc(64, duration=6.4e-3, system=system))
+    path = tmp_path / "se.seq"
     seq.write(str(path))
     ir.convert(path, SYSTEM)
     ppm = 0.2
@@ -1454,3 +1614,62 @@ def test_the_same_play_of_the_same_tissue_reads_the_same_samples(tmp_path, devic
 
     first, second = play(), play()
     assert np.linalg.norm(second - first) <= 1e-6 * np.linalg.norm(first)
+
+
+def _thin_slice_gradient_echo(path, thickness_m, repetitions=12):
+    """A spoiled single-slice gradient echo of ``thickness_m``, written to ``path`` and converted."""
+    system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+    rf, gz, gz_rephase = pp.make_sinc_pulse(
+        flip_angle=np.radians(60.0),
+        duration=3e-3,
+        slice_thickness=thickness_m,
+        time_bw_product=4,
+        apodization=0.5,
+        system=system,
+        return_gz=True,
+    )
+    adc = pp.make_adc(64, duration=3.2e-3, system=system)
+    spoiler = pp.make_trapezoid("z", area=40.0 / thickness_m, system=system)
+    seq = pp.Sequence(system)
+    for _ in range(repetitions):
+        seq.add_block(rf, gz)
+        seq.add_block(gz_rephase)
+        seq.add_block(adc)
+        seq.add_block(spoiler)
+        seq.add_block(pp.make_delay(20e-3))
+    seq.write(str(path))
+    ir.convert(path, SYSTEM)
+    return path
+
+
+@pytest.mark.parametrize("offset_m", [2.5e-4, 5e-4])
+def test_a_slice_thinner_than_the_tissues_cubes_moved_through_uniform_tissue_keeps_its_signal(
+    tmp_path, offset_m
+):
+    path = _thin_slice_gradient_echo(tmp_path / "thin.seq", 0.8e-3)
+    grid = np.arange(-4, 5) * 1e-3
+    positions = np.stack(np.meshgrid(grid, grid, grid, indexing="ij"), -1).reshape(
+        -1, 3
+    )
+    count = len(positions)
+    tissue = virtual.Tissue(
+        positions=positions,
+        density=np.full(count, 1e-9),
+        t1=np.full(count, 1.0),
+        t2=np.full(count, 0.05),
+        t2_prime=np.full(count, np.inf),
+        frequency=np.zeros(count),
+        spacing=1e-3,
+        axes=np.eye(3),
+        transmit=None,
+        receive=lambda points: None,
+        coils=1,
+    )
+
+    def last_echo(shift_m):
+        motion = virtual.RigidMotion(offset=lambda t: [0.0, 0.0, shift_m])
+        readouts = virtual.simulate(path, tissue, device="cpu", motion=motion)
+        return np.abs(readouts[-1]).max()
+
+    still = last_echo(0.0)
+    assert abs(last_echo(offset_m) / still - 1.0) < 0.05

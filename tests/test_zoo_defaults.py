@@ -3,14 +3,12 @@
 import itertools
 import math
 
-import pypulseqpp as pp
 import pytest
 from _host import OPTION_VARIANTS, needs_blochsim, shipped_options
 
 from pulserver import _plugins
-from pulserver.design import Protocol, load_plugin
+from pulserver.design import load_plugin
 from pulserver.host._limits import design_system
-from pulserver.protocol import TRPreset
 
 SHIPPED = sorted(path.stem for path in _plugins.SEQUENCES.glob("*.py"))
 
@@ -71,25 +69,6 @@ def test_the_default_protocol_of_every_variant_is_feasible(variant, scanner):
     validation = plugin.validate(design_system(SCANNERS[scanner]), {})
 
     assert validation.valid, validation.info
-
-
-@pytest.mark.parametrize("name", ["mprage3d", "fse3d"])
-def test_a_navigated_scan_at_its_shortest_tr_plays_its_navigators(name):
-    """The shortest TR of a scan asking for motion correction holds a navigator."""
-    system = design_system(SCANNERS["3T-body"])
-    small = {"nx": 64, "ny": 32, "nslices": 16, "TR": TRPreset.MINIMUM}
-
-    def excitations(options):
-        plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
-        wire = {k: e.value for k, e in plugin.listing().items() if e.editable}
-        protocol = Protocol.from_wire(plugin.protocol, wire | small, system)
-        designed = plugin.generate(system, protocol)
-        main = designed if isinstance(designed, pp.Sequence) else designed[-1]
-        instances = main.rf_instances()
-        uses = [d.use for d in instances.definitions]
-        return sum(uses[n] == "excitation" for n in instances.definition)
-
-    assert excitations({"navigator": True}) > excitations({})
 
 
 @pytest.mark.parametrize("name", [n for n in SHIPPED if shipped_options(n)])

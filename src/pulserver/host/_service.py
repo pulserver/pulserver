@@ -6,8 +6,9 @@ the designs it adds to a :class:`~pulserver.host.DesignStore` and, under a
 warm server, what the server keeps for the calls after it
 (:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the
 RF a plugin lists, the slew rate each request was lowered to, whether a
-plugin's TR may be padded, what a plugin keeps of its own, such as the effective TE and RMS angle of a solved echo train,
-and the SLR pulses pypulseqpp designed.
+plugin's TR may be padded, the module-role plans of a derated peak B1, what
+a plugin keeps of its own, such as the effective TE and RMS angle of a solved
+echo train, and the SLR pulses pypulseqpp designed.
 """
 
 from __future__ import annotations
@@ -42,7 +43,13 @@ from ..design import (
     load_plugin,
 )
 from ..design._plugin import requested_options
-from ..ir._checks import _RASTERS, enables_pmc
+from ..ir._checks import (
+    _RASTERS,
+    RESONANCE_WINDOW,
+    _resonance,
+    enables_pmc,
+    played_over,
+)
 from ..ir._convert import _payload, _played_time, _read_chain, _write_cache
 from ..mrd._sequence import designed_chain
 from ..protocol import (
@@ -59,7 +66,7 @@ from ..protocol import (
     prescribed_offset,
     prescribed_rotation,
 )
-from . import _memo, _slew
+from . import _b1_roles, _memo, _slew
 from ._blocks import import_averages, parse_import
 from ._limits import design_system, follows_poses, split_limits
 from ._padding import pads_tr
@@ -235,6 +242,10 @@ def validate(
     the request is evaluated again at a lower slew rate while that sequence
     exceeds the nerve-stimulation or slew-rate limit, as :func:`generate`
     designs it, and the slew rate it ends at is where :func:`generate` starts.
+    A derated peak B1 is split across module roles by the last plan of the
+    plugin variant (:func:`_by_role`); with ``plan_b1_roles`` set among the
+    limits, the request is planned afresh and no kept reply answers it, as an
+    interpreter warms the plan.
 
     Under a warm server the reply is kept, and replied again to the same call
     while the plugin file, what it holds and the files the limits name are
@@ -243,17 +254,20 @@ def validate(
     and, for a plugin whose hooks take ``exam``, the files of the exam's
     cache are.
     """
+    limits = dict(limits)
+    planning = bool(limits.pop(_b1_roles.PLAN, 0))
     limits = _read(limits)
     key = _call_key(
         "validate", plugins, plugin, limits, block, rf_layout, grad_layout, tr_padding
     )
-    kept = _kept_validation(key, exam)
+    kept = None if planning else _kept_validation(key, exam)
     if kept is not None:
         return kept
     variant = _variant(plugins, plugin, block)
     listing = _listing(variant)
     request = _request(block, listing)
-    validation = _validated(variant, limits, request, exam, lower=True)
+    designed = _by_role(variant, limits, request, exam, fresh=planning)
+    validation = _validated(variant, designed, request, exam, lower=True)
     listed: list[float] = []
     if rf_layout and validation.valid and validation.rf_layout is not None:
         default = _listed_rf(variant, limits)
@@ -267,12 +281,104 @@ def validate(
         rf_layout=rf_layout,
         listed_peak_hz=listed,
         grad_layout=grad_layout,
-        tr_padding=_tr_padding(variant, limits)
+        tr_padding=_tr_padding(variant, designed)
         if tr_padding and validation.valid
         else None,
     )
     _keep_validation(key, reply, variant, limits, request, exam)
     return reply
+
+
+def _by_role(
+    variant: _Variant,
+    limits: Mapping[str, Any],
+    request: Mapping[ProtocolKey, Any],
+    exam: str | None,
+    fresh: bool = True,
+) -> dict[str, Any]:
+    """Return ``limits`` with a derated peak B1 split across module roles (:func:`_b1_roles.split`).
+
+    The plan of a request is kept by :func:`_b1_roles.plan_key` for the life
+    of the process and, under a warm server, for the calls after it
+    (:mod:`pulserver.host._memo`). Without ``fresh``, as for a validation, a
+    request not planned before takes the last plan of its plugin variant, so
+    a protocol edit costs no extra evaluation; the first request of a variant
+    is planned.
+    """
+    if not limits.get(_b1_roles.KEY):
+        return dict(limits)
+    family = json.dumps([repr(variant), _mtimes(variant)])
+
+    def planned() -> _b1_roles.Plan | None:
+        key = _b1_roles.plan_key(variant, _mtimes(variant), limits, request, exam)
+        found, plan = _kept_plan(_PLANS, _ROLE_PLAN, key)
+        if not found and not fresh:
+            found, plan = _kept_plan(_LAST_PLANS, _LAST_ROLE_PLAN, family)
+            if found:
+                return plan
+        if not found:
+            scanner = _plugin(variant)
+            plan = _b1_roles.plan(
+                scanner, limits, request, exam, _any_rotation(limits, scanner)
+            )
+            _keep_plan(_PLANS, _ROLE_PLAN, key, plan)
+        _keep_plan(_LAST_PLANS, _LAST_ROLE_PLAN, family, plan)
+        return plan
+
+    return _b1_roles.split(limits, planned)
+
+
+#: The role plans of the requests a derated peak B1 was split for, oldest first.
+_PLANS: dict[str, _b1_roles.Plan | None] = {}
+_PLANS_KEPT = 256
+#: The last plan of each plugin variant, which a validation not planned takes.
+_LAST_PLANS: dict[str, _b1_roles.Plan | None] = {}
+
+
+def _kept_plan(
+    memory: dict[str, _b1_roles.Plan | None], kind: str, key: str
+) -> tuple[bool, _b1_roles.Plan | None]:
+    """Return whether a role plan is kept under ``key``, in this process or by the server's earlier calls, and the plan."""
+    if key in memory:
+        return True, memory[key]
+    found, entry = _memo.read(kind, key)
+    if not found:
+        return False, None
+    plan = (
+        None
+        if entry is None
+        else _b1_roles.Plan(
+            slack=dict(entry["slack"]),
+            critical=tuple(entry["critical"]),
+            share=float(entry["share"]),
+            rest_peak=float(entry["rest_peak"]),
+        )
+    )
+    memory[key] = plan
+    return True, plan
+
+
+def _keep_plan(
+    memory: dict[str, _b1_roles.Plan | None],
+    kind: str,
+    key: str,
+    plan: _b1_roles.Plan | None,
+) -> None:
+    if key not in memory and len(memory) >= _PLANS_KEPT:
+        memory.pop(next(iter(memory)))
+    memory[key] = plan
+    _memo.write(
+        kind,
+        key,
+        None
+        if plan is None
+        else {
+            "slack": dict(plan.slack),
+            "critical": list(plan.critical),
+            "share": plan.share,
+            "rest_peak": plan.rest_peak,
+        },
+    )
 
 
 def _tr_padding(variant: _Variant, limits: Mapping[str, Any]) -> bool:
@@ -365,6 +471,7 @@ def generate(
     scanner = _plugin(variant)
     if not scanner.reads_exam:
         exam = None
+    limits = _by_role(variant, limits, request, exam)
     strict = _declares_strict(scanner)
     remembered = _slew.key(variant, limits, request)
     ceiling = None if strict else _searched(variant, limits, request, exam)
@@ -1062,7 +1169,38 @@ def _validated(
         _LOWERED.put(remembered, ceiling)
         _LOWERED.put(family, _next(family, tried, ceiling, limit))
         validation = _with_segment_timing(validation, sequence, limits)
+        validation = _with_resonance(validation, sequence, limits)
     return validation
+
+
+def _with_resonance(
+    validation: Validation, sequence: Any, limits: Mapping[str, Any]
+) -> Validation:
+    """Return ``validation`` refused where the representative sequence, played without end, drives a forbidden band.
+
+    The representative is repeated until it spans two resonance windows, so a
+    repetition shorter than a window is read as the steady train the scan
+    plays, and read in the prescribed frame as the check at download reads
+    the scan, naming the band and the periods that clear it. Nothing changes
+    without bands or a sequence.
+    """
+    if sequence is None:
+        return validation
+    system, _, checked = split_limits(limits)
+    if not checked.bands:
+        return validation
+    opts = copy.copy(system)
+    for name in _RASTERS:
+        setattr(opts, name, getattr(sequence, name))
+    problems = _resonance(
+        played_over(sequence, 2.0 * RESONANCE_WINDOW),
+        opts,
+        checked,
+        prescribed_rotation(validation.values),
+    )
+    if not problems:
+        return validation
+    return Validation(False, None, "; ".join(problems), validation.values)
 
 
 def _with_segment_timing(
@@ -1193,8 +1331,7 @@ def _any_rotation(limits: Mapping[str, Any], scanner: SequencePlugin) -> bool:
     """Whether ``scanner`` is designed for every rotation: the site follows poses and its sequence asks for them.
 
     A sequence function states that it sets ``EnablePmc`` by an
-    ``enable_pmc`` attribute, as :func:`pulserver._zoo._pmc.navigated` sets
-    it, on itself or on any function it wraps.
+    ``enable_pmc`` attribute, on itself or on any function it wraps.
     """
     if not follows_poses(limits):
         return False
@@ -1267,6 +1404,8 @@ def _unlisted(listed: _ListedRf, unavailable: str) -> str | None:
 _REPLIES = "reply"
 _LISTED_RF = "listed-rf"
 _PADDING = "tr-padding"
+_ROLE_PLAN = "b1-role-plan"
+_LAST_ROLE_PLAN = "b1-role-last-plan"
 
 
 def _limits_key(limits: Mapping[str, Any]) -> list[Any]:

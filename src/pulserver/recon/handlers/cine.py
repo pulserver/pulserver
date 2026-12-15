@@ -276,13 +276,6 @@ class Readouts:
         )
 
 
-def _centred_fft(x: Any, dim: int, inverse: bool = False) -> Any:
-    """Return the orthonormal centred DFT of ``x`` along ``dim``, sample ``n // 2`` the centre (:func:`bartorch.fft`)."""
-    import bartorch
-
-    return bartorch.fft(x, dim, inverse=inverse, unitary=True).reshape(x.shape)
-
-
 def acquired_lines(kspace: Any) -> slice:
     """Return the span of phase-encode lines that any frame of k-space ``(coils, frames, y, x)`` samples."""
     sampled = (kspace.abs().sum(dim=(0, 1, 3)) > 0).nonzero().flatten()
@@ -314,6 +307,8 @@ def maps_resampled(maps: Any, lines: slice, samples: int) -> Any:
     """
     import math
 
+    import bartorch
+
     ny, nx = maps.shape[-2:]
     if nx > samples:
         start = nx // 2 - samples // 2
@@ -321,8 +316,8 @@ def maps_resampled(maps: Any, lines: slice, samples: int) -> Any:
     kept = lines.stop - lines.start
     if kept == ny:
         return maps.contiguous()
-    spectrum = _centred_fft(maps, -2)[..., lines, :]
-    return _centred_fft(spectrum, -2, inverse=True) * math.sqrt(kept / ny)
+    spectrum = bartorch.fft(maps, -2, unitary=True)[..., lines, :].contiguous()
+    return bartorch.fft(spectrum, -2, inverse=True, unitary=True) * math.sqrt(kept / ny)
 
 
 def phase_encodes_padded(image: Any, lines: slice, n_lines: int) -> Any:
@@ -332,15 +327,16 @@ def phase_encodes_padded(image: Any, lines: slice, n_lines: int) -> Any:
     outside it are zero, so the frames are sinc-interpolated to the
     acquisition's matrix.
     """
+    import bartorch
     import torch
 
     if lines.stop - lines.start == n_lines:
         return image
-    spectrum = _centred_fft(image, -2)
+    spectrum = bartorch.fft(image, -2, unitary=True)
     shape = (*image.shape[:-2], n_lines, image.shape[-1])
     padded = torch.zeros(shape, dtype=spectrum.dtype, device=spectrum.device)
     padded[..., lines, :] = spectrum
-    return _centred_fft(padded, -2, inverse=True)
+    return bartorch.fft(padded, -2, inverse=True, unitary=True)
 
 
 def cine_image(

@@ -10,18 +10,17 @@ from ._entries import (
     ConfigParam,
     Description,
     FloatParam,
+    FrequencyDirectionParam,
     IntParam,
     OptionParam,
     Protocol,
     StatedParam,
-    StringListParam,
     TimeParam,
 )
 from ._grad import GradControl, GradLayout, GradRepetition, GradShape
 from ._options import OptionError, option
 from ._plugin import (
     Evaluation,
-    ScannerSequence,
     SequencePlugin,
     design_period,
     load_exam,
@@ -39,6 +38,7 @@ __all__ = [
     "Description",
     "Evaluation",
     "FloatParam",
+    "FrequencyDirectionParam",
     "GradControl",
     "GradLayout",
     "GradRepetition",
@@ -49,10 +49,8 @@ __all__ = [
     "Protocol",
     "RfControl",
     "RfLayout",
-    "ScannerSequence",
     "SequencePlugin",
     "StatedParam",
-    "StringListParam",
     "TimeParam",
     "design_period",
     "load_exam",

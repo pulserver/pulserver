@@ -176,7 +176,7 @@ calibrated for; {doc}`../developer-guide/internals/sar-ratios` derives them.
 
 ## Examples
 
-- {doc}`../generated/gallery/01-course/03_scanner_representation`: a design
+- {doc}`../generated/gallery/01-course/04_scanner_representation`: a design
   refused on PNS, and the same design accepted when made at a lower slew rate.
 - {doc}`../user-guide/running`: the `[Limits]` keys an interpreter sends.
 - {doc}`architecture`: what is stored once a design passes.

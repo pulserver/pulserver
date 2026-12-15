@@ -1250,8 +1250,9 @@ def _copy_acquisition(acquisition: Any) -> Any:
     The copy shares the samples and trajectory.
     """
     if isinstance(acquisition, ismrmrd.Acquisition):
+        head = acquisition._head
         return ismrmrd.Acquisition(
-            acquisition.getHead(), acquisition.data, acquisition.traj
+            type(head).from_buffer_copy(head), acquisition.data, acquisition.traj
         )
     return copy.copy(acquisition)
 

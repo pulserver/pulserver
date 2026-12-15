@@ -5,6 +5,7 @@ They accept ``ismrmrd`` objects and any object with the same attribute names.
 
 from __future__ import annotations
 
+import functools
 from dataclasses import dataclass
 from typing import Any
 
@@ -181,9 +182,22 @@ def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
     >>> mrd.has_acquisition_flag(acquisition, "ACQ_IS_NOISE_MEASUREMENT")
     False
     """
+    mask = _flag_mask(flag)
+    flags = getattr(acquisition, "flags", None)
+    if flags is not None:
+        return bool(int(flags) & mask)
+    is_set = getattr(acquisition, "is_flag_set", None)
+    if callable(is_set):
+        return bool(is_set(mask.bit_length()))
+    return False
+
+
+@functools.lru_cache(maxsize=256)
+def _flag_mask(flag: Any) -> int:
+    """Return the bit mask of one flag as :func:`has_acquisition_flag` takes it."""
     name = getattr(flag, "flag", None)
     if name is not None and not isinstance(flag, (str, int)):
-        flag = name
+        return int(flag.value)
     if isinstance(flag, str):
         try:
             import ismrmrd
@@ -193,10 +207,7 @@ def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
             flag = getattr(ismrmrd, MRD_FLAGS.get(canonical_label(flag), flag))
         except AttributeError as error:
             raise ValueError(f"Unknown ISMRMRD acquisition flag {flag!r}") from error
-    is_set = getattr(acquisition, "is_flag_set", None)
-    if callable(is_set):
-        return bool(is_set(flag))
-    return bool(getattr(acquisition, "flags", 0) & (1 << (flag - 1)))
+    return 1 << (int(flag) - 1)
 
 
 @dataclass(frozen=True)
