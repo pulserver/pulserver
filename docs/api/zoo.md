@@ -2,11 +2,9 @@
 
 The scanner-sequence and reconstruction plugins pulserver ships.
 
-Plugins are searched after every `--plugins` and `--recon-plugins` directory,
-so a file of the same name in one of those directories replaces the shipped
-one. PROPELLER, stacks of blades, spin-echo stacks of stars and spirals, 3D
-balanced SSFP with phase cycles, coronary and inflow MRA, ZTE, and MPRAGE and
-fast spin echo with navigators for prospective motion correction are plugins of
+Shipped plugins are searched last, so a file of the same name in a
+`--plugins` or `--recon-plugins` directory replaces one. PROPELLER, ZTE, MRA,
+3D phase-cycled bSSFP, navigated MPRAGE and FSE and others are in
 [pulserver-contrib](https://github.com/pulserver/pulserver-contrib).
 
 (shipped-sequences)=

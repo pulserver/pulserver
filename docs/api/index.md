@@ -1,12 +1,8 @@
 # API reference
 
-Conceptual background is in {doc}`../explanations/index` and procedures in the
-{doc}`user guide <../user-guide/index>`.
-
 ## Writing sequences and reconstructions
 
-The objects a sequence plugin and a reconstruction plugin are written with,
-beside the public APIs of pypulseqpp and bartorch.
+The objects plugins are written with.
 
 | Page | Module | Contents |
 | --- | --- | --- |
@@ -21,8 +17,8 @@ beside the public APIs of pypulseqpp and bartorch.
 
 ## Scanner integration
 
-The objects an interpreter or a reconstruction host calls; a plugin author
-needs none of them.
+The objects an interpreter or reconstruction host calls; plugin authors need
+none of them.
 
 | Page | Module | Contents |
 | --- | --- | --- |
@@ -30,11 +26,7 @@ needs none of them.
 | {doc}`proxy` | `pulserver.proxy` | Reconstruction proxy, design lookup and MRD enrichment |
 | {doc}`validate` | `pulserver.validate` | Playout validation against a recording or the IR cache |
 
-The protocol wire blocks ({doc}`protocol`) and the IR's sequencer, vendor and
-wave-budget objects ({doc}`ir`) are listed on those pages under their own
-headings.
-
-The C library a scanner interpreter links is documented in its public headers,
+The C library an interpreter links is documented in its public headers,
 [`src/c/include/pulseg/`](https://github.com/pulserver/pulserver/tree/main/src/c/include/pulseg),
 starting from `pulseg.h`.
 

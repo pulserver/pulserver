@@ -1,9 +1,8 @@
 # Virtual scanner API
 
-The stand-ins for the scanner: the cache played on a phantom's tissue by the
-Fourier engine, the raw data sent as the scanner's reconstruction client sends
-them, and the blocks the cache plays, written as a Pulseq file for a simulator
-that reads one.
+Stand-ins for the scanner: the cache played on a phantom, the raw data sent as
+a reconstruction client sends them, and the cache exported as Pulseq for an
+external simulator.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.virtual

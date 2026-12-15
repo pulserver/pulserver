@@ -32,12 +32,10 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
+    band_clear_design,
     edge_arguments,
     pixel_bandwidth,
 )
-from pulserver.tools._bands import band_clear_design
-from pulserver.tools._evaluation import _edge, axis_views
-from pulserver.tools._user import OPTIONS, OWN
 
 #: ECG gating is retrospective: each segment cycled over ``RETROSPECTIVE_WINDOW``
 #: heartbeats, binned into cardiac phases by the reconstruction from the
@@ -46,14 +44,16 @@ from pulserver.tools._user import OPTIONS, OWN
 #: then every nominal heartbeat acquired once per cardiac phase, the slice one
 #: train with no rest in it; with a trigger window, every heartbeat waits for
 #: its own trigger.
-RETROSPECTIVE = option("retrospective", False, **OPTIONS["retrospective"])
+RETROSPECTIVE = option("retrospective", False, user=44, label="Retrospective gating")
 
 #: Phase-encode order of an ungated cine: every frame in k-space order, or
 #: every line of the grid in golden-ratio order, for real-time frames or a
 #: binning by the recorded physiological signal in the reconstruction; or
 #: interleaved, the scanner's real-time cine: the central phase resolution,
 #: every ``ry``-th line a frame, the frames together sampling every line.
-ORDERING = option("ordering", "sequential", choices=ORDERINGS, **OPTIONS["ordering"])
+ORDERING = option(
+    "ordering", "sequential", choices=ORDERINGS, user=39, label="View order"
+)
 
 #: Fraction of the phase encodes an ``interleaved`` real-time cine acquires:
 #: with ``ry`` 3 at TR 2.5 ms and 160 lines, frames of about 60 ms.
@@ -119,10 +119,10 @@ class Bssfp2D(SequencePlugin):
         UIParam.HEART_RATE: IntParam(
             "heart_rate_bpm", unit="bpm", range_min=30, range_max=200, default=60
         ),
-        UIParam.user_name(OWN): Description(
+        UIParam.user_name(12): Description(
             "Phase resolution of interleaved real-time, %"
         ),
-        UIParam.user_value(OWN): FloatParam(
+        UIParam.user_value(12): FloatParam(
             "phase_resolution",
             unit="%",
             scale=1e-2,
@@ -166,9 +166,13 @@ class Bssfp2D(SequencePlugin):
         # slice; ``once`` is the train of one line.
         args = protocol.arguments
         one = {"n_dummy": 0} | edge_arguments(args, "y")
-        lines = axis_views(
-            args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_y"],
+            args["ry"],
+            args["n_acs_y"],
+            partial_fourier=args["partial_fourier_y"],
         )
+        lines = len(calibrating) + len(imaging)
         if _ordering(protocol) == "golden":
             lines = len(_golden_lines(args))
         frames_lines = None
@@ -231,7 +235,7 @@ _ONE_TRAIN = {"n_slices": 1, "n_phases": 1, "ordering": "sequential"}
 def _designed_lines(args) -> list[int]:
     """Return the lines the evaluation designs: the centre and edge lines of :func:`~pulserver.tools.edge_arguments`."""
     calibrating, imaging = pp.make_cartesian_axis_sampling(
-        args["n_y"], _edge(args["n_y"]), 0, partial_fourier=1.0
+        args["n_y"], edge_arguments(args, "y")["ry"], 0, partial_fourier=1.0
     )
     return [*calibrating, *imaging]
 

@@ -1,8 +1,7 @@
 # Playout validation API
 
-Checking that a sequence plays as it was written: the gradients it asks for
-against a recording of a machine playing it, or against the waveforms its own
-cache holds.
+Checks that a sequence plays as written, against a machine's recording or its
+own IR cache.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.validate

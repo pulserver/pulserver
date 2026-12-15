@@ -16,18 +16,15 @@ class Gre(SequencePlugin):
 
 The interpreter names it `--plugin gre`. Without `protocol`, the protocol is
 the sequence function's defaults. A PyPulseq script becomes a sequence function
-by taking the scanner limits and its parameters as arguments and returning its
-sequence
+by taking the limits and parameters as arguments and returning its sequence
 ([from a PyPulseq script](https://pulserver.github.io/pypulseqpp/latest/user-guide/from-pypulseq.html)).
 
 ## Protocol entries
 
-`protocol` maps the parameters of the interpreter's table, the members of
-`ProtocolKey`, to entries;
-{class}`~pulserver.protocol.UIParam` collects those of the UI controls. A plain
-string naming a parameter is stored as its member, and a name outside the
-table is refused when the class is defined. Each entry names the keyword
-argument of the sequence function it sets.
+`protocol` maps scanner parameters (`ProtocolKey` members;
+{class}`~pulserver.protocol.UIParam` for the UI controls) to entries, each
+naming the keyword argument it sets. A plain string is accepted; an unknown
+name is refused when the class is defined.
 
 ```pycon
 >>> from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
@@ -59,37 +56,32 @@ argument of the sequence function it sets.
 | {class}`~pulserver.design.Description` | read-only text | none |
 | `OptionParam` | integer, the index of the option's choice ({ref}`plugin-options`) | none; {func}`~pulserver.design.option` declares it |
 
-The options of the four string-list parameters are
+The four string-list parameters take
 {class}`~pulserver.protocol.SequenceType`,
 {class}`~pulserver.protocol.ImagingMode`,
 {class}`~pulserver.protocol.PreparationType` and
-{class}`~pulserver.protocol.TriggerType`, which
-{class}`~pulserver.design.ChoiceParam` takes as its `choices`:
-`ChoiceParam("mode", ImagingMode)`. The argument receives the member, a `str`
-equal to the option.
+{class}`~pulserver.protocol.TriggerType` as `choices`:
+`ChoiceParam("mode", ImagingMode)`. The argument receives the member, a `str`.
 
-A preset is a negative value the interpreter sends in place of a time.
-`{TEPreset.MINIMUM: None}` passes `None`, for which the sequence function
-designs its shortest echo time. An entry's `default` replaces the sequence
-function's default as the initial value, in UI units: `default=TEPreset.MINIMUM`
-offers an initial protocol that a scanner with weaker gradients than the
-function's default assumes can play.
+A preset is a negative value sent in place of a time.
+`{TEPreset.MINIMUM: None}` passes `None`: the shortest echo time. An entry's
+`default`, in UI units, replaces the function's default as the initial value;
+`default=TEPreset.MINIMUM` gives an initial protocol that weaker gradients can
+play.
 
-The class names no reconstruction: the reconstruction client, or the scan on a
-console, names it ({doc}`reconstruction-plugins`).
+The plugin names no reconstruction; the reconstruction client does
+({doc}`reconstruction-plugins`).
 
 (sequence-functions)=
 ## Sequence functions
 
-A sequence function takes the scanner limits, a {class}`pypulseqpp.Opts`, and
-one keyword argument for each entry of `protocol`, and returns the designed
-{class}`pypulseqpp.Sequence`. A list of sequences is a chain, the prescans
-first and the main sequence last; each file names the next as its
-`NextSequence` definition. The initial value of an entry is the default of its
-argument in the signature, so a {func}`functools.partial` is a sequence function
-too. The default evaluation does not call the function;
-{meth}`~pulserver.design.SequencePlugin.generate` calls it when the design is
-generated ({ref}`evaluating-a-protocol`).
+A sequence function takes the scanner limits, a {class}`pypulseqpp.Opts`,
+and one keyword argument per `protocol` entry, and returns a
+{class}`pypulseqpp.Sequence`, or a list of them: prescans first, main sequence
+last, chained by `NextSequence`. Initial values are the signature's defaults,
+so a {func}`functools.partial` works too. The function is called by
+{meth}`~pulserver.design.SequencePlugin.generate`, not by the default
+evaluation ({ref}`evaluating-a-protocol`).
 
 ```pycon
 >>> import numpy as np
@@ -116,13 +108,13 @@ generated ({ref}`evaluating-a-protocol`).
 
 ```
 
-RF phases and frequencies keep Pulseq's units; their sign convention is in
-{ref}`transmit-phase-convention`.
+RF phases and frequencies keep Pulseq's units and sign convention
+({ref}`transmit-phase-convention`).
 
 ## Protocol resolution
 
 {meth}`~pulserver.design.SequencePlugin.listing` is the protocol with its
-schema, as the `list` design call replies it:
+schema, as `list` replies it:
 
 ```pycon
 >>> from pulserver.protocol import format_listing
@@ -150,32 +142,23 @@ fov_rotation_33: float|off|1.0|-1.0|1.0|1e-06|
 
 ```
 
-The last twelve entries are the prescription, which the interpreter fills from
-the scanner's: the field-of-view offset, applied when the IR is built, and the
-rotation from the logical to the physical axes, in whose frame the design is
-checked ({doc}`../explanations/protocol`). A plugin cannot bind them.
+The last twelve entries are the prescription, filled by the interpreter: the
+field-of-view offset in mm and the logical-to-physical rotation
+({doc}`../explanations/protocol`). A plugin cannot bind them.
 
-`nex` is the number of signal averages. A plugin that declares
-`UIParam.NEX: AveragesParam()` ({class}`~pulserver.design.AveragesParam`)
-lists it and the design plays
-its main sequence that many times, written into the block table once the
-sequence is designed, each repetition past the first numbered by `AVG`, and the
-scan time counts each. A plugin that binds `nex` to an argument of its sequence
-function, as `PulseAcquire` above does, plays its averages itself.
+`nex` is the number of averages. With `UIParam.NEX: AveragesParam()`
+({class}`~pulserver.design.AveragesParam`), the main sequence plays that many
+times, numbered by `AVG`, and the scan time counts each. A plugin that binds
+`nex` to an argument, as `PulseAcquire` does, plays its averages itself.
 
-`swap_phase_freq` is the console's phase/frequency swap, also listed by every
-plugin (`FrequencyDirectionParam`). It exchanges the
-physical axes the readout and the phase encoding run along, and the
-interpreter states the result in the prescription rotation: the design stays in
-its logical frame, and the gradient
-checks, the readouts' directions in the MRD stream and the displayed images
-follow the rotation. A plugin binds no argument to it.
+`swap_phase_freq` is the console's phase/frequency swap, listed by every
+plugin. It enters the prescription rotation; the design stays in its logical
+frame. A plugin binds no argument to it.
 
-{meth}`~pulserver.design.SequencePlugin.validate` evaluates a request under the
-scanner limits and returns the protocol the design plays. Entries the request
-omits keep their initial values. The default evaluation accepts the protocol
-unchanged, so the reply repeats the request, a preset included, and states no
-scan time:
+{meth}`~pulserver.design.SequencePlugin.validate` evaluates a request and
+returns the protocol the design plays; omitted entries keep their initial
+values. The default evaluation accepts the request unchanged, preset included,
+with no scan time:
 
 ```pycon
 >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
@@ -187,10 +170,9 @@ scan time:
 
 ```
 
-An evaluation that designs the sequence states the values the design achieved.
-The `TE` and `TR` definitions of a pypulseqpp sequence record its echo time and
-repetition time, and {func}`pypulseqpp.sequences.duration` sums the durations
-of the sequences of a chain:
+An evaluation that designs the sequence states the achieved values. The `TE`
+and `TR` definitions record them; {func}`pypulseqpp.sequences.duration` sums a
+chain's durations:
 
 ```pycon
 >>> from pypulseqpp import sequences
@@ -209,11 +191,9 @@ of the sequences of a chain:
 
 ```
 
-The resolved `TE` is the shortest echo time of the design in place of the
-preset. Values are rounded to the precision a scanner parameter stores, so a
-resolved protocol sent back resolves to itself. A protocol the evaluation
-rejects is invalid, and the message of the error it raised is the reply's
-`info`:
+The preset resolves to the shortest echo time. Values are rounded to the
+scanner's precision, so a resolved protocol resolves to itself. A rejected
+protocol is invalid, with the error message as `info`:
 
 ```pycon
 >>> reply = Resolved().validate(system, {"TE": 1000})
@@ -222,31 +202,24 @@ rejects is invalid, and the message of the error it raised is the reply's
 
 ```
 
-`duration` is the scan time in seconds. An evaluation that states a duration of
-`0.0` states no estimate: the protocol is valid, `duration` is `None`, and the
-reply reports the scan time as unknown.
+`duration` is the scan time in seconds; `0.0` means unknown (`None` in the
+reply).
 
-{meth}`~pulserver.design.SequencePlugin.design` generates the design and writes
-it as signed binary Pulseq, prescans first, and returns the written paths. The
-first file is `sequence.seq`, and each file names the next as its
-`NextSequence` definition. The `generate` design call then converts the design
-to the IR cache and stores it ({doc}`../explanations/architecture`).
+{meth}`~pulserver.design.SequencePlugin.design` writes the design as signed
+binary Pulseq, prescans first, starting at `sequence.seq`, and returns the
+paths. `generate` then converts and stores it
+({doc}`../explanations/architecture`).
 
 (evaluating-a-protocol)=
 ## Protocol evaluation
 
-A plugin overrides {meth}`~pulserver.design.SequencePlugin.evaluate` to check a
-protocol and to state what the console shows with it. The hook takes the
-scanner limits and the requested {class}`~pulserver.design.Protocol`, in the
-units of the sequence function's arguments, and returns an
-{class}`~pulserver.design.Evaluation`: the protocol holding the values the
-design achieves, the scan time in seconds, a note shown with the valid protocol
-and, optionally, the RF layout ({ref}`stating-the-rf-layout`) and the figures a
-console displays: the echo spacing of a train, the bandwidth of a pixel of an
-oversampled readout and the time one frame of a scan of several takes
-({ref}`display-block`). Returning `None`
-accepts the protocol unchanged. Raising an exception makes the protocol
-invalid:
+{meth}`~pulserver.design.SequencePlugin.evaluate` takes the scanner limits
+and the requested {class}`~pulserver.design.Protocol`, in SI arguments, and
+returns an {class}`~pulserver.design.Evaluation`: the achieved protocol, the
+scan time in seconds, a note, and optionally the RF layout
+({ref}`stating-the-rf-layout`) and display figures such as echo spacing, pixel
+bandwidth and frame time ({ref}`display-block`). `None` accepts the protocol;
+an exception rejects it:
 
 ```pycon
 >>> class Timed(PulseAcquire):
@@ -264,49 +237,36 @@ invalid:
 
 ```
 
-The default evaluation does not call the sequence function, so a protocol the
-function cannot realize is found only when the sequence is generated, as an
-error of that call, and not while the operator edits the protocol. An
-`evaluate` that builds or checks the design rejects such a protocol when it is
-evaluated.
+The default evaluation does not call the sequence function, so an
+unrealizable protocol fails only at `generate`. An `evaluate` that builds the
+design rejects it while the operator edits.
 
-The console waits for every evaluation, so `evaluate` is a simplified design and
-not the design: it states the scan time, an upper bound of the RF and one
-repetition whose gradients stand for the scan's, and leaves to `generate`
-whatever takes a fit, an optimization or the whole scan.
+The console waits for every evaluation. `evaluate` therefore designs one
+repetition, states the scan time and an RF upper bound, and leaves fits,
+optimizations and the whole scan to `generate`.
 
+`ValueError` and `AssertionError` (raised by pypulseqpp and PyPulseq for
+unrealizable events or timing) reject the protocol with their message as
+`info`. Any other exception rejects it naming only its type, such as
+`TypeError in Timed.evaluate`, and is logged with its traceback. An undeclared
+entry or an option a choice does not offer is rejected too.
 
-`ValueError` and `AssertionError`, which pypulseqpp and PyPulseq raise for an
-event or a timing they cannot realize, reject the protocol with the message of
-the error as `info`, and are logged as a warning. Any other exception also
-makes the protocol invalid, but the reply names only its type, as in
-`TypeError in Timed.evaluate`, and the exception is logged as an error with its
-traceback. A request that names an entry the protocol does not declare, or an
-option a choice does not offer, is invalid in the same way.
+An evaluation may return a representative `sequence`: the repetitions with the
+largest gradients, such as the k-space edges. Nerve stimulation and slew rate
+are checked on it, and the slew rate lowered as `generate` does
+({ref}`slew-rate-search`). With
+{attr}`~pulserver.design.SequencePlugin.strict_limits` set, a design past a
+limit is refused instead.
 
-An evaluation that designs the sequence, or a few repetitions of it, states that
-design as its representative `sequence`: the repetitions whose gradients are the
-largest of the scan, such as the views at the edges of k-space. The design
-service checks nerve stimulation and slew rate on it, rotated to the
-prescription, and lowers the slew rate as `generate` does
-({ref}`slew-rate-search`). Without a representative sequence, only `generate`
-lowers it. A plugin that sets
-{attr}`~pulserver.design.SequencePlugin.strict_limits` is never designed again:
-a design past a limit is refused.
-
-{meth}`~pulserver.design.SequencePlugin.generate` builds the sequence of a
-requested protocol. The default calls the sequence function with the arguments
-of the protocol; a plugin overrides it to return a sequence, or a list of them,
-built another way. `validate` and `design` are not overridden: they are the
-boundary between a request and the code of a plugin, and `design` writes
-nothing for an invalid request.
+{meth}`~pulserver.design.SequencePlugin.generate` calls the sequence function
+by default; override it to build the sequence another way. Do not override
+`validate` or `design`.
 
 (exam-cache)=
 ## Exam cache
 
-An `evaluate` or `generate` that declares an `exam` argument receives the
-directory of the current exam's cache, which the design calls take as
-`--exam`, and reads what the exam's reconstructions stored there, such as
+An `evaluate` or `generate` with an `exam` argument receives the exam cache
+directory (`--exam`) and reads what the exam's reconstructions stored, such as
 `b0_map`, `b1_map` or `coil_sensitivities`, with
 {func}`~pulserver.design.load_exam`. Without an exam the argument is not
 passed:
@@ -325,21 +285,16 @@ class Shimmed(SequencePlugin):
         return Evaluation(protocol, 0.0, f"B0 map {tuple(b0_map.shape)}")
 ```
 
-A key no reconstruction stored raises `KeyError`. The values are those of the
-series that measured them, on their own grid. For such a plugin the files of
-the exam's cache are part of the design's identity, so a new map yields a new
-design.
+A missing key raises `KeyError`. Values are on the grid of the series that
+measured them. A new map yields a new design.
 
 (stating-the-rf-layout)=
 ## RF layout
 
-An evaluation may state the RF its protocol plays, from which a scanner
-estimates the RF of a prescription before the design is generated. The layout
-is one TR: the RF instances that TR plays, with the TR as its `period`.
-{meth}`RfLayout.of <pulserver.design.RfLayout.of>` takes the RF instances of a
-sequence that is one TR, as {meth}`pypulseqpp.Sequence.rf_instances` returns
-them, each at the amplitude the evaluated protocol plays. The `period` is the
-TR in seconds, and the duration of the sequence where omitted:
+An evaluation may state the RF instances of one TR, from which the scanner
+costs the RF before the design. {meth}`RfLayout.of <pulserver.design.RfLayout.of>`
+takes them from a one-TR sequence ({meth}`pypulseqpp.Sequence.rf_instances`).
+`period` is the TR in seconds, the sequence duration by default:
 
 ```pycon
 >>> from pulserver.design import RfLayout
@@ -357,30 +312,21 @@ TR in seconds, and the duration of the sequence where omitted:
 
 ```
 
-A sequence shorter than the TR, such as one TR without its closing delay, is
-stated with the TR: `RfLayout.of(seq, period=tr)`.
-
-The layout is optional. An evaluation that states none is valid and states no
-estimate. What the scanner checks before the
-scan is the stored design, not the layout. The blocks that carry the layout are
-described in {doc}`../explanations/protocol`.
+For a sequence shorter than the TR, pass it: `RfLayout.of(seq, period=tr)`.
+The layout is optional; the scanner checks the stored design in any case.
 
 (stating-the-gradient-layout)=
 ## Gradient layout
 
-An evaluation may also state the gradients its protocol plays, from which a
-scanner estimates their heating before the design is generated and lengthens
-what does not fit. A {class}`~pulserver.design.GradLayout` holds, per
-subsequence the scanner costs, one {class}`~pulserver.design.GradRepetition`:
-the repetition of most gradient energy, as the scanner's check of the stored
-design chooses it, how many times a period plays it, and the period. A period
-of `groups` alike groups, each `copies` repetitions closed by a wait, such as
-the shots of a 3D EPI volume, is costed one group at a time.
-{meth}`GradRepetition.of <pulserver.design.GradRepetition.of>` finds that
-repetition in a designed sequence (`heaviest_repetitions`).
-The repetition named `main` is the main sequence's, and its period is the
-protocol's TR, which must then be the evaluated TR; any other repetition's
-period is the design's own, such as a prescan's:
+An evaluation may state its gradients, from which the scanner costs heating
+before the design. A {class}`~pulserver.design.GradLayout` holds one
+{class}`~pulserver.design.GradRepetition` per subsequence: the repetition of
+most gradient energy, how often a period plays it, and the period. A period of
+`groups` groups of `copies` repetitions closed by a wait, such as 3D EPI
+shots, is costed per group.
+{meth}`GradRepetition.of <pulserver.design.GradRepetition.of>` finds the
+repetition in a designed sequence. The `main` repetition's period is the
+evaluated TR; others use the design's own period:
 
 ```pycon
 >>> from pulserver.design import GradLayout, GradRepetition
@@ -398,30 +344,21 @@ period is the design's own, such as a prescan's:
 
 ```
 
-If the layout exceeds the heating limit of the main sequence, the scanner raises
-the minimum TR the console shows. If it exceeds that of another repetition, the
-scanner lowers the gradient amplitude the plugin is designed under,
-`design_max_grad`, which reaches the hooks with the scanner limits, so a plugin
-needs nothing of its own for it ({ref}`scanner-limits`).
-
-The layout is optional. An evaluation that states none, or none for a
-subsequence, leaves the heating of what it leaves out to the scanner's check
-of the stored design, which refuses a scan that does not fit.
+Over the heating limit, the scanner raises the minimum TR for `main`, or
+lowers `design_max_grad` for another repetition; the plugin needs no code for
+it ({ref}`scanner-limits`). The layout is optional; the scanner checks the
+stored design in any case.
 
 (plugin-options)=
 ## Options
 
-Choices that set what a sequence is, rather than a value an operator tunes from
-scan to scan, are options: module constants a plugin declares with
-{func}`~pulserver.design.option` at module level, before its class, so that
-they shape its sequence function and the protocol it declares. Each option is a
-user entry: the plugin lists it in `user<n>_value` as the index of its value
-among its choices, 0 or 1 for a flag, and names it and the code of each choice
-in `user<n>_name`. A design call loads the plugin at the options its request
-holds in those entries, and `list` at those of the value block it is given, so
-a protocol carries its options as it carries every other entry. A console lists
-the plugin again when an option entry changes. An option shows or hides user
-entries; it never gives one another meaning.
+An option sets what a sequence is, not a value tuned per scan. It is a
+module constant declared with {func}`~pulserver.design.option` before the
+class, so it can shape the protocol. It travels as a user entry:
+`user<n>_value` holds the index of the choice (0 or 1 for a flag),
+`user<n>_name` its name and choice codes. The plugin is loaded at the options
+of each request, and the console lists it again when an option changes. An
+option shows or hides user entries; it never changes their meaning.
 
 ```python
 from pulserver.design import Description, FloatParam, SequencePlugin, UIParam, option
@@ -439,24 +376,20 @@ class Spiral(SequencePlugin):
         }
 ```
 
-An option that is not a flag names its choices, at most five. A request whose
-option entry holds no index of a choice is refused, and so is one stating an
-entry its options hide. The options join the design's identity and its
-manifest. The options of the shipped plugins are listed in
-{doc}`../api/zoo`.
+A non-flag option has at most five choices. A request with an invalid index,
+or stating an entry its options hide, is refused. Options are part of the
+design's identity. The shipped plugins' options are in {doc}`../api/zoo`.
 
 
 ## Diffusion tables
 
-A diffusion sequence plays a table of b-values and directions read from a file,
-as a scanner's own diffusion sequences do: the console names the table by
-number in the `UIParam.DIFFUSION_TABLE` entry, with the largest b-value in
-`UIParam.DIFFUSION_BVALUES` and the number of directions in
-`UIParam.DIFFUSION_DIRECTIONS`; the sequence function turns the number into the
-file's path with module constants a site sets, reads the file and records its
-path with {func}`pypulseqpp.io.set_diffusion_table`. The proxy reads the same file
-again, so the table reaches the reconstruction without being copied into the
-sequence ({doc}`reconstruction-plugins`).
+A diffusion sequence plays a table of b-values and directions from a file.
+The console sends the table number (`UIParam.DIFFUSION_TABLE`), the largest
+b-value (`UIParam.DIFFUSION_BVALUES`) and the number of directions
+(`UIParam.DIFFUSION_DIRECTIONS`). The sequence function maps the number to a
+path with site constants and records it with
+{func}`pypulseqpp.io.set_diffusion_table`; the proxy reads the same file for
+the reconstruction ({doc}`reconstruction-plugins`).
 
 ```python
 import os
@@ -488,22 +421,17 @@ class Dwi(SequencePlugin):
     }
 ```
 
-The table is in the frame of the gradient channels, so its directions turn with
-the prescription.
+Directions are in the logical gradient frame and turn with the prescription.
 
 ## Logging
 
-A plugin logs with the standard `logging` module, under a logger of its own
-(`logging.getLogger(__name__)`). Under a warm design server, what a call logs,
-prints or warns, and why it refuses a protocol, is appended to the file the
-request names under `log`, or else to the server's standard error
+Log with `logging.getLogger(__name__)`. Under a warm server, a call's output
+goes to the request's `log` file, or the server's standard error
 ({doc}`running`).
 
 ## See also
 
 * {doc}`../explanations/protocol`: resolution, presets, units and precision.
-* {doc}`../api/design`: the scanner-sequence interface and its entries.
-* {doc}`../api/zoo`: the shipped sequences, their user entries and options.
-* {doc}`../developer-guide/internals/design-calls`: how the design calls and the shipped evaluations use the limits.
-* {doc}`../developer-guide/internals/sequence-definitions`: the definitions a
-  design writes and the services read.
+* {doc}`../api/design`: the interface and its entries.
+* {doc}`../api/zoo`: the shipped sequences and their options.
+* {doc}`../developer-guide/internals/sequence-definitions`: the definitions a design writes.

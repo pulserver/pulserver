@@ -9,54 +9,43 @@
   <img src="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/pulserver-logo.svg" alt="pulserver" width="580">
 </picture></p>
 
-pulserver lets you run your own sequence on a clinical scanner as if it were
-a product sequence: the operator edits it in the scanner UI, and the images
-come back to the console. Sequences are exchanged as Pulseq, so any tool that
-writes a `.seq` file (pypulseqpp, MATLAB Pulseq, BART's `seq`...) can provide
-one; pypulseqpp is the one pulserver uses natively.
+pulserver runs your own sequence on a clinical scanner like a product
+sequence: the operator edits it in the scanner UI, and images return to the
+console. Sequences are Pulseq, from pypulseqpp or any tool that writes a
+`.seq` file.
 
-You write two Python plugins, one that designs the sequence and one that
-reconstructs it. pulserver does everything in between: it answers the scanner
-UI, checks the sequence, converts it into the form the scanner plays, and
-routes the raw data back to your reconstruction.
+You write two Python plugins: one designs the sequence, one reconstructs it.
+pulserver answers the scanner UI, checks the sequence, converts it for the
+scanner, and routes the raw data to your reconstruction.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/architecture-dark.svg">
   <img src="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/architecture.svg" alt="pulserver architecture" width="900">
 </picture></p>
 
-The scanner side is a vendor interpreter, a small program on the scanner that
-calls pulserver. pulserver itself never touches the hardware.
+On the scanner, a vendor interpreter calls pulserver. pulserver never touches
+the hardware.
 
 ## How it works
 
-1. The operator opens your sequence. The scanner asks pulserver which
-   parameters to show (TE, TR, flip angle, matrix...), and pulserver reads them
-   from your sequence plugin.
-2. Every time the operator changes a value, pulserver asks your plugin
-   whether the protocol is feasible and what it achieves (the TE, the TR, the
-   scan time), and sends that back to the scanner. How your plugin answers is
-   up to you: design one TR, or compute the times from the block durations.
-   If the value is impossible, the scanner shows your error message instead.
-3. When the operator presses *Scan*, pulserver designs the whole sequence,
-   runs the checks (timing, gradient and slew limits, PNS, mechanical
-   resonance, acoustic noise) and converts it into the cache the interpreter
-   plays, shifted to the prescribed field of view.
-4. The scanner plays it and streams the raw data to pulserver.
-5. pulserver fills in everything the sequence knows and the scanner does not:
-   the MRD header (encoding spaces, matrix, field of view), and on every
-   readout its acquisition header, flags, encoding counters from the
-   sequence's labels, and trajectory. Your recon plugin receives these
-   enriched readouts, sorts them into k-space and reconstructs as soon as a
-   slice or volume is complete.
-6. Your plugin returns images; pulserver turns them into DICOM and sends them
-   back to the console.
+1. The operator opens your sequence; pulserver lists the parameters your
+   sequence plugin declares (TE, TR, flip angle, matrix...).
+2. On every edit, your plugin states whether the protocol is feasible and
+   what it achieves (TE, TR, scan time). An impossible value shows your error
+   message.
+3. On *Scan*, pulserver designs the sequence, checks it (timing, gradient and
+   slew limits, PNS, mechanical resonance, acoustic noise) and converts it
+   for the scanner at the prescribed field of view.
+4. The scanner plays it and streams the raw data.
+5. pulserver labels the raw data from the sequence: encoding, counters,
+   flags and trajectory. Your recon plugin receives readouts sorted into
+   k-space and reconstructs each slice or volume when complete.
+6. pulserver returns your images to the console as DICOM.
 
 ## The sequence plugin
 
-A sequence plugin takes a pypulseqpp sequence function, a function that returns
-a `Sequence`, and tells the scanner which of its arguments the operator can
-edit:
+A sequence plugin wraps a pypulseqpp sequence function and declares which
+arguments the operator edits:
 
 ```python
 # sequences/gre.py
@@ -81,28 +70,21 @@ class Gre(SequencePlugin):
         return Evaluation(protocol.replace({UIParam.TE: seq.definitions["TE"][0]}))
 ```
 
-- `protocol` maps each scanner UI button (a `UIParam` key) to the argument of
-  your function it sets, with its unit and range (a `*Param` value).
-  Arguments you leave out keep the function's defaults.
-- `evaluate` runs on every edit, so keep it fast. Here it designs one line
-  and reads back the TE; it could equally compute the TR from block durations,
-  or accept the requested TR when it is feasible. To refuse a value, raise;
-  the message goes to the operator.
-- The whole scan is built only when the operator starts it, by calling your
-  function with the final protocol.
+- `protocol` maps each scanner UI parameter (`UIParam`) to an argument, with
+  unit and range. Other arguments keep their defaults.
+- `evaluate` runs on every edit: here it designs one line and reads the TE.
+  Raise to refuse a value; the operator reads the message.
+- The whole scan is designed only on *Scan*.
 
-pulserver ships 19 plugins (gradient echo, multi-echo gradient echo, spin
-echo, 3D FSE, MPRAGE, bSSFP and EPI; Cartesian, radial, spiral and stack of
-stars or spirals), so `--plugin gre2d` works without writing anything.
-Sequences beyond these, such as PROPELLER and ZTE, are plugins in
+pulserver ships plugins for gradient echo, multi-echo gradient echo, spin
+echo, 3D FSE, MPRAGE, bSSFP and EPI, Cartesian and non-Cartesian, so
+`--plugin gre2d` works as is. PROPELLER, ZTE and others are in
 [pulserver-contrib](https://github.com/pulserver/pulserver-contrib).
 
 ## The recon plugin
 
-The reconstruction side follows Gadgetron and ISMRMRD: the data arrive as an
-MRD stream (a header, then one acquisition per readout), and a recon plugin
-handles them as they arrive, much like a Gadgetron gadget chain. Any framework
-can do the maths; this one uses bartorch:
+A recon plugin receives an MRD stream, as in Gadgetron. Any framework can do
+the maths; this one uses bartorch:
 
 ```python
 # recon/pics.py
@@ -124,24 +106,17 @@ class Pics(recon.ReconPlugin):
 PLUGIN = Pics()
 ```
 
-- The plugin places each readout in k-space as it arrives, by its encoding
-  counters, and `recon` is called once per slice or volume, when the flag that
-  closes it arrives. By default that is the end of the scan; pass
-  `triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE}` to reconstruct slice
-  by slice.
-- The flags and counters come from the labels in your sequence
-  (`pp.make_label`, as in PyPulseq), so a correctly labelled sequence needs no
-  sorting code in the reconstruction.
-- Return a `ReconResult`; pulserver writes the image header (position,
-  orientation, field of view) from the sequence and the scanner.
-
-The scanner chooses the recon by name, independently of the sequence, so one
-recon can serve many sequences.
+- Readouts are placed in k-space by the counters your sequence's labels set
+  (`pp.make_label`). `recon` runs when the closing flag arrives: the end of
+  the scan by default, each slice with
+  `triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE}`.
+- Return a `ReconResult`; pulserver writes the image geometry.
+- The scanner names the recon independently of the sequence.
 
 ## Try it without a scanner
 
 The virtual scanner plays your sequence on a phantom and streams the data to
-your recon, through exactly the path a real scan takes:
+your recon along the path of a real scan:
 
 ```bash
 pip install pulserver bartorch
@@ -151,26 +126,22 @@ pulserver scan --plugins sequences --plugin gre --reconstruction pics \
   --limits system.txt --store designs --recon 127.0.0.1:9002 --output images
 ```
 
-Or skip the install and try it in your browser:
-<https://pulserver.github.io/MaRGE/>.
+Or try it in your browser: <https://pulserver.github.io/MaRGE/>.
 
 ## On a real scanner
 
-You need the vendor interpreter for your scanner, which calls
-`pulserver design` for steps 1 to 3 and streams the raw data to
-`pulserver proxy` for steps 4 to 6. [Running the services](https://pulserver.github.io/pulserver/stable/user-guide/running.html)
-explains how to set both up.
+The vendor interpreter calls `pulserver design` for steps 1 to 3 and streams
+raw data to `pulserver proxy` for steps 4 to 6
+([Running the services](https://pulserver.github.io/pulserver/stable/user-guide/running.html)).
 
-pulserver's checks compute estimates. Passing them does not establish scanner
-or patient safety: SAR and RF and gradient heating are checked by the
-scanner's own routines.
+pulserver's checks compute estimates; they do not establish scanner or patient
+safety. The scanner's own routines check SAR and RF and gradient heating.
 
 ## Learn more
 
 - [Course](https://pulserver.github.io/pulserver/stable/examples/course.html):
   eight lessons from a protocol to an image.
-- [Documentation](https://pulserver.github.io/pulserver/stable/), for every
-  option and API detail.
+- [Documentation](https://pulserver.github.io/pulserver/stable/).
 
 ## How to cite
 

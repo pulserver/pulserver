@@ -3,6 +3,7 @@
 # The protocol names a plugin's ``protocol`` is written with, so that a plugin
 # imports from one module. Documented with :mod:`pulserver.protocol`.
 from ..protocol import TEPreset, TRPreset, UIParam
+from ..protocol._wire import DesignPeriod
 from ._entries import (
     AveragesParam,
     BoolParam,
@@ -17,7 +18,13 @@ from ._entries import (
 )
 from ._grad import GradLayout, GradRepetition
 from ._options import option
-from ._plugin import Evaluation, SequencePlugin, load_exam, load_plugin
+from ._plugin import (
+    Evaluation,
+    SequencePlugin,
+    design_period,
+    load_exam,
+    load_plugin,
+)
 from ._recon_parameters import recon_parameters
 from ._rf import RfLayout
 
@@ -27,6 +34,7 @@ __all__ = [
     "ChoiceParam",
     "ConfigParam",
     "Description",
+    "DesignPeriod",
     "Evaluation",
     "FloatParam",
     "GradLayout",
@@ -37,6 +45,7 @@ __all__ = [
     "SequencePlugin",
     "StatedParam",
     "TimeParam",
+    "design_period",
     "load_exam",
     "load_plugin",
     "option",

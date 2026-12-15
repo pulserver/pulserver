@@ -1,17 +1,13 @@
 # Reconstruction client messages
 
-The reconstruction client is the scanner-side program that streams the raw
-data of each series to the reconstruction proxy and returns the images to the
-console. It connects to the proxy's TCP port ({doc}`../../user-guide/running`), sends one series
-per connection as MRD messages with the message identifiers of Gadgetron's
-streaming protocol, and reads what the reconstruction returns on the same
-connection.
+The reconstruction client is the scanner-side program that streams each
+series to the proxy's TCP port ({doc}`../../user-guide/running`), one series
+per connection, as Gadgetron MRD streaming messages, and returns the images to
+the console.
 
-The proxy replaces the encoding counters, flags, encoding spaces and trajectory
-of the series with those the sequence states ({doc}`../../explanations/raw-data`).
-A client therefore sends what the scanner measured, the identifier of the
-design the series was played from and the reconstruction plugin to run, and
-leaves the Pulseq structure of the scan to the proxy.
+The proxy replaces counters, flags, encoding spaces and trajectory from the
+design ({doc}`../../explanations/raw-data`). A client sends what the scanner
+measured, the design identifier and the recon plugin's name.
 
 ## Messages
 

@@ -1,7 +1,7 @@
 # IR conversion API
 
-Segmentation of a Pulseq sequence and its `NextSequence` chain into the binary
-IR cache the scanner interpreter loads beside the sequence file.
+Conversion of a Pulseq `NextSequence` chain into the IR cache the scanner
+loads, its checks and its playout.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.ir

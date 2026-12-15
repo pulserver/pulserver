@@ -23,14 +23,13 @@ from pulserver.design import (
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
+    edge_arguments,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import _edge, axis_views
-from pulserver.tools._user import OPTIONS, OWN
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
-VARIABLE_DENSITY = option("variable_density", False, **OPTIONS["variable_density"])
+VARIABLE_DENSITY = option("variable_density", False, user=42, label="Variable density")
 DENSITY = "variable" if VARIABLE_DENSITY else "constant"
 
 
@@ -95,8 +94,8 @@ class MprageStackOfSpirals3D(SequencePlugin):
     }
     if VARIABLE_DENSITY:
         protocol |= {
-            UIParam.user_name(OWN): Description("Periphery undersampling"),
-            UIParam.user_value(OWN): FloatParam(
+            UIParam.user_name(12): Description("Periphery undersampling"),
+            UIParam.user_value(12): FloatParam(
                 "periphery_undersampling", range_min=1.0, range_max=8.0, range_incr=0.1
             ),
         }
@@ -113,16 +112,14 @@ class MprageStackOfSpirals3D(SequencePlugin):
         args["density"] = DENSITY
         if args["esp"] == 0:
             args["esp"] = None
-        partitions = axis_views(
-            args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_z"],
+            args["rz"],
+            args["n_acs_z"],
+            partial_fourier=args["partial_fourier_z"],
         )
-        one = {
-            "n_dummy": 0,
-            "rz": _edge(args["n_z"]),
-            "n_acs_z": 0,
-            "partial_fourier_z": 1.0,
-            "tr": None,
-        }
+        partitions = len(calibrating) + len(imaging)
+        one = {"n_dummy": 0, "tr": None} | edge_arguments(args, "z")
         shot = mprage_stack_of_spirals3d(system, **(args | one))
         raster = system.block_duration_raster
         # The shot lasts until its last excitation has been played out, and

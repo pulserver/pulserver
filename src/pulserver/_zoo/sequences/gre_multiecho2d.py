@@ -23,13 +23,12 @@ from pulserver.tools import (
     dummies,
     edge_arguments,
     pixel_bandwidth,
+    slice_packets,
 )
-from pulserver.tools._evaluation import axis_views, packets
-from pulserver.tools._user import OPTIONS
 
 #: Monopolar echo train, each echo rewound; bipolar, with even echoes read
 #: backwards, otherwise.
-FLYBACK = option("flyback", True, **OPTIONS["flyback"])
+FLYBACK = option("flyback", True, user=41, label="Flyback")
 
 
 class GreMultiecho2D(SequencePlugin):
@@ -110,9 +109,13 @@ class GreMultiecho2D(SequencePlugin):
         args["flyback"] = FLYBACK
         if args["echo_spacing"] == 0:
             args["echo_spacing"] = None
-        lines = axis_views(
-            args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_y"],
+            args["ry"],
+            args["n_acs_y"],
+            partial_fourier=args["partial_fourier_y"],
         )
+        lines = len(calibrating) + len(imaging)
         one = {"n_dummy": 0, "n_slices": 1, "tr": None} | edge_arguments(args, "y")
         shot = gre_multiecho2d(system, **(args | one))
         duration = shot.definitions["TR"][0]
@@ -125,7 +128,7 @@ class GreMultiecho2D(SequencePlugin):
                 f"the requested TR of {args['tr'] * 1e3:.3f} ms is shorter than the "
                 f"{duration * 1e3:.3f} ms one slice takes"
             )
-        sizes, cycles = packets(args["n_slices"], args["tr"], duration, raster)
+        sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),

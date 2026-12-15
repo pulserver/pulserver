@@ -19,12 +19,13 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
+    band_arguments,
+    band_entries,
     dummies,
     edge_arguments,
     pixel_bandwidth,
+    slice_packets,
 )
-from pulserver.tools._evaluation import axis_views, packets
-from pulserver.tools._saturation import band_arguments, band_entries
 
 #: Explicit saturation bands the console may place, each played while it is
 #: placed; 0 offers none.
@@ -105,9 +106,13 @@ class Se2D(SequencePlugin):
         args = protocol.arguments
         if BANDS:
             args = band_arguments(args, BANDS)
-        lines = axis_views(
-            args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_y"],
+            args["ry"],
+            args["n_acs_y"],
+            partial_fourier=args["partial_fourier_y"],
         )
+        lines = len(calibrating) + len(imaging)
         one = {"n_dummy": 0, "n_slices": 1, "tr": None} | edge_arguments(args, "y")
         shot = se2d(system, **(args | one))
         duration = shot.definitions["TR"][0]
@@ -120,7 +125,7 @@ class Se2D(SequencePlugin):
                 f"the requested TR of {args['tr'] * 1e3:.3f} ms is shorter than the "
                 f"{duration * 1e3:.3f} ms one slice takes"
             )
-        sizes, cycles = packets(args["n_slices"], args["tr"], duration, raster)
+        sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),

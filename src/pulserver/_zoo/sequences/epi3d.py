@@ -8,6 +8,7 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     CALIBRATIONS,
     FAT_SHIFT_PPM,
     FIELD_PAIR_FAT_SATURATION,
+    FIELD_PAIR_VOXEL,
     FLEET_DUMMY_SHOTS,
     HARD_PULSE_DURATION,
     MAX_GRAD,
@@ -18,7 +19,6 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     SPSP_SPATIAL_TIME_BW_PRODUCT,
     SPSP_TIMING_THICKNESS,
     TIME_BW_PRODUCT,
-    _pair_matrix,
     caipi_shift,
     epi3d,
     fleet_lines,
@@ -32,6 +32,7 @@ from pulserver.design import (
     AveragesParam,
     ChoiceParam,
     Description,
+    DesignPeriod,
     Evaluation,
     FloatParam,
     GradLayout,
@@ -41,20 +42,14 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
+    design_period,
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.protocol._wire import DesignPeriod
 from pulserver.tools import (
     dummies,
+    slice_packets,
 )
-from pulserver.tools._evaluation import (
-    bandwidth_note,
-    count_excitations,
-    packets,
-    stretched_pair,
-)
-from pulserver.tools._user import OPTIONS, OWN
 
 #: The calibration every scan opens with: ``"fleet"``, the default,
 #: segmented EPI with the imaging train's echo spacing, a partition's shots in
@@ -62,7 +57,7 @@ from pulserver.tools._user import OPTIONS, OWN
 #: are distorted as the images are; or ``"gre"``, a gradient echo per view,
 #: undistorted. This plugin's own, at its first own user entry.
 CALIBRATION = option(
-    "calibration", "fleet", choices=CALIBRATIONS, user=OWN, label="Calibration"
+    "calibration", "fleet", choices=CALIBRATIONS, user=12, label="Calibration"
 )
 #: The odd/even phase correction: on, the default, ``NAVIGATOR_LINES``
 #: navigator lines at the start of every shot, which also give each shot of a
@@ -70,7 +65,7 @@ CALIBRATION = option(
 #: reference train in the last dummy shot, the imaging train's own with every
 #: phase and partition encode at zero, which the reconstruction fits echo by
 #: echo.
-NAVIGATOR = option("navigator", True, **OPTIONS["navigator"])
+NAVIGATOR = option("navigator", True, user=36, label="Navigator")
 #: Navigator lines every shot reads.
 _NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
 
@@ -127,10 +122,10 @@ class Epi3D(SequencePlugin):
         UIParam.NUM_SHOTS: IntParam("n_shots", range_min=1, range_max=16),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(OWN + 1): Description(
+        UIParam.user_name(13): Description(
             "Slab oversampling, 0 to the slab profile's stopband"
         ),
-        UIParam.user_value(OWN + 1): FloatParam(
+        UIParam.user_value(13): FloatParam(
             "slab_oversampling",
             default=0.0,
             range_min=0.0,
@@ -173,7 +168,7 @@ class Epi3D(SequencePlugin):
         args["calibration"] = CALIBRATION
         args["phase_reference"] = not NAVIGATOR
         args["navigator_lines"] = _NAVIGATOR_LINES
-        args = stretched_pair(system, args)
+        args = _stretched_pair(system, args)
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         if args["slab_oversampling"] == 0:
             args["slab_oversampling"] = None
@@ -189,7 +184,7 @@ class Epi3D(SequencePlugin):
         args["calibration"] = CALIBRATION
         args["phase_reference"] = not NAVIGATOR
         args["navigator_lines"] = _NAVIGATOR_LINES
-        args = stretched_pair(system, args)
+        args = _stretched_pair(system, args)
         # The function excites the prescribed slab and encodes a margin of
         # partitions beyond it, by default up to the excitation's stopband.
         planes = args["n_z"]
@@ -310,7 +305,7 @@ class Epi3D(SequencePlugin):
         return Evaluation(
             protocol.replace(values),
             duration,
-            info=bandwidth_note(
+            info=_bandwidth_note(
                 system,
                 args["readout_bandwidth_hz"],
                 int(epi.adc.num_samples),
@@ -368,19 +363,19 @@ def _spin_echo_pair(
     raster = one.system.block_duration_raster
     shot = one.definitions["TR"][0] / shots
     cycle = None if tr is None else tr / shots
-    sizes, cycles = packets(n_slices, cycle, shot, raster)
+    sizes, cycles = slice_packets(n_slices, cycle, shot, raster)
     dummy = args.get("field_pair_dummies")
     settling = {"n_dummy": args["n_dummy"] if dummy is None else dummy}
     played = dummies(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
     duration = played * sum(cycles)
     grad = None
-    if -(-one.num_blocks // one.repetition()[0]) == count_excitations(one):
+    if -(-one.num_blocks // one.repetition()[0]) == _excitations(one):
         grad = GradRepetition.of(
             one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
         )
     if own is None:
         own = shots * max(
-            cycles if tr is None else packets(n_slices, None, shot, raster)[1]
+            cycles if tr is None else slice_packets(n_slices, None, shot, raster)[1]
         )
     return duration, own, grad
 
@@ -688,3 +683,58 @@ def _edge_shot(system: pp.Opts, module, pad: float) -> pp.Sequence:
     if closing > 0:
         seq.add_block(pp.make_delay(closing))
     return seq
+
+
+def _bandwidth_note(system, requested_hz, samples, dwell):
+    """Return why an EPI line samples at ``1 / dwell`` rather than the ``requested_hz`` asked; empty where it samples at it.
+
+    The dwell is a multiple of ``system.adc_raster_time``: the one nearest
+    the request, unless the read gradient cannot sweep a ramp-sampled line in
+    the time ``samples`` take at that dwell under the design's gradient
+    limits, which then set it.
+    """
+    achieved = 1.0 / dwell
+    if abs(achieved - requested_hz) <= 1e-6 * requested_hz:
+        return ""
+    raster = system.adc_raster_time
+    nearest = max(1, round(1.0 / (requested_hz * raster))) * raster
+    if dwell > nearest * (1 + 1e-9):
+        why = (
+            "under the design's gradient limits a ramp-sampled line needs longer "
+            f"than the {1e3 * samples * nearest:.3f} ms its {samples} "
+            f"samples take at {1e-3 / nearest:.0f} kHz, and the sampling interval "
+            f"steps by the {1e6 * raster:g} us ADC raster"
+        )
+    else:
+        why = (
+            f"the sampling interval is a multiple of the {1e6 * raster:g} us ADC raster"
+        )
+    return (
+        f"bandwidth {1e-3 * achieved:.0f} kHz, not {1e-3 * requested_hz:.0f} kHz: {why}"
+    )
+
+
+def _excitations(sequence):
+    """Return the excitation pulses ``sequence`` plays."""
+    instances = sequence.rf_instances()
+    return sum(
+        instances.definitions[number].use == "excitation"
+        for number in instances.definition
+    )
+
+
+def _stretched_pair(system, given):
+    """Return the arguments with the field pair at no shorter a TR than a scanner asked back for ``field_pair``."""
+    asked = design_period(system, "field_pair")
+    if asked is None:
+        return dict(given)
+    return dict(given) | {
+        "field_pair_tr": max(asked, given.get("field_pair_tr") or 0.0)
+    }
+
+
+def _pair_matrix(n: int, fov: float, prescribed: int | None) -> int:
+    """Return the field pair's matrix along one axis, as the function designs it: ``prescribed``, or the even size nearest ``FIELD_PAIR_VOXEL`` over ``fov``, at most the scan's ``n``."""
+    if prescribed is not None:
+        return int(prescribed)
+    return min(n, max(2 * round(fov / FIELD_PAIR_VOXEL / 2), 2))

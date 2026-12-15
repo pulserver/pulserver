@@ -1,4 +1,4 @@
-"""The explicit saturation bands a console prescribes, as the arguments of a sequence function that plays them."""
+"""The explicit saturation bands a console prescribes, and the arguments of a sequence function that plays them."""
 
 from __future__ import annotations
 
@@ -19,12 +19,34 @@ _POSITION_MM, _THICKNESS_MM = 150.0, 40.0
 
 
 def band_entries(count: int) -> dict[ProtocolKey, Entry]:
-    """Return the entries of ``count`` explicit saturation bands, 1 to 6, none of them on.
+    """Return the protocol entries of ``count`` explicit saturation bands, none of them on.
 
     ``exsat_mask`` has bit ``n - 1`` set for each band ``n`` the operator
-    places on the console's graphic Rx, up to ``count``. Each band has its
-    normal along the physical axes, its centre's distance from the isocentre
-    along it and its thickness, in mm.
+    places on the console's graphic Rx. Each band has its normal along the
+    physical axes, its centre's distance from the isocentre along it and its
+    thickness, in mm on the console. A band starts outside a head's field of
+    view, so one the operator has not placed saturates nothing imaged.
+    :func:`band_arguments` turns the values into a sequence function's.
+
+    Parameters
+    ----------
+    count : int
+        Bands offered, 1 to 6.
+
+    Returns
+    -------
+    dict
+        Entry by protocol key, to be merged into a plugin's ``protocol``.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import UIParam
+    >>> from pulserver.tools import band_entries
+    >>> entries = band_entries(2)
+    >>> entries[UIParam.EXSAT_MASK].range_max
+    3
+    >>> entries[UIParam.exsat_thickness(2)].unit
+    'mm'
     """
     entries: dict[ProtocolKey, Entry] = {
         UIParam.ENABLE_SATURATION_UI: ConfigParam(1),
@@ -63,20 +85,43 @@ def band_entries(count: int) -> dict[ProtocolKey, Entry]:
 
 
 def band_arguments(args: Mapping[str, Any], count: int) -> dict[str, Any]:
-    """Return ``args`` with the console's ``count`` bands, ``exsat<n>_*`` and ``exsat_mask``, as the ``sat<n>_*`` a sequence function plays.
+    """Return ``args`` with the console's bands as the ``sat<n>_*`` arguments a sequence function plays.
 
-    A band is in the physical frame, as the console prescribes it and as the
-    sequence function plays it: its normal along the physical axes, its
-    position from the isocentre and its thickness, in metres. The position
-    runs along the band's axis in the direction its largest normal component
-    is positive, whichever way the console's normal points. The bands
-    ``exsat_mask`` sets are played and the others are passed at zero
-    thickness, which the function leaves off.
+    The console's ``exsat_mask`` and ``exsat<n>_normal_<axis>``,
+    ``exsat<n>_loc`` and ``exsat<n>_thickness`` (:func:`band_entries`) are
+    replaced by ``sat<n>_normal_<axis>``, ``sat<n>_position`` and
+    ``sat<n>_thickness``. A band is in the physical frame, as the console
+    prescribes it: its normal along the physical axes, its position from the
+    isocentre and its thickness, in metres. The normal is turned to point up
+    its largest component, so the position keeps its side whichever way the
+    console's normal points. A band the mask leaves off is passed at zero
+    thickness, which the sequence function leaves out.
+
+    Parameters
+    ----------
+    args : mapping
+        The protocol's arguments, holding the entries of ``count`` bands.
+    count : int
+        Bands the plugin offers.
+
+    Returns
+    -------
+    dict
+        ``args`` with the console's band entries replaced.
 
     Raises
     ------
     ValueError
         If the mask sets a band past ``count``.
+
+    Examples
+    --------
+    >>> from pulserver.tools import band_arguments
+    >>> console = {"exsat_mask": 1, "exsat1_loc": 0.06, "exsat1_thickness": 0.03}
+    >>> console |= {"exsat1_normal_x": 0.0, "exsat1_normal_y": 0.0, "exsat1_normal_z": -1.0}
+    >>> band = band_arguments(console, 1)
+    >>> band["sat1_normal_z"], band["sat1_position"], band["sat1_thickness"]
+    (1.0, 0.06, 0.03)
     """
     values = dict(args)
     mask = int(values.pop("exsat_mask"))

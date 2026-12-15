@@ -5,51 +5,46 @@
 
 - Two services: design calls on the scanner host, the reconstruction proxy on the reconstruction computer.
 - Each design is stored once, under the SHA-256 of what it depends on, and never modified.
-- The interpreter only presents, plays and streams; pypulseqpp designs and the recon plugin's engine reconstructs.
+- The interpreter presents, plays and streams; pypulseqpp designs; the recon plugin's engine reconstructs.
 ```
 
-A sequence plugin and a recon plugin meet in two services. The design calls
-answer each protocol edit, design and check the sequence, and store it. The
-proxy receives each series, completes it from the stored design and runs the
-recon plugin.
-Lesson 1 of the {doc}`Course <../examples/course>` runs one acquisition through
-both on the virtual scanner.
+The design calls answer each protocol edit, then design, check and store the
+sequence. The proxy receives each series, completes it from the stored design
+and runs the recon plugin. Lesson 1 of the {doc}`Course <../examples/course>`
+runs one acquisition through both on the virtual scanner.
 
 ## Capabilities
 
 :::{container} capabilities
 
-- **Answers the interpreter's design calls, one command per call or through a warm server.**
+- **Answers design calls, one process per call or through a warm server.**
 
-  Code: `pulserver design`, {mod}`pulserver.host`. Tests: *a forwarded call replies as the call answered in its own process*; *a crashing plugin fails only its call*; *a call is answered while another runs* (`test_design_server.py`).
-- **Keeps, under a warm server, what a call worked out for the calls after it: replies, the RF a plugin lists, the slew rate of a request, the pulses pypulseqpp designed.**
+  Code: `pulserver design`, {mod}`pulserver.host`. Tests: *a forwarded call replies as the call answered in its own process*; *a crashing plugin fails only its call* (`test_design_server.py`).
+- **A warm server reuses earlier replies, slew rates and pulses.**
 
-  Code: `pulserver.host._memo`. Tests: *a kept validation is replied without evaluating again*; *the RF a plugin lists is evaluated once for every call*; *generate starts at the slew rate another call validated*; *a design lowered further drops the kept validation*; *the children of a warm server share what they keep*; *a pulse design is kept for the calls after the one that made it*; *a pulse designed through pypulseqpp is the same kept or not* (`test_design_memo.py`).
-- **Identifies a design by the SHA-256 of its plugin, sources, the Python files and versions of pypulseqpp and pulserver, limits, VOP file and resolved protocol.**
+  Code: `pulserver.host._memo`. Tests: *a kept validation is replied without evaluating again*; *generate starts at the slew rate another call validated* (`test_design_memo.py`).
+- **Identifies a design by the SHA-256 of everything it depends on.**
 
-  Code: `design_identity`. Tests: *one resolved protocol is one design*; *an edited plugin is another design of the same protocol*; *a package file replaced in place is another design of the same protocol*; *a design is one of the VOP file contents its SAR ratios came from* (`test_design_service.py`).
-- **Designs a request once, whether it arrives as typed or as resolved.**
-
-  Code: `design_identity`. Test: *a request is generated once whether or not it resolves to itself* (`test_design_service.py`).
-- **Identifies an imported Pulseq chain by its files, the prescription it is imported at, and the Python files and versions of pypulseqpp and pulserver.**
+  Code: `design_identity`. Tests: *one resolved protocol is one design*; *an edited plugin is another design of the same protocol* (`test_design_service.py`).
+- **Identifies an imported chain by its files, prescription and packages.**
 
   Code: `pulserver design import`. Tests: *importing the same files at the same prescription is one design*; *an import under another package version or package file is another design* (`test_design_service.py`).
-- **Gives each design a 72-bit identifier that travels in three float32 fields of the raw-data header.**
+- **Gives each design a 72-bit identifier carried in three float32 header fields.**
 
   Code: {func}`~pulserver.host.design_id`. Tests: *a design identifier is three integers a float32 holds exactly*; *a design identifier holding another identity is refused* (`test_design_service.py`).
-- **Writes a design whole or not at all, once, and never modifies it.**
+- **Writes a design whole, once, and never modifies it.**
 
-  Code: {mod}`pulserver.host`. Tests: *a design being written is invisible until it is whole*; *two processes designing one protocol at once store it once*; *a stored design holds the files its manifest records and no other* (`test_design_service.py`).
-- **Keeps one design per scan, and prunes whole scans least recently used first.**
+  Code: {mod}`pulserver.host`. Tests: *a design being written is invisible until it is whole*; *two processes designing one protocol at once store it once* (`test_design_service.py`).
+- **Keeps one design per scan and prunes whole scans, least recently used first.**
 
-  Code: {class}`~pulserver.host.DesignStore`, {func}`~pulserver.host.prune`. Tests: *a design committed to a scan replaces the scan's previous design*; *pruning removes the scans unused for longest first*; *a scan whose design is found again is used again*; *pruning keeps a scan used within the day whatever the limits* (`test_design_service.py`).
-- **Pushes each design to a proxy on another computer, which stores it only if every file matches the manifest.**
+  Code: {class}`~pulserver.host.DesignStore`, {func}`~pulserver.host.prune`. Tests: *a design committed to a scan replaces the scan's previous design*; *pruning removes the scans unused for longest first* (`test_design_service.py`).
+- **Pushes each design to a remote proxy, which verifies every file.**
 
   Code: {class}`~pulserver.proxy.DesignIntake`. Tests: *a generation pushes the design it replies*; *the intake refuses a tampered bundle with the reason* (`test_design_push.py`).
-- **Reads each design once on the reconstruction side and keeps the most recently read.**
+- **Reads each design once on the reconstruction side and keeps the most recent.**
 
   Code: `DesignCache`. Tests: *the least recently read design is read again when next named*; *a series naming no stored design is refused* (`test_proxy.py`).
-- **Writes a log of each call and each reconstruction, including the output of the processes it spawns.**
+- **Logs each call and reconstruction, with the output of spawned processes.**
 
   Code: {mod}`pulserver.host`. Tests: *a call naming a log file appends its outcome there* (`test_design_server.py`); *a logfile collects log output warnings and spawned children* (`test_logs.py`).
 
@@ -57,56 +52,47 @@ both on the virtual scanner.
 
 ## Division of responsibility
 
-- **The interpreter** shows the protocol, plays the IR cache and streams the raw data. It holds no sequence or reconstruction logic.
-- **pypulseqpp** designs the sequence; any Pulseq tool can supply an imported chain instead.
-- **The reconstruction engine** is whatever the recon plugin imports, usually bartorch.
+- **The interpreter** shows the protocol, plays the IR cache and streams raw data.
+- **pypulseqpp** designs the sequence; any Pulseq tool can supply an imported chain.
+- **The reconstruction engine** is what the recon plugin imports, usually bartorch.
 
 ## Method
 
 ```{figure} ../_static/architecture.svg
 :figclass: only-light
 
-The two services between the scanner and the engines, and the design store they share.
+The two services and their design store.
 ```
 
 ```{figure} ../_static/architecture-dark.svg
 :figclass: only-dark
 
-The two services between the scanner and the engines, and the design store they share.
+The two services and their design store.
 ```
 
 ### Acquisition flow
 
-1. Each protocol edit: the call evaluates it with the sequence plugin and replies with the achieved values and scan time ({doc}`protocol`).
-2. Scan preparation: the call designs, checks ({doc}`safety-checks`), converts ({doc}`scanner-representation`) and stores, and replies with the identifier.
-3. Acquisition: the client streams MRD; the header names the design and the configuration names the recon plugin.
-4. Reconstruction: the proxy completes the stream from the design ({doc}`raw-data`) and runs the recon plugin in a worker ({doc}`reconstruction`).
+1. Protocol edit: the plugin evaluates it; the call replies with the achieved values and scan time ({doc}`protocol`).
+2. Scan preparation: the call designs, checks ({doc}`safety-checks`), converts ({doc}`scanner-representation`), stores, and replies with the identifier.
+3. Acquisition: the client streams MRD; the header names the design and the recon plugin.
+4. Reconstruction: the proxy completes the stream from the design ({doc}`raw-data`) and runs the recon plugin ({doc}`reconstruction`).
 
 ### Design identity
 
-No design call keeps state; the store is all that persists. A changed plugin,
-sequence function, package version, Python file of pypulseqpp or pulserver, or
-VOP file is a new design of the same protocol, and a changed package version or
-Python file a new design of the same imported chain, so a module replaced in
-place under an unchanged version is never served from an older design. The identifier is the first 18 hexadecimal digits of the identity,
-split into three float32 header fields because a float32 holds every integer
-below $2^{24}$ exactly.
+Only the store persists. Any change to the plugin, a package file or
+version, or the VOP file makes a new design. The identifier is the first 18
+hexadecimal digits of the identity, in three float32 fields.
 
 ### Design store
 
-Each design is a directory of the Pulseq files, the IR cache, the resolved
-protocol and a manifest, kept under the scan that holds it. A design is reused
-while its scan holds it; a design call that resolves to another design stores
-it in place of the scan's previous one. The reconstruction client names the
-scan and the design in the MRD header. The proxy reads the Pulseq files, the
-design of record, and not the cache, which is derived for playout. The layout
-and the interfaces between the services are in
-{doc}`../developer-guide/internals/layout`.
+A design is a directory of Pulseq files, IR cache, resolved protocol and
+manifest, held by a scan; a new design replaces the scan's previous one. The
+proxy reads the Pulseq files, not the cache
+({doc}`../developer-guide/internals/layout`).
 
 ## Examples
 
 - {doc}`../generated/gallery/01-course/01_protocol_to_image`: one acquisition
   through both services on the virtual scanner.
-- {doc}`../user-guide/running`: starting the two services, pushing designs and
-  pruning the store.
+- {doc}`../user-guide/running`: running the services.
 - {doc}`../api/host`: the design calls and the store.

@@ -3,23 +3,17 @@
 7. Recon plugin
 ===============
 
-In lesson 6 your plugin received the k-space of a slice and did nothing with
-it. In this lesson it returns an image: first with a plain Fourier transform,
-then with a compressed-sensing reconstruction from bartorch, the BART
-toolbox in Python. Between the two only ``recon`` changes; the gadgets, the
-trigger and the sorting stay the same, so one buffer serves several
-reconstruction engines, as in the Gadgetron Online Class.
+Your plugin now returns an image: first by FFT, then by bartorch's
+compressed sensing. Only ``recon`` changes between the two.
 
 **Learning objectives**
 
-- Return an image from ``recon``, and let pulserver write its header and
-  DICOM.
-- Remove the readout oversampling with a gadget pulserver ships.
-- See the aliasing of an undersampled scan, and remove it with ``pics``.
-- Put the plugin in a file the scanner can load.
+- Return an image from ``recon``; pulserver writes its header and DICOM.
+- Remove readout oversampling with a shipped gadget.
+- Remove the aliasing of an undersampled scan with ``pics``.
+- Put the plugin in a file the scanner loads.
 
-Previous: :doc:`06_reconstruction_plugin`. Next:
-:doc:`08_receive`, where the per-readout work moves out of ``recon``.
+Previous: :doc:`06_reconstruction_plugin`. Next: :doc:`08_receive`.
 """
 
 # sphinx_gallery_start_ignore
@@ -36,11 +30,8 @@ logging.disable(logging.WARNING)
 # Fully sampled and undersampled series
 # -------------------------------------
 #
-# As in lesson 6, the virtual scanner records ``gre2d`` at 64 by 64 on a
-# four-coil phantom (the code is in the notebook). This time there are two
-# series, ``full`` and ``undersampled``: one fully sampled, and one that
-# acquires every second line (``Ry`` of 2) plus 24 calibration lines at the
-# centre of k-space, half the scan time.
+# Two ``gre2d`` series at 64 x 64 on four coils: ``full``, and
+# ``undersampled`` at ``Ry`` 2 with 24 central calibration lines.
 
 # sphinx_gallery_start_ignore
 import tempfile
@@ -95,20 +86,14 @@ undersampled = record(2)
 # FFT recon
 # ---------
 #
-# The plugin of lesson 6, with two changes.
+# The plugin of lesson 6, with two changes:
 #
-# - A gadget pulserver ships, :class:`~pulserver.recon.RemoveReadoutOversampling`,
-#   halves each readout as it arrives, so k-space reaches ``recon`` at the
-#   image's 64 samples instead of 128. It crops with bartorch's
-#   :func:`bartorch.remove_readout_oversampling`.
-# - ``recon`` transforms each coil to an image with bartorch's centred inverse
-#   FFT (:func:`bartorch.ifft`), combines the coils as the root sum of squares
-#   (:func:`bartorch.rss`), and returns it in a
-#   :class:`~pulserver.recon.ReconResult`.
+# - :class:`~pulserver.recon.RemoveReadoutOversampling` crops each readout
+#   to 64 samples (:func:`bartorch.remove_readout_oversampling`).
+# - ``recon`` applies :func:`bartorch.ifft`, combines coils with
+#   :func:`bartorch.rss`, and returns a :class:`~pulserver.recon.ReconResult`.
 #
-# You return the pixels only. pulserver writes the rest of the image: its
-# position, orientation and field of view from the sequence and the scanner,
-# its series and slice numbers, and the DICOM the console receives.
+# You return pixels only; pulserver writes geometry, numbering and DICOM.
 import bartorch
 import ismrmrd
 import numpy as np
@@ -146,17 +131,11 @@ fft_undersampled = reconstruct(FFT(), undersampled)
 # PICS recon
 # ----------
 #
-# The undersampled series cannot be reconstructed by a Fourier transform:
-# half the lines are missing, and the image folds onto itself. ``pics``,
-# BART's parallel-imaging compressed-sensing solver, fills them in from the
-# coil sensitivities and a sparsity prior. In bartorch this takes two calls:
-# estimate the coil maps with nlinv (:func:`bartorch.apps.nlinv_maps`) from the
-# centre of k-space, then solve with a wavelet regularizer.
-#
-# bartorch takes arrays in BART's order, coils then z, y and x, so the
-# k-space of a 2D slice gets a z axis of length one, ``[:, None]``.
-#
-# Only ``recon`` changes. Subclassing ``FFT`` keeps its gadget and trigger:
+# With half the lines missing, the FFT image folds. ``pics`` fills them in
+# from coil sensitivities and a sparsity prior: coil maps by
+# :func:`bartorch.apps.nlinv_maps`, then a wavelet-regularized solve. bartorch
+# takes coils, z, y, x, so a 2D slice gets ``[:, None]``. Subclassing ``FFT``
+# keeps its gadget and trigger:
 from bartorch import apps, priors
 
 
@@ -187,21 +166,15 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The middle image shows what is left of the fold. Without the calibration
-# lines it would be a full copy of the phantom shifted by half the field of
-# view; with them, only its edges remain, as ripples and streaks across the
-# phantom. ``pics`` removes them from the same k-space.
-#
-# The same buffer serves any engine: SigPy, a network, or your own code. The
-# plugin decides only what happens inside ``recon``.
+# With calibration lines, only the fold's edges remain as ripples; ``pics``
+# removes them. Any engine can work inside ``recon``.
 #
 # Plugin file
 # -----------
 #
-# On a scanner, a recon plugin is a ``.py`` file in a folder pulserver's proxy
-# is pointed at. Next to the class, the file creates the plugin as
-# ``PLUGIN``, which is what the proxy loads; the operator picks the
-# reconstruction by the file's name, independently of the sequence.
+# A recon plugin is a ``.py`` file in the proxy's plugin folder, with a
+# module-level ``PLUGIN``. The reconstruction is chosen by file name,
+# independently of the sequence.
 #
 # .. code-block:: python
 #
@@ -229,14 +202,11 @@ plt.show()
 #
 #    PLUGIN = Pics()
 #
-# pulserver ships a ``pics`` plugin that does more: noise prewhitening,
-# partial Fourier and asymmetric echoes, coil maps shared across the slices of
-# an exam. It is the one you used in lesson 1.
+# The shipped ``pics`` of lesson 1 adds prewhitening, partial Fourier,
+# asymmetric echoes and exam-wide coil maps.
 #
 # Task statement
 # --------------
-#
-# What this lesson built, as a task:
 #
 # .. code-block:: text
 #

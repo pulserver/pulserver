@@ -1,15 +1,11 @@
 # Calibration, noise and coil compression
 
-A reconstruction from a receive-coil array needs the sensitivity of each
-channel, estimated from calibration data, and combines the channels with equal
-weight, which is the maximum-likelihood combination only where their noise is
-uncorrelated and of equal variance. Prewhitening makes the noise of the
-channels so, and coil compression reduces their number. Each of the three is
+Prewhitening makes the channels' noise white, coil compression reduces their
+number, and sensitivity maps are estimated from calibration data. Each is
 expressed in a basis of the channels, and a quantity estimated in one basis
-does not describe data in another. The transforms and the estimate are
-computed by bartorch; the reconstruction plugin passes the estimate to
-{func}`~pulserver.recon.coil_maps`, which returns stored maps only under the
-conditions stated under *Reuse*.
+does not describe data in another. bartorch computes all three;
+{func}`~pulserver.recon.coil_maps` returns stored maps only under the
+conditions of *Reuse*.
 
 ## Signal model
 

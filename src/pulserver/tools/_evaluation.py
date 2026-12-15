@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -17,7 +16,6 @@ from ..design import (
     SequencePlugin,
     StatedParam,
 )
-from ..design._plugin import design_period
 from ..host import _memo
 from ..protocol import ImagingMode, UIParam
 from ..protocol._keys import ProtocolKey
@@ -89,29 +87,6 @@ def edge_arguments(args: dict[str, Any], *axes: str) -> dict[str, Any]:
     return one
 
 
-#: The directions a readout turned about the slice axis is designed in: the
-#: physical axis an oblique prescription puts most of a readout on reads, of
-#: the nearest of them, the cosine of half their spacing, within 2 %.
-DIRECTIONS = 8
-
-
-def turned(count: int) -> int:
-    """Return the undersampling at which ``count`` readouts spread evenly in angle leave :data:`DIRECTIONS` of them, or all where they are fewer."""
-    return max(1, count // DIRECTIONS)
-
-
-def repetitions_of(main: pp.Sequence) -> tuple[int, float]:
-    """Return how many repetitions ``main`` plays and how long each lasts, in seconds.
-
-    ``main`` plays whole repetitions of its ``TR`` definition and nothing
-    else; the delay closing each is rounded to the block raster, so one lasts
-    the definition or a raster more.
-    """
-    total = main.duration()[0]
-    count = max(1, round(total / main.definitions["TR"][0]))
-    return count, total / count
-
-
 def first_readout(main: pp.Sequence) -> tuple[int, float]:
     """Return the samples and the dwell time in seconds of the first ADC event of ``main`` outside a navigator."""
     tables = main.libraries()
@@ -127,37 +102,6 @@ def first_readout(main: pp.Sequence) -> tuple[int, float]:
 def _readout_bandwidth(main: pp.Sequence) -> float:
     """Return the receiver bandwidth in Hz of the first ADC event outside a navigator: the inverse of its dwell time."""
     return 1.0 / first_readout(main)[1]
-
-
-def bandwidth_note(
-    system: pp.Opts, requested_hz: float, samples: int, dwell: float
-) -> str:
-    """Return why an EPI line samples at ``1 / dwell`` rather than the ``requested_hz`` asked; empty where it samples at it.
-
-    The dwell is a multiple of ``system.adc_raster_time``: the one nearest
-    the request, unless the read gradient cannot sweep a ramp-sampled line in
-    the time ``samples`` take at that dwell under the design's gradient
-    limits, which then set it.
-    """
-    achieved = 1.0 / dwell
-    if abs(achieved - requested_hz) <= 1e-6 * requested_hz:
-        return ""
-    raster = system.adc_raster_time
-    nearest = max(1, round(1.0 / (requested_hz * raster))) * raster
-    if dwell > nearest * (1 + 1e-9):
-        why = (
-            "under the design's gradient limits a ramp-sampled line needs longer "
-            f"than the {1e3 * samples * nearest:.3f} ms its {samples} "
-            f"samples take at {1e-3 / nearest:.0f} kHz, and the sampling interval "
-            f"steps by the {1e6 * raster:g} us ADC raster"
-        )
-    else:
-        why = (
-            f"the sampling interval is a multiple of the {1e6 * raster:g} us ADC raster"
-        )
-    return (
-        f"bandwidth {1e-3 * achieved:.0f} kHz, not {1e-3 * requested_hz:.0f} kHz: {why}"
-    )
 
 
 #: The entries that hold the value the design achieved, and where the main
@@ -533,55 +477,6 @@ def _block_events(block, replaced: dict[str, Any]) -> list[Any]:
     return events
 
 
-def count_excitations(sequence: pp.Sequence) -> int:
-    """Return the excitation pulses ``sequence`` plays."""
-    instances = sequence.rf_instances()
-    return sum(
-        instances.definitions[number].use == "excitation"
-        for number in instances.definition
-    )
-
-
-#: The EPI field pair: it repeats at a period of its own, ``field_pair``,
-#: which a scanner lengthens where the pair is over a limit
-#: (:class:`pulserver.protocol._wire.DesignPeriod`), so no layout of the TR states it.
-FIELD_PAIR = ("field_forward", "field_reversed")
-
-
-def stretched_pair(system: pp.Opts, given: Mapping[str, Any]) -> dict[str, Any]:
-    """Return an EPI app's arguments with the field pair at no shorter a TR than a scanner asked back for ``field_pair``."""
-    asked = design_period(system, "field_pair")
-    if asked is None:
-        return dict(given)
-    return dict(given) | {
-        "field_pair_tr": max(asked, given.get("field_pair_tr") or 0.0)
-    }
-
-
-def packets(
-    n_slices: int, cycle: float | None, shot: float, raster: float
-) -> tuple[list[int], list[float]]:
-    """Return the slices of each packet, and the duration of one cycle of each.
-
-    As the shipped 2D sequences play them, the slices one ``cycle`` holds,
-    one shot of ``shot`` seconds each, form a packet, the slices are dealt
-    round-robin into packets, and the last shot of a packet is padded to the
-    cycle on the block raster. Without a cycle one packet holds every slice.
-    Each cycle is a whole number of block rasters.
-    """
-    per_packet = n_slices if cycle is None else max(1, int(cycle / shot + 1e-9))
-    count = -(-n_slices // per_packet)
-    sizes = [len(range(start, n_slices, count)) for start in range(count)]
-    if cycle is None:
-        cycle = max(sizes) * shot
-    return sizes, [
-        pp.round_to_raster(
-            size * shot + pp.round_to_raster(cycle - size * shot, raster), raster
-        )
-        for size in sizes
-    ]
-
-
 def dummies(args: dict[str, Any], repetition_s: float) -> int:
     """Return the dummy repetitions the sequence function plays before acquiring.
 
@@ -617,19 +512,52 @@ def dummies(args: dict[str, Any], repetition_s: float) -> int:
     )
 
 
-def waved(args: dict[str, Any]) -> bool:
-    """Whether the arguments play wave-encoding gradients, under which the calibration region is acquired again without them first."""
-    return args.get("wave_amplitude", 0.0) > 0 and args.get("wave_cycles", 0) > 0
+def slice_packets(
+    n_slices: int, tr: float | None, shot: float, raster: float
+) -> tuple[list[int], list[float]]:
+    """Return the slices of each packet of a 2D scan, and the TR each packet plays at.
 
+    A packet holds as many slices as one ``tr`` fits shots of ``shot``
+    seconds; the slices are dealt round-robin into packets, so their sizes
+    differ by one at most. The last shot of a packet is padded to ``tr`` on
+    the block raster. Without a TR, one packet holds every slice and plays
+    them back to back.
 
-def axis_views(n: int, acceleration: int, n_acs: int, partial_fourier: float) -> int:
-    """Return the lines a Cartesian axis of ``n`` plays: its calibration and imaging lines (:func:`pypulseqpp.make_cartesian_axis_sampling`)."""
-    calibrating, imaging = pp.make_cartesian_axis_sampling(
-        n, acceleration, n_acs, partial_fourier=partial_fourier
-    )
-    return len(calibrating) + len(imaging)
+    Parameters
+    ----------
+    n_slices : int
+        Slices of the prescription.
+    tr : float or None
+        Requested repetition time in seconds; ``None`` for the shortest.
+    shot : float
+        Duration of one slice's shot in seconds, a whole number of block
+        rasters.
+    raster : float
+        Block duration raster in seconds.
 
+    Returns
+    -------
+    sizes : list of int
+        Slices of each packet.
+    trs : list of float
+        TR of each packet in seconds, a whole number of block rasters.
 
-def nyquist_spokes(n: int) -> int:
-    """Return the full spokes that sample a matrix of ``n`` at Nyquist."""
-    return math.ceil(math.pi / 2 * n)
+    Examples
+    --------
+    >>> from pulserver.tools import slice_packets
+    >>> slice_packets(7, 50e-3, 12e-3, 10e-6)
+    ([4, 3], [0.05, 0.05])
+    >>> slice_packets(4, None, 10e-3, 10e-6)
+    ([4], [0.04])
+    """
+    per_packet = n_slices if tr is None else max(1, int(tr / shot + 1e-9))
+    count = -(-n_slices // per_packet)
+    sizes = [len(range(start, n_slices, count)) for start in range(count)]
+    if tr is None:
+        tr = max(sizes) * shot
+    return sizes, [
+        pp.round_to_raster(
+            size * shot + pp.round_to_raster(tr - size * shot, raster), raster
+        )
+        for size in sizes
+    ]

@@ -1,9 +1,7 @@
 # Design call implementation
 
-What a design call does with the scanner limits, the warm design server's
-caches, the sequence description a series carries and the design intake. The
-commands and options are in {doc}`../../user-guide/running`; the interface is
-in {doc}`../../api/host`.
+Limits, server caches, sequence description and design intake. Commands are in
+{doc}`../../user-guide/running`, the interface in {doc}`../../api/host`.
 
 ## Peak B1
 

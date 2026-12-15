@@ -29,20 +29,18 @@ from pulserver.tools import (
     edge_arguments,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import repetitions_of, waved
-from pulserver.tools._user import OPTIONS, OWN
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, **OPTIONS["wave"])
+WAVE = option("wave", False, user=37, label="Wave-CAIPI")
 
 #: Sample only the phase encodes inside the ky-kz ellipse.
-ELLIPTICAL = option("elliptical", True, **OPTIONS["elliptical"])
+ELLIPTICAL = option("elliptical", True, user=40, label="Elliptical sampling")
 
 #: Monopolar echo train, each echo rewound; bipolar, with even echoes read
 #: backwards, otherwise.
-FLYBACK = option("flyback", True, **OPTIONS["flyback"])
+FLYBACK = option("flyback", True, user=41, label="Flyback")
 
 #: Views outside the calibration region: ``"lattice"``, the CAIPIRINHA
 #: lattice, or ``"poisson"``, a variable-density Poisson-disc draw at the
@@ -50,7 +48,7 @@ FLYBACK = option("flyback", True, **OPTIONS["flyback"])
 #: plugin's own, at its first own user entry: the shared options fill user36
 #: to user44, and user45 reaches no console entry on a GE scanner.
 SAMPLING = option(
-    "sampling", "lattice", choices=SAMPLINGS, user=OWN, label="View sampling"
+    "sampling", "lattice", choices=SAMPLINGS, user=12, label="View sampling"
 )
 
 #: The object the ``qsm`` reconstruction maps, each with T2* and SWI:
@@ -63,7 +61,7 @@ QSM_ANATOMY = option(
     "qsm_anatomy",
     "phantom",
     choices=QSM_ANATOMIES,
-    user=OWN + 1,
+    user=13,
     label="QSM anatomy",
 )
 
@@ -185,10 +183,11 @@ class GreMultiecho3D(SequencePlugin):
             elliptical=args["elliptical_sampling"],
             sampling=args["sampling"],
         )
-        views = (calibrating if waved(args) else 0) + calibrating + imaging
+        views = (calibrating if WAVE else 0) + calibrating + imaging
         one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
         main = gre_multiecho3d(system, **(args | one))
-        _, tr = repetitions_of(main)
+        total = main.duration()[0]
+        tr = total / max(1, round(total / main.definitions["TR"][0]))
         values = achieved(self, main)
         return Evaluation(
             protocol.replace(values),

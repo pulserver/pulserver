@@ -3,27 +3,21 @@
 6. MRD data received by the recon
 =================================
 
-The scanner sends its raw data back the way Gadgetron expects it: as an
-ISMRMRD (MRD) stream, a header followed by one *acquisition* per readout. A
-scanner knows little about your sequence, so most of what a reconstruction
-needs is missing from that stream. pulserver fills it in from your sequence
-before your recon plugin sees a single readout.
-
-In this lesson you look at the data at each stage, and you write a recon
-plugin that reconstructs nothing yet: it only shows what arrives. Lesson 7
-turns it into a reconstruction.
+The scanner sends raw data as an ISMRMRD (MRD) stream: a header, then one
+*acquisition* per readout. It knows little about your sequence, so pulserver
+fills in the rest from the design before your recon plugin sees a readout.
+You write a plugin that only shows what arrives; lesson 7 reconstructs.
 
 **Learning objectives**
 
 - Read an MRD stream as the scanner sends it.
-- See what pulserver fills in from your sequence: the encoding in the header,
-  and the counters and flags of every readout.
-- Write a plugin that runs a step on every readout and receives the sorted
-  k-space when a slice is complete.
-- If you know Gadgetron, map each of its pieces to pulserver's.
+- See what pulserver fills in: the header's encoding, and each readout's
+  counters and flags.
+- Write a plugin that processes each readout and receives sorted k-space per
+  slice.
+- Map Gadgetron's pieces to pulserver's.
 
-Previous: :doc:`05_fse_evaluate`. Next: :doc:`07_recon_plugin`,
-where your plugin reconstructs the image.
+Previous: :doc:`05_fse_evaluate`. Next: :doc:`07_recon_plugin`.
 """
 
 # sphinx_gallery_start_ignore
@@ -40,11 +34,9 @@ logging.disable(logging.WARNING)
 # Simulated series
 # ----------------
 #
-# The console generates ``gre2d`` at 64 by 64, as in
-# lesson 1. :func:`~pulserver.virtual.simulate` plays it on a phantom of two
-# ellipses seen by four coils, and :func:`~pulserver.virtual.record` writes
-# what the scanner would send: an MRD file whose header names the design, and
-# the samples of each readout.
+# ``gre2d`` at 64 x 64, played by :func:`~pulserver.virtual.simulate` on two
+# ellipses and four coils. :func:`~pulserver.virtual.record` writes what the
+# scanner sends: an MRD file naming the design.
 import tempfile
 from pathlib import Path
 
@@ -89,8 +81,7 @@ print(virtual.record(series, scan, design, readouts), "readouts")
 # Raw data
 # --------
 #
-# Open the file with the ``ismrmrd`` package, as a Gadgetron gadget would see
-# the stream:
+# Opened with ``ismrmrd``, as Gadgetron sees it:
 dataset = ismrmrd.Dataset(str(series), "dataset")
 header = ismrmrd.xsd.CreateFromDocument(dataset.read_xml_header())
 received = [
@@ -122,20 +113,14 @@ print("readout 1: ", describe(received[0]))
 print("readout 64:", describe(received[-1]))
 
 # %%
-# The header states no matrix, and every readout is labelled line 0 of
-# slice 0, with no flag but the one that ends the measurement. These readouts
-# cannot be sorted into k-space: the scanner played the sequence without
-# recording what each readout encodes.
+# No matrix, and every readout is line 0 of slice 0: they cannot be sorted.
 #
 # Header enrichment
 # -----------------
 #
-# The sequence carries this information. Its *labels*, the ``pp.make_label`` events of
-# Pulseq (``LIN``, ``SLC``, ...), say which line and slice each readout
-# encodes, and its definitions give the matrix and the field of view.
-# pulserver's reconstruction proxy finds the design the header names and
-# copies all of this into the stream. You do not call it yourself; here you
-# run the same functions to see the result:
+# The sequence's labels (``LIN``, ``SLC``, ...) say what each readout
+# encodes, and its definitions give matrix and field of view. The proxy copies
+# them into the stream from the design. The same functions, run here:
 from pulserver.proxy import SequenceTable, enrich_acquisition, enrich_header
 
 table = SequenceTable.read(sequence)
@@ -149,12 +134,11 @@ print("readout 1: ", describe(received[0]))
 print("readout 64:", describe(received[-1]))
 
 # %%
-# Now the header holds the matrix, 128 samples by 64 lines (the readout is
-# oversampled twice), and every readout its line. The echo sample says where
-# the echo is. The flags mark the first readout of the slice and the last,
-# and the last one is what tells a reconstruction that the slice is complete.
+# The header holds the matrix, 128 samples (2x oversampled) by 64 lines; each
+# readout its line, echo sample and flags. The last-in-slice flag closes the
+# slice.
 #
-# Here is the order the lines arrive in, before and after:
+# Line order before and after:
 
 # sphinx_gallery_start_ignore
 from figure_style import MUTED, PAGE_WIDTH, SERIES
@@ -182,29 +166,23 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# ``gre2d`` acquires its lines in order, from the bottom of k-space to the
-# top. A sequence with another order, or with interleaved slices, is sorted
-# the same way: the counters say where each readout goes, whatever the order
-# it arrives in.
+# Any acquisition order, interleaved slices included, is sorted by the
+# counters.
 #
 # An empty recon plugin
 # ---------------------
 #
-# A recon plugin works like a Gadgetron chain, in two stages.
+# A recon plugin works like a Gadgetron chain:
 #
-# 1. Each readout, as it arrives, passes through the plugin's **gadgets**:
-#    small per-readout steps such as noise prewhitening or removing the
-#    readout oversampling. A gadget returns the samples to keep, or ``None``
-#    to drop the readout.
-# 2. pulserver then places the readout in k-space by its counters. When the
-#    flag named in ``triggers`` arrives, here ``LAST_IN_SLICE``, the k-space
-#    of that slice is complete, and pulserver calls the plugin's ``recon``
-#    with it.
+# 1. Each readout passes through the **gadgets**, per-readout steps such as
+#    prewhitening. A gadget returns the samples to keep, or ``None``.
+# 2. pulserver places the readout in k-space by its counters. When the
+#    ``triggers`` flag arrives, here ``LAST_IN_SLICE``, it calls ``recon``
+#    with the slice's k-space.
 #
-# This plugin has one gadget, which collects the lines it has seen, and a ``recon``
-# that prints what it receives and returns nothing. pulserver runs every
-# stream on a fresh copy of the plugin, so anything you want to keep after the
-# run goes somewhere outside it, here the list ``kept``:
+# This plugin's gadget collects the lines seen; its ``recon`` prints what it
+# receives. Each stream runs on a fresh copy of the plugin, so results are
+# kept outside it, in ``kept``:
 from pulserver import recon
 from pulserver.mrd import AcquisitionFlag
 
@@ -237,17 +215,14 @@ class ShowWhatArrives(recon.ReconPlugin):
 
 
 # %%
-# :meth:`~pulserver.recon.ReconPlugin.run` sends a recorded series through a
-# plugin in this process. Given the ``store`` of designs, it fills in the
-# stream from the design first, exactly as the proxy does on a scanner:
+# :meth:`~pulserver.recon.ReconPlugin.run` runs a recorded series through the
+# plugin, enriching it from the ``store`` as the proxy does:
 plugin = ShowWhatArrives()
 outputs = plugin.run(str(series), store=str(store))
 
 # %%
-# ``recon`` was called once, when the 64th readout closed the slice. It
-# received the k-space of the slice with the coils first, then the lines, then
-# the readout samples; and the matrix of the image it should return, 64 by 64.
-# This is the k-space it received, one panel per coil:
+# ``recon`` ran once, at the 64th readout: k-space as coils, lines, samples,
+# and a 64 x 64 image matrix. One panel per coil:
 
 # sphinx_gallery_start_ignore
 fig, axes = plt.subplots(1, 4, figsize=(PAGE_WIDTH, 0.3 * PAGE_WIDTH))
@@ -284,15 +259,11 @@ plt.show()
 #    * - ``gadgetron_ismrmrd_client``
 #      - ``plugin.run(...)`` here, the proxy on a scanner
 #
-# The difference is where the counters come from. In Gadgetron the scanner's
-# own sequence writes them; here pulserver writes them from your Pulseq
-# labels, and the sorting needs no sequence-specific code in the
-# reconstruction.
+# In Gadgetron the scanner's sequence writes the counters; here pulserver
+# writes them from your Pulseq labels.
 #
 # Task statement
 # --------------
-#
-# What this lesson did, as a task:
 #
 # .. code-block:: text
 #

@@ -16,7 +16,6 @@ from pulserver.proxy._enrich import enrich_header
 from pulserver.proxy._proxy import _enriched
 from pulserver.recon.handlers.pics import PicsRecon
 from pulserver.recon.handlers.pics_wave import PicsWaveRecon
-from pulserver.tools._user import OPTIONS
 
 pytest.importorskip("bartorch")
 
@@ -67,7 +66,7 @@ def _scan(directory, wave):
     plugins.mkdir()
     (plugins / "gre3d.py").write_text((_plugins.SEQUENCES / "gre3d.py").read_text())
     store = DesignStore(directory / "designs", "scan")
-    wave = {f"user{OPTIONS['wave']['user']}_value": int(wave)}
+    wave = {"user37_value": int(wave)}
     design = generate(store, "gre3d", PROTOCOL | wave, plugins=plugins)
     seq = store.directory(design) / "sequence.seq"
     # The phantom sits on the voxel centres of the centred reconstruction grid,

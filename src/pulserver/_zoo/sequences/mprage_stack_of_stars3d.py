@@ -22,9 +22,9 @@ from pulserver.design import (
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
+    edge_arguments,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import _edge, axis_views
 
 #: Every partition plays the same in-plane readouts, so that the
 #: reconstruction can Fourier transform along the partitions first.
@@ -100,16 +100,14 @@ class MprageStackOfStars3D(SequencePlugin):
         args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
         if args["esp"] == 0:
             args["esp"] = None
-        partitions = axis_views(
-            args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_z"],
+            args["rz"],
+            args["n_acs_z"],
+            partial_fourier=args["partial_fourier_z"],
         )
-        one = {
-            "n_dummy": 0,
-            "rz": _edge(args["n_z"]),
-            "n_acs_z": 0,
-            "partial_fourier_z": 1.0,
-            "tr": None,
-        }
+        partitions = len(calibrating) + len(imaging)
+        one = {"n_dummy": 0, "tr": None} | edge_arguments(args, "z")
         shot = mprage_stack_of_stars3d(system, **(args | one))
         raster = system.block_duration_raster
         # The shot lasts until its last excitation has been played out, and

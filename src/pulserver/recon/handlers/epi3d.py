@@ -15,22 +15,18 @@ import time
 
 import numpy as np
 
-from ...mrd._acquisitions import AcquisitionFlag
-from ...mrd._header import EncodingSpace
-from ...mrd._metadata import (
-    ACCELERATION_PER_SOLVE,
+from pulserver.mrd import (
+    AcquisitionFlag,
+    EncodingSpace,
     acquisition_label,
     has_acquisition_flag,
     user_parameter,
 )
-from .._buffers import ReconData, discards, echo_centre
-from .._calibration import (
-    MissingCalibration,
-    OnGrid,
-    _id,
-    _zero_filled,
-    coil_maps,
-)
+from pulserver.recon import MissingCalibration, ReconData, coil_maps
+
+from ...mrd._metadata import ACCELERATION_PER_SOLVE
+from .._buffers import discards, echo_centre
+from .._calibration import OnGrid, _id, _zero_filled
 from .._diffusion import DiffusionMaps
 from ..gadgets import (
     AsymmetricEcho,

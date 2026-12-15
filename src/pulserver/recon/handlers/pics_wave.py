@@ -8,7 +8,8 @@ from typing import Any
 
 import numpy as np
 
-from .._buffers import ReconBuffer, ReconData
+from pulserver.recon import ReconBuffer, ReconData
+
 from ..plugin import ReconContext
 from .pics import (
     PicsRecon,

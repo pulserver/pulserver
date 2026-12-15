@@ -17,18 +17,19 @@ from _host import LIMITS, value_block
 
 from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
+from pulserver._zoo.sequences.epi2d import _bandwidth_note
+from pulserver._zoo.sequences.fse3d import _bounding_train, _solved_train, _SolvedTrain
 from pulserver.design import Protocol, RfLayout, StatedParam, load_plugin
+from pulserver.design._options import declared_options
 from pulserver.host import call
 from pulserver.host._limits import design_system
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.protocol._wire import parse_rf_definitions, parse_rf_layout
-from pulserver.tools import (
-    achieved,
-)
-from pulserver.tools._evaluation import FIELD_PAIR, axis_views, first_readout
-from pulserver.tools._fse import bounding_train
-from pulserver.tools._saturation import band_arguments
-from pulserver.tools._user import OWN
+from pulserver.tools import achieved, band_arguments
+from pulserver.tools._evaluation import first_readout
+
+#: The first user entry a shipped sequence's own controls take, after the shared ones.
+OWN = 12
 
 #: The limits the service designs under: the scanner's, less the design margin.
 SYSTEM = design_system(LIMITS)
@@ -506,7 +507,7 @@ def _prescans(plugin, protocol, name="calibration"):
 def _bounding(plugin, protocol, peak):
     """The main sequence of the scan whose trains play every pulse of ``protocol``'s at its angle ``peak``."""
     args = _generated_arguments(plugin, protocol)
-    constant = args | bounding_train(args, args[peak])
+    constant = args | _bounding_train(args, args[peak])
     return _chain(plugin.app(SYSTEM, **constant))[-1]
 
 
@@ -1358,9 +1359,13 @@ def test_an_ungated_cine_states_a_frame_of_every_line(zoo):
     evaluation = plugin.evaluate(SYSTEM, protocol)
 
     args = protocol.arguments
-    lines = axis_views(
-        args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
+    calibrating, imaging = pp.make_cartesian_axis_sampling(
+        args["n_y"],
+        args["ry"],
+        args["n_acs_y"],
+        partial_fourier=args["partial_fourier_y"],
     )
+    lines = len(calibrating) + len(imaging)
     assert evaluation.frame_time == pytest.approx(
         lines * evaluation.protocol[UIParam.TR]
     )
@@ -1600,6 +1605,16 @@ def test_a_3d_sequence_achieves_the_thickness_of_one_location_whatever_their_num
         assert evaluation.protocol[UIParam.SLICE_THICKNESS] == pytest.approx(2e-3)
 
 
+def test_an_option_of_one_name_sits_at_one_user_cv_under_one_label_in_every_sequence(
+    zoo,
+):
+    placed = {}
+    for name in SHIPPED:
+        for declared in declared_options(_hook_names(zoo[name])).values():
+            placed.setdefault(declared.name, set()).add((declared.user, declared.label))
+    assert {name: at for name, at in placed.items() if len(at) > 1} == {}
+
+
 def test_a_shared_control_sits_at_the_same_user_cv_in_every_sequence(zoo):
     places = {}
     for name in SHIPPED:
@@ -1692,7 +1707,6 @@ def test_poisson_disc_views_are_counted_as_the_draw_holds_them(zoo):
 
 def test_the_sampling_option_sits_on_an_own_entry_the_console_reaches(zoo):
     """user45 maps to no console entry on a GE scanner: the option is listed at the plugin's first own entry, whatever the other options."""
-    from pulserver.tools._user import OWN
 
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
         protocol = zoo[name].protocol
@@ -1706,7 +1720,6 @@ def test_the_sampling_option_sits_on_an_own_entry_the_console_reaches(zoo):
 def test_the_qsm_anatomy_option_sits_on_the_own_entry_after_the_sampling(zoo):
     """QSM anatomy is user13 (user12 is the view sampling), its choices phantom, brain and body in that order."""
     from pulserver._zoo.sequences.gre_multiecho3d import QSM_ANATOMIES
-    from pulserver.tools._user import OWN
 
     assert QSM_ANATOMIES == ("phantom", "brain", "body")
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
@@ -1943,7 +1956,6 @@ def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design
 
 def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server():
     from pulserver.host import _memo
-    from pulserver.tools._fse import SolvedTrain, solved_train
 
     solved = []
 
@@ -1960,25 +1972,25 @@ def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server
 
     def found(etl):
         rms = np.sqrt(12.5) * etl
-        return SolvedTrain(1e-3 * etl, rms)
+        return _SolvedTrain(1e-3 * etl, rms)
 
     # A call answered in its own process keeps nothing.
-    assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
-    assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+    assert _solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+    assert _solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
     assert solved == [8, 8]
     _memo.start()
     try:
         del solved[:]
-        assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
-        assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
-        assert solved_train(train, SYSTEM, {"etl": 16}) == pytest.approx(found(16))
+        assert _solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+        assert _solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+        assert _solved_train(train, SYSTEM, {"etl": 16}) == pytest.approx(found(16))
         for _ in range(2):
             with pytest.raises(ValueError, match="no train this long"):
-                solved_train(train, SYSTEM, {"etl": 200})
+                _solved_train(train, SYSTEM, {"etl": 200})
         assert solved == [8, 16, 200]
         # Other limits are another train.
         slower = design_system({**LIMITS, "max_slew": 100.0})
-        assert solved_train(train, slower, {"etl": 8}) == pytest.approx(found(8))
+        assert _solved_train(train, slower, {"etl": 8}) == pytest.approx(found(8))
         assert solved == [8, 16, 200, 8]
     finally:
         _memo.stop()
@@ -2038,11 +2050,9 @@ def test_busse_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
 
 
 def test_a_bandwidth_the_slew_rate_cannot_reach_is_stated_with_why():
-    from pulserver.tools._evaluation import bandwidth_note
-
     system = pp.Opts(adc_raster_time=2e-6)
 
-    note = bandwidth_note(system, 500e3, 256, 4e-6)
+    note = _bandwidth_note(system, 500e3, 256, 4e-6)
 
     assert note.startswith(
         "bandwidth 250 kHz, not 500 kHz: under the design's gradient"
@@ -2052,11 +2062,9 @@ def test_a_bandwidth_the_slew_rate_cannot_reach_is_stated_with_why():
 
 
 def test_a_bandwidth_off_the_adc_raster_is_stated_as_rounded_to_it():
-    from pulserver.tools._evaluation import bandwidth_note
-
     system = pp.Opts(adc_raster_time=2e-6)
 
-    note = bandwidth_note(system, 400e3, 256, 2e-6)
+    note = _bandwidth_note(system, 400e3, 256, 2e-6)
 
     assert note == (
         "bandwidth 500 kHz, not 400 kHz: the sampling interval is a multiple of "
@@ -2065,9 +2073,7 @@ def test_a_bandwidth_off_the_adc_raster_is_stated_as_rounded_to_it():
 
 
 def test_a_bandwidth_met_states_nothing():
-    from pulserver.tools._evaluation import bandwidth_note
-
-    assert bandwidth_note(pp.Opts(adc_raster_time=2e-6), 250e3, 256, 4e-6) == ""
+    assert _bandwidth_note(pp.Opts(adc_raster_time=2e-6), 250e3, 256, 4e-6) == ""
 
 
 #: EPI protocols that play a field pair, by name.
@@ -2088,7 +2094,7 @@ def test_the_field_pair_period_names_the_pair_files_of_the_chain(zoo, name, chan
     stem = chain[-1].definitions["Name"]
     named = [chain[i].definitions["Name"] for i in period.subsequences]
     assert period.name == "field_pair"
-    assert named == [f"{stem}_{name}" for name in FIELD_PAIR]
+    assert named == [f"{stem}_field_forward", f"{stem}_field_reversed"]
 
 
 @pytest.mark.parametrize(("name", "changes"), PAIRED)

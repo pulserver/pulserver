@@ -3,26 +3,19 @@
 8. Per-readout processing with gadgets
 ======================================
 
-In lesson 7 your recon plugin waited for the last line of the slice, then
-did everything in ``recon``. On a scanner the readouts arrive one by one
-over the whole scan, and the reconstruction host has time between them. A
-product reconstruction uses it: it decorrelates the receive channels,
-compresses them to a few virtual channels and crops the readout
-oversampling on every readout as it arrives, so that when the last line
-lands, ``recon`` only has to solve, on a buffer a fraction of the size.
-
-In pulserver that per-readout work is the plugin's **gadgets**, run by
-``receive()`` on every readout before it is placed in k-space. This lesson
-builds that chain on a 32-channel head coil.
+Readouts arrive one by one over the whole scan. A product reconstruction
+whitens, compresses and crops each one as it arrives, so ``recon`` only
+solves, on a much smaller buffer. In pulserver that work is the plugin's
+**gadgets**. This lesson builds the chain for a 32-channel head coil.
 
 **Learning objectives**
 
-- Use the noise prescan of lesson 2 to prewhiten every readout.
-- Compress 32 channels to 8 virtual channels as the readouts arrive.
-- Write a gadget of your own, and see what each stage hands on.
+- Prewhiten every readout with the noise prescan of lesson 2.
+- Compress 32 channels to 8 as readouts arrive.
+- Write a gadget and see what each stage hands on.
 - Keep ``recon`` to the solve.
 
-Previous: :doc:`07_recon_plugin`. This is the last lesson of the course; the
+Previous: :doc:`07_recon_plugin`. Last lesson; the
 :doc:`tours </examples/tours>` follow.
 """
 
@@ -215,12 +208,9 @@ virtual.record(series, scan, design, readouts)
 # Simulated series
 # ----------------
 #
-# The virtual scanner records the plugin of lesson 3 at 64 lines, on a
-# phantom inside a 32-channel head array, with thermal noise correlated
-# between the channels the way an array's is (the code is in the notebook).
-# The stream opens with the 32 readouts of the noise scan, then the 64 lines;
-# the dummies acquire nothing. Every readout carries 32 channels of 256
-# samples, twice the matrix along the readout.
+# The plugin of lesson 3 at 64 lines, in a 32-channel head array with
+# correlated noise. The stream holds 32 noise readouts, then 64 lines, each
+# 32 channels of 256 samples.
 import ismrmrd
 
 dataset = ismrmrd.Dataset(str(series), "dataset", create_if_needed=False)
@@ -233,34 +223,25 @@ dataset.close()
 # Gadget chain
 # ------------
 #
-# Three gadgets pulserver ships, in this order, each calling bartorch:
+# Three shipped gadgets, in order, each calling bartorch:
 #
-# 1. :class:`~pulserver.recon.Prewhiten` collects the noise readouts and
-#    consumes them. At the first readout that is not noise it computes the
-#    matrix :math:`W` that turns the channels' noise covariance
-#    :math:`\Psi` into the identity, :math:`W \Psi W^H = I`
-#    (:func:`bartorch.tools.whiten`), and from then on multiplies every
-#    readout by it. After it, every channel carries noise of unit variance,
-#    uncorrelated with the others, which is what a least-squares solver and
-#    a root sum of squares assume.
-# 2. :class:`~pulserver.recon.CompressChannels` projects the whitened
-#    channels onto 8 virtual channels (:func:`bartorch.tools.cc`). The basis
-#    comes from the readouts up to the centre of k-space, which it holds
-#    until then; every later readout is projected as it arrives.
-# 3. :class:`~pulserver.recon.RemoveReadoutOversampling` crops each readout
-#    to the field of view, 128 samples.
+# 1. :class:`~pulserver.recon.Prewhiten` consumes the noise readouts and
+#    computes :math:`W` with :math:`W \Psi W^H = I` for the noise
+#    covariance :math:`\Psi` (:func:`bartorch.tools.whiten`), then applies it
+#    to every readout.
+# 2. :class:`~pulserver.recon.CompressChannels` projects onto 8 virtual
+#    channels (:func:`bartorch.tools.cc`), with a basis from the readouts up
+#    to the k-space centre.
+# 3. :class:`~pulserver.recon.RemoveReadoutOversampling` crops to 128
+#    samples.
 #
-# The order matters. Whitening comes first, so the compression ranks
-# channels by signal over *white* noise; the crop comes after both, which
-# act on all the samples.
+# Whitening first, so compression ranks channels against white noise.
 #
 # A custom gadget
 # ---------------
 #
-# A gadget is a class with a ``__call__(acquisition, data)`` that returns
-# the samples to hand on, or ``None`` to drop the readout. Here is one that
-# changes nothing: it notes the shape of what passes, so you can put a copy
-# after every stage and watch the chain work.
+# A gadget's ``__call__(acquisition, data)`` returns the samples to hand on,
+# or ``None``. This one only records the shape passing through:
 from pulserver import recon
 from pulserver.mrd import AcquisitionFlag
 
@@ -281,9 +262,8 @@ class Watch(recon.Gadget):
 # The recon plugin
 # ----------------
 #
-# The gadgets do the per-readout work; ``recon`` only estimates the coil
-# maps with nlinv (:func:`bartorch.apps.nlinv_maps`) on the 8 virtual
-# channels, and solves with ``pics``, as in lesson 7.
+# ``recon`` estimates coil maps (:func:`bartorch.apps.nlinv_maps`) on the 8
+# virtual channels and solves with ``pics``.
 import time
 
 import torch
@@ -327,10 +307,8 @@ for stage, shapes in seen.items():
     print(f"{stage:>10}: {len(shapes):3d} readouts, {channels} x {samples}")
 
 # %%
-# Read it from the top. All 96 readouts arrive with 32 channels. The 32
-# noise readouts never get past the prewhitening, which consumed them to
-# estimate :math:`W`. The 64 lines leave the compression with 8 channels and
-# the crop with 128 samples.
+# 96 readouts arrive with 32 channels. Prewhitening consumes the 32 noise
+# readouts. The 64 lines leave with 8 channels and 128 samples.
 shape, size = timing["buffer"]
 print(f"buffer recon receives: {shape}, {size / 1e6:.2f} MB")
 print(f"recon after the last line: {timing['recon']:.2f} s")
@@ -393,35 +371,26 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Left, the correlation between the 32 channels' noise as the scanner sends
-# it: neighbouring loops share noise through the sample they both see. In the
-# middle, the same noise readouts after :math:`W`: the identity, each channel
-# its own. Right, the image ``recon`` returns.
+# Left: noise correlation between neighbouring loops. Middle: after
+# :math:`W`, the identity. Right: the image.
 #
-# The buffer ``recon`` receives holds 8 channels of 128 samples instead of
-# 32 of 256, an eighth of the raw data, and it is filled while the scan is
-# still running. On a long scan, or a time series that reconstructs a volume
-# every TR, that is the difference between a reconstruction that keeps up
-# with the scanner and one that does not.
+# ``recon`` receives an eighth of the raw data, filled during the scan. On a
+# long scan or a time series, that decides whether the reconstruction keeps
+# up.
 #
 # Exercise
 # --------
 #
-# Move ``RemoveReadoutOversampling`` to the front of the chain and run again.
-# What changes in the stages' shapes, and why would you still keep it last?
+# Move ``RemoveReadoutOversampling`` to the front. What changes, and why
+# keep it last?
 #
 # Take-home
 # ---------
 #
-# - Work that needs one readout at a time goes in gadgets, which run as the
-#   readouts arrive; ``recon`` keeps what needs the whole slice: maps and the
-#   solve.
-# - Prewhitening needs noise readouts: that is why the sequence plays a
-#   noise prescan.
-# - Compress first in the chain, after whitening: everything downstream works
-#   on 8 channels.
-# - A gadget is a ``__call__`` that hands on samples or drops a readout;
-#   use it to look inside the chain too.
+# - Per-readout work goes in gadgets; ``recon`` keeps maps and the solve.
+# - Prewhitening needs the noise prescan.
+# - Compress right after whitening, so everything downstream has 8 channels.
+# - A gadget hands on samples or drops a readout.
 #
 # Task statement
 # --------------

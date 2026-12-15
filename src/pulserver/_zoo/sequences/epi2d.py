@@ -3,6 +3,7 @@
 import dataclasses
 from typing import Any
 
+import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.epi2D_sequence import (
     CALIBRATIONS,
@@ -14,6 +15,7 @@ from pulserver.design import (
     AveragesParam,
     BoolParam,
     Description,
+    DesignPeriod,
     Evaluation,
     FloatParam,
     GradLayout,
@@ -23,6 +25,7 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
+    design_period,
     option,
 )
 from pulserver.protocol import (
@@ -31,21 +34,12 @@ from pulserver.protocol import (
     TRPreset,
     UIParam,
 )
-from pulserver.protocol._wire import DesignPeriod
 from pulserver.tools import (
     achieved,
     dummies,
     pixel_bandwidth,
+    slice_packets,
 )
-from pulserver.tools._evaluation import (
-    FIELD_PAIR,
-    bandwidth_note,
-    count_excitations,
-    first_readout,
-    packets,
-    stretched_pair,
-)
-from pulserver.tools._user import OPTIONS, OWN
 
 #: The calibration every scan opens with: ``"fleet"``, the
 #: default, segmented EPI with the imaging train's echo spacing, its shots of
@@ -53,18 +47,24 @@ from pulserver.tools._user import OPTIONS, OWN
 #: sensitivities are distorted as the images are; or ``"gre"``, a gradient
 #: echo per line, undistorted. This plugin's own, at its first own user entry.
 CALIBRATION = option(
-    "calibration", "fleet", choices=CALIBRATIONS, user=OWN, label="Calibration"
+    "calibration", "fleet", choices=CALIBRATIONS, user=12, label="Calibration"
 )
 #: The odd/even phase correction: off, the default, a blip-free reference
 #: train in a dummy shot of each slice, the imaging train's own with every
 #: phase encode at zero, which the reconstruction fits echo by echo; on,
 #: ``NAVIGATOR_LINES`` navigator lines at the start of every shot instead,
 #: which lengthen the minimum TE.
-NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
+NAVIGATOR = option("navigator", False, user=36, label="Navigator")
 
 #: CHESS passband (ppm). Wider than the fat peak so that fat moved by the
 #: head's field at 7 T is still saturated, while water on resonance is spared.
 FAT_SATURATION_BANDWIDTH_PPM = 3.0
+
+
+#: The EPI field pair: it repeats at a period of its own, ``field_pair``,
+#: which a scanner lengthens where the pair is over a limit
+#: (:class:`~pulserver.design.DesignPeriod`), so no layout of the TR states it.
+_FIELD_PAIR = ("field_forward", "field_reversed")
 
 
 class Epi2D(SequencePlugin):
@@ -150,7 +150,7 @@ class Epi2D(SequencePlugin):
         args["phase_reference"] = not NAVIGATOR
         args["navigator_lines"] = NAVIGATOR_LINES if NAVIGATOR else 0
         args["fat_saturation_bandwidth_ppm"] = FAT_SATURATION_BANDWIDTH_PPM
-        args = stretched_pair(system, args)
+        args = _stretched_pair(system, args)
         return epi2d(system, **args)
 
     def evaluate(self, system, protocol):
@@ -167,7 +167,7 @@ class Epi2D(SequencePlugin):
         args["phase_reference"] = not NAVIGATOR
         args["navigator_lines"] = NAVIGATOR_LINES if NAVIGATOR else 0
         args["fat_saturation_bandwidth_ppm"] = FAT_SATURATION_BANDWIDTH_PPM
-        args = stretched_pair(system, args)
+        args = _stretched_pair(system, args)
         multiband = args["multiband"]
         if args["n_slices"] % multiband:
             raise ValueError(
@@ -243,8 +243,8 @@ class Epi2D(SequencePlugin):
             played * sum(cycles)
             + (0.0 if calibration is None else groups * calibration.duration()[0])
             + sum(stack.duration for stack in stacks),
-            info=bandwidth_note(
-                system, args["readout_bandwidth_hz"], *first_readout(volume)
+            info=_bandwidth_note(
+                system, args["readout_bandwidth_hz"], *_first_readout(volume)
             ),
             rf_layout=layout,
             grad_layout=GradLayout.of(shots),
@@ -258,7 +258,7 @@ class Epi2D(SequencePlugin):
 
 def _pair_period(prescans, stacks):
     """Return the field pair's :class:`~pulserver.design.DesignPeriod`, none where the chain plays no pair."""
-    pair = [stack for stack in stacks if stack.name in FIELD_PAIR]
+    pair = [stack for stack in stacks if stack.name in _FIELD_PAIR]
     if not pair:
         return ()
     stem = pair[0].shot.definitions["Name"].rsplit("_", 2)[0]
@@ -348,7 +348,7 @@ def _stack_prescans(args, named, stem, raster, own_pair_tr=None):
                     shot,
                     raster,
                     tr,
-                    own_pair_tr if name in FIELD_PAIR else tr,
+                    own_pair_tr if name in _FIELD_PAIR else tr,
                     cycles,
                 ),
             )
@@ -381,7 +381,7 @@ def _prescan_repetitions(args, calibration, stacks):
     """
     stated = []
     if calibration is not None:
-        shots = count_excitations(calibration)
+        shots = _excitations(calibration)
         if -(-calibration.num_blocks // calibration.repetition()[0]) == shots:
             period = calibration.duration()[0] / shots
             stated.append(GradRepetition.of(calibration, "calibration", period))
@@ -389,7 +389,7 @@ def _prescan_repetitions(args, calibration, stacks):
         if stack.name != "field_forward":
             continue
         short = stack.shot
-        if -(-short.num_blocks // short.repetition()[0]) != count_excitations(short):
+        if -(-short.num_blocks // short.repetition()[0]) != _excitations(short):
             continue
         stated.append(
             GradRepetition.of(
@@ -419,7 +419,7 @@ def _cycles(
     """
     n_slices, n_shots, tr = args["n_slices"], args["n_shots"], args["tr"]
     cycle = None if tr is None else tr / n_shots
-    sizes, cycles = packets(n_slices, cycle, shot, raster)
+    sizes, cycles = slice_packets(n_slices, cycle, shot, raster)
     if args["n_frames"] > 1 and len(sizes) > 1:
         raise ValueError(
             f"the requested TR of {tr * 1e3:.3f} ms cannot hold the {n_slices} "
@@ -431,3 +431,63 @@ def _cycles(
             f"{n_shots * shot * 1e3:.3f} ms the shots of one slice take"
         )
     return sizes, cycles
+
+
+def _bandwidth_note(system, requested_hz, samples, dwell):
+    """Return why an EPI line samples at ``1 / dwell`` rather than the ``requested_hz`` asked; empty where it samples at it.
+
+    The dwell is a multiple of ``system.adc_raster_time``: the one nearest
+    the request, unless the read gradient cannot sweep a ramp-sampled line in
+    the time ``samples`` take at that dwell under the design's gradient
+    limits, which then set it.
+    """
+    achieved = 1.0 / dwell
+    if abs(achieved - requested_hz) <= 1e-6 * requested_hz:
+        return ""
+    raster = system.adc_raster_time
+    nearest = max(1, round(1.0 / (requested_hz * raster))) * raster
+    if dwell > nearest * (1 + 1e-9):
+        why = (
+            "under the design's gradient limits a ramp-sampled line needs longer "
+            f"than the {1e3 * samples * nearest:.3f} ms its {samples} "
+            f"samples take at {1e-3 / nearest:.0f} kHz, and the sampling interval "
+            f"steps by the {1e6 * raster:g} us ADC raster"
+        )
+    else:
+        why = (
+            f"the sampling interval is a multiple of the {1e6 * raster:g} us ADC raster"
+        )
+    return (
+        f"bandwidth {1e-3 * achieved:.0f} kHz, not {1e-3 * requested_hz:.0f} kHz: {why}"
+    )
+
+
+def _excitations(sequence):
+    """Return the excitation pulses ``sequence`` plays."""
+    instances = sequence.rf_instances()
+    return sum(
+        instances.definitions[number].use == "excitation"
+        for number in instances.definition
+    )
+
+
+def _first_readout(main):
+    """Return the samples and the dwell time in seconds of the first ADC event of ``main`` outside a navigator."""
+    tables = main.libraries()
+    played = tables.blocks[:, 4]
+    adcs = played[played > 0]
+    navigator = main.evaluate_labels(evolution="adc").get("NAV")
+    if navigator is not None:
+        adcs = adcs[np.asarray(navigator) == 0]
+    row = tables.adc[adcs[0] - 1]
+    return int(row[0]), float(row[1])
+
+
+def _stretched_pair(system, given):
+    """Return the arguments with the field pair at no shorter a TR than a scanner asked back for ``field_pair``."""
+    asked = design_period(system, "field_pair")
+    if asked is None:
+        return dict(given)
+    return dict(given) | {
+        "field_pair_tr": max(asked, given.get("field_pair_tr") or 0.0)
+    }

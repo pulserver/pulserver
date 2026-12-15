@@ -1,8 +1,7 @@
 # Reconstruction proxy API
 
-The reconstruction computer's service: it receives each series from the
-scanner's reconstruction client, enriches it from the sequence that played it,
-and runs it on a reconstruction worker.
+The reconstruction service: it receives each series, enriches it from its
+design, and runs it on a worker.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.proxy

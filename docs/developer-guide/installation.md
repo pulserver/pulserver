@@ -3,8 +3,10 @@
 ## Prerequisites
 
 You need Git, Python 3.10 to 3.14, a C compiler, a C++17 compiler and CMake,
-on Linux or macOS. Windows builds wheels but is not a development platform: the
-warm design server forks per call and listens on a Unix socket.
+on Linux. CI tests both Python bounds on Linux. Windows wheels run sequence
+design, the checks and conversion only: the warm design server and the
+reconstruction runtime fork per call, listen on Unix sockets and lock files
+with `fcntl`. bartorch ships no macOS wheel.
 
 The test that compiles `src/c/` as a 32-bit scanner build needs a 32-bit C
 toolchain, which `gcc-multilib` provides on Debian and Ubuntu; without one it
@@ -21,11 +23,10 @@ python -m pip install -e '.[dev,doc]'
 The `dev` extra holds the test, lint and pre-commit tools, with Ruff pinned to
 one version. The `doc` extra holds Sphinx, sphinx-gallery and matplotlib.
 
-The installation compiles the extension `pulserver._ext` from `src/cpp/` and
-`src/c/`; `src/c/` is compiled with `-std=c90 -pedantic-errors`, as a scanner
-build compiles it. The extension is not rebuilt on import. After you change
-`src/cpp/` or `src/c/`, or switch to a branch that changes them, run the
-installation again; otherwise the tests run against the previous build.
+The installation compiles `pulserver._ext` from `src/cpp/` and `src/c/`, the
+latter with `-std=c90 -pedantic-errors` as a scanner build does. The extension
+is not rebuilt on import: after changing `src/cpp/` or `src/c/`, or switching
+to a branch that does, install again.
 
 ## Pre-commit hooks
 
@@ -38,9 +39,8 @@ The local hook runs `scripts/format_and_lint.sh`, which formats and lints in
 place; the Style workflow runs the same script with `--check`. The whitespace
 hooks skip the sequence files under `tests/fixtures/`.
 
-`git commit --no-verify` bypasses every hook for one commit, and
-`SKIP=<hook-id> git commit` bypasses one. CI runs the same checks, so a bypass
-does not let a failing check through.
+`git commit --no-verify` bypasses every hook, `SKIP=<hook-id> git commit`
+one. CI runs the same checks.
 
 ## Documentation build
 

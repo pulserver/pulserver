@@ -1,13 +1,8 @@
 # Course
 
-Eight lessons, read in order. The sequence side builds a 2D gradient echo
-plugin: the three hooks, then an efficient `evaluate()`, then a 3D fast spin
-echo whose `evaluate()` approximates. The recon side goes from the MRD data
-the recon receives, to a basic reconstruction, to per-readout processing in
-gadgets.
-
-Every lesson runs in Colab (*Open in Colab*) on the virtual scanner: every
-value and figure on a page is computed by its code.
+Eight lessons, read in order: a sequence plugin (lessons 2 to 5), then a
+recon plugin (lessons 6 to 8). Every lesson runs on the virtual scanner, also
+in Colab.
 
 | Lesson | Contents |
 | --- | --- |
@@ -20,11 +15,8 @@ value and figure on a page is computed by its code.
 | {doc}`7. Recon plugin </generated/gallery/01-course/07_recon_plugin>` | Reconstruction units, inverse FFT and `pics` |
 | {doc}`8. Per-readout processing with gadgets </generated/gallery/01-course/08_receive>` | Gadgets: prewhitening on the noise prescan, compression to 8 virtual channels, oversampling |
 
-The course ends with two files, a sequence plugin and a recon plugin, which
-run unchanged on a scanner through its interpreter
-({doc}`/user-guide/running`).
-
-If you know Gadgetron, lessons 6 to 8 map each of its pieces to pulserver's.
+The course ends with a sequence plugin and a recon plugin that run unchanged
+on a scanner ({doc}`/user-guide/running`).
 
 ```{toctree}
 :hidden:

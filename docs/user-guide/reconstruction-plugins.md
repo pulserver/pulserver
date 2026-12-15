@@ -1,8 +1,8 @@
 # Writing a reconstruction plugin
 
-A reconstruction plugin is a file, `<name>.py` in a `--plugins` directory of the
-reconstruction proxy, holding a {class}`~pulserver.recon.ReconPlugin` subclass
-and a module-level `PLUGIN` instance. This one is `bart pics` on ESPIRiT maps:
+A recon plugin is a file, `<name>.py` in a proxy `--plugins` directory,
+holding a {class}`~pulserver.recon.ReconPlugin` subclass and a module-level
+`PLUGIN` instance. This one runs `pics` on ESPIRiT maps:
 
 ```python
 # recon/gre.py
@@ -24,58 +24,52 @@ class Pics(recon.ReconPlugin):
 PLUGIN = Pics()
 ```
 
-`data` is the {class}`~pulserver.recon.ReconData` of one reconstruction unit,
-and `data.data` its k-space, `(coils, ..., readout)`, with the axes
-`data.data.axes` names. Readouts are placed by their echo along the readout and
-by their encoding counters along the encoded axes ({ref}`reconstruction-placement`); a
-sequence sets the counters with {class}`pypulseqpp.sequences.Labels` or
-`pp.make_label` as in PyPulseq, and a readout placed over another raises a
-warning.
+`data` is one reconstruction unit, a {class}`~pulserver.recon.ReconData`.
+`data.data.kspace` is `(coils, ..., readout)`, with axes named by
+`data.data.axes`. Readouts are placed by their echo and their encoding
+counters ({ref}`reconstruction-placement`), which a sequence sets with
+{class}`pypulseqpp.sequences.Labels` or `pp.make_label`. A readout placed over
+another raises a warning.
 
-The proxy runs the plugin in a worker process, one per series, over an MRD
-stream enriched from the sequence's design
-({doc}`../explanations/reconstruction-session`). The client names the plugin of
-a series in its config ({doc}`../developer-guide/internals/reconstruction-client`), independently of the
-scanner-sequence plugin the series was played from. Packages a plugin needs
-beyond the managed environment are installed as described in
+The proxy runs the plugin in one worker per series, on an enriched stream
+({doc}`../explanations/reconstruction-session`). The client's config names the
+plugin, independently of the sequence plugin. Extra packages go in the
 {ref}`site-packages`.
 
 ## Reconstruction units
 
-A reconstruction unit is the set of readouts reconstructed together
-({doc}`../explanations/reconstruction`). A unit closes when the flag `triggers`
-names for its branch has arrived at every position along its `axes` and `merge`
-counters, and `recon` is called with it once ({ref}`reconstruction-units`).
+A unit is the readouts reconstructed together
+({doc}`../explanations/reconstruction`). It closes when its branch's `triggers`
+flag has arrived at every position along its `axes` and `merge` counters;
+`recon` is then called once ({ref}`reconstruction-units`).
 
-A plugin that sets `recon_in_worker = True` has `recon` run in one worker
-thread, a unit at a time in the order the units closed, while the readouts that
-follow run through the gadgets and into their units. At most `RECON_BACKLOG`
-closed units wait for the worker. An exception raised in `recon` stops the
-stream where that unit's output would have left, and the units behind it are
-dropped.
+With `recon_in_worker = True`, `recon` runs in a worker thread, one unit at a
+time in closing order, while later readouts keep arriving. At most
+`RECON_BACKLOG` closed units wait. An exception in `recon` stops the stream
+there and drops the units behind it.
 
 | Argument | Sets |
 | --- | --- |
 | `gadgets` | {class}`~pulserver.recon.Gadget` steps run over each readout before it is placed |
-| `triggers` | `{branch: flag}`, the {class}`~pulserver.mrd.AcquisitionFlag` closing a unit of the branch, several combined with `\|`. The first branch receives every readout `branch_for` does not route elsewhere. `{"imaging": LAST_IN_MEASUREMENT}` by default |
-| `axes` | The counters that are axes of a unit instead of separating units |
-| `merge` | The counters that neither separate units nor are axes: a unit waits for its closing flag at each of their values, and their readouts fill one k-space, as the place in an echo train or an inversion shot (`contrast`, `ECO`) does |
-| `require_flags`, `reject_flags` | The flags an acquisition must all carry, and those any one of which excludes it |
-| `buffered` | Whether readouts are placed in `data.data` and `data.ref`; with `False`, a plugin reads `data.acquisitions` and a unit closes at its first flag, whatever its `axes` |
+| `triggers` | `{branch: flag}`: the {class}`~pulserver.mrd.AcquisitionFlag` closing a unit, combined with `\|`. The first branch receives every readout not routed elsewhere. `{"imaging": LAST_IN_MEASUREMENT}` by default |
+| `axes` | Counters that become axes of a unit instead of separating units |
+| `merge` | Counters whose readouts fill one k-space, such as the echo-train position (`contrast`, `ECO`); the unit waits for its flag at each value |
+| `require_flags`, `reject_flags` | Flags an acquisition must all carry; flags any one of which excludes it |
+| `buffered` | `False`: readouts are not placed; read `data.acquisitions`; a unit closes at its first flag |
 
 `recon` receives the unit as a {class}`~pulserver.recon.ReconData`:
 
 | Attribute | Holds |
 | --- | --- |
-| `data` | The k-space of the imaging readouts, a {class}`~pulserver.recon.ReconBuffer`, or `None` when the unit placed none |
-| `ref` | The k-space of the parallel-imaging calibration readouts, laid out as `data` but holding only the phase-encode and partition lines its readouts cover, starting at `ref.origin` on the grid of `data`; `None` when the unit has none |
-| `counters` | The unit's image counters not in `axes`, by MRD name |
-| `waveforms` | The waveforms received since the previous unit closed |
-| `acquisitions` | Every readout the unit received, in arrival order |
+| `data` | Imaging k-space, a {class}`~pulserver.recon.ReconBuffer`, or `None` |
+| `ref` | Calibration k-space, laid out as `data` but only over the lines it covers, from `ref.origin` on the grid of `data`; or `None` |
+| `counters` | Image counters not in `axes`, by MRD name |
+| `waveforms` | Waveforms received since the previous unit closed |
+| `acquisitions` | Every readout of the unit, in arrival order |
 
-A readout flagged `IS_PARALLEL_CALIBRATION` is placed in `ref` only, one flagged
-`IS_PARALLEL_CALIBRATION_AND_IMAGING` in both, and one flagged
-`IS_PHASECORR_DATA` in neither unless it is also a calibration readout.
+`IS_PARALLEL_CALIBRATION` readouts go to `ref`,
+`IS_PARALLEL_CALIBRATION_AND_IMAGING` to both, `IS_PHASECORR_DATA` to neither
+unless also calibration.
 
 ## Plugin hooks
 
@@ -87,14 +81,12 @@ The runtime calls three hooks over one stream:
 | {meth}`~pulserver.recon.ReconPlugin.recon` | for each unit, as it closes |
 | {meth}`~pulserver.recon.ReconPlugin.finish` | once, after the last unit |
 
-Only `recon` has to be written. The runtime passes every acquisition to
-{meth}`~pulserver.recon.ReconPlugin.receive`, which is not overridden: it
-applies `require_flags` and `reject_flags`, runs the `gadgets` over the
-readout, adds it to the unit of the branch
-{meth}`~pulserver.recon.ReconPlugin.branch_for` names, and calls `recon` for
-each unit that closes. `branch_for` returns no branch for a noise measurement,
-nor for a navigator readout unless `triggers` declares a `"navigator"` branch;
-every other readout belongs to the first branch `triggers` declares.
+Only `recon` is required. {meth}`~pulserver.recon.ReconPlugin.receive`, not
+overridden, filters each acquisition by flags, runs the gadgets, adds it to
+the unit of the branch {meth}`~pulserver.recon.ReconPlugin.branch_for` names,
+and calls `recon` on closed units. Noise readouts get no branch; navigators
+get none unless `triggers` declares `"navigator"`; the rest go to the first
+branch.
 
 ```pycon
 >>> import numpy as np
@@ -120,38 +112,30 @@ every other readout belongs to the first branch `triggers` declares.
 
 ```
 
-A {class}`~pulserver.recon.ReconResult` is packaged as an MRD image, so a
-plugin builds no image header. The field of view is that of the unit's encoding
-space, the position, orientation and physiology time stamps are those of the
-unit's reference acquisition, `data.data.reference`, and the time stamp is the
-earliest of the unit's acquisitions. `reference=<acquisition>` takes the
-geometry from another acquisition. The MRD image holds the array as returned,
-`float32` or `complex64`, with no scale applied. `dicom=True` sends the result
-as DICOM instead ({ref}`dicom-pixel-values`).
+A {class}`~pulserver.recon.ReconResult` becomes an MRD image; the plugin
+builds no header. The field of view is the unit's encoding space; position,
+orientation and physiology stamps come from `data.data.reference`, the
+readout nearest the k-space centre; the time stamp is the unit's earliest.
+`reference=<acquisition>` overrides the geometry source. The array is stored as
+returned, `float32` or `complex64`, unscaled. `dicom=True` sends DICOM
+({ref}`dicom-pixel-values`).
 
-Each series runs on its own copy of `PLUGIN`
-({meth}`~pulserver.recon.ReconPlugin.spawn`), and a hook reaches its gadgets
-through `self.gadget(kind)`. `context.exam`, an
-{class}`~pulserver.recon.ExamCache`, is shared by the series of one exam, such
-as for a coil calibration; under the proxy a stored value reaches the next
-series pickled, as a copy without its `cleanup`. `context.device` is the GPU
-the proxy gave the series, such as `"cuda:0"`, or `None`. The shipped plugins
-keep a unit's k-space, maps and solver vectors on the host and build their
-encoding on that device, which brings a coil at a time over as it applies. A
-child process started with the `spawn` method runs functions from importable
+Each series runs its own copy of `PLUGIN`
+({meth}`~pulserver.recon.ReconPlugin.spawn`); hooks reach gadgets through
+`self.gadget(kind)`. `context.exam`, an {class}`~pulserver.recon.ExamCache`,
+is shared across an exam; values reach the next series pickled, without their
+`cleanup`. `context.device` is the series' GPU, such as `"cuda:0"`, or `None`.
+A child process started with `spawn` can run only functions from importable
 modules, not from the plugin file.
 
 ## Readout gadgets
 
-Two gadgets bring the readouts to the reconstruction matrix, run in this order.
-{class}`~pulserver.recon.AsymmetricEcho` zero-fills a partial echo to the full
-echo that is symmetric about its `center_sample`, and declares the zeros
-discarded so that they are not placed.
-{class}`~pulserver.recon.RemoveReadoutOversampling` crops a full echo to the
-readout field of view of the reconstruction. A gadget states the echo of the
-readout it returns by assigning `center_sample`, `discard_pre` and
-`discard_post` of the acquisition it is given, which is a copy of the one the
-stream delivered:
+Two gadgets bring readouts to the reconstruction matrix, in this order.
+{class}`~pulserver.recon.AsymmetricEcho` zero-fills a partial echo to be
+symmetric about `center_sample` and marks the zeros discarded.
+{class}`~pulserver.recon.RemoveReadoutOversampling` crops to the readout field
+of view. A gadget states the echo it returns through `center_sample`,
+`discard_pre` and `discard_post` of its (copied) acquisition:
 
 ```pycon
 >>> import ismrmrd
@@ -166,11 +150,10 @@ stream delivered:
 
 ## Non-Cartesian data
 
-A buffer holds the trajectory of its samples beside the k-space, as the
-acquisitions carry it: k along the sequence's x, y and z gradient axes, in 1/m.
-{meth}`~pulserver.recon.ReconBuffer.grid_trajectory` returns it in the grid
-units and layout `bartorch.linop.NUFFT` takes, with the coils of the buffer's
-`kspace` as a batch axis of the image:
+A buffer holds the trajectory beside the k-space: k along the logical x, y
+and z axes, in 1/m. {meth}`~pulserver.recon.ReconBuffer.grid_trajectory`
+returns it in the grid units `bartorch.linop.NUFFT` takes, coils as a batch
+axis:
 
 ```python
 import torch
@@ -185,30 +168,23 @@ nufft = NUFFT(
 coil_images = nufft.adjoint(torch.from_numpy(buffer.kspace))
 ```
 
-The partitions of a stack of spokes or spirals are placed by their
-`kspace_encode_step_2` counter and carry no kz. Partition `p` of `n` is the kz
-encode `p - n // 2` on the image grid: give the stack's trajectory that kz and
-it is one three-dimensional encoding, which `bartorch.linop.NoncartesianSense`
-decouples into in-plane transforms by an FFT along the partitions wherever
-every partition shares the in-plane trajectory and its weights. The `pics_noncart`
-plugin reconstructs a stack so: one fit of the maps to the low-resolution
-centre of the stack's k-space in three dimensions, and one solve of the
-volume.
+Partitions of a stack of spokes or spirals are placed by
+`kspace_encode_step_2` and carry no kz. Partition `p` of `n` is kz encode
+`p - n // 2`. With that kz the stack is one 3D encoding, which
+`bartorch.linop.NoncartesianSense` decouples by an FFT along the partitions
+when they share the in-plane trajectory. `pics_noncart` fits the maps once in
+3D and solves the volume at once.
 
 ## Coil sensitivities, noise and compression
 
-{func}`~pulserver.recon.coil_maps` returns the coil sensitivities of a unit as
-a complex torch tensor `(coils, [z,] y, x)` on the host. They are
-estimated by the function the plugin passes, from the unit's calibration
-k-space `data.ref`, or taken from the maps the stream or the exam holds
-({doc}`../developer-guide/internals/calibration` states the order and the
-conditions for reuse). {class}`~pulserver.recon.Prewhiten` is a gadget and
-{class}`~pulserver.recon.CoilCompression` a step called from `recon`; all three
-compute with bartorch. The gadget {class}`~pulserver.recon.CompressChannels`
-compresses each readout as it arrives instead, from the calibration readouts
-that lead the scan or, where it has none, from its readouts up to the
-k-space centre line (Cartesian) or its first `leading` readouts
-(non-Cartesian), so the buffers never hold the full set of channels.
+{func}`~pulserver.recon.coil_maps` returns a unit's coil sensitivities, a
+complex torch tensor `(coils, [z,] y, x)` on the host, estimated from
+`data.ref` by the function passed, or taken from the stream or the exam
+({doc}`../developer-guide/internals/calibration`).
+{class}`~pulserver.recon.Prewhiten` is a gadget,
+{class}`~pulserver.recon.CoilCompression` a step called from `recon`, and
+{class}`~pulserver.recon.CompressChannels` a gadget that compresses readouts
+on arrival. All compute with bartorch.
 
 ```python
 # recon/gre.py
@@ -243,45 +219,31 @@ class Pics(recon.ReconPlugin):
 PLUGIN = Pics()
 ```
 
-`Prewhiten` consumes the noise readouts of the stream and whitens every other
-readout with them, or with the noise covariance a noise series left in the
-exam. Without either it passes readouts unchanged and logs a warning once;
-`Prewhiten(required=True)` raises instead.
+`Prewhiten` whitens every readout with the stream's noise readouts, or the
+exam's noise covariance. Without either it passes readouts unchanged and warns
+once; `Prewhiten(required=True)` raises.
 
-`CoilCompression(n)` keeps `n` virtual channels per slice location, with the
-basis of the calibration k-space of the first unit of that location (its imaging
-k-space where it has none), and projects every later unit of the location onto
-it; `by_slice=False` keeps one basis for the stream. Compress a unit before
-requesting its maps, so that they are estimated in the basis of the data they
-are used with.
+`CoilCompression(n)` keeps `n` virtual channels, with one basis per slice
+location from its first unit's calibration (or imaging) k-space;
+`by_slice=False` keeps one basis per stream. Compress before requesting maps.
 
-`CompressChannels(n)` compresses each readout as it arrives. Place it after
-`Prewhiten` and before `AsymmetricEcho`.
+`CompressChannels(n)` goes after `Prewhiten` and before `AsymmetricEcho`. Its
+basis comes from:
 
-- It holds the leading calibration readouts until the first imaging-only
-  readout, estimates the basis from those of the first contrast, and gives them
-  on projected. Navigator and odd/even phase-reference readouts are held and
-  projected with the readouts around them.
-- A Cartesian scan that opens without calibration holds its readouts up to the
-  k-space centre line its header states and takes the basis from them.
-- A non-Cartesian scan that opens without calibration passes unchanged, and a
-  `CoilCompression` step in `recon` then compresses each unit;
-  `CompressChannels(n, leading=m)` instead holds the first `m` readouts and
-  takes the basis from them.
-- `CompressChannels(n, batch=b)` projects up to `b` readouts together on
-  `context.device`, in arrival order. A batch is flushed when it is full, at a
-  readout that ends an image or a segment, and around navigator and
-  phase-reference readouts, so that gadgets fitted from those see the readouts
-  after them projected.
+- the leading calibration readouts of the first contrast, held until the first
+  imaging readout;
+- otherwise, for Cartesian scans, the readouts up to the k-space centre line;
+- otherwise, with `leading=m`, the first `m` readouts. Without it a
+  non-Cartesian scan passes unchanged, for a `CoilCompression` step.
+
+Navigator and phase-reference readouts are projected with their neighbours.
+`batch=b` projects up to `b` readouts at once on `context.device`.
 
 ## Per-series memoization
 
-What a series computes from its first units and reuses for the rest, such as the
-coil maps of a slice, a trajectory's density compensation or the largest
-eigenvalue of an encoding, is kept with
-{meth}`~pulserver.recon.ReconContext.memoized`: the value is computed the first
-time its key is asked for and returned from then on, for that stream only. The
-key names what the value depends on, an array by a digest of its bytes:
+{meth}`~pulserver.recon.ReconContext.memoized` computes a value once per
+stream and key, such as a slice's coil maps, a density compensation or an
+encoding's largest eigenvalue. The key names what the value depends on:
 
 ```python
 def recon(self, context, branch, data):
@@ -291,19 +253,16 @@ def recon(self, context, branch, data):
     )
 ```
 
-With `what`, the computation is logged once at `INFO` with the time it took.
+`what` logs the computation once at `INFO` with its time.
 
-`apps.pics` computes where the maps are, here the host. An encoding built with
-`device=context.device`, such as {func}`bartorch.linop.CartesianSense`, computes
-on the GPU and takes the k-space, the maps and the solver's vectors from the
-host a coil at a time, so the GPU never holds a whole multi-coil volume. Off the
-grid, `apps.pics` builds its encoding where the trajectory is, so a trajectory
-on `context.device` with the rest on the host does the same.
+`apps.pics` computes where the maps are. An encoding built with
+`device=context.device`, such as {func}`bartorch.linop.CartesianSense`, runs on
+the GPU and streams k-space, maps and solver vectors from the host one coil at
+a time. Non-Cartesian `apps.pics` computes where the trajectory is.
 
-A calibration unit, whose `data.data` is `None`, stores its maps for its slice,
-and the imaging units of that slice take them from the stream. A series that is
-only a calibration leaves its maps to the exam by assigning
-`context.coil_sensitivities`, and a noise series leaves its whitening with
+A calibration unit (`data.data` is `None`) stores maps for its slice. A
+calibration series leaves maps to the exam through
+`context.coil_sensitivities`; a noise series leaves its whitening with
 {meth}`~pulserver.recon.Prewhiten.publish`:
 
 ```python
@@ -324,19 +283,14 @@ class Noise(recon.ReconPlugin):
         self.gadget(recon.Prewhiten).publish()
 ```
 
-A later series is given the exam's maps where they apply
-({doc}`../developer-guide/internals/calibration`); otherwise
-{class}`~pulserver.recon.MissingCalibration` is raised, naming each source
-consulted and why it was not used, and the client receives the message.
-`required=False` returns `None` instead.
+A later series receives the exam's maps where they apply; otherwise
+{class}`~pulserver.recon.MissingCalibration` names each source and why it
+failed, and the client shows it. `required=False` returns `None`.
 
 ## DICOM output
 
-`ReconResult(..., dicom=True)` sends the result as DICOM. The pixels are stored
-as 16-bit integers under one rescale mapping per DICOM series; the plugin states
-the mapping with the `RescaleSlope` and `RescaleIntercept` attributes, and the
-unstated case, the clipping rules and the orientation are specified in
-{ref}`dicom-pixel-values`:
+`dicom=True` stores pixels as 16-bit integers under one rescale per series,
+set with `RescaleSlope` and `RescaleIntercept` ({ref}`dicom-pixel-values`):
 
 ```python
 return recon.ReconResult(
@@ -346,9 +300,8 @@ return recon.ReconResult(
 )
 ```
 
-A plot, a fit or a report reaches the scanner as an RGB result: a `(y, x, 3)`
-array of values from 0 to 255, which `figure_rgb` draws from a matplotlib
-figure, stored as a DICOM secondary capture:
+A plot reaches the scanner as an RGB secondary capture, a `(y, x, 3)` array
+of 0 to 255, drawn from a matplotlib figure by `figure_rgb`:
 
 ```python
 return recon.ReconResult(
@@ -362,11 +315,9 @@ return recon.ReconResult(
 
 ## Recon parameters
 
-A sequence states values for its reconstruction with
-{func}`pulserver.design.recon_parameters`, which writes each as a definition
-and lists its name in the `ReconParameters` definition. The proxy copies every
-listed definition into the MRD header as a user parameter string of the same
-name, which the reconstruction reads:
+A sequence passes values to its reconstruction with
+{func}`pulserver.design.recon_parameters`. The proxy copies each into the MRD
+header as a user parameter string of the same name:
 
 ```python
 from pulserver import mrd
@@ -374,17 +325,16 @@ from pulserver import mrd
 anatomy = int(float(mrd.user_parameter(context.header, "QsmAnatomy", 0)))
 ```
 
-The shipped reconstructions read `QsmAnatomy` (`qsm`) and `KSpaceFilter`,
-`GradientUnwarp`, `IntensityCorrection` and `IntensityCorrectionLevels` (all
-of them; {ref}`shipped-reconstructions`).
+The shipped reconstructions read `QsmAnatomy` (`qsm`), `KSpaceFilter`,
+`GradientUnwarp`, `IntensityCorrection` and `IntensityCorrectionLevels`
+({ref}`shipped-reconstructions`).
 
 ## Diffusion tables
 
-The proxy states the diffusion table a design names in the header's
-`diffusion_table` user parameter string. {func}`pulserver.mrd.diffusion_table`
-returns it as the b-value of each volume, in s/mm², and its unit direction
-along the logical readout, phase and slice axes, zero where the b-value is
-zero. Row `i` is the volume whose `repetition` counter is `i`:
+{func}`pulserver.mrd.diffusion_table` returns the design's table from the
+header: per volume, the b-value in s/mm² and the unit direction along the
+logical readout, phase and slice axes (zero at b = 0). Row `i` is
+`repetition` `i`:
 
 ```python
 from pulserver import mrd
@@ -392,37 +342,27 @@ from pulserver import mrd
 b, g = mrd.diffusion_table(context.header)
 ```
 
-A DICOM result of a series with a table states the image's `DiffusionBValue`,
-its `DiffusionGradientOrientation`, the direction turned into the patient frame
-through the image's `read_dir`, `phase_dir` and `slice_dir`, and its
-`DiffusionDirectionality`. These are the DICOM standard's own attributes, from
-which dcm2niix writes the `.bval` and `.bvec` files FSL, DIPY and BIDS read, and
-which MRtrix reads directly.
+DICOM results state `DiffusionBValue`, `DiffusionGradientOrientation` (in
+the patient frame) and `DiffusionDirectionality`, which dcm2niix turns into
+`.bval` and `.bvec` and MRtrix reads directly.
 
-The `epi_2d` and `epi_3d` plugins also send, once a slice holds an image of every volume of
-the table, a trace-weighted image of each shell above b = 0, the geometric mean
-of its directions (series `TRACE_SERIES`, `DiffusionDirectionality`
-`ISOTROPIC`), and the ADC map of the log-linear fit over the shells (series
-`ADC_SERIES`, in units of `ADC_UNIT` mm²/s, with no b-value)
-(`DiffusionMaps` in `src/pulserver/recon/_diffusion.py`).
+`epi_2d` and `epi_3d` also send, per slice, a trace-weighted image of each
+shell above b = 0, the geometric mean of its directions (series
+`TRACE_SERIES`), and the ADC map of a log-linear fit (series `ADC_SERIES`, in
+`ADC_UNIT` mm²/s).
 
 ## Logging
 
-A plugin logs with the standard `logging` module, under a logger of its own
-(`logging.getLogger(__name__)`). Under the proxy, what a plugin logs, prints or
-warns is appended to the proxy's `--logfile`, each record stamped with its time,
-process ID, level and logger name.
+Log with `logging.getLogger(__name__)`. Under the proxy, output goes to
+`--logfile`, stamped with time, process ID, level and logger.
 
 (offline-reconstruction)=
 ## Offline reconstruction
 
-{meth}`~pulserver.recon.ReconPlugin.run` reconstructs an ISMRMRD HDF5 file in
-the calling process, through the same hooks. A file the proxy's `--save-data`
-keeps is enriched already and plays as it stands. A file recorded as the
-scanner sends it, such as `pulserver scan --mrd raw.h5` writes, is enriched
-first from the design it was played from, found in a design store or given as
-its sequence file, with its manifest beside it; given a design, an enriched
-file is still played as it stands, never enriched twice:
+{meth}`~pulserver.recon.ReconPlugin.run` reconstructs an ISMRMRD HDF5 file
+in the calling process. A file saved by `--save-data` is already enriched. A
+raw file, such as `pulserver scan --mrd raw.h5` writes, is enriched first from
+its design, found in a store or given as its sequence file:
 
 ```python
 images = PLUGIN.run("raw.h5", store="designs")
@@ -432,10 +372,9 @@ images = PLUGIN.run("raw.h5", design="designs/scan/9c74a8aa28527cf231/sequence.s
 `pulserver replay` does the same from the command line
 ({ref}`series-replay`).
 
-Calling the plugin on an {class}`~pulserver.mrd.AcquisitionBucket` runs
-`startup`, passes every acquisition to `receive`, reconstructs the units still
-open, runs `finish`, and returns the last output. A header need only describe
-the encoded space and the receiver channels:
+Calling the plugin on an {class}`~pulserver.mrd.AcquisitionBucket` runs all
+hooks and returns the last output. The header needs only the encoded space and
+the receiver channels:
 
 ```pycon
 >>> from types import SimpleNamespace
@@ -457,12 +396,11 @@ the encoded space and the receiver channels:
 ## Shipped reconstructions
 
 The shipped plugins are listed in {doc}`../api/zoo`; a client names one, such
-as `pics_noncart`, without a file of its own.
+as `pics_noncart`, with no file.
 
-Each shipped plugin corrects every image in three steps, in this order. A recon
-parameter of 0, `off`, `false` or `no` turns its step off, and any other number,
-`on`, `true` or `yes` on; without one, the plugin's argument decides, and every
-argument defaults to on.
+Each corrects every image in three steps, in this order. A recon parameter of
+0, `off`, `false` or `no` turns a step off; any other number, `on`, `true` or
+`yes` turns it on; otherwise the plugin argument decides (default on).
 
 | Correction | Recon parameter | Argument |
 | --- | --- | --- |
@@ -470,9 +408,8 @@ argument defaults to on.
 | Gradient nonlinearity | `GradientUnwarp` | `gradient_unwarp` |
 | Receive-field (N4) intensity correction | `IntensityCorrection` | `intensity_correction` |
 
-`IntensityCorrectionLevels` states the fitting levels of the receive field; a
-scan of a vial phantom whose intensity ratios are measured states 2, or
-`IntensityCorrection` 0:
+`IntensityCorrectionLevels` sets the receive-field fitting levels. For vial
+phantoms whose intensity ratios matter, use 2, or `IntensityCorrection` 0:
 
 ```python
 from pulserver.design import recon_parameters
@@ -480,7 +417,7 @@ from pulserver.design import recon_parameters
 recon_parameters(seq, IntensityCorrectionLevels=2)
 ```
 
-A site turns a step off for a plugin with its argument:
+A site turns a step off with the plugin argument:
 
 ```python
 from pulserver.recon.handlers.pics import PicsRecon
@@ -488,12 +425,10 @@ from pulserver.recon.handlers.pics import PicsRecon
 PLUGIN = PicsRecon(intensity_correction=False)
 ```
 
-The corrections and the method of each plugin are in
-{doc}`../developer-guide/internals/shipped-recons`.
+Methods: {doc}`../developer-guide/internals/shipped-recons`.
 
 ## See also
 
 * {doc}`../explanations/reconstruction`: units, images and the calibration context.
-* {doc}`../explanations/reconstruction-session`: enrichment, workers and slots.
 * {doc}`../api/recon`: the plugin interface.
 * {doc}`../api/mrd`: acquisitions, flags, counters and images.

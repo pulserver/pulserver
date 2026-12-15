@@ -1,7 +1,6 @@
 # Design calls API
 
-The design calls of the interpreter host processes of one scanner, and the
-store of the designs they generate.
+The design calls a scanner interpreter makes, and the design store.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.host

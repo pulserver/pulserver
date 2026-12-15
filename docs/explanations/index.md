@@ -1,8 +1,6 @@
 # Explanations
 
-The concepts behind pulserver, one page each, in the order of a scan.
-Interfaces are in the {doc}`API reference <../api/index>`, procedures in the
-{doc}`user guide <../user-guide/index>`.
+The concepts behind pulserver, in the order of a scan.
 
 | Page | Contents |
 | --- | --- |
@@ -15,8 +13,6 @@ Interfaces are in the {doc}`API reference <../api/index>`, procedures in the
 | {doc}`reconstruction` | Reconstruction units, results and the exam's calibration context |
 | {doc}`virtual-scanner` | Virtual interpreter, Fourier engine and reconstruction client |
 
-Layouts, wire formats and numerical methods are in the
-{doc}`internals <../developer-guide/internals/index>`.
 
 ```{toctree}
 :hidden:

@@ -1,5 +1,8 @@
 """pypulseqpp's stack-of-stars gradient echo bound to the scanner UI, its partitions counted by the number of slices."""
 
+import math
+
+import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_stack_of_stars3D_sequence import (
     gre_stack_of_stars3d,
 )
@@ -25,12 +28,11 @@ from pulserver.tools import (
     edge_arguments,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import (
-    axis_views,
-    nyquist_spokes,
-    repetitions_of,
-    turned,
-)
+
+#: The directions a readout turned about the slice axis is designed in: the
+#: physical axis an oblique prescription puts most of a readout on reads, of
+#: the nearest of them, the cosine of half their spacing, within 2 %.
+_DIRECTIONS = 8
 
 
 class GreStackOfStars3D(SequencePlugin):
@@ -92,14 +94,23 @@ class GreStackOfStars3D(SequencePlugin):
         # partition.
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        nyquist = nyquist_spokes(args["n"])
+        nyquist = math.ceil(math.pi / 2 * args["n"])
         spokes = len(range(0, nyquist, args["ry"]))
-        partitions = axis_views(
-            args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_z"],
+            args["rz"],
+            args["n_acs_z"],
+            partial_fourier=args["partial_fourier_z"],
         )
-        one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": turned(nyquist)}
+        partitions = len(calibrating) + len(imaging)
+        one = (
+            {"n_dummy": 0}
+            | edge_arguments(args, "z")
+            | {"ry": max(1, nyquist // _DIRECTIONS)}
+        )
         main = gre_stack_of_stars3d(system, **(args | one))
-        _, tr = repetitions_of(main)
+        total = main.duration()[0]
+        tr = total / max(1, round(total / main.definitions["TR"][0]))
         values = achieved(self, main)
         return Evaluation(
             protocol.replace(values),

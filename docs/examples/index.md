@@ -1,10 +1,6 @@
 # Examples
 
-Executed when the documentation is built: every figure and number comes from
-the code on the page.
-
-The concepts these pages rely on are in {doc}`/explanations/index`, and the
-interfaces they call are documented in {doc}`/api/index`.
+Every figure and number is computed by the code on its page.
 
 ## Course
 

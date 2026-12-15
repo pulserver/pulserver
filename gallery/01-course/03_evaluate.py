@@ -3,23 +3,19 @@
 3. Efficient evaluate()
 =======================
 
-In lesson 2 your plugin scanned, but the operator saw nothing while editing:
-no TE, no TR, no scan time, and a TE the readout cannot reach was accepted
-until *Scan*. A product sequence answers every edit, and it does it before
-the operator lets go of the key. That is ``evaluate()``.
+In lesson 2 the operator saw no TE, TR or scan time while editing, and an
+unreachable TE passed until *Scan*. A product sequence answers every edit at
+once. That is ``evaluate()``.
 
 **Learning objectives**
 
 - Write an ``evaluate()`` that designs one TR, not the scan.
-- Report what the protocol achieves: TE, TR and the scan time, counted.
+- Report the achieved TE, TR and scan time.
 - Give the scanner what it needs to preview SAR, peak B1, gradient heating
-  and nerve stimulation before the scan exists.
-- Check that ``evaluate()`` and ``generate()`` agree, and measure how fast
-  ``evaluate()`` answers.
+  and nerve stimulation.
+- Check that ``evaluate()`` agrees with ``generate()``, and time it.
 
-Previous: :doc:`02_three_hooks`. Next: :doc:`04_scanner_representation`,
-where you look at what pulserver makes of your sequence before the scanner
-plays it.
+Previous: :doc:`02_three_hooks`. Next: :doc:`04_scanner_representation`.
 """
 
 # sphinx_gallery_start_ignore
@@ -34,8 +30,7 @@ logging.disable(logging.WARNING)
 # The plugin from lesson 2
 # ------------------------
 #
-# The sequence functions of lesson 2, unchanged: the scan and the noise
-# scan.
+# The sequence functions of lesson 2, unchanged.
 import math
 
 import numpy as np
@@ -186,50 +181,31 @@ def noise_scan(system, readout_bandwidth_hz=100e3, n_readouts=32, n_samples=256)
 # Choice of the TR
 # ----------------
 #
-# ``evaluate()`` runs on every keystroke, and the operator waits for it: a
-# few tens of milliseconds is the budget, whatever the protocol. This small
-# 2D scan would design whole inside it, but the scan grows with every line,
-# slice and partition the operator adds, and a 3D protocol has a hundred
-# times as many TRs. So ``evaluate()`` designs one TR, and counts the rest.
-# That holds for any protocol.
+# ``evaluate()`` runs on every edit and must answer in a few tens of
+# milliseconds, whatever the protocol. A 3D protocol has a hundred times the
+# TRs of this one. So ``evaluate()`` designs one TR and counts the rest.
 #
-# Which one? Every TR of this scan plays the same RF, so any of them gives
-# the RF the scanner needs for SAR and peak B1. The gradients differ only in
-# the phase encoding, largest on line 0, the edge of k-space. That TR plays
-# the strongest gradients of the scan, so the gradient heating and the nerve
-# stimulation the scanner computes on it bound the whole scan.
-# ``evaluate()`` designs that TR with ``gre2d`` itself, ``lines=[0]`` and no
-# dummies, so the TR and the scan cannot drift apart.
-#
-# The scan time is counted, not designed: the noise scan, then the dummies
-# and one TR per line.
+# Every TR plays the same RF. The gradients differ only in the phase encode,
+# largest on line 0. That TR bounds the gradient heating and nerve
+# stimulation of the scan. ``evaluate()`` designs it with ``gre2d`` itself,
+# ``lines=[0]``, no dummies, so preview and scan cannot drift apart. The scan
+# time is counted: noise scan, dummies, one TR per line.
 #
 # ``evaluate()``
 # --------------
 #
-# ``evaluate()`` receives the limits and the protocol, and returns an
-# :class:`~pulserver.design.Evaluation`:
+# ``evaluate()`` returns an :class:`~pulserver.design.Evaluation`:
 #
-# - the protocol as your sequence will play it: here the TE and TR achieved,
-#   so *Minimum* comes back as a number;
-# - the scan time, in seconds;
-# - ``rf_layout``, the RF of one TR, from which the scanner computes SAR and
-#   peak B1;
-# - ``grad_layout``, the gradients of one TR and the period they repeat at,
-#   from which the scanner computes gradient heating; the repetition named
-#   ``"main"`` has the operator's TR as its period (see below);
-# - ``sequence``, the TR itself, on which pulserver checks nerve stimulation
-#   and slew rate before the scan is designed.
+# - the achieved protocol: *Minimum* comes back as a number;
+# - the scan time in seconds;
+# - ``rf_layout``: the RF of one TR, for SAR and peak B1;
+# - ``grad_layout``: the gradients of one TR and their period, for gradient
+#   heating; the repetition ``"main"`` has the operator's TR as period;
+# - ``sequence``: the TR itself, on which pulserver checks nerve stimulation
+#   and slew rate.
 #
-# If the protocol is impossible, raise: the message is what the operator
-# reads. Here ``gre2d`` already raises for a TE or TR too short.
-#
-# ``protocol.arguments`` holds the entries the operator edits; every other
-# argument of ``gre2d`` keeps its default, in ``evaluate()`` as in
-# ``generate()``.
-#
-# The plugin of lesson 2 is unchanged but for ``evaluate()``, and the noise
-# scan's size, now named once for both hooks.
+# An impossible protocol raises; the operator reads the message. Only
+# ``evaluate()`` and a shared noise-scan size are new.
 from pulserver.design import Evaluation, GradLayout
 
 NOISE = {"n_readouts": 32, "n_samples": 256}
@@ -298,9 +274,8 @@ plugin = Gre2D()
 # Console values
 # --------------
 #
-# The edits of lesson 2, now answered by your ``evaluate()``. A preset
-# travels as a negative code (``TEPreset.MINIMUM.value``), which the scanner
-# shows as *Minimum* in the menu.
+# The edits of lesson 2, now answered. A preset travels as a negative code
+# (``TEPreset.MINIMUM.value``).
 for typed, value in (
     ("8 ms", 8000),
     ("2 ms", 2000),
@@ -318,19 +293,15 @@ for typed, value in (
         print(f"TE {typed}: refused, {validation.info}")
 
 # %%
-# The 2 ms echo time is refused while the operator types it, with your
-# function's own message. *Minimum* comes back as the TE the readout allows,
-# and the TR as the shortest that TE allows. The scan time is on the console
-# before anything is designed.
+# 2 ms is refused as it is typed, with your function's message. *Minimum*
+# returns the shortest TE, and the TR the shortest at that TE.
 #
 # RF and gradient layouts
 # -----------------------
 #
-# The operator never sees the layouts, but the scanner does. From the RF
-# layout it computes SAR and peak B1 for this protocol, and from the gradient
-# layout the heating of the gradient coil, the way a product sequence's
-# timing calculation does. A protocol over a limit is then refused, or its TR
-# stretched, before the operator presses *Scan*.
+# From the layouts the scanner computes SAR, peak B1 and gradient heating, as
+# a product sequence's timing calculation does, and refuses the protocol or
+# stretches its TR before *Scan*.
 validation = plugin.validate(system, {UIParam.FLIP: 30})
 rf = validation.rf_layout
 n_pulses = len(rf.instances.definition)
@@ -342,31 +313,21 @@ for repetition in validation.grad_layout.repetitions:
     )
 
 # %%
-# One pulse per TR, at the amplitude of this protocol's flip angle, and one
-# gradient repetition, whose period is the TR. That is all a scanner needs to
-# cost the protocol, and it is why ``evaluate()`` never needs the scan.
+# One pulse per TR and one gradient repetition at the TR: all the scanner
+# needs to cost the protocol.
 #
-# The name of a gradient repetition tells the scanner what to lengthen when
-# the gradient heating does not fit in the period:
+# A repetition's name says what to lengthen when heating does not fit:
 #
-# - ``"main"``, the main sequence's repetition: the period is the operator's
-#   TR. The scanner computes the TR at which the heating fits; with TR on
-#   *Minimum* it validates again at that TR, so the console shows the longer
-#   TR, as a product sequence does;
-# - any other name: the period belongs to the subsequence, as for a prescan
-#   played at its own rate. No console TR lengthens it: at download the
-#   scanner lengthens the period the design states for that subsequence, or
-#   lowers the gradients.
-#
-# Here the only repetition is the imaging TR, so it is ``"main"``.
+# - ``"main"``: the operator's TR. On *Minimum* the scanner validates again at
+#   the longer TR, and the console shows it.
+# - any other name: a subsequence's own period, such as a prescan's. The
+#   scanner lengthens that period or lowers the gradients at download.
 #
 # System limits
 # -------------
 #
-# A product sequence fits its timing to the scanner's limits itself. Here
-# the work is split three ways. ``evaluate()`` computes no SAR, heating or
-# nerve response. It decides what the other two compute them on, and it
-# designs within the limits it is given.
+# ``evaluate()`` computes no SAR, heating or nerve response. It chooses what
+# pulserver and the scanner compute them on, and designs within ``system``.
 #
 # .. list-table::
 #    :header-rows: 1
@@ -377,60 +338,46 @@ for repetition in validation.grad_layout.repetitions:
 #      - pulserver
 #      - scanner
 #    * - Gradient amplitude, slew rate, peak B1
-#      - designs within ``system``, which carries the derated limits
-#      - lowers the slew rate in ``system`` when the nerve check fails
-#      - derates the gradient amplitude and peak B1 in ``system``
+#      - designs within ``system``
+#      - lowers the slew rate when the nerve check fails
+#      - derates gradient amplitude and peak B1
 #    * - Nerve stimulation
 #      - ``sequence``: the repetition with the largest gradients
-#      - checks it, and calls ``evaluate()`` again at a lower slew rate
-#        until it passes; at predownload, checks the whole generated scan
-#        as it converts it
+#      - checks it, evaluates again at a lower slew rate until it passes;
+#        checks the whole scan at predownload
 #      - sends its nerve model
 #    * - Mechanical resonance
-#      - designs within ``system``, which carries the forbidden bands: the
-#        EPI and spectral-spatial modules move their echo or subpulse
-#        spacing out of them, and arbitrary-gradient readouts lower their
-#        amplitude where they fall in one; where the TR sets the frequency,
-#        as in bSSFP, ``band_clear_design`` steps a
-#        *Minimum* TR past a band
-#      - refuses the protocol when ``sequence``, repeated over two resonance
-#        windows, drives a band; at predownload, checks the whole generated
-#        scan as it converts it
+#      - designs within ``system``, which carries the forbidden bands; EPI,
+#        spectral-spatial and arbitrary-gradient modules avoid them;
+#        ``band_clear_design`` steps a *Minimum* TR past a band
+#      - refuses ``sequence`` if it drives a band; checks the whole scan at
+#        predownload
 #      - sends its forbidden bands
 #    * - Gradient heating
-#      - ``grad_layout``: the heaviest repetition of each subsequence, at
-#        its period
+#      - ``grad_layout``: the heaviest repetition per subsequence
 #      - checks that the ``"main"`` period is the TR
-#      - computes the TR the heating needs: on *Minimum* it validates again
-#        at that TR, otherwise it refuses; for another subsequence it
-#        lengthens its period or lowers the gradients at download
+#      - lengthens a *Minimum* TR or refuses; lengthens a subsequence's
+#        period or lowers its gradients
 #    * - SAR, RF amplifier
-#      - ``rf_layout``: the RF of one TR, at its period
+#      - ``rf_layout``: the RF of one TR
 #      - passes it on
-#      - computes the TR the RF needs, and lengthens or refuses as for
-#        heating
+#      - as for heating
 #    * - TE, TR, scan time
-#      - the values the design reaches; raises where it cannot
+#      - the achieved values; raises where it cannot
 #      - passes them on
 #      - shows them
 #
-# So the TR the operator sees can be longer than the one ``evaluate()``
-# designed: the scanner asks again at the longer TR, and ``evaluate()``
-# designs that one. No one lengthens a TR the operator typed to clear a
-# resonance band: that protocol is refused. What ``evaluate()`` must get
-# right is the choice of repetition. A repetition lighter than the
-# heaviest the scan plays lets the preview pass a protocol that the checks
-# at predownload refuse. Here line 0 bounds every TR; lesson 5 shows the
-# case where the heaviest echo train has to be built.
+# The TR shown can therefore be longer than the one designed first. A typed
+# TR in a resonance band is refused, not lengthened. ``evaluate()`` must pick
+# the heaviest repetition: a lighter one lets the preview pass a protocol the
+# final checks refuse. Lesson 5 builds the heaviest echo train.
 #
 # ``evaluate()`` against ``generate()``
 # -------------------------------------
 #
-# What ``evaluate()`` reports is your plugin's responsibility: pulserver
-# passes it on as it is. A preview that disagrees with the scan is worse than
-# none. Check it the way pulserver's own tests check every shipped plugin:
-# for a few protocols, evaluate, then generate, and compare the TE, the TR
-# and the scan time of what was written.
+# pulserver passes on what ``evaluate()`` reports. A wrong preview is worse
+# than none. For a few protocols, compare the evaluated TR and scan time with
+# what ``generate()`` wrote.
 import tempfile
 from pathlib import Path
 
@@ -459,16 +406,13 @@ for request in (
     print(f"{described:>26}  {evaluated:>21}  {generated:>21}")
 
 # %%
-# Same TR, same scan time, to the microsecond. Add a check like this to your
-# plugin's tests: it fails the day someone changes the sequence and forgets
-# ``evaluate()``.
+# Identical. Put this check in your plugin's tests.
 #
 # Latency
 # -------
 #
-# Now time both hooks as the operator adds lines. ``plugin.validate`` is the
-# whole round pulserver runs on an edit, ``evaluate()`` included;
-# ``plugin.design`` is *Scan*.
+# Time an edit (``plugin.validate``) and *Scan* (``plugin.design``) as lines
+# are added.
 import time
 
 
@@ -509,24 +453,17 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The edit costs the same however many lines are prescribed, because it
-# designs one TR; *Scan* grows with the scan, and the operator pays it once.
-# Here *Scan* is fast too, because pypulseqpp designs in C++ and this scan
-# is a single slice; it is the shape of the two curves that carries over to
-# a 3D scan, not the numbers, which depend on the machine that built this
-# page.
-#
-# Designing one TR is the simplest way to report correct values, and for a
-# gradient echo it is cheap. Not every sequence is that kind: when even one
-# TR is too slow to design, ``evaluate()`` approximates, as the 3D fast spin
-# echo of lesson 5 does.
+# An edit costs the same at any number of lines; *Scan* grows with the scan.
+# The shapes carry over to 3D; the numbers depend on the machine. When even
+# one TR is too slow to design, ``evaluate()`` approximates, as the 3D fast
+# spin echo of lesson 5 does.
 #
 # Exercise
 # --------
 #
-# Expose the readout matrix, ``UIParam.NX`` (``n_readout``, 64 to 256,
-# even), and ask for the *Minimum* TE at 64, 128 and 256. Why does the
-# minimum TE grow, and why does ``evaluate()`` need no change?
+# Expose ``UIParam.NX`` (``n_readout``, 64 to 256, even) and ask for the
+# *Minimum* TE at 64, 128 and 256. Why does it grow, and why does
+# ``evaluate()`` need no change?
 
 # %%
 # .. raw:: html
@@ -547,10 +484,9 @@ plt.show()
 #        )
 #        print(n_readout, validation.values[UIParam.TE] / 1e3, "ms")
 #
-# At a fixed dwell time, twice the matrix is twice the readout, and the echo
-# sits at its centre: the minimum TE grows by half the extra readout.
-# ``evaluate()`` needs no edit: it designs one TR of ``gre2d`` at whatever
-# ``n_readout`` the operator typed.
+# At fixed dwell, the readout doubles with the matrix and the echo sits at
+# its centre: the TE grows by half the extra readout. ``evaluate()`` designs
+# one TR at whatever ``n_readout`` is typed.
 #
 # .. raw:: html
 #
@@ -559,21 +495,15 @@ plt.show()
 # Take-home
 # ---------
 #
-# - ``evaluate()`` runs on every edit: design one TR, count the rest.
-# - Pick the TR that bounds the scan: the same RF, the largest gradients.
-# - Return what the protocol achieves, the scan time, and the RF and gradient
-#   layouts: the scanner previews SAR, peak B1, heating and nerve stimulation
-#   from them, like a product.
-# - ``evaluate()`` chooses the repetition the limits are computed on and
-#   designs within ``system``; pulserver and the scanner compute the limits
-#   and lengthen the TR or lower the slew rate.
-# - Build the TR from the same functions the scan uses, and test that
-#   ``evaluate()`` and ``generate()`` agree.
+# - ``evaluate()`` designs one TR and counts the rest.
+# - Pick the TR that bounds the scan: same RF, largest gradients.
+# - Return the achieved values, scan time and layouts; the scanner previews
+#   SAR, peak B1, heating and nerve stimulation from them.
+# - Build the TR with the scan's own functions, and test that ``evaluate()``
+#   and ``generate()`` agree.
 #
 # Task statement
 # --------------
-#
-# What this lesson built, as a task:
 #
 # .. code-block:: text
 #

@@ -56,10 +56,29 @@ _FIRST_FILE = "sequence.seq"
 
 
 def design_period(system: pp.Opts, name: str) -> float | None:
-    """Return the period, in s, a scanner asked back for the :class:`DesignPeriod` named ``name``; ``None`` where it asked none.
+    """Return the period a scanner asked back for the :class:`DesignPeriod` named ``name``.
 
     The design limits carry it as ``design_period_<name>_us``; a plugin plays
     the subsequences of that period at no shorter a period.
+
+    Parameters
+    ----------
+    system : pypulseqpp.Opts
+        The design limits of the call.
+    name : str
+        The name of a period the plugin's evaluation states.
+
+    Returns
+    -------
+    float or None
+        The period in seconds; ``None`` where the scanner asked none.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import design_period
+    >>> design_period(pp.Opts(), "field_pair") is None
+    True
     """
     return getattr(system, "design_periods", {}).get(name)
 

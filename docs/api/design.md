@@ -24,6 +24,8 @@ control variable, are described in {doc}`../explanations/protocol`.
 | {obj}`~pulserver.design.Protocol` | The values of a protocol in the units of the sequence function's arguments, convertible from and to the wire values. |
 | {obj}`~pulserver.design.load_plugin` | Import a plugin file and instantiate the sequence plugin it defines. |
 | {obj}`~pulserver.design.load_exam` | Open the cache of the current exam, given to a design hook as `exam`. |
+| {obj}`~pulserver.design.DesignPeriod` | A period of the design that a scanner may lengthen, stated in an evaluation's `periods`. |
+| {obj}`~pulserver.design.design_period` | The period a scanner asked back for a named design period; `None` where it asked none. |
 
 ## Options
 

@@ -3,16 +3,15 @@
 Evaluation tools on a 3D gradient echo
 ==========================================
 
-This tour writes the ``evaluate()`` of a 3D gradient echo with the tools of
-:mod:`pulserver.tools` and the layout constructors of :mod:`pulserver.design`,
-and checks each value against the design of the whole scan.
+This tour writes the ``evaluate()`` of a 3D gradient echo with
+:mod:`pulserver.tools` and the layouts of :mod:`pulserver.design`, and checks
+each value against the whole scan.
 
 **Prerequisites:** lessons 2 and 3 of the :doc:`course </examples/course>`.
 
-The sequence is pypulseqpp's ``gre3d``, one phase- and partition-encode view
-per TR. ``evaluate()`` designs the centre and edge views of both encoding
-axes; the TR, TE, bandwidth, RF and gradient layouts of the scan follow from
-that design, and the scan time from a count of the views.
+The sequence is pypulseqpp's ``gre3d``, one view per TR. ``evaluate()``
+designs the centre and edge views of both encoding axes; the timings and
+layouts follow from them, the scan time from a count.
 """
 
 # sphinx_gallery_start_ignore
@@ -44,11 +43,9 @@ args = {
 # Edge views
 # ----------
 #
-# :func:`~pulserver.tools.edge_arguments` returns the arguments that make the
-# sequence function sample, on each listed encoding axis, the centre line and
-# the outermost line: an undersampling factor of half the matrix, no
-# calibration lines and no partial Fourier. Merged over the prescription, they
-# design a few TRs that hold every timing of the scan and its largest
+# :func:`~pulserver.tools.edge_arguments` makes the sequence sample only the
+# centre and outermost lines of each encoding axis. Merged over the
+# prescription, they design a few TRs with every timing and the largest
 # encodes.
 from pulserver.tools import edge_arguments
 
@@ -64,11 +61,9 @@ print(f"whole scan: {len(full.block_events)} blocks")
 # Achieved values
 # ---------------
 #
-# :func:`~pulserver.tools.achieved` reads back, from the designed sequence,
-# the TE, TR, bandwidth and slice thickness a plugin declares;
-# :func:`~pulserver.tools.pixel_bandwidth` is the inverse of the first
-# readout's ADC window. Both are properties of one TR, so the edge design
-# gives the values of the whole scan.
+# :func:`~pulserver.tools.achieved` reads TE, TR, bandwidth and slice
+# thickness from the design; :func:`~pulserver.tools.pixel_bandwidth` is the
+# inverse of the first ADC window. Both hold for every TR.
 from pulserver.tools import pixel_bandwidth
 
 for name, seq in (("edge views", edges), ("whole scan", full)):
@@ -82,10 +77,8 @@ for name, seq in (("edge views", edges), ("whole scan", full)):
 # RF layout
 # ---------
 #
-# :meth:`RfLayout.of <pulserver.design.RfLayout.of>` takes the pulses of one
-# TR, the window of the sequence's ``TR`` definition from its start, and the
-# TR as the period. Every TR of this sequence plays the same pulse at the same
-# amplitude, so the layout of the edge design is the layout of the scan.
+# :meth:`RfLayout.of <pulserver.design.RfLayout.of>` takes the pulses of the
+# first TR. Every TR plays the same pulse, so this is the scan's layout.
 from pulserver.design import RfLayout
 
 for name, seq in (("edge views", edges), ("whole scan", full)):
@@ -99,11 +92,9 @@ for name, seq in (("edge views", edges), ("whole scan", full)):
 # Gradient layout
 # ---------------
 #
-# :meth:`GradRepetition.of <pulserver.design.GradRepetition.of>` picks, among
-# the repetitions of a sequence, the one of most gradient energy, and states
-# it with its period. The scan's heaviest TR plays the largest phase and
-# partition encodes, which are those of the edge views; the edge design
-# finds the same repetition without designing the others.
+# :meth:`GradRepetition.of <pulserver.design.GradRepetition.of>` picks the
+# repetition of most gradient energy. The edge views play the largest
+# encodes, so the edge design finds the scan's heaviest TR.
 from pulserver.design import GradRepetition
 
 tr = edges.definitions["TR"][0]
@@ -141,12 +132,9 @@ plt.show()
 # Scan time
 # ---------
 #
-# The scan plays the dummies, then one TR per view.
-# :func:`~pulserver.tools.dummies` is the number of dummy TRs the sequence
-# function plays before acquiring, at this TR and flip angle; the views come
-# from pypulseqpp's sampling count, the function ``gre3d`` samples with.
-# ``dummies`` reads ``n_dummy`` and ``flip_angle_deg`` from the arguments, so
-# they hold the flip angle the scan plays.
+# Dummies, then one TR per view. :func:`~pulserver.tools.dummies` gives the
+# dummy count at this TR and flip angle; the view count comes from
+# pypulseqpp's sampling function, as in ``gre3d``.
 from pulserver.tools import dummies
 
 calibrating, imaging = pp.count_cartesian_plane_sampling(

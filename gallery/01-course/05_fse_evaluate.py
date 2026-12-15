@@ -154,12 +154,12 @@ plt.show()
 # Busse maximum angle as the flip angle. The approximations are calls of the
 # same function with different arguments.
 #
-# Three tools of :mod:`pulserver.tools` keep it short: ``edge_arguments``, the
+# Two tools of :mod:`pulserver.tools` keep it short: ``edge_arguments``, the
 # arguments that design only the centre and edge views of the phase- and
-# partition-encoding axes; ``echo_train_layout``, the RF layout of an echo
-# train with its refocusing pulses at a given RMS angle; and
-# ``heaviest_encoding``, which rescales the phase encodes of a designed train to
-# the views of the heaviest train of the scan.
+# partition-encoding axes; and ``heaviest_encoding``, which rescales the phase
+# encodes of a designed train to the views of the heaviest train of the scan.
+# The RF layout is ``RfLayout.of`` the bounding train, its refocusing pulses
+# rescaled to the Busse train's RMS angle.
 #
 # The views of every train come from pypulseqpp's own sampling and ordering
 # functions, the ones ``fse3d`` deals the scan with: the Cartesian sampling
@@ -189,15 +189,12 @@ from pulserver.design import (
     GradLayout,
     GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     TimeParam,
 )
 from pulserver.protocol import TEPreset, UIParam
-from pulserver.tools import (
-    echo_train_layout,
-    edge_arguments,
-    heaviest_encoding,
-)
+from pulserver.tools import edge_arguments, heaviest_encoding
 
 
 class Fse3D(SequencePlugin):
@@ -256,6 +253,20 @@ class Fse3D(SequencePlugin):
             key=repr((n_y, n_z, etl, centre_echo, STARTUP_ECHOES, SAMPLING)),
         )
 
+        # 4. SAR: the RF of one TR of the bounding train, its refocusing pulses
+        #    at the Busse train's RMS angle, which carries the train's energy.
+        #    The second keeps the maximum angle, so the layout also states the
+        #    largest angle the train plays.
+        instances = RfLayout.of(bound, period=tr).instances
+        definitions, played = instances.definitions, instances.definition
+        amplitude = np.array(instances.amplitude, dtype=float)
+        refocusing = [
+            i for i, d in enumerate(played) if definitions[d].use == "refocusing"
+        ]
+        for i in refocusing[:1] + refocusing[2:]:
+            amplitude[i] = rms / definitions[played[i]].flip_deg
+        rf_layout = RfLayout(pp.RfInstances(definitions, played, amplitude), tr)
+
         # Scan time: whole trains of views, plus dummies.
         calibrating, imaging = pp.count_cartesian_plane_sampling(
             (n_y, n_z),
@@ -270,7 +281,7 @@ class Fse3D(SequencePlugin):
         return Evaluation(  # the reply to the console
             protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
             (dummies + trains) * tr,  # scan time on the console
-            rf_layout=echo_train_layout(bound, [etl], [tr], rms_deg=[rms]),  # SAR
+            rf_layout=rf_layout,  # SAR
             grad_layout=GradLayout.of(  # gradient heating
                 [GradRepetition.of(heaviest, "main", tr)]
             ),

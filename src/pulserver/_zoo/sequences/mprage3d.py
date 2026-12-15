@@ -32,18 +32,16 @@ from pulserver.tools import (
     heaviest_encoding,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import waved
-from pulserver.tools._user import OPTIONS
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, **OPTIONS["wave"])
+WAVE = option("wave", False, user=37, label="Wave-CAIPI")
 
 #: Order of the views in the trains: ``"radial"``, angular wedges of the
 #: CAIPIRINHA lattice read centre-out, or ``"shuffling"``, Poisson-disc views
 #: in random order for a time-resolved reconstruction.
-ORDERING = option("ordering", "radial", choices=ORDERINGS, **OPTIONS["ordering"])
+ORDERING = option("ordering", "radial", choices=ORDERINGS, user=39, label="View order")
 
 
 class Mprage3D(SequencePlugin):
@@ -162,7 +160,7 @@ class Mprage3D(SequencePlugin):
             train_length=length,
         )
         trains = -(-(calibrating + imaging) // length)
-        references = -(-calibrating // length) if waved(args) else 0
+        references = -(-calibrating // length) if WAVE else 0
         one = {
             "n_dummy": 0,
             "ordering": "radial",

@@ -86,10 +86,11 @@ _PERIOD_NAME = re.compile(r"[A-Za-z0-9_]+")
 class DesignPeriod:
     """A period of the design that a scanner may lengthen: the repetition time of a prescan the console does not set.
 
+    A plugin states it in :class:`~pulserver.design.Evaluation` ``periods``.
     A scanner whose safety models find the subsequences at this period over
     a limit asks a longer one back as the design limit
-    ``design_period_<name>_us``, which ``design_period`` reads from the
-    design limits; the protocol's TR is never one.
+    ``design_period_<name>_us``, which :func:`~pulserver.design.design_period`
+    reads from the design limits; the protocol's TR is never one.
 
     Attributes
     ----------
@@ -108,6 +109,12 @@ class DesignPeriod:
     ValueError
         If the name is not a token, no subsequence is given, a subsequence is
         negative or the period is not positive.
+
+    Examples
+    --------
+    >>> from pulserver.design import DesignPeriod
+    >>> DesignPeriod("field_pair", (1, 2), 1.5)
+    DesignPeriod(name='field_pair', subsequences=(1, 2), period=1.5)
     """
 
     name: str

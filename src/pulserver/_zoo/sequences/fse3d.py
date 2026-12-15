@@ -1,5 +1,8 @@
 """pypulseqpp's 3D fast spin echo bound to the scanner UI, its partitions counted by the number of slices."""
 
+import json
+from typing import NamedTuple
+
 import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.fse3D_sequence import (
@@ -17,6 +20,7 @@ from pulserver.design import (
     GradLayout,
     GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -33,19 +37,11 @@ from pulserver.protocol import (
 from pulserver.tools import (
     achieved,
     dummies,
-    echo_train_layout,
     edge_arguments,
     heaviest_encoding,
+    memoized,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import waved
-from pulserver.tools._fse import (
-    bounding_train,
-    check_centre_first,
-    one_train,
-    solved_train,
-)
-from pulserver.tools._user import OPTIONS, OWN
 
 #: Order of the views in the trains: ``"radial"``, angular wedges read
 #: centre-out at the TE echo; ``"shuffling"``, Poisson-disc views in random
@@ -54,12 +50,12 @@ from pulserver.tools._user import OPTIONS, OWN
 #: train, as a CUBE-like scan plays it. Indices are released: a new choice
 #: goes last.
 ORDERINGS = ("radial", "shuffling", "busse_radial")
-ORDERING = option("ordering", "radial", choices=ORDERINGS, **OPTIONS["ordering"])
+ORDERING = option("ordering", "radial", choices=ORDERINGS, user=39, label="View order")
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, **OPTIONS["wave"])
+WAVE = option("wave", False, user=37, label="Wave-CAIPI")
 
 
 class Fse3D(SequencePlugin):
@@ -147,22 +143,20 @@ class Fse3D(SequencePlugin):
             range_max=179.0,
             default=120.0,
         ),
-        UIParam.user_name(OWN + 2): Description("Busse minimum flip"),
-        UIParam.user_value(OWN + 2): FloatParam(
+        UIParam.user_name(14): Description("Busse minimum flip"),
+        UIParam.user_value(14): FloatParam(
             "busse_minimum_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.user_name(OWN + 3): Description("Busse centre flip"),
-        UIParam.user_value(OWN + 3): FloatParam(
+        UIParam.user_name(15): Description("Busse centre flip"),
+        UIParam.user_value(15): FloatParam(
             "busse_centre_angle_deg", unit="deg", range_min=2.0, range_max=178.0
         ),
-        UIParam.user_name(OWN + 4): Description("Busse startup echoes"),
-        UIParam.user_value(OWN + 4): IntParam(
+        UIParam.user_name(16): Description("Busse startup echoes"),
+        UIParam.user_value(16): IntParam(
             "busse_startup_echoes", range_min=0, range_max=32
         ),
-        UIParam.user_name(OWN + 5): Description(
-            "Busse centre acquired echo, -1 midpoint"
-        ),
-        UIParam.user_value(OWN + 5): IntParam(
+        UIParam.user_name(17): Description("Busse centre acquired echo, -1 midpoint"),
+        UIParam.user_value(17): IntParam(
             "busse_centre_echo",
             range_min=-1,
             range_max=255,
@@ -171,11 +165,11 @@ class Fse3D(SequencePlugin):
             default=0 if ORDERING == "busse_radial" else None,
         ),
     }
-    # User entry OWN + 6 is left free so that stored protocols keep their
+    # User entry 18 is left free so that stored protocols keep their
     # indices.
     protocol |= {
-        UIParam.user_name(OWN + 7): Description("Read-axis crusher cycles"),
-        UIParam.user_value(OWN + 7): FloatParam(
+        UIParam.user_name(19): Description("Read-axis crusher cycles"),
+        UIParam.user_value(19): FloatParam(
             "crusher_cycles", range_min=0.0, range_max=8.0, default=0.5
         ),
     }
@@ -221,15 +215,15 @@ class Fse3D(SequencePlugin):
         args["flip_modulation"] = "busse"
         args["busse_optimize"] = ORDERING != "shuffling"
         args["ordering"] = ORDERING
-        check_centre_first(args)
+        _check_centre_first(args)
         one = {"n_dummy": 0, "ordering": "radial"}
         centre = {"ry": args["n_y"], "rz": args["n_z"], "n_acs_y": 0, "n_acs_z": 0}
         # The angles depend on no TR: one solve serves every TR asked for.
         solved = args | one | centre | {"busse_optimize": False, "tr": None}
-        one |= edge_arguments(args, "y", "z") | bounding_train(
+        one |= edge_arguments(args, "y", "z") | _bounding_train(
             args, args["busse_maximum_angle_deg"]
         )
-        train, representative = one_train(fse3d, system, args | one, args)
+        train, representative = _one_train(fse3d, system, args | one, args)
         tr = train.duration()[0]
         calibrating, imaging = pp.count_cartesian_plane_sampling(
             (args["n_y"], args["n_z"]),
@@ -244,8 +238,8 @@ class Fse3D(SequencePlugin):
         # The views fill whole trains; dummies and, under the wave, the
         # wave-free trains of the calibration region play the same train.
         trains = -(-(calibrating + imaging) // args["etl"])
-        references = -(-calibrating // args["etl"]) if waved(args) else 0
-        found = solved_train(fse3d, system, solved)
+        references = -(-calibrating // args["etl"]) if WAVE else 0
+        found = _solved_train(fse3d, system, solved)
         # The gradient layout states the heaviest train of the scan: the
         # train's encodes rescaled to the views of the heaviest one.
         heaviest = heaviest_encoding(
@@ -270,9 +264,7 @@ class Fse3D(SequencePlugin):
             protocol.replace(values),
             (dummies(args, tr) + references + trains) * tr,
             sequence=representative,
-            rf_layout=echo_train_layout(
-                train, [args["etl"]], [tr], rms_deg=[found.rms_deg]
-            ),
+            rf_layout=_busse_layout(train, tr, found.rms_deg),
             grad_layout=GradLayout.of([GradRepetition.of(heaviest, "main", tr)]),
             echo_spacing=train.definitions["EchoSpacing"][0],
             pixel_bandwidth=pixel_bandwidth(train),
@@ -349,3 +341,123 @@ def _trains(args, centre_echo):
         )
     startup = [None] * args["busse_startup_echoes"]
     return [startup + [None if i is None else sampled[i] for i in t] for t in order]
+
+
+def _check_centre_first(args):
+    """Refuse a request the ``busse_radial`` view order cannot play, as the design refuses it.
+
+    The order acquires the centre of k-space at the first acquired echo of
+    every train, and ``fse3d`` refuses any other centre echo.
+
+    Raises
+    ------
+    ValueError
+        If ``args`` orders its views ``busse_radial`` and asks for another
+        centre echo.
+    """
+    if args.get("ordering") == "busse_radial" and args.get("busse_centre_echo") != 0:
+        raise ValueError(
+            "the busse radial view order acquires the centre of k-space at "
+            "the first echo: the centre acquired echo must be 0"
+        )
+
+
+def _bounding_train(args, peak_deg):
+    """Return the arguments of the constant train of ``peak_deg`` pulses that stands for a Busse train.
+
+    It plays as many refocusing pulses as the Busse train, its startup
+    echoes among them, and lasts as long; its pulses and gradients differ
+    from the Busse train's only in their angles, none of which exceeds
+    ``peak_deg``.
+    """
+    return {
+        "flip_modulation": "constant",
+        "refocusing_angle_deg": peak_deg,
+        "etl": args["etl"] + args["busse_startup_echoes"],
+        "busse_centre_echo": None,
+        "busse_effective_te": None,
+        "busse_optimize": False,
+    }
+
+
+def _one_train(app, system, designed, args):
+    """Return one echo train, and the representative sequence of the evaluation.
+
+    One train holds the centre and edge views of ``designed`` where it has
+    the echoes for them, and is then both. With fewer echoes the views take
+    more than one train: those trains are the representative sequence, and
+    the centre view alone, designed again, is the one train.
+    """
+    trains = app(system, **designed)
+    if round(trains.duration()[0] / trains.definitions["TR"][0]) == 1:
+        return trains, trains
+    centre = dict(designed) | {"ry": args["n_y"], "rz": args["n_z"]}
+    return app(system, **centre), trains
+
+
+class _SolvedTrain(NamedTuple):
+    """The effective TE in s, the RMS refocusing angle in degrees, startup echoes included, and the acquired echo at the k-space centre."""
+
+    te: float
+    rms_deg: float
+    centre_echo: int = 0
+
+
+def _solved_train(app, system, designed):
+    """Return what the Busse solve of the train ``designed`` gives, as the design finds it.
+
+    The angles are those of the inverse solve without the fit
+    (``busse_optimize`` off), whose RF energy bounds that of a fitted train;
+    the TE is the contrast-equivalent ``EffectiveEchoTime``. A warm design
+    server solves a train once for every evaluation of its protocol.
+
+    Raises
+    ------
+    ValueError
+        With the message of the design, where it refuses the prescription.
+    """
+
+    def solve():
+        try:
+            train = app(system, **designed)
+        except (ValueError, AssertionError) as error:
+            return {"refused": str(error) or type(error).__name__}
+        definitions = train.definitions
+        angles = np.asarray(definitions["RefocusingFlipAngles"], dtype=float)
+        return {
+            "te": float(definitions["EffectiveEchoTime"][0]),
+            "rms_deg": float(np.sqrt(np.mean(np.square(angles)))),
+            "centre_echo": int(definitions.get("BusseCentreEcho", [0])[0]),
+        }
+
+    key = json.dumps(
+        [
+            sorted((name, repr(value)) for name, value in designed.items()),
+            sorted((name, repr(value)) for name, value in vars(system).items()),
+        ]
+    )
+    kept = memoized("fse3d-busse-train", key, solve)
+    if "refused" in kept:
+        raise ValueError(kept["refused"])
+    return _SolvedTrain(kept["te"], kept["rms_deg"], kept["centre_echo"])
+
+
+def _busse_layout(train, tr, rms_deg):
+    """Return the RF layout of a Busse train of ``rms_deg`` RMS angle, from its bounding train ``train``.
+
+    Every refocusing pulse plays at ``rms_deg`` but the second, which plays
+    at the bounding train's angle, so the layout states both the train's
+    energy and its largest angle.
+    """
+    instances = RfLayout.of(train, period=tr).instances
+    definitions, definition = instances.definitions, np.asarray(instances.definition)
+    amplitude = np.asarray(instances.amplitude, dtype=float).copy()
+    refocusing = np.flatnonzero(
+        [definitions[d].use == "refocusing" for d in definition]
+    )
+    peak = amplitude[refocusing[1:]].max(initial=0.0)
+    flips = np.array([definitions[d].flip_deg for d in definition[refocusing]])
+    amplitude[refocusing] = rms_deg / flips
+    amplitude[refocusing[1:2]] = peak
+    kept = np.flatnonzero(amplitude != 0.0)
+    return RfLayout(pp.RfInstances(definitions, definition[kept], amplitude[kept]), tr)

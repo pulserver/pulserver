@@ -25,16 +25,14 @@ from pulserver.tools import (
     edge_arguments,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import repetitions_of, waved
-from pulserver.tools._user import OPTIONS
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, **OPTIONS["wave"])
+WAVE = option("wave", False, user=37, label="Wave-CAIPI")
 
 #: Sample only the phase encodes inside the ky-kz ellipse.
-ELLIPTICAL = option("elliptical", True, **OPTIONS["elliptical"])
+ELLIPTICAL = option("elliptical", True, user=40, label="Elliptical sampling")
 
 
 class Gre3D(SequencePlugin):
@@ -139,10 +137,11 @@ class Gre3D(SequencePlugin):
             partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=args["elliptical_sampling"],
         )
-        views = (calibrating if waved(args) else 0) + calibrating + imaging
+        views = (calibrating if WAVE else 0) + calibrating + imaging
         one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
         main = gre3d(system, **(args | one))
-        _, tr = repetitions_of(main)
+        total = main.duration()[0]
+        tr = total / max(1, round(total / main.definitions["TR"][0]))
         values = achieved(self, main)
         return Evaluation(
             protocol.replace(values),

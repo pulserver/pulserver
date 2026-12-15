@@ -1,5 +1,7 @@
 """pypulseqpp's 2D radial spin echo bound to the scanner UI."""
 
+import math
+
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se_radial2D_sequence import se_radial2d
 
@@ -21,8 +23,13 @@ from pulserver.tools import (
     achieved,
     dummies,
     pixel_bandwidth,
+    slice_packets,
 )
-from pulserver.tools._evaluation import nyquist_spokes, packets, turned
+
+#: The directions a readout turned about the slice axis is designed in: the
+#: physical axis an oblique prescription puts most of a readout on reads, of
+#: the nearest of them, the cosine of half their spacing, within 2 %.
+_DIRECTIONS = 8
 
 
 class SeRadial2D(SequencePlugin):
@@ -75,13 +82,18 @@ class SeRadial2D(SequencePlugin):
 
     def evaluate(self, system, protocol):
         # A shot plays one slice, and the shots of a packet fill one TR. One slice is
-        # designed at the shortest TR, its spokes in {DIRECTIONS} directions: the shot,
+        # designed at the shortest TR, its spokes in a few directions: the shot,
         # the values it achieves and the largest encode the scan plays. The scan time
         # follows from the spokes and from the packets the slices are dealt into.
         args = protocol.arguments
-        nyquist = nyquist_spokes(args["n"])
+        nyquist = math.ceil(math.pi / 2 * args["n"])
         spokes = len(range(0, nyquist, args["ry"]))
-        one = {"n_dummy": 0, "n_slices": 1, "tr": None, "ry": turned(nyquist)}
+        one = {
+            "n_dummy": 0,
+            "n_slices": 1,
+            "tr": None,
+            "ry": max(1, nyquist // _DIRECTIONS),
+        }
         shot = se_radial2d(system, **(args | one))
         duration = shot.definitions["TR"][0]
         raster = system.block_duration_raster
@@ -93,7 +105,7 @@ class SeRadial2D(SequencePlugin):
                 f"the requested TR of {args['tr'] * 1e3:.3f} ms is shorter than the "
                 f"{duration * 1e3:.3f} ms one slice takes"
             )
-        sizes, cycles = packets(args["n_slices"], args["tr"], duration, raster)
+        sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),

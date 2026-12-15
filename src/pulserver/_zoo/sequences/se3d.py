@@ -25,11 +25,9 @@ from pulserver.tools import (
     edge_arguments,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import repetitions_of, waved
-from pulserver.tools._user import OPTIONS
 
 #: Sample only the phase encodes inside the ky-kz ellipse.
-ELLIPTICAL = option("elliptical", True, **OPTIONS["elliptical"])
+ELLIPTICAL = option("elliptical", True, user=40, label="Elliptical sampling")
 
 
 class Se3D(SequencePlugin):
@@ -120,10 +118,11 @@ class Se3D(SequencePlugin):
             partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=args["elliptical_sampling"],
         )
-        views = (calibrating if waved(args) else 0) + calibrating + imaging
+        views = calibrating + imaging
         one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
         main = se3d(system, **(args | one))
-        _, tr = repetitions_of(main)
+        total = main.duration()[0]
+        tr = total / max(1, round(total / main.definitions["TR"][0]))
         values = achieved(self, main)
         return Evaluation(
             protocol.replace(values),
