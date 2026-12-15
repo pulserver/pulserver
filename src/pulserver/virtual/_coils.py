@@ -351,7 +351,7 @@ def _sampled(model: str, channels: int) -> np.ndarray:
     from bartorch.tools import phantom
 
     three = model == "HEAD_3D_64CH"
-    maps = phantom((_SAMPLES,) * (3 if three else 2), S=channels, coil=model)
+    maps = phantom((_SAMPLES,) * (3 if three else 2), output_coils=channels, coil=model)
     return np.asarray(maps.cpu().numpy(), dtype=np.complex64).reshape(
         channels, -1, _SAMPLES, _SAMPLES
     )
