@@ -4,6 +4,7 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se3D_sequence import se3d
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     Evaluation,
@@ -17,17 +18,16 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    OPTIONS,
     achieved,
     dummies,
     extremes,
-    first_readout,
     grad_repetition,
     pixel_bandwidth,
     repetitions_of,
     rf_layout,
-    waved,
 )
+from pulserver.tools._evaluation import first_readout, waved
+from pulserver.tools._user import OPTIONS
 
 #: Sample only the phase encodes inside the ky-kz ellipse.
 ELLIPTICAL = option("elliptical", True, **OPTIONS["elliptical"])
@@ -102,6 +102,7 @@ class Se3D(SequencePlugin):
         ),
         UIParam.user_name(9): Description("CAIPI shift"),
         UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

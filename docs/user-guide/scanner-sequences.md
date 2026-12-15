@@ -23,7 +23,7 @@ sequence
 ## Protocol entries
 
 `protocol` maps the parameters of the interpreter's table, the members of
-{data}`~pulserver.protocol.ProtocolKey`, to entries;
+`ProtocolKey`, to entries;
 {class}`~pulserver.protocol.UIParam` collects those of the UI controls. A plain
 string naming a parameter is stored as its member, and a name outside the
 table is refused when the class is defined. Each entry names the keyword
@@ -31,8 +31,8 @@ argument of the sequence function it sets.
 
 ```pycon
 >>> from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
->>> from pulserver.design import (FloatParam, IntParam, SequencePlugin, TEPreset,
-...                               TimeParam, TRPreset, UIParam)
+>>> from pulserver.design import (AveragesParam, FloatParam, IntParam, SequencePlugin,
+...                               TEPreset, TimeParam, TRPreset, UIParam)
 >>> class Gre2D(SequencePlugin):
 ...     app = gre2d
 ...     protocol = {
@@ -43,6 +43,7 @@ argument of the sequence function it sets.
 ...         UIParam.FOV: FloatParam("fov_x", unit="mm", scale=1e-3,
 ...                           range_min=50.0, range_max=500.0),
 ...         UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
+...         UIParam.NEX: AveragesParam(),
 ...     }
 
 ```
@@ -56,7 +57,7 @@ argument of the sequence function it sets.
 | {class}`~pulserver.design.ChoiceParam` | dropdown | the chosen member of a `StrEnum` |
 | {class}`~pulserver.design.ConfigParam` | not shown | none; a value declared to the interpreter |
 | {class}`~pulserver.design.Description` | read-only text | none |
-| {class}`~pulserver.design.OptionParam` | integer, the index of the option's choice ({ref}`plugin-options`) | none; {func}`~pulserver.design.option` declares it |
+| `OptionParam` | integer, the index of the option's choice ({ref}`plugin-options`) | none; {func}`~pulserver.design.option` declares it |
 
 The options of the four string-list parameters are
 {class}`~pulserver.protocol.SequenceType`,
@@ -151,15 +152,16 @@ the scanner's: the field-of-view offset, applied when the IR is built, and the
 rotation from the logical to the physical axes, in whose frame the design is
 checked ({doc}`../explanations/protocol`). A plugin cannot bind them.
 
-`nex` is the number of signal averages, listed by every plugin that does not
-declare its own ({class}`~pulserver.design.AveragesParam`). The design plays
+`nex` is the number of signal averages. A plugin that declares
+`UIParam.NEX: AveragesParam()` ({class}`~pulserver.design.AveragesParam`)
+lists it and the design plays
 its main sequence that many times, written into the block table once the
 sequence is designed, each repetition past the first numbered by `AVG`, and the
 scan time counts each. A plugin that binds `nex` to an argument of its sequence
 function, as `PulseAcquire` above does, plays its averages itself.
 
 `swap_phase_freq` is the console's phase/frequency swap, also listed by every
-plugin ({class}`~pulserver.design.FrequencyDirectionParam`). It exchanges the
+plugin (`FrequencyDirectionParam`). It exchanges the
 physical axes the readout and the phase encoding run along, and the
 interpreter states the result in the prescription rotation: the design stays in
 its logical frame, and the gradient
@@ -343,7 +345,6 @@ TR in seconds, and the duration of the sequence where omitted:
 
 ```pycon
 >>> from pulserver.design import RfLayout
->>> from pulserver.protocol import format_rf_layout
 >>> class Costed(PulseAcquire):
 ...     def evaluate(self, system, protocol):
 ...         one_tr = pulse_acquire(system, **(protocol.arguments | {"averages": 1}))
@@ -351,11 +352,10 @@ TR in seconds, and the duration of the sequence where omitted:
 ...         scan_time = protocol[UIParam.NEX] * protocol[UIParam.TR]
 ...         return Evaluation(protocol, scan_time, rf_layout=layout)
 >>> reply = Costed().validate(system, {"nex": 4})
->>> print(format_rf_layout(reply.rf_layout), end="")
-[RfLayout]
-period 0.1
-run 0 1 1
-[RfLayout End]
+>>> reply.rf_layout.period
+0.1
+>>> reply.rf_layout.instances.definition.tolist()
+[0]
 
 ```
 
@@ -379,14 +379,13 @@ design chooses it, how many times a period plays it, and the period. A period
 of `groups` alike groups, each `copies` repetitions closed by a wait, such as
 the shots of a 3D EPI volume, is costed one group at a time.
 {meth}`GradRepetition.of <pulserver.design.GradRepetition.of>` finds that
-repetition in a designed sequence ({func}`~pulserver.ir.heaviest_repetitions`).
+repetition in a designed sequence (`heaviest_repetitions`).
 The repetition named `main` is the main sequence's, and its period is the
 protocol's TR, which must then be the evaluated TR; any other repetition's
 period is the design's own, such as a prescan's:
 
 ```pycon
 >>> from pulserver.design import GradLayout, GradRepetition
->>> from pulserver.protocol import format_grad_layout
 >>> class Heated(Gre2D):
 ...     def evaluate(self, system, protocol):
 ...         seq = self.app(system, **protocol.arguments)
@@ -395,10 +394,9 @@ period is the design's own, such as a prescan's:
 ...         return Evaluation(protocol.replace({UIParam.TR: tr}),
 ...                           sequences.duration(seq), grad_layout=GradLayout((main,)))
 >>> reply = Heated().validate(system, {"nx": 96})
->>> block = format_grad_layout(reply.grad_layout).splitlines()
->>> print(block[1], block[-2], sep="\n")
-shape 0 19 250000
-repetition main 250000 0 1666666.62 1 1
+>>> (main,) = reply.grad_layout.repetitions
+>>> main.name, round(main.period, 6), main.copies, main.groups
+('main', 0.25, 1, 1)
 
 ```
 

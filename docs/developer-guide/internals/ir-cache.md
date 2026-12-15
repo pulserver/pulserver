@@ -11,7 +11,7 @@ A pypulseqpp sequence is written in the logical frame, about the
 isocentre. The prescribed field-of-view offset $\mathbf{d}$ reaches the host in
 the `fov_offset_x`, `fov_offset_y` and `fov_offset_z` entries of the protocol,
 in mm along the logical readout, phase-encoding and slice axes, and
-{func}`~pulserver.ir.prescribe` applies it to every file of the chain before
+`prescribe` applies it to every file of the chain before
 the passes run. No gradient is changed:
 
 - an RF pulse played under a gradient $G$ along an axis of the offset receives
@@ -239,7 +239,7 @@ budget it is given ({func}`~pulserver.ir.plan_waves`), and the cache carries
 the layout, with the budget it was made for, where both stages of a playout
 read it (`pulseg_get_wave_plan`); a playout with another budget refuses it. A
 wave, or a slot, occupies the intervals of the playout's gradient raster that
-cover its span, sampled at their centres ({func}`~pulserver.ir.sample_wave`),
+cover its span, sampled at their centres (`sample_wave`),
 on the axes it drives. Where every wave fits at once, each is loaded before the
 scan and an instance only selects it. Otherwise each segment position that
 plays waves holds a ring of $K$ slots; the $n$-th instance of a segment in the
@@ -378,7 +378,7 @@ to that type.
 
 A scanner evaluates its gradient-heating model on the gradients of two
 stretches of each subsequence, each as if played without end against its own
-duration ({func}`~pulserver.ir.gradient_stretch`,
+duration (`gradient_stretch`,
 `pulseg_get_gradient_stretch`). A stretch is the run of whole segment instances
 from one instance's start until they last the subsequence's hyper-repetition,
 or `PULSEG_STRETCH_US`, 10 s, where that is shorter, or to the subsequence's end
@@ -415,7 +415,7 @@ physical axes, and a model that needs them on a raster samples them at the
 centres of its intervals (`pulseg_sample_corner_points`).
 
 The same rule picks the repetition a gradient layout states
-({ref}`grad-layout`): {func}`~pulserver.ir.heaviest_repetitions` segments the
+({ref}`grad-layout`): `heaviest_repetitions` segments the
 sequences an evaluation designed, as the conversion does but writing no cache
 and measuring no RF pulse, and returns, per subsequence, the corner points of
 the repetition the second stretch starts at, over its own blocks only

@@ -8,7 +8,6 @@ from typing import Any
 
 import numpy as np
 
-from ...mrd._images import center_crop
 from .._buffers import ReconBuffer, ReconData
 from ..plugin import ReconContext
 from .pics import (
@@ -109,6 +108,7 @@ class WaveCaipi:
         ValueError
             As :meth:`wave_image`.
         """
+        import bartorch
         from bartorch import linop
 
         buffer, ref = data.data, data.ref
@@ -131,7 +131,8 @@ class WaveCaipi:
         k = _wave_trajectory(buffer, ref)
         scale, delay = linop.wave_calibrate(reference, wave, k, fov)
         psf = linop.wave_psf(k, shape, fov, scale=scale, delay=delay, centred=True)
-        maps = center_crop(nlinv_estimate(_complex(reference)), shape[-1:])
+        maps = nlinv_estimate(_complex(reference))
+        maps = bartorch.resize(maps, (*maps.shape[:-1], shape[-1]))
         return shape, wave, maps.contiguous(), _complex(psf.numpy())
 
 

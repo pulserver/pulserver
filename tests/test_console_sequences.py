@@ -13,7 +13,7 @@ from pulserver._plugins import RECONSTRUCTIONS, SEQUENCES
 from pulserver._zoo import ZOO_PAIRS
 from pulserver.host import DesignStore
 from pulserver.host._store import scans
-from pulserver.protocol import FOV_OFFSET, FOV_ROTATION
+from pulserver.protocol._prescription import FOV_OFFSET, FOV_ROTATION
 from pulserver.proxy import _local
 from pulserver.virtual._console import Console
 

@@ -16,7 +16,7 @@ from pulserver.proxy._enrich import enrich_header
 from pulserver.proxy._proxy import _enriched
 from pulserver.recon.handlers.pics import PicsRecon
 from pulserver.recon.handlers.pics_wave import PicsWaveRecon
-from pulserver.tools import OPTIONS
+from pulserver.tools._user import OPTIONS
 
 pytest.importorskip("bartorch")
 

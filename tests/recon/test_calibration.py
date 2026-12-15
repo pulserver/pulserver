@@ -20,7 +20,8 @@ from conftest import (
 )
 
 from pulserver import recon
-from pulserver.recon._calibration import _geometry, coil_labels
+from pulserver.recon._calibration import CoilSensitivities, _geometry, coil_labels
+from pulserver.recon.plugin import COIL_SENSITIVITIES
 
 COILS = 6
 MATRIX = 32
@@ -85,7 +86,7 @@ def capture(header=None, acquisitions=None):
 
 def stored_for(context, data, **changes):
     """Maps estimated by a calibration of ``data``'s coils and geometry, with ``changes``."""
-    maps = recon.CoilSensitivities(
+    maps = CoilSensitivities(
         maps=np.zeros((COILS, MATRIX, MATRIX), dtype=np.complex64),
         coils=coil_labels(context.header),
         noise=None,
@@ -503,7 +504,7 @@ def test_a_value_in_the_exam_that_is_not_coil_sensitivities_is_rejected_naming_i
 ):
     _, _, kspace = coil_phantom(COILS, MATRIX)
     exam = recon.ExamCache("exam-1", tmp_path)
-    exam[recon.COIL_SENSITIVITIES] = [1.0, 2.0]
+    exam[COIL_SENSITIVITIES] = [1.0, 2.0]
 
     with pytest.raises(
         recon.MissingCalibration,

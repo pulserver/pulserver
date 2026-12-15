@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 import pypulseqpp as pp
 
+from ..ir._convert import cache_path
 from ._compare import (
     GAMMA_HZ_PER_T,
     ChannelAgreement,
@@ -175,7 +176,7 @@ def _gradients_of_cache(
     from .. import ir
     from ._compare import _HZ_PER_M_IN_MT_PER_M
 
-    cache = ir.cache_path(seq_path, cache_ext)
+    cache = cache_path(seq_path, cache_ext)
     if cache.is_file():
         played = ir.play(seq_path, cache_ext, waveforms=True)
     else:

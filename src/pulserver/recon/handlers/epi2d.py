@@ -52,7 +52,6 @@ from .pics import (
     VIRTUAL_COILS,
     PicsRecon,
     averaged,
-    center_crop,
     nlinv_estimate,
     partial_fourier_axes,
     sense_encoding,
@@ -1114,7 +1113,9 @@ class Epi2dRecon(PicsRecon):
                     combined = combined[0]
                 self.pair_magnitudes[location, unit_set] = np.abs(
                     self._filtered(
-                        np.array(center_crop(combined, shape[-combined.ndim :])),
+                        bartorch.resize(
+                            torch.as_tensor(combined), shape[-combined.ndim :]
+                        ).numpy(),
                         None,
                     )
                 )
@@ -1122,7 +1123,7 @@ class Epi2dRecon(PicsRecon):
         if kspace.ndim == 3:
             image = image[0]
         return self._filtered(
-            np.array(center_crop(image, shape[-image.ndim :])),
+            bartorch.resize(torch.as_tensor(image), shape[-image.ndim :]).numpy(),
             (-2, -1) if in_plane else None,
         )
 
@@ -1248,6 +1249,7 @@ class Epi2dRecon(PicsRecon):
         body-coil image of measures its field against it
         (:func:`body_coil_receive_field`); any other, by N4 in its own image.
         """
+        import bartorch
         import torch
 
         if self.corrections is None or self.corrections.intensity is None:
@@ -1256,7 +1258,9 @@ class Epi2dRecon(PicsRecon):
             kspace.reshape(kspace.shape[0], 1, *kspace.shape[-2:])
         )
         image = coil_combined(volume, maps.reshape(volume.shape)).abs().numpy()[0]
-        image = np.array(center_crop(image, unit.ref.image_shape[-2:]))
+        image = bartorch.resize(
+            torch.as_tensor(image), (*image.shape[:-2], *unit.ref.image_shape[-2:])
+        ).numpy()
         location = int(unit.counters.get("slice", 0))
         if kspace.shape[0] == 1:
             stored = ExamImage.measured(image, context, unit)
@@ -1270,7 +1274,7 @@ class Epi2dRecon(PicsRecon):
         bodies = context.exam.get(BODY_COIL_IMAGES)
         body = None if bodies is None else bodies.on(context, unit)
         if body is not None:
-            body = np.array(center_crop(body, image.shape))
+            body = bartorch.resize(torch.as_tensor(body), image.shape).numpy()
             field = body_coil_receive_field(image, body)
             method = "against the body coil"
         else:

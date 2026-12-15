@@ -7,7 +7,9 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver import ir
-from pulserver.ir import Prescan, WaveBudget
+from pulserver.ir import WaveBudget
+from pulserver.ir._calibration import receive_calibration_sequence
+from pulserver.ir._playout import Prescan, channel_drives, receive_calibration
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 
@@ -63,7 +65,7 @@ def _converted(tmp_path, sequences):
             seq.set_definition("NextSequence", following.name)
         seq.write(str(path))
     designed = [(path, pp.io.read(str(path))) for path in paths]
-    calibration = ir.receive_calibration_sequence([s for _, s in designed], SYSTEM)
+    calibration = receive_calibration_sequence([s for _, s in designed], SYSTEM)
     if calibration is not None:
         designed.append((tmp_path / "prescan_calibration.seq", calibration))
     ir.convert(designed[0][0], SYSTEM, designed=designed)
@@ -72,7 +74,7 @@ def _converted(tmp_path, sequences):
 
 def test_a_single_sequence_that_repeats_alike_generates_nothing(tmp_path):
     path, calibration = _converted(tmp_path, [_periodic(30, 5e-3)])
-    cal = ir.receive_calibration(path)
+    cal = receive_calibration(path)
 
     assert calibration is None
     assert not cal["generated"]
@@ -91,7 +93,7 @@ def test_a_brief_file_played_once_calibrates_on_itself(tmp_path):
     """One repetition played once stands for itself, as a repetition that repeats does."""
     seq = _once()
     assert seq.repetition()[0] == seq.num_blocks
-    assert ir.receive_calibration_sequence([seq], SYSTEM) is None
+    assert receive_calibration_sequence([seq], SYSTEM) is None
     path, calibration = _converted(tmp_path, [_once()])
     assert calibration is None
     assert ir.summary(path, SYSTEM, cache_ext=".pseg")["num_subsequences"] == 1
@@ -104,7 +106,7 @@ def test_a_file_played_once_past_the_threshold_is_calibrated_apart(monkeypatch):
     monkeypatch.setattr(
         _calibration, "RECEIVE_CALIBRATION_WHOLE_FILE_S", 0.5 * seq.duration()[0]
     )
-    assert ir.receive_calibration_sequence([seq], SYSTEM) is not None
+    assert receive_calibration_sequence([seq], SYSTEM) is not None
 
 
 def test_a_train_that_never_rests_calibrates_on_itself_past_the_threshold(
@@ -148,7 +150,7 @@ def test_a_chain_of_resting_repetitions_calibrates_on_one_excitation_per_slice(
         n_slices=2,
     )
     path, calibration = _converted(tmp_path, chain)
-    cal = ir.receive_calibration(path)
+    cal = receive_calibration(path)
 
     assert calibration is not None
     assert calibration.get_definition("NumGainCalibrationReadouts") == [2]
@@ -157,7 +159,7 @@ def test_a_chain_of_resting_repetitions_calibrates_on_one_excitation_per_slice(
 
 def test_a_chain_calibrates_on_the_thick_slab_over_the_strong_thin_slice(tmp_path):
     path, calibration = _converted(tmp_path, [_periodic(90, 3e-3), _periodic(15, 0.1)])
-    cal = ir.receive_calibration(path)
+    cal = receive_calibration(path)
 
     assert calibration is not None
     assert _flips(calibration) == pytest.approx([15, 15], abs=0.1)
@@ -187,7 +189,7 @@ def test_an_rf_spoiled_train_measures_its_pulse_shape_once(tmp_path, monkeypatch
     monkeypatch.setattr(
         pp, "calc_rf_bandwidth", lambda rf: measured.append(rf) or measure(rf)
     )
-    calibration = ir.receive_calibration_sequence([seq], SYSTEM)
+    calibration = receive_calibration_sequence([seq], SYSTEM)
 
     assert len(seq.libraries().rf) == 5
     assert len(measured) == 1
@@ -196,7 +198,7 @@ def test_an_rf_spoiled_train_measures_its_pulse_shape_once(tmp_path, monkeypatch
 
 @pytest.mark.parametrize("flips", [(120, 150), (150, 120)])
 def test_excitations_past_ninety_degrees_tie_and_the_first_played_wins(flips):
-    calibration = ir.receive_calibration_sequence(
+    calibration = receive_calibration_sequence(
         [_periodic(flips[0], 5e-3), _periodic(flips[1], 5e-3)], SYSTEM
     )
 
@@ -208,11 +210,11 @@ def test_a_sequence_without_readouts_generates_nothing():
     seq.add_block(pp.make_block_pulse(0.3, duration=1e-3, system=SYSTEM))
     seq.add_block(pp.make_delay(5e-3))
 
-    assert ir.receive_calibration_sequence([seq], SYSTEM) is None
+    assert receive_calibration_sequence([seq], SYSTEM) is None
 
 
 def test_the_calibration_zeroes_the_gradients_that_vary_across_repetitions():
-    calibration = ir.receive_calibration_sequence(
+    calibration = receive_calibration_sequence(
         [_periodic(90, 3e-3), _periodic(15, 0.1, phase=True)], SYSTEM
     )
     phase = [
@@ -226,7 +228,7 @@ def test_the_calibration_zeroes_the_gradients_that_vary_across_repetitions():
 
 def test_the_scan_never_plays_the_calibration_and_its_prescan_does(tmp_path):
     path, _ = _converted(tmp_path, [_periodic(90, 3e-3), _periodic(15, 0.1)])
-    cal = ir.receive_calibration(path)
+    cal = receive_calibration(path)
     budget = WaveBudget(10**6, 4.0)
     scan = ir.playout(path, budget)["blocks"]
     prescan = ir.playout(path, budget, prescan=Prescan(subsequence=cal["subsequence"]))[
@@ -240,10 +242,10 @@ def test_the_scan_never_plays_the_calibration_and_its_prescan_does(tmp_path):
 
 def test_the_calibration_drives_no_channel_beyond_the_scan(tmp_path):
     path, _ = _converted(tmp_path, [_periodic(90, 3e-3), _periodic(15, 0.1)])
-    cal = ir.receive_calibration(path)
-    prescan = ir.channel_drives(path, Prescan(subsequence=cal["subsequence"]))
+    cal = receive_calibration(path)
+    prescan = channel_drives(path, Prescan(subsequence=cal["subsequence"]))
 
-    assert (prescan <= ir.channel_drives(path) * (1 + 1e-6)).all()
+    assert (prescan <= channel_drives(path) * (1 + 1e-6)).all()
     assert prescan[0] > 0
 
 

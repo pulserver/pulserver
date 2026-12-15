@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from ._buffers import ReconUnit
 
 #: ``(branch, encoding space, ((counter, value), ...))``: the counters are those
-#: of :data:`~pulserver.mrd.LOOP_COUNTERS` that are not axes of the unit.
+#: of ``LOOP_COUNTERS`` that are not axes of the unit.
 UnitKey = tuple[str, int, tuple[tuple[str, int], ...]]
 
 

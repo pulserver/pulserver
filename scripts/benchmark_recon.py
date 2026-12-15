@@ -93,7 +93,7 @@ def scan(name: str, work: Path) -> tuple[Path, Path]:
         return raw, store
     directory.mkdir(parents=True, exist_ok=True)
     from pulserver.host._blocks import format_limits
-    from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END
+    from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
     (directory / "limits.txt").write_text(format_limits(LIMITS))
 

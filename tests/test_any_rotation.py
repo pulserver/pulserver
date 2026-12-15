@@ -10,7 +10,7 @@ from _host import LIMITS
 from pulserver import ir
 from pulserver.host import DesignStore
 from pulserver.host import _service as service
-from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 #: Each logical axis at full scale for the prescribed rotation, at 1/sqrt(3)
 #: of it for any rotation.

@@ -20,7 +20,7 @@ from pulserver._zoo import ZOO_PAIRS
 from pulserver.host import DesignStore
 from pulserver.host._blocks import format_limits
 from pulserver.host._store import find_scan
-from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 from pulserver.proxy import ReconProxy
 from pulserver.recon._runtime.readers import deserialize_config
 from pulserver.virtual._command import (
@@ -29,6 +29,7 @@ from pulserver.virtual._command import (
     main,
     read_phantom,
 )
+from pulserver.virtual._stream import SAMPLE_RATE
 
 RECON_PLUGINS = Path(__file__).parent / "recon_plugins"
 DEADLINE = 180.0
@@ -105,7 +106,7 @@ def test_a_headless_scan_records_the_series_the_virtual_scanner_acquires(
     rate, audio = wavfile.read(sound)
     designed = pp.Sequence()
     designed.read(str(sequence))
-    assert rate == virtual.SAMPLE_RATE
+    assert rate == SAMPLE_RATE
     assert audio.shape == (designed.sound().shape[1], 2)
     assert audio.dtype == np.int16
 

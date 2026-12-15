@@ -14,16 +14,17 @@ from pypulseqpp import sequences
 
 from ..design import (
     GradRepetition,
-    GradShape,
     RfLayout,
     SequencePlugin,
     StatedParam,
     _costs,
     _grad,
-    design_period,
 )
+from ..design._grad import GradShape
+from ..design._plugin import design_period
 from ..host import _memo
-from ..protocol import ImagingMode, ProtocolKey, UIParam
+from ..protocol import ImagingMode, UIParam
+from ..protocol._keys import ProtocolKey
 
 _log = logging.getLogger("pulserver.design")
 
@@ -175,19 +176,14 @@ def achieved(plugin: SequencePlugin, main: pp.Sequence) -> dict[ProtocolKey, flo
     }
     if UIParam.SLICE_THICKNESS in plugin.protocol:
         definitions = main.definitions
-        if three_d(plugin):
+        mode = plugin.protocol.get(UIParam.IMAGING_MODE)
+        if isinstance(mode, StatedParam) and mode.value == ImagingMode.THREE_D:
             values[UIParam.SLICE_THICKNESS] = (
                 definitions["FOV"][2] / definitions["Matrix"][2]
             )
         elif "SliceThickness" in definitions:
             values[UIParam.SLICE_THICKNESS] = definitions["SliceThickness"][0]
     return values
-
-
-def three_d(plugin: SequencePlugin) -> bool:
-    """Whether a plugin states a 3D acquisition."""
-    mode = plugin.protocol.get(UIParam.IMAGING_MODE)
-    return isinstance(mode, StatedParam) and mode.value == ImagingMode.THREE_D
 
 
 def rf_layout(
@@ -269,7 +265,7 @@ def grad_repetition(
     groups: int = 1,
     duration: float | None = None,
 ) -> GradRepetition | None:
-    """Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``groups`` groups of ``copies`` a ``period``.
+    """Return the heaviest repetition of ``sequence`` (``GradShape.heaviest``), ``groups`` groups of ``copies`` a ``period``.
 
     ``period`` is the copies' duration where omitted. ``duration`` states
     the repetition at that duration, its shortest, where ``sequence`` plays
@@ -531,12 +527,9 @@ def count_excitations(sequence: pp.Sequence) -> int:
     )
 
 
-#: Prescans of an EPI scan that image the whole stack or slab as volumes of
-#: their own: the field pair and the single-band reference (SBRef).
-STACK_PRESCANS = ("field_forward", "field_reversed", "sbref")
-#: The field pair among them: it repeats at a period of its own, ``field_pair``,
+#: The EPI field pair: it repeats at a period of its own, ``field_pair``,
 #: which a scanner lengthens where the pair is over a limit
-#: (:class:`pulserver.design.DesignPeriod`), so no layout of the TR states it.
+#: (:class:`pulserver.protocol._wire.DesignPeriod`), so no layout of the TR states it.
 FIELD_PAIR = ("field_forward", "field_reversed")
 
 
@@ -548,13 +541,6 @@ def stretched_pair(system: pp.Opts, given: Mapping[str, Any]) -> dict[str, Any]:
     return dict(given) | {
         "field_pair_tr": max(asked, given.get("field_pair_tr") or 0.0)
     }
-
-
-def stack_prescans(chain: list[pp.Sequence]) -> list[pp.Sequence]:
-    """Return the sequences of an EPI chain, main sequence last, named ``<scan>_<name>`` for a name of ``STACK_PRESCANS``."""
-    stem = chain[-1].definitions["Name"]
-    names = {f"{stem}_{name}" for name in STACK_PRESCANS}
-    return [seq for seq in chain[:-1] if seq.definitions.get("Name") in names]
 
 
 def packets(

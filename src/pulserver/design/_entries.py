@@ -10,16 +10,10 @@ from typing import Any
 
 import pypulseqpp as pp
 
-from ..protocol import (
-    PRESCRIPTION,
-    InputMode,
-    Kind,
-    Parameter,
-    ProtocolKey,
-    TEPreset,
-    TRPreset,
-)
-from ..protocol._keys import StrEnum
+from ..protocol import TEPreset, TRPreset
+from ..protocol._keys import ProtocolKey, StrEnum
+from ..protocol._prescription import PRESCRIPTION
+from ..protocol._schema import InputMode, Kind, Parameter
 
 Preset = float | Callable[[pp.Opts], float] | None
 
@@ -443,7 +437,7 @@ def _numeric_parameter(entry: FloatParam | IntParam, default: Any) -> Parameter:
 class Protocol(Mapping[ProtocolKey, Any]):
     """The values of a plugin's protocol, in the units of the sequence function's arguments.
 
-    An immutable mapping from :data:`~pulserver.protocol.ProtocolKey` to value.
+    An immutable mapping from ``ProtocolKey`` to value.
     A time is in seconds and a float in the unit of the argument it binds,
     metres for a length; an integer is an ``int``, a checkbox a ``bool``, a
     choice a member of its enum and an option its value. A time entry showing a preset holds what the

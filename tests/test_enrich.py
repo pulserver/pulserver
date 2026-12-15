@@ -916,7 +916,8 @@ def test_a_slab_at_r_4_by_2_is_accelerated_8_fold_with_or_without_a_caipi_shift(
 
 
 def test_the_header_states_the_acceleration_per_solve_of_the_main_sequence(tmp_path):
-    from pulserver.mrd import ACCELERATION_PER_SOLVE, user_parameter
+    from pulserver.mrd import user_parameter
+    from pulserver.mrd._metadata import ACCELERATION_PER_SOLVE
 
     seq = pp.Sequence(pp.Opts())
     for lin in (0, 3, 6, 9):

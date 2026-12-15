@@ -4,6 +4,7 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_radial2D_sequence import gre_radial2d
 
 from pulserver.design import (
+    AveragesParam,
     Description,
     Evaluation,
     FloatParam,
@@ -17,14 +18,11 @@ from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
     dummies,
-    first_readout,
     grad_repetition,
-    nyquist_spokes,
-    packets,
     pixel_bandwidth,
     rf_layout,
-    turned,
 )
+from pulserver.tools._evaluation import first_readout, nyquist_spokes, packets, turned
 
 
 class GreRadial2D(SequencePlugin):
@@ -68,6 +66,7 @@ class GreRadial2D(SequencePlugin):
         UIParam.user_value(6): FloatParam(
             "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

@@ -8,6 +8,7 @@ from pypulseqpp.sequences.sequence.fse3D_sequence import (
 )
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     ConfigParam,
     Description,
@@ -29,22 +30,18 @@ from pulserver.protocol import (
     UIParam,
 )
 from pulserver.tools import (
-    OPTIONS,
-    OWN,
     achieved,
-    bounding_train,
-    check_centre_first,
     dummies,
     echo_train_layout,
     extremes,
-    first_readout,
     grad_repetition,
     heaviest_views,
     one_train,
     pixel_bandwidth,
-    solved_train,
-    waved,
 )
+from pulserver.tools._evaluation import first_readout, waved
+from pulserver.tools._fse import bounding_train, check_centre_first, solved_train
+from pulserver.tools._user import OPTIONS, OWN
 
 #: Order of the views in the trains: ``"radial"``, angular wedges read
 #: centre-out at the TE echo; ``"shuffling"``, Poisson-disc views in random
@@ -136,6 +133,7 @@ class Fse3D(SequencePlugin):
         ),
         UIParam.user_name(9): Description("CAIPI shift"),
         UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UIParam.NEX: AveragesParam(),
     }
     protocol |= {
         UIParam.FLIP: FloatParam(

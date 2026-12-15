@@ -26,7 +26,7 @@ on the other end refuses a series it cannot serve, enriches it from its design
   Code: {class}`~pulserver.proxy.ReconProxy`. Tests: *the proxy resolves a plugin file path to its stem*; *a series opening with its header names no reconstruction and is refused*; *a manifest naming a reconstruction is read and the name ignored* (`test_proxy.py`).
 - **Reads each design once from the store, or from its own intake, and refuses a series naming none.**
 
-  Code: {class}`~pulserver.proxy.DesignCache`, {class}`~pulserver.proxy.DesignIntake`. Tests: *a design pushed to the intake is reconstructed from its store*; *a series naming no stored design is refused* (`test_proxy.py`).
+  Code: `DesignCache`, {class}`~pulserver.proxy.DesignIntake`. Tests: *a design pushed to the intake is reconstructed from its store*; *a series naming no stored design is refused* (`test_proxy.py`).
 - **Refuses a malformed stream with a text the console shows.**
 
   Code: {class}`~pulserver.proxy.ReconProxy`. Tests: *a series carrying no header or two is refused*; *a series that ends before its last readout is refused*; *a message the proxy cannot read ends the output with its type*; *a series carrying a message the proxy cannot read is refused* (`test_proxy.py`).

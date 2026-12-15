@@ -26,27 +26,21 @@ the images of the terms encoded along the trajectory by bartorch's NUFFT.
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.virtual.simulate` | Every readout the cache beside a sequence file acquires of a phantom's tissue, demodulated as the playout demodulates. |
-| {obj}`~pulserver.virtual.FourierPlayer` | The blocks the cache beside a sequence file plays, acquired of a phantom's tissue: the configuration states shifted where the gradients' moment dephases a voxel, each readout reading the pathway that passes the centre of k-space during it. |
-| {obj}`~pulserver.virtual.Tissue` | A phantom sampled for the Fourier engine: each cube's position, proton density, relaxation times and frequency, the transmit field it sees and the coils' receive sensitivities. |
 | {obj}`~pulserver.virtual.RigidMotion` | A subject's rigid pose against scan time: a rotation about a centre and a translation from a start, the first imaging excitation where asked, applied to each readout at its echo, inside receive coils that stay in place. |
 | {obj}`~pulserver.virtual.Girf` | A gradient impulse response per physical axis, through which the played gradients' moment is filtered. |
 | {obj}`~pulserver.virtual.ReceiveNoise` | Complex Gaussian receive noise, correlated between channels, added to every readout; drawn from the array's sensitivities over the tissue plus each loop's own coil noise. |
 | {obj}`~pulserver.virtual.PhysiologicalField` | Respiratory and cardiac field offset common to the object, a sum of sinusoids of time, taken at each readout's excitation. |
-| {obj}`~pulserver.virtual.COIL_NOISE` | Each loop's own coil and preamplifier noise variance, as a fraction of the mean variance the sample induces. |
 
 ## Scan clock and sound
 
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.virtual.Scan` | The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine against a scan clock, in spans carrying their readouts and the sound of their gradients. |
-| {obj}`~pulserver.virtual.Chunk` | A span of a scan between two block boundaries: its bounds in scan time, its readouts and its sound. |
-| {obj}`~pulserver.virtual.SAMPLE_RATE` | MATLAB Pulseq's audio sample rate, which a scan's sound takes unless given another. |
 
 ## External simulators
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.virtual.export` | Write the blocks the cache beside a sequence file plays as one Pulseq 1.5.1 file, and return the receiver phase of every readout. |
 
 ## Phantom
 

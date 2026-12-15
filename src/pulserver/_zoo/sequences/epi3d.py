@@ -29,9 +29,9 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
 )
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
-    DesignPeriod,
     Evaluation,
     FloatParam,
     GradLayout,
@@ -42,18 +42,15 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import (
-    OPTIONS,
-    OWN,
+from pulserver.protocol._wire import DesignPeriod
+from pulserver.tools import dummies, grad_repetition, pixel_bandwidth, rf_layout
+from pulserver.tools._evaluation import (
     bandwidth_note,
     count_excitations,
-    dummies,
-    grad_repetition,
     packets,
-    pixel_bandwidth,
-    rf_layout,
     stretched_pair,
 )
+from pulserver.tools._user import OPTIONS, OWN
 
 #: The calibration every scan opens with: ``"fleet"``, the default,
 #: segmented EPI with the imaging train's echo spacing, a partition's shots in
@@ -164,6 +161,7 @@ class Epi3D(SequencePlugin):
         UIParam.user_value(35): IntParam(
             "volume_output", range_min=0, range_max=1, default=0
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def generate(self, system, protocol):

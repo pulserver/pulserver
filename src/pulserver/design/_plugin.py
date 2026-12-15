@@ -17,21 +17,16 @@ from typing import Any, ClassVar
 import numpy as np
 import pypulseqpp as pp
 
-from ..protocol import (
+from ..protocol import UIParam
+from ..protocol._keys import WIRE_NAMES, ProtocolKey
+from ..protocol._prescription import (
     FOV_OFFSET,
     FOV_ROTATION,
     PRESCRIPTION,
-    DesignPeriod,
-    Display,
-    InputMode,
-    Kind,
-    Parameter,
-    ProtocolKey,
-    UIParam,
-    Validation,
     prescribed_rotation,
 )
-from ..protocol._keys import WIRE_NAMES
+from ..protocol._schema import InputMode, Kind, Parameter
+from ..protocol._wire import DesignPeriod, Display, Validation
 from . import _costs
 from ._entries import (
     AveragesParam,
@@ -243,7 +238,7 @@ class SequencePlugin:
     protocol : mapping
         The entries the operator edits, by key: the interpreter's parameter
         names, which are the members of
-        :data:`~pulserver.protocol.ProtocolKey` that
+        ``ProtocolKey`` that
         :class:`~pulserver.protocol.UIParam` collects. A plain string naming an
         entry is stored as its member. Empty by default. An entry that states
         its ``default`` may bind a name the app does not take; it is then read
@@ -296,7 +291,6 @@ class SequencePlugin:
             return
         keyed = _keyed_entries(cls.__name__, entries)
         keyed |= _option_entries(cls.__name__, keyed, options)
-        keyed.setdefault(UIParam.NEX, AveragesParam())
         keyed.setdefault(UIParam.SWAP_PHASE_FREQ, FrequencyDirectionParam())
         cls.protocol = keyed
 

@@ -10,7 +10,7 @@ from _zoo import SMALL, designed
 from pypulseqpp import sequences
 
 from pulserver import ir
-from pulserver.mrd import read_chain
+from pulserver.mrd._sequence import read_chain
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 SYSTEM = pp.Opts(B0=3.0)

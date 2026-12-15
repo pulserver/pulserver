@@ -9,7 +9,8 @@ import pytest
 from _synthetic import write_swept_spokes
 
 from pulserver import ir
-from pulserver.ir import Prescan, WaveBudget
+from pulserver.ir import WaveBudget
+from pulserver.ir._playout import Prescan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 SYSTEM = pp.Opts(

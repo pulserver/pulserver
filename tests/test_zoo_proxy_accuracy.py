@@ -15,11 +15,13 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 
-from pulserver import _plugins, ir
+from pulserver import _plugins
 from pulserver.design import Protocol, load_plugin
 from pulserver.host._limits import design_system, split_limits
+from pulserver.ir._convert import played_time
+from pulserver.ir._waves import heaviest_repetitions
 from pulserver.protocol import TRPreset
-from pulserver.tools import rf_power
+from pulserver.tools._evaluation import rf_power
 
 #: A 3 T scanner's limits block as its simulator sends it: gradient and RF
 #: limits, design margins and dead times, nerve model, sequencer timing and
@@ -267,7 +269,7 @@ def _measured(key, changes):
     triggered = "TriggerPeriod" in definitions
     ratios = {}
 
-    played = ir.played_time(
+    played = played_time(
         Path("sequence.seq"),
         SYSTEM,
         designed=[(Path(f"sequence{i}.seq"), s) for i, s in enumerate(chain)],
@@ -291,7 +293,7 @@ def _measured(key, changes):
         ratios["rf_peak"] = _stated_peak(layout) / _peak(main)
 
     if validation.grad_layout is not None:
-        heaviest = ir.heaviest_repetitions(chain, SYSTEM)
+        heaviest = heaviest_repetitions(chain, SYSTEM)
         names = [str(s.definitions.get("Name", "")) for s in chain]
         for repetition in validation.grad_layout.repetitions:
             suffix = _STANDS_FOR.get(repetition.name)

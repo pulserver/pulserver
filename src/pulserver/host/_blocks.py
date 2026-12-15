@@ -7,13 +7,8 @@ from typing import Any
 
 import numpy as np
 
-from ..protocol import (
-    FOV_OFFSET,
-    FOV_ROTATION,
-    format_prescription,
-    parse_prescription,
-    prescribed_rotation,
-)
+from ..protocol._prescription import FOV_OFFSET, FOV_ROTATION, prescribed_rotation
+from ..protocol._wire import format_prescription, parse_prescription
 
 LIMITS_BEGIN = "[Limits]"
 LIMITS_END = "[Limits End]"
@@ -56,7 +51,7 @@ def parse_import(
 
     The offset is in mm along the logical readout, phase and slice axes, and
     zero along an axis the block leaves out. The rotation is that of
-    :func:`~pulserver.protocol.prescribed_rotation`, from the block's
+    ``prescribed_rotation``, from the block's
     ``fov_rotation_ij`` lines.
 
     Raises

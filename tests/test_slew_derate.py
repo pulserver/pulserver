@@ -9,7 +9,7 @@ from _host import LIMITS
 from pulserver import ir
 from pulserver.host import DesignStore, _slew
 from pulserver.host import _service as service
-from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 #: A nerve model under which a 36 mT/m step ramped at the design's full slew
 #: rate stimulates past the limit, and ramped at about a third of it does not.

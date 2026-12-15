@@ -68,10 +68,10 @@ patient safety.
   Code: `CheckLimits(bands=...)`, `RESONANCE_WINDOW`, `RESONANCE_FLOOR`, `pypulseqpp.safety.check_mech_resonance`. Tests: *a gradient train in a forbidden band is refused on the axis it plays* (`test_ir_checks.py`); *a train drives a band over the 20 ms memory of the resonance* (`test_ir_checks.py`); *a band stating no amplitude is held to 8 mT/m* (`test_ir_checks.py`); *a stated amplitude limits the gradient while the band holds a line* (`test_ir_checks.py`); *the prescription moves a train into the forbidden band of another axis* (`test_ir_checks.py`).
 - **Holds the loudest repetition to 140 dB peak and 99 dB(A) average (IEC 60601-2-33), and writes both levels into the cache.**
 
-  Code: `CheckLimits(acoustic=...)`, {func}`~pulserver.ir.spl_levels`, {class}`~pulserver.ir.SplLevels`. Tests: *a repetition too loud on the physical axis it plays on is refused* (`test_ir_checks.py`); *the levels the cache carries are those the check holds to its limits* (`test_ir_checks.py`).
+  Code: `CheckLimits(acoustic=...)`, `spl_levels`, `SplLevels`. Tests: *a repetition too loud on the physical axis it plays on is refused* (`test_ir_checks.py`); *the levels the cache carries are those the check holds to its limits* (`test_ir_checks.py`).
 - **For pTx, computes SAR ratios from the VOPs and writes them into the cache for the vendor's SAR routine.**
 
-  Code: {func}`~pulserver.ir.sar_ratios`, {class}`~pulserver.ir.SarRatio`. Tests: *a repetition's SAR is measured against the same repetition of reference pulses* (`test_ir_checks.py`); *the checks apply no SAR limit*; *the reference pulse is played in the default shim*; *the file's safety factor raises the local ratio and not the global* (`test_ir_checks.py`).
+  Code: `sar_ratios`, `SarRatio`. Tests: *a repetition's SAR is measured against the same repetition of reference pulses* (`test_ir_checks.py`); *the checks apply no SAR limit*; *the reference pulse is played in the default shim*; *the file's safety factor raises the local ratio and not the global* (`test_ir_checks.py`).
 - **Refuses a VOP file made for a transmit configuration other than the one the scanner reports.**
 
   Code: `CheckLimits(vop_coil=...)`. Tests: *the VOP file must name the transmit configuration the scanner reports* (`test_ir_checks.py`); *a design is made under the VOPs of the exam's transmit coil* (`test_console.py`).
@@ -80,7 +80,7 @@ patient safety.
   Code: `EnableSarBurstMode` definition. Test: *a scan asking for SAR burst limits says so in its cache* (`test_ir_repetition.py`).
 - **Makes the limits and the VOP file part of the design's identity.**
 
-  Code: {func}`~pulserver.host.design_identity`. Test: *a design is one of the VOP file contents its SAR ratios came from* (`test_design_service.py`).
+  Code: `design_identity`. Test: *a design is one of the VOP file contents its SAR ratios came from* (`test_design_service.py`).
 
 :::
 
@@ -181,6 +181,6 @@ calibrated for; {doc}`../developer-guide/internals/sar-ratios` derives them.
 - {doc}`../user-guide/running`: the `[Limits]` keys an interpreter sends.
 - {doc}`architecture`: what is stored once a design passes.
 - {doc}`../api/ir`: {func}`~pulserver.ir.check`, {class}`~pulserver.ir.CheckLimits`
-  and {func}`~pulserver.ir.sar_ratios`.
+  and `sar_ratios`.
 - {doc}`../developer-guide/internals/sequence-definitions`: the definitions a
   design writes and the checks read.

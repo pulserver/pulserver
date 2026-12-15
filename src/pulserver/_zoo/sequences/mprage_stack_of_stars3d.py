@@ -6,6 +6,7 @@ from pypulseqpp.sequences.sequence.mprage_stack_of_stars3D_sequence import (
 )
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     Evaluation,
@@ -17,15 +18,8 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import (
-    achieved,
-    axis_views,
-    edge,
-    first_readout,
-    grad_repetition,
-    pixel_bandwidth,
-    rf_layout,
-)
+from pulserver.tools import achieved, grad_repetition, pixel_bandwidth, rf_layout
+from pulserver.tools._evaluation import axis_views, edge, first_readout
 
 #: Every partition plays the same in-plane readouts, so that the
 #: reconstruction can Fourier transform along the partitions first.
@@ -87,6 +81,7 @@ class MprageStackOfStars3D(SequencePlugin):
         UIParam.user_value(7): FloatParam(
             "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

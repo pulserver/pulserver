@@ -3,6 +3,7 @@
 import pypulseqpp as pp
 
 from pulserver.design import (
+    AveragesParam,
     BoolParam,
     ChoiceParam,
     ConfigParam,
@@ -70,6 +71,7 @@ class Typed(SequencePlugin):
             "thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=50.0
         ),
         ConfigKey.ENABLE_SAR_BURST_MODE: ConfigParam(1),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

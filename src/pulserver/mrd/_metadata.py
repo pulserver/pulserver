@@ -18,7 +18,6 @@ __all__ = [
     "DIFFUSION_TABLE",
     "MrdMetadata",
     "acquisition_label",
-    "acquisition_labels",
     "diffusion_table",
     "has_acquisition_flag",
     "max_stored_value",
@@ -123,33 +122,6 @@ def acquisition_label(acquisition: Any, name: str, default: Any = None) -> Any:
     if index is not None and hasattr(index, name):
         return getattr(index, name)
     return getattr(acquisition, name, default)
-
-
-def acquisition_labels(acquisition: Any) -> dict[str, Any]:
-    """Return ``encoding_space_ref`` and the MRD index counters; absent ones are ``None``.
-
-    Examples
-    --------
-    >>> from types import SimpleNamespace
-    >>> import pulserver.mrd as mrd
-    >>> acquisition = SimpleNamespace(idx=SimpleNamespace(slice=2, repetition=1))
-    >>> labels = mrd.acquisition_labels(acquisition)
-    >>> labels["slice"], labels["repetition"]
-    (2, 1)
-    """
-    names = (
-        "encoding_space_ref",
-        "kspace_encode_step_1",
-        "kspace_encode_step_2",
-        "average",
-        "slice",
-        "contrast",
-        "phase",
-        "repetition",
-        "set",
-        "segment",
-    )
-    return {name: acquisition_label(acquisition, name) for name in names}
 
 
 def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:

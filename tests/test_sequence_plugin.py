@@ -10,6 +10,7 @@ import pytest
 
 from pulserver import _plugins
 from pulserver.design import (
+    AveragesParam,
     Evaluation,
     IntParam,
     Protocol,
@@ -25,6 +26,7 @@ ENTRIES = {
     UIParam.TE: TimeParam("te", range_max=80000),
     UIParam.NX: IntParam("nx", range_max=100),
 }
+AVERAGED = ENTRIES | {UIParam.NEX: AveragesParam()}
 
 
 @pytest.fixture
@@ -324,15 +326,19 @@ def _prepared(system, nx=3):
     return seq
 
 
-def test_every_plugin_offers_its_averages_unless_it_declares_them(calls):
-    listing = _plugin(_delays(calls)).listing()
+def test_a_plugin_lists_averages_only_when_it_declares_them(calls):
+    plain = _plugin(_delays(calls)).listing()
+    averaged = _plugin(_delays(calls), protocol=AVERAGED).listing()
 
-    assert listing[UIParam.NEX].value == 1.0
-    assert listing[UIParam.NEX].editable
+    assert UIParam.NEX not in plain
+    assert averaged[UIParam.NEX].value == 1.0
+    assert averaged[UIParam.NEX].editable
 
 
 def test_a_fractional_number_of_averages_is_refused(calls):
-    reply = _plugin(_delays(calls)).validate(SYSTEM, {UIParam.NEX: 1.5})
+    reply = _plugin(_delays(calls), protocol=AVERAGED).validate(
+        SYSTEM, {UIParam.NEX: 1.5}
+    )
 
     assert not reply.valid
     assert "whole number of averages" in reply.info
@@ -342,7 +348,13 @@ def test_the_averages_play_the_main_sequence_again_numbered_by_avg(tmp_path):
     plugin = type(
         "Prepared",
         (SequencePlugin,),
-        {"app": _prepared, "protocol": {UIParam.NX: IntParam("nx", range_max=9)}},
+        {
+            "app": _prepared,
+            "protocol": {
+                UIParam.NX: IntParam("nx", range_max=9),
+                UIParam.NEX: AveragesParam(),
+            },
+        },
     )()
 
     reply, paths = plugin.design(SYSTEM, {UIParam.NEX: 3.0}, tmp_path)
@@ -377,7 +389,13 @@ def test_a_once_two_block_plays_once_after_the_last_average(tmp_path):
     plugin = type(
         "Closed",
         (SequencePlugin,),
-        {"app": _closed, "protocol": {UIParam.NX: IntParam("nx", range_max=9)}},
+        {
+            "app": _closed,
+            "protocol": {
+                UIParam.NX: IntParam("nx", range_max=9),
+                UIParam.NEX: AveragesParam(),
+            },
+        },
     )()
 
     reply, paths = plugin.design(SYSTEM, {UIParam.NEX: 2.0}, tmp_path)
@@ -403,7 +421,13 @@ def test_one_average_writes_the_main_sequence_as_designed(tmp_path):
     plugin = type(
         "Prepared",
         (SequencePlugin,),
-        {"app": _prepared, "protocol": {UIParam.NX: IntParam("nx", range_max=9)}},
+        {
+            "app": _prepared,
+            "protocol": {
+                UIParam.NX: IntParam("nx", range_max=9),
+                UIParam.NEX: AveragesParam(),
+            },
+        },
     )()
 
     _, paths = plugin.design(SYSTEM, {}, tmp_path)
@@ -420,7 +444,13 @@ def test_the_averages_repeat_the_main_sequence_and_not_its_prescans(tmp_path):
     plugin = type(
         "Chained",
         (SequencePlugin,),
-        {"app": chain, "protocol": {UIParam.NX: IntParam("nx", range_max=9)}},
+        {
+            "app": chain,
+            "protocol": {
+                UIParam.NX: IntParam("nx", range_max=9),
+                UIParam.NEX: AveragesParam(),
+            },
+        },
     )()
 
     _, paths = plugin.design(SYSTEM, {UIParam.NEX: 2.0}, tmp_path)
@@ -434,7 +464,10 @@ def test_the_averages_repeat_the_main_sequence_and_not_its_prescans(tmp_path):
 def test_the_scan_time_counts_every_average():
     class Timed(SequencePlugin):
         app = staticmethod(_prepared)
-        protocol = {UIParam.NX: IntParam("nx", range_max=9)}
+        protocol = {
+            UIParam.NX: IntParam("nx", range_max=9),
+            UIParam.NEX: AveragesParam(),
+        }
 
         def evaluate(self, system, protocol):
             return Evaluation(protocol, 1.5)

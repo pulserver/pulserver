@@ -42,10 +42,7 @@ and fields of a series in {doc}`../user-guide/reconstruction-client`.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.proxy.DesignCache` | The designs of a store, the most recently read kept tabulated. |
 | {obj}`~pulserver.proxy.Design` | A stored design as the reconstruction side reads it. |
-| {obj}`~pulserver.proxy.SCAN_PARAMETER` | Header user parameter naming the scan a series was played in. |
-| {obj}`~pulserver.proxy.DESIGN_PARAMETER` | Header user parameter naming the design a series was played from. |
 | {obj}`~pulserver.proxy.DesignIntake` | HTTP endpoint receiving pushed designs into the store the proxy reads. |
 
 ## Enrichment
@@ -53,6 +50,5 @@ and fields of a series in {doc}`../user-guide/reconstruction-client`.
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.proxy.SequenceTable` | The readouts of a sequence chain as MRD describes them, in play order. |
-| {obj}`~pulserver.proxy.TableSpace` | One encoding space of a sequence table. |
 | {obj}`~pulserver.proxy.enrich_header` | Describe the table's encoding spaces and sequence parameters in an MRD header. |
 | {obj}`~pulserver.proxy.enrich_acquisition` | Apply one row of the table to an acquisition, in place. |

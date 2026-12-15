@@ -134,7 +134,7 @@ class Console:
         far enough ahead of its clock; as fast as it is simulated without it.
     device : str, default=None
         Device a scan is simulated on, as
-        :class:`~pulserver.virtual.FourierPlayer` takes it.
+        ``FourierPlayer`` takes it.
     motion : RigidMotion, default=None
         How the subject moves during every scan, from each scan's start.
     girf : Girf, default=None
@@ -459,7 +459,8 @@ class Console:
         plugin: str | None,
     ) -> int:
         from ..host import DesignStore
-        from . import SAMPLE_RATE, Scan
+        from . import Scan
+        from ._stream import SAMPLE_RATE
 
         rotation = np.asarray(rotation, dtype=float).reshape(3, 3)
         scan = Scan(

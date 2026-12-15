@@ -5,6 +5,7 @@ from pypulseqpp.sequences.sequence.gre_stack_of_spirals3D_sequence import (
 )
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     Evaluation,
@@ -18,19 +19,16 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    OPTIONS,
-    OWN,
     achieved,
-    axis_views,
     dummies,
     extremes,
-    first_readout,
     grad_repetition,
     pixel_bandwidth,
     repetitions_of,
     rf_layout,
-    turned,
 )
+from pulserver.tools._evaluation import axis_views, first_readout, turned
+from pulserver.tools._user import OPTIONS, OWN
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
@@ -84,6 +82,7 @@ class GreStackOfSpirals3D(SequencePlugin):
         ),
         UIParam.user_name(5): Description("ACS lines z"),
         UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
+        UIParam.NEX: AveragesParam(),
     }
     if VARIABLE_DENSITY:
         protocol |= {

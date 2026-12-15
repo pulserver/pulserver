@@ -1282,7 +1282,7 @@ def test_twelve_virtual_channels_serve_a_solve_of_six_fold_acceleration_or_more(
 
 
 def test_a_stream_of_a_highly_accelerated_header_compresses_to_twelve_channels_first():
-    from pulserver.mrd import ACCELERATION_PER_SOLVE
+    from pulserver.mrd._metadata import ACCELERATION_PER_SOLVE
     from pulserver.recon.gadgets import CompressChannels
     from pulserver.recon.handlers.epi2d import Epi2dRecon
 

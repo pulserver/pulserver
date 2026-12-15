@@ -4,6 +4,7 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
 from pulserver.design import (
+    AveragesParam,
     Description,
     Evaluation,
     FloatParam,
@@ -16,17 +17,14 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
-    axis_views,
-    band_arguments,
-    band_entries,
     dummies,
     extremes,
-    first_readout,
     grad_repetition,
-    packets,
     pixel_bandwidth,
     rf_layout,
 )
+from pulserver.tools._evaluation import axis_views, first_readout, packets
+from pulserver.tools._saturation import band_arguments, band_entries
 
 #: Explicit saturation bands the console may place, each played while it is
 #: placed; 0 offers none.
@@ -96,6 +94,7 @@ class Gre2D(SequencePlugin):
         UIParam.user_value(6): FloatParam(
             "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     if BANDS:

@@ -4,6 +4,7 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se_spiral2D_sequence import se_spiral2d
 
 from pulserver.design import (
+    AveragesParam,
     Description,
     Evaluation,
     FloatParam,
@@ -16,17 +17,14 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    OPTIONS,
-    OWN,
     achieved,
     dummies,
-    first_readout,
     grad_repetition,
-    packets,
     pixel_bandwidth,
     rf_layout,
-    turned,
 )
+from pulserver.tools._evaluation import first_readout, packets, turned
+from pulserver.tools._user import OPTIONS, OWN
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
@@ -76,6 +74,7 @@ class SeSpiral2D(SequencePlugin):
         UIParam.user_value(0): IntParam(
             "n_dummy", range_min=-1, range_max=4096, automatic=-1
         ),
+        UIParam.NEX: AveragesParam(),
     }
     if VARIABLE_DENSITY:
         protocol |= {

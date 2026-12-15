@@ -7,7 +7,8 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 
-from pulserver.ir import Grouping, convert, gradient_stretch, summary
+from pulserver.ir import Grouping, convert, summary
+from pulserver.ir._waves import gradient_stretch
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"

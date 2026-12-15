@@ -29,8 +29,9 @@ from pypulseqpp.sequences.sequence.se2D_sequence import se2d
 
 from pulserver import ir, virtual
 from pulserver.host import DesignStore
-from pulserver.mrd import read_chain
-from pulserver.protocol import FOV_OFFSET, FOV_ROTATION
+from pulserver.ir._convert import prescribe
+from pulserver.mrd._sequence import read_chain
+from pulserver.protocol._prescription import FOV_OFFSET, FOV_ROTATION
 from pulserver.proxy import ReconProxy, SequenceTable
 
 ROOT = Path(__file__).parents[1]
@@ -523,7 +524,7 @@ def test_the_proxy_curvature_is_the_modulation_the_shift_stores(tmp_path):
     table = SequenceTable.read(seq, fov_offset_m=OFFSET)
     designed = []
     for _, sequence in read_chain(seq):
-        ir.prescribe(sequence, OFFSET)
+        prescribe(sequence, OFFSET)
         designed += [
             np.asarray(block.adc.phase_modulation, dtype=float).ravel()
             for block in (sequence.get_block(i) for i in range(1, len(sequence) + 1))

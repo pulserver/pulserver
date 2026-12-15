@@ -14,23 +14,30 @@ from conftest import (
 
 import pulserver.recon as recon
 from pulserver.recon._runtime.exam import ExamCacheManager
+from pulserver.recon.plugin import (
+    B0_MAP,
+    B1_MAP,
+    COIL_SENSITIVITIES,
+    EXAM_ARTIFACTS,
+    NOISE_COVARIANCE,
+)
 
 NAMES = (
-    recon.B0_MAP,
-    recon.B1_MAP,
-    recon.COIL_SENSITIVITIES,
-    recon.NOISE_COVARIANCE,
+    B0_MAP,
+    B1_MAP,
+    COIL_SENSITIVITIES,
+    NOISE_COVARIANCE,
 )
 
 
 def test_a_map_one_series_measures_is_read_by_the_next(tmp_path):
     """The point of naming them: two series of an exam mean the same thing."""
     calibration = recon.ExamCache("exam-1", tmp_path)
-    calibration[recon.B1_MAP] = [1.0, 0.9, 0.8]
+    calibration[B1_MAP] = [1.0, 0.9, 0.8]
     calibration.close()
 
     later = recon.ExamCache("exam-1", tmp_path)
-    assert later[recon.B1_MAP] == [1.0, 0.9, 0.8]
+    assert later[B1_MAP] == [1.0, 0.9, 0.8]
     later.close()
 
 
@@ -38,10 +45,11 @@ def test_the_maps_are_told_apart():
     assert len(set(NAMES)) == len(NAMES)
 
 
-def test_every_name_is_public():
-    """A plugin writing one has to be able to name it without reaching inside."""
-    for name in ("B0_MAP", "B1_MAP", "COIL_SENSITIVITIES", "NOISE_COVARIANCE"):
-        assert name in recon.__all__
+def test_a_hook_reaches_every_exam_map_as_an_attribute_of_its_context():
+    context = recon.ReconContext.offline()
+    for name in EXAM_ARTIFACTS:
+        setattr(context, name, [1.0])
+        assert context.exam[name] == [1.0]
 
 
 def test_maps_from_a_calibration_series_reach_a_later_series(tmp_path):

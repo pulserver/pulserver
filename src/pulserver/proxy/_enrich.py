@@ -1,6 +1,6 @@
 """Enrichment of an MRD stream from the sequence that produced it.
 
-The chain's :class:`~pulserver.mrd.ReadoutTable` rows are mapped onto MRD
+The chain's ``ReadoutTable`` rows are mapped onto MRD
 counters, flags and encoding spaces, and acquisitions are matched to rows in
 stream order.
 """
@@ -136,7 +136,7 @@ class SequenceTable:
     """The readouts of a sequence chain as MRD describes them, in play order.
 
     k-space is not tabulated: :meth:`readout_k` integrates a readout's when
-    asked, through the :class:`~pulserver.mrd.ReadoutTable` of its chain file.
+    asked, through the ``ReadoutTable`` of its chain file.
 
     Attributes
     ----------
@@ -151,7 +151,7 @@ class SequenceTable:
         is read within its encoding space and the other image-selecting
         counters, so a slice closes once per echo.
     center_sample, num_samples : ndarray
-        As :class:`~pulserver.mrd.ReadoutTable` states them, over the chain.
+        As ``ReadoutTable`` states them, over the chain.
     trajectory_dimensions : ndarray
         ``int8`` axes of k a readout carries as its trajectory: every axis its
         encoding space varies along, up to the last, including those constant
@@ -170,7 +170,7 @@ class SequenceTable:
         Numbered in chain order: each subsequence's primary space, then its
         navigator space when it has ``NAV`` readouts.
     sequence_parameters : dict of str to list of float
-        From the :class:`~pulserver.mrd.SequenceDefinitions` of the main
+        From the ``SequenceDefinitions`` of the main
         sequence, the last of the chain, so that a prescan, such as the
         gradient-echo calibration ahead of an accelerated EPI, does not
         annotate the images: the ``TR`` and ``TI`` minima and every distinct
@@ -181,7 +181,7 @@ class SequenceTable:
     fov_offset_m : tuple of float
         The field-of-view shift the scanner plays the chain at, in m, along
         the axes the design's blocks are rotated onto, as
-        :func:`pulserver.ir.prescribe` takes it.
+        ``prescribe`` takes it.
     diffusion : tuple of ndarray or None
         ``(b, g)`` read from the table file the first file of the chain to
         name one names (:func:`pypulseqpp.io.get_diffusion_table`); None when

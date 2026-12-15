@@ -8,22 +8,23 @@ import pytest
 
 from pulserver.design import IntParam, Protocol, SequencePlugin, load_plugin
 from pulserver.protocol import (
-    BoolKey,
     ConfigKey,
-    EnumKey,
-    FloatKey,
     ImagingMode,
-    IntKey,
-    Kind,
-    Parameter,
-    ProtocolKey,
     TEPreset,
     UIParam,
     UserKey,
     UserNameKey,
     format_listing,
 )
-from pulserver.protocol._keys import NUM_USER_ENTRIES
+from pulserver.protocol._keys import (
+    NUM_USER_ENTRIES,
+    BoolKey,
+    EnumKey,
+    FloatKey,
+    IntKey,
+    ProtocolKey,
+)
+from pulserver.protocol._schema import Kind, Parameter
 
 TABLE = Path(__file__).parents[1] / "src" / "c" / "io" / "pulseg_protocol.c"
 USER = re.compile(r"user\d+_(value|name)")
@@ -132,27 +133,16 @@ def test_a_scanner_sequence_stores_its_entries_under_key_members():
             UIParam.user_value(0): IntParam("n_y"),
         }
 
-    # nex and swap_phase_freq, which every plugin lists, follow the declared
-    # entries.
-    assert [type(key) for key in Keyed.protocol] == [
-        IntKey,
-        UserKey,
-        FloatKey,
-        BoolKey,
-    ]
-    assert list(Keyed.protocol) == ["nx", "user0_value", "nex", "swap_phase_freq"]
+    # swap_phase_freq, which every plugin lists, follows the declared entries.
+    assert [type(key) for key in Keyed.protocol] == [IntKey, UserKey, BoolKey]
+    assert list(Keyed.protocol) == ["nx", "user0_value", "swap_phase_freq"]
 
 
 def test_a_plain_string_naming_an_entry_is_stored_as_its_member():
     class Plain(SequencePlugin):
         protocol = {"nx": IntParam("n_x"), "user0_name": IntParam("n_y")}
 
-    assert [type(key) for key in Plain.protocol] == [
-        IntKey,
-        UserNameKey,
-        FloatKey,
-        BoolKey,
-    ]
+    assert [type(key) for key in Plain.protocol] == [IntKey, UserNameKey, BoolKey]
     assert Plain.protocol[IntKey.NX] == IntParam("n_x")
 
 

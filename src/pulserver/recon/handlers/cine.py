@@ -18,7 +18,6 @@ from typing import Any
 
 import numpy as np
 
-from ...mrd._images import center_crop
 from ...mrd._metadata import user_parameter
 from .._buffers import ReconBuffer, ReconData
 from .._calibration import MissingCalibration, coil_maps
@@ -498,6 +497,7 @@ class CineRecon(PicsRecon):
 
     def frames(self, context: ReconContext, data: ReconData) -> tuple[np.ndarray, list]:
         """Return the slice's complex frames ``(frames, y, x)``, filtered, and the acquisition each takes its header from."""
+        import bartorch
         import torch
 
         buffer = data.data
@@ -606,7 +606,9 @@ class CineRecon(PicsRecon):
             context.device,
         )
         image = phase_encodes_padded(image, lines, n_lines).numpy()
-        image = np.array(center_crop(image, buffer.image_shape[-2:]))
+        image = bartorch.resize(
+            torch.as_tensor(image), (*image.shape[:-2], *buffer.image_shape[-2:])
+        ).numpy()
         image = np.stack([self._filtered(frame) for frame in image])
         references = [
             self._reference(

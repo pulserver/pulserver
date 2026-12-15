@@ -235,7 +235,7 @@ class ReconProxy(_Listener):
     names the design of the store the series was played from. Its readout
     table enriches the header and every acquisition; the samples are passed on
     as received, demodulated to the prescribed field-of-view centre by the
-    playout (:func:`pulserver.ir.prescribe`). The reconstruction receives the
+    playout (``prescribe``). The reconstruction receives the
     chain's sequence description as ISMRMRD waveforms, after the header and
     before the first acquisition
     (:func:`~pulserver.proxy._seqdesc.waveforms`); they are not sent back to

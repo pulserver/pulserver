@@ -51,7 +51,7 @@ its segments.
   Code: `src/cpp/ir/`. Tests: *the scan waits for a cardiac trigger without driving an output*; *the scan pulses each output and leaves norot blocks unrotated* (`test_ir_playout.py`).
 - **Moves the design to the field-of-view offset with RF and ADC frequency and phase offsets alone.**
 
-  Code: {func}`~pulserver.ir.prescribe`. Tests: *a prescribed offset moves every readout of a file by one frequency*; *a prescribed slice offset moves every excitation by one frequency* (`test_ir.py`).
+  Code: `prescribe`. Tests: *a prescribed offset moves every readout of a file by one frequency*; *a prescribed slice offset moves every excitation by one frequency* (`test_ir.py`).
 - **Writes the sound pressure levels and SAR ratios of each subsequence into the cache.**
 
   Code: {func}`~pulserver.ir.convert`. Tests: *each file of a chain carries its sound pressure levels into the cache*; *each file of a chain carries its sar ratios into the cache* (`test_ir.py`).
@@ -195,7 +195,7 @@ end of each repetition, its shortest TR included. The end of a packed section is
 the section, with a shorter pure delay after it as its quiet tail, ends on
 enough silence, or the wait after it gives the gap back. A delay that
 waits for a trigger keeps its time, which is the trigger's.
-{func}`~pulserver.ir.played_time` walks the scan the same way.
+`played_time` walks the scan the same way.
 
 A repetition whose pulses, timing or arbitrary gradients differ from the
 first plays its own variant of a segment, up to 64 per segment.
@@ -233,7 +233,7 @@ the sequencer's timing. Every field must be stated, and
 
 ### Field-of-view offset
 
-The offset is applied by {func}`~pulserver.ir.prescribe` as RF and ADC
+The offset is applied by `prescribe` as RF and ADC
 frequency and phase offsets at the middle of each window; the remaining phase
 under a varying readout gradient is applied by the proxy ({doc}`raw-data`).
 Two offsets give two caches, and two designs.

@@ -13,8 +13,11 @@ from conftest import LABELS, VENDOR
 from pypulseqpp import sequences
 
 from pulserver import ir
-from pulserver.ir import cache_path, chain, convert, summary
-from pulserver.mrd import read_chain
+from pulserver.ir import chain, convert, summary
+from pulserver.ir._checks import SarRatio, SplLevels
+from pulserver.ir._convert import cache_path, prescribe
+from pulserver.ir._waves import gradient_stretch, heaviest_repetitions, sample_wave
+from pulserver.mrd._sequence import read_chain
 
 ROOT = Path(__file__).parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "sequences"
@@ -332,7 +335,7 @@ def test_a_chain_of_many_files_whose_rf_amplitude_varies_converts(tmp_path):
     convert(first, SYSTEM)
     loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert [unit["rf_amplitude_variable"] for unit in loaded] == [1] * len(chain)
-    assert len(ir.heaviest_repetitions(chain, SYSTEM)) == len(chain)
+    assert len(heaviest_repetitions(chain, SYSTEM)) == len(chain)
 
 
 def _prescan_chain(path):
@@ -360,11 +363,11 @@ def test_a_chain_plays_its_prescan_file_then_its_scan(tmp_path):
 
 def test_each_file_of_a_chain_carries_its_sar_ratios_into_the_cache(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
-    ratios = [ir.SarRatio(0.25, 0.125), ir.SarRatio(0.75, 0.5)]
+    ratios = [SarRatio(0.25, 0.125), SarRatio(0.75, 0.5)]
     convert(first, SYSTEM, sar_ratios=ratios)
     loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert [
-        ir.SarRatio(x["vop_sar_ratio"], x["vop_global_sar_ratio"]) for x in loaded
+        SarRatio(x["vop_sar_ratio"], x["vop_global_sar_ratio"]) for x in loaded
     ] == ratios
 
 
@@ -372,10 +375,10 @@ def test_each_file_of_a_chain_carries_its_sound_pressure_levels_into_the_cache(
     tmp_path,
 ):
     first = _prescan_chain(tmp_path / "sequence.seq")
-    levels = [ir.SplLevels(80.5, 60.25), ir.SplLevels(112.0, 95.5)]
+    levels = [SplLevels(80.5, 60.25), SplLevels(112.0, 95.5)]
     convert(first, SYSTEM, spl_levels=levels)
     loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
-    assert [ir.SplLevels(x["spl_peak_db"], x["spl_average_dba"]) for x in loaded] == (
+    assert [SplLevels(x["spl_peak_db"], x["spl_average_dba"]) for x in loaded] == (
         levels
     )
 
@@ -389,7 +392,7 @@ def test_a_cache_written_without_sound_pressure_levels_reads_minus_one(tmp_path)
 
 def test_a_file_without_gradients_carries_zero_db_not_the_absent_mark(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
-    silent = ir.SplLevels(float("-inf"), float("-inf"))
+    silent = SplLevels(float("-inf"), float("-inf"))
     convert(first, SYSTEM, spl_levels=[silent, silent])
     loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert {(x["spl_peak_db"], x["spl_average_dba"]) for x in loaded} == {(0.0, 0.0)}
@@ -398,13 +401,13 @@ def test_a_file_without_gradients_carries_zero_db_not_the_absent_mark(tmp_path):
 def test_a_chain_takes_one_set_of_sound_pressure_levels_per_file(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
     with pytest.raises(ValueError, match="one set of sound pressure levels per file"):
-        convert(first, SYSTEM, spl_levels=[ir.SplLevels(1.0, 1.0)])
+        convert(first, SYSTEM, spl_levels=[SplLevels(1.0, 1.0)])
 
 
 def test_a_chain_takes_one_sar_ratio_per_file(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
     with pytest.raises(ValueError, match="one SAR ratio per file"):
-        convert(first, SYSTEM, sar_ratios=[ir.SarRatio(1.0, 1.0)])
+        convert(first, SYSTEM, sar_ratios=[SarRatio(1.0, 1.0)])
 
 
 def _reader_lines(s):
@@ -448,7 +451,7 @@ def _stretch_lines(seq, count):
     lines = []
     for i in range(count):
         for k, stretch in enumerate(("heaviest", "heaviest_repetition")):
-            r = ir.gradient_stretch(seq, i, stretch)
+            r = gradient_stretch(seq, i, stretch)
             lines.append(
                 f"stretch {i} {k} rc 1 first {r['first_position']} "
                 f"positions {r['num_positions']} points {r['time_us'].size} "
@@ -883,7 +886,7 @@ def _assert_the_host_samples_the_waves_loaded(seq, loads, max_samples):
         subsequence, wave, axis = (int(v) for v in load[1:4])
         region = plan["waves"][subsequence][wave]
         assert int(load[4]) == region["offset"][axis]
-        host = ir.sample_wave(seq, (subsequence, wave), region, budget)[axis]
+        host = sample_wave(seq, (subsequence, wave), region, budget)[axis]
         np.testing.assert_allclose([float(v) for v in load[6:]], host, atol=1e-6)
 
 
@@ -897,7 +900,7 @@ def test_the_scanner_reader_reads_the_sar_ratios_a_cache_carries(
         vendor=VENDOR,
         label_column_map=LABELS,
         cache_ext=".cache",
-        sar_ratios=[ir.SarRatio(0.75, 0.5)],
+        sar_ratios=[SarRatio(0.75, 0.5)],
     )
     printed = subprocess.run(
         [str(scanner_reader), str(cache), str(seq.stat().st_size)],
@@ -921,7 +924,7 @@ def test_the_scanner_reader_reads_the_sound_pressure_levels_a_cache_carries(
         vendor=VENDOR,
         label_column_map=LABELS,
         cache_ext=".cache",
-        spl_levels=[ir.SplLevels(112.5, 96.25)],
+        spl_levels=[SplLevels(112.5, 96.25)],
     )
     printed = subprocess.run(
         [str(scanner_reader), str(cache), str(seq.stat().st_size)],
@@ -945,7 +948,7 @@ def test_a_prescribed_offset_moves_every_readout_of_a_file_by_one_frequency():
     sequence = pp.Sequence()
     sequence.read(FIXTURES / "gre_2d_3sl.seq")
 
-    ir.prescribe(sequence, (0.01, 0.0, 0.0))
+    prescribe(sequence, (0.01, 0.0, 0.0))
 
     for block in _readouts(sequence):
         assert block.adc.freq_offset == pytest.approx(0.01 * block.gx.amplitude)
@@ -956,7 +959,7 @@ def test_a_prescribed_slice_offset_moves_every_excitation_by_one_frequency():
     designed.read(FIXTURES / "gre_2d_3sl.seq")
     moved.read(FIXTURES / "gre_2d_3sl.seq")
 
-    ir.prescribe(moved, (0.0, 0.0, 0.004))
+    prescribe(moved, (0.0, 0.0, 0.004))
 
     for index in range(1, len(moved) + 1):
         pulse = moved.get_block(index).rf
@@ -975,7 +978,7 @@ def test_a_zero_offset_writes_the_cache_as_designed_and_another_does_not(tmp_pat
 
 def test_an_offset_is_three_values():
     with pytest.raises(ValueError, match="three values"):
-        ir.prescribe(pp.Sequence(), (0.01, 0.0))
+        prescribe(pp.Sequence(), (0.01, 0.0))
 
 
 def _lobe_waveform():

@@ -38,7 +38,7 @@ class RigidMotion:
         virtual scanner plays: the last excitation at or before the first
         readout of the chain's last file that reads out, within that file, or
         that readout's start where none precedes it.
-        :class:`~pulserver.virtual.FourierPlayer` takes it from the sequence's
+        ``FourierPlayer`` takes it from the sequence's
         timeline; :meth:`transform` refuses it.
 
     Raises

@@ -66,7 +66,7 @@ period plays, in how many alike groups, and the period.
 
 The repetition is chosen by the rule the scanner's check of the stored design
 starts its second stretch at ({ref}`heaviest-repetition`):
-{func}`~pulserver.ir.heaviest_repetitions` segments the sequences an
+`heaviest_repetitions` segments the sequences an
 evaluation designed, writing no cache, and returns the corner points of that
 repetition along the logical axes, each block at its own duration. A period
 plays `groups` alike groups, each `copies` copies of it back to back and then
@@ -99,7 +99,7 @@ repetitions that print alike sent once.
 ## Keys and values
 
 The keys of a protocol are members of the key enums of
-{mod}`pulserver.protocol`, of which {data}`~pulserver.protocol.ProtocolKey` is
+{mod}`pulserver.protocol`, of which `ProtocolKey` is
 the union. A key is a `str` that equals and hashes as its wire name, so a plain
 string indexes a mapping of keys, and a scanner sequence stores a plain string
 in `protocol` as the member it names. A {class}`~pulserver.design.Protocol`
@@ -236,7 +236,7 @@ carry nine significant digits and the shapes' values seven, a float32's. A
 reader that allocates from the counts can read the block one token at a time:
 the corner stream it costs for a repetition is the shape's corners repeated
 `copies` times, each copy `duration_us` after the last, then zero until
-`period_us / groups` ({meth}`~pulserver.protocol.GradLayoutRecord.corner_points`);
+`period_us / groups` (`GradLayoutRecord.corner_points`);
 the least TR is `groups` times the least group period that fits.
 
 The layout is a proxy made at the slew rate of the evaluation, and the
@@ -285,7 +285,7 @@ process and, under a warm server, for every call after the first that asks.
 A design may also state periods a scanner may lengthen without changing the
 TR: the repetition period of a prescan subsequence, such as the spin-echo
 field pair of an EPI chain, whose RF power is costed on its own span and not
-on the scan TR ({class}`~pulserver.protocol.DesignPeriod`). Each is one line
+on the scan TR (`DesignPeriod`). Each is one line
 after `tr_padding`:
 
 ```text
@@ -301,7 +301,7 @@ the period in µs as the protocol prescribes it, its shortest where it
 prescribes none, as a Minimum TR is the plugin's own. A scanner that lengthens
 one sends the longer period back as the design limit `design_period_<name>_us`,
 scaling from the stated period; the plugin reads it with
-{func}`~pulserver.design.design_period`, the design records it as
+`design_period`, the design records it as
 `DesignPeriod<Name>` in s, and the evaluation states the same period and TR and
 a longer scan.
 
@@ -309,7 +309,7 @@ a longer scan.
 ## Display figures
 
 An evaluation may state figures of its design that a console shows and the
-operator does not set ({class}`~pulserver.protocol.Display`): the echo spacing
+operator does not set (`Display`): the echo spacing
 of an EPI or FSE train, the receive bandwidth across one pixel of the readout
 field of view, and the time one frame of a time series or cine takes. A valid
 `validate` reply that states any ends with a `[Display]` block, one line per

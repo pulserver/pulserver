@@ -1,6 +1,6 @@
 # SAR ratios against a reference pulse
 
-{func}`~pulserver.ir.sar_ratios` reduces the virtual observation points (VOPs)
+`sar_ratios` reduces the virtual observation points (VOPs)
 of a transmit coil to two numbers per subsequence, which the IR cache carries
 and the interpreter uses to cost each pulse in the vendor's SAR routine
 ({doc}`../../explanations/safety-checks`).
@@ -16,7 +16,7 @@ The energy a pulse deposits at VOP $v$ is
 $\int \mathbf{b}(t)^H Q_v\, \mathbf{b}(t)\,dt$, with $\mathbf{b}$ the drive of
 each transmit channel and $Q_v$ the VOP's matrix. In the head of body model $b$
 it is the same integral with that model's head SAR matrix $G_b$. For each
-repetition $w$ of a subsequence, {func}`~pulserver.ir.sar_ratios` computes
+repetition $w$ of a subsequence, `sar_ratios` computes
 
 $$
 r_{\mathrm{local}} = \frac{L_{\mathrm{head}}}{L_{\mathrm{local}}} \max_w

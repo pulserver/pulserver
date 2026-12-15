@@ -17,15 +17,12 @@ from pulserver.design import (
     load_plugin,
 )
 from pulserver.host import DesignStore, _service, call
-from pulserver.protocol import (
-    UIParam,
-    UserKey,
+from pulserver.protocol import UIParam, UserKey, parse_listing, parse_validation
+from pulserver.protocol._wire import (
     format_rf_definitions,
     format_rf_layout,
-    parse_listing,
     parse_rf_definitions,
     parse_rf_layout,
-    parse_validation,
 )
 
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")

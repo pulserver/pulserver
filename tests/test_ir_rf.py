@@ -7,7 +7,8 @@ import pypulseqpp as pp
 import pytest
 from conftest import LABELS, VENDOR
 
-from pulserver.ir import convert, play, played_rf, summary
+from pulserver.ir import convert, play, summary
+from pulserver.ir._source import played_rf
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 

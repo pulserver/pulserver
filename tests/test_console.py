@@ -24,12 +24,14 @@ from pulserver._plugins import RECONSTRUCTIONS
 from pulserver._zoo import ZOO_PAIRS
 from pulserver.host import DesignStore
 from pulserver.host._blocks import format_limits
-from pulserver.protocol import FOV_OFFSET, FOV_ROTATION, PROTOCOL_BEGIN, PROTOCOL_END
+from pulserver.protocol._prescription import FOV_OFFSET, FOV_ROTATION
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 from pulserver.proxy import ReconProxy
 from pulserver.recon._runtime.readers import deserialize_config
 from pulserver.virtual import _fourier
 from pulserver.virtual._console import Console, _connection
 from pulserver.virtual._localizer import PLANES
+from pulserver.virtual._stream import SAMPLE_RATE
 
 websockets = pytest.importorskip("websockets")
 
@@ -518,12 +520,12 @@ def test_a_scan_asked_for_its_sound_sends_each_spans_sound_as_its_clock_reaches_
         ]
     )
     assert status == 0
-    assert {m["rate"] for m in heard} == {virtual.SAMPLE_RATE}
+    assert {m["rate"] for m in heard} == {SAMPLE_RATE}
     # Each span's sound, then its clock: the sound starts where the last clock stood.
     timed = [m for m in messages if "sound" in m or "clock" in m]
     assert [("sound" in m) for m in timed] == [True, False] * len(clocks)
     assert [m["start"] for m in heard] == [0.0, *(m["clock"] for m in clocks[:-1])]
-    expected = clocks[-1]["duration"] * virtual.SAMPLE_RATE
+    expected = clocks[-1]["duration"] * SAMPLE_RATE
     assert abs(len(samples) - expected) <= len(heard)
     assert np.abs(samples).max() > 0
 

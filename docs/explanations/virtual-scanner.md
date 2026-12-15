@@ -27,16 +27,16 @@ browser build of its console is at <https://pulserver.github.io/MaRGE/>.
   Code: {func}`~pulserver.virtual.simulate`. Tests: *the enrichment states the trajectory the scanner plays*; *a virtual scan reconstructs the phantom where it is prescribed* (`test_virtual.py`).
 - **Simulates each tissue class with extended phase graphs, and encodes the images they weight by a NUFFT.**
 
-  Code: {class}`~pulserver.virtual.FourierPlayer`. Tests: *the fourier engine acquires what a bloch simulation does of a phantom filling its slices*; *the fourier engine acquires what a bloch simulation does of an unspoiled steady state*; *each readout reads the pathway that passes the centre during it* (`test_virtual_fourier.py`).
+  Code: `FourierPlayer`. Tests: *the fourier engine acquires what a bloch simulation does of a phantom filling its slices*; *the fourier engine acquires what a bloch simulation does of an unspoiled steady state*; *each readout reads the pathway that passes the centre during it* (`test_virtual_fourier.py`).
 - **Plays each RF pulse with the flip angle, phase and profile a Bloch simulation of its waveform gives, including spectral-spatial selection.**
 
-  Code: {class}`~pulserver.virtual.FourierPlayer`. Tests: *a pulse played without a gradient selects by frequency*; *a spectral spatial pulse selects by frequency and by position along its slab* (`test_virtual_fourier.py`); *fat saturation leaves each shift what its designed pulse leaves it* (`test_virtual.py`).
+  Code: `FourierPlayer`. Tests: *a pulse played without a gradient selects by frequency*; *a spectral spatial pulse selects by frequency and by position along its slab* (`test_virtual_fourier.py`); *fat saturation leaves each shift what its designed pulse leaves it* (`test_virtual.py`).
 - **Places an object at the prescription, so a field-of-view offset is tested end to end.**
 
   Code: {class}`~pulserver.virtual.Phantom`. Tests: *an object posed as prescribed is acquired as at the isocentre* (`test_virtual.py`); *every shipped sequence scans an object posed as prescribed as at the isocentre* (`test_virtual_sequences.py`).
 - **Models chemical shift and off-resonance at the magnet's field.**
 
-  Code: {class}`~pulserver.virtual.Tissue`. Tests: *fat precesses at its chemical shift at the field of the magnet*; *off resonance accrues from the excitation and refocuses at the echo* (`test_virtual.py`).
+  Code: `Tissue`. Tests: *fat precesses at its chemical shift at the field of the magnet*; *off resonance accrues from the excitation and refocuses at the echo* (`test_virtual.py`).
 - **Receives with the scanner's coils, the body coil or BART's head-array models, with the default shim on transmit.**
 
   Code: {obj}`~pulserver.virtual.COILS`. Tests: *the body coil is one channel of unit sensitivity each way*; *receive sensitivities have a root sum of squares of one at the isocentre*; *a pulse without an rf shim plays its amplitude at the isocentre through the default shim* (`test_virtual_coils.py`).

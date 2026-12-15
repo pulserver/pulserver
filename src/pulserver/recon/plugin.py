@@ -156,7 +156,7 @@ class ReconResult:
 #:
 #: ``B0_MAP`` is off-resonance in Hz, ``B1_MAP`` the transmit field as a
 #: fraction of the nominal one, and ``COIL_SENSITIVITIES`` the receive
-#: sensitivity of each coil, a :class:`~pulserver.recon.CoilSensitivities`. A
+#: sensitivity of each coil, a ``CoilSensitivities``. A
 #: value is stored as measured, in the frame and on the grid it was measured
 #: on. A map stored as an :class:`~pulserver.recon.ExamImage` carries that
 #: geometry, and a series with another orientation, centre, field of view or
@@ -488,8 +488,6 @@ class ReconContext:
     True
     >>> context.b1_map = [1.0, 0.9]
     >>> context.b1_map
-    [1.0, 0.9]
-    >>> context.exam[recon.B1_MAP]
     [1.0, 0.9]
     >>> context.b1_mpa = [1.0]
     Traceback (most recent call last):

@@ -5,9 +5,10 @@ import math
 from pathlib import Path
 
 from pulserver import _plugins
-from pulserver.design import OptionParam, load_plugin
+from pulserver.design import load_plugin
+from pulserver.design._entries import OptionParam
 from pulserver.host import DesignStore, call
-from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 PLUGINS = Path(__file__).parent / "plugins"
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"

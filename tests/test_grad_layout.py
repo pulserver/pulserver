@@ -13,20 +13,17 @@ from pulserver.design import (
     Evaluation,
     GradLayout,
     GradRepetition,
-    GradShape,
     Protocol,
     SequencePlugin,
     TimeParam,
     load_plugin,
 )
+from pulserver.design._grad import GradShape
 from pulserver.host import DesignStore, call
 from pulserver.host._limits import design_system, split_limits
-from pulserver.protocol import (
-    TRPreset,
-    UIParam,
-    format_grad_layout,
-    parse_grad_layout,
-)
+from pulserver.ir._waves import gradient_stretch
+from pulserver.protocol import TRPreset, UIParam
+from pulserver.protocol._wire import format_grad_layout, parse_grad_layout
 
 SYSTEM = pp.Opts(
     max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s", B0=3.0
@@ -352,7 +349,7 @@ def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
         shape = repetition.shape
         energy = _energy(1e6 * shape.time, shape.gradient)
         for kind in ("heaviest", "heaviest_repetition"):
-            stretch = ir.gradient_stretch(first, index, kind)
+            stretch = gradient_stretch(first, index, kind)
             costed = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])
             assert energy == pytest.approx(costed, rel=1e-3), (repetition.name, kind)
             assert abs(shape.time.size - len(stretch["time_us"])) <= 1
@@ -430,9 +427,7 @@ def test_a_3d_epi_validated_after_generate_lowered_its_slew_rate_states_the_shot
     first = directory / "sequence.seq"
     files = {"calibration": 0, "field_pair": 1, "main": len(ir.chain(first)) - 1}
     for repetition in record.repetitions:
-        stretch = ir.gradient_stretch(
-            first, files[repetition.name], "heaviest_repetition"
-        )
+        stretch = gradient_stretch(first, files[repetition.name], "heaviest_repetition")
         shape = record.shapes[repetition.shape]
         stated = _energy(shape.time_us, shape.gradient * repetition.amplitude_hz_per_m)
         played = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])

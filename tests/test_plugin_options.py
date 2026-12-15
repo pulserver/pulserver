@@ -3,14 +3,9 @@
 import pytest
 from _host import LIMITS, value_block
 
-from pulserver.design import (
-    Description,
-    OptionError,
-    OptionParam,
-    SequencePlugin,
-    load_plugin,
-    option,
-)
+from pulserver.design import Description, SequencePlugin, load_plugin, option
+from pulserver.design._entries import OptionParam
+from pulserver.design._options import OptionError
 from pulserver.host import DesignStore, _command, _server, _service
 from pulserver.protocol import UIParam, parse_listing
 

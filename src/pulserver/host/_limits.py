@@ -214,7 +214,7 @@ def design_system(
     ``design_period_<name>_us`` is
     a period a scanner asked back for the
     :class:`pulserver.design.DesignPeriod` named ``name``, which
-    :func:`pulserver.design.design_period` reads from the result in s. The
+    ``design_period`` reads from the result in s. The
     result is then
     derated by ``pypulseqpp.apply_system_derates``: the gradient amplitude,
     the slew rate and the peak B1 are designed to ``pypulseqpp.MAX_GRAD_DERATE``,
@@ -415,7 +415,7 @@ def check_limits(limits: Mapping[str, Any]) -> ir.CheckLimits:
       optionally, the largest amplitude allowed in it in mT/m, separated by
       spaces.
     - ``vop_file`` is a ``.mat`` or ``.npz`` file of VOPs the host can read,
-      whose SAR ratios :func:`pulserver.ir.sar_ratios` writes into the cache;
+      whose SAR ratios ``sar_ratios`` writes into the cache;
       ``vop_drive_per_hz`` the relative channel drive per Hz of RF amplitude,
       one value or one per channel, 1 by default; and ``vop_default_shim`` the
       magnitude and phase in radians of each channel's weight for a pulse
@@ -442,7 +442,7 @@ def check_limits(limits: Mapping[str, Any]) -> ir.CheckLimits:
       transfer function the host can read, and ``acoustic_interval_us`` the
       sampling interval in µs its bins refer to; :func:`pulserver.ir.check`
       holds the sound pressure level to its limits through it, and
-      :func:`pulserver.ir.spl_levels` gives the levels the cache carries.
+      ``spl_levels`` gives the levels the cache carries.
 
     Raises
     ------

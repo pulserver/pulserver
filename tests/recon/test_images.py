@@ -482,7 +482,7 @@ def test_a_figure_is_drawn_to_the_pixels_of_an_rgb_result():
     matplotlib.use("Agg")
     from matplotlib.figure import Figure
 
-    from pulserver.recon import figure_rgb
+    from pulserver.recon._figure import figure_rgb
 
     figure = Figure(figsize=(2, 1), dpi=50)
     figure.patch.set_facecolor((1.0, 0.0, 0.0))

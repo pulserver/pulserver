@@ -187,7 +187,7 @@ limits for the prescription's rotation:
 | `design_module_<role>_max_grad`, `design_module_<role>_max_b1` | Gradient amplitude, in the `grad_unit` of `max_grad`, and peak B1, in µT, of the sequence modules of one role (a module's class name or the `role` it is built with), below the scan-wide limits |
 | `design_b1_by_role` | Floor of the scanner's peak-B1 search as a fraction of `max_b1`, which splits a `design_max_b1` below `max_b1` across module roles; `0` or absent keeps it scan-wide |
 | `plan_b1_roles` | `1` on a validation that plans its request's module roles afresh, as an interpreter warms the plan; otherwise a validation takes the last plan of its plugin variant |
-| `design_period_<name>_us` | Length in µs a scanner asks for the period `<name>` of the `[Padding]` block, longer than the one the evaluation states; the plugin reads it with {func}`~pulserver.design.design_period` |
+| `design_period_<name>_us` | Length in µs a scanner asks for the period `<name>` of the `[Padding]` block, longer than the one the evaluation states; the plugin reads it with `design_period` |
 
 A sequence that sets `EnablePmc`, as the navigator option of `fse3d` and
 `mprage3d` does, is turned during the scan by the poses its reconstruction
@@ -308,7 +308,7 @@ gradient heating from it.
 With the sequencer's timing, a design plays the time its file states or is
 refused, and its manifest records the time the scan plays, `played_time_s`,
 beside the time its blocks take, `blocks_time_s`
-({func}`~pulserver.ir.played_time`); the two differ only by the gaps of delays
+(`played_time`); the two differ only by the gaps of delays
 that wait for a trigger and the gap after the scan's last segment. The gap after a segment falls in the silence the
 segment ends on, where it leaves at least the gap, the tail and the margin
 after its last gradient, RF pulse, readout or digital output and the time the

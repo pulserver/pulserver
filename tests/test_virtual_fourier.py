@@ -18,9 +18,10 @@ from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
 
 from pulserver import ir, virtual
 from pulserver.virtual import _fourier
+from pulserver.virtual._fourier import FourierPlayer
 from pulserver.virtual._motion import _rotation, subject_motion
 from pulserver.virtual._timeline import Timeline
-from pulserver.virtual._tissue import transmitted
+from pulserver.virtual._tissue import Tissue, transmitted
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 #: Converged Bloch simulations of the cases below, the readouts of each joined
@@ -268,9 +269,7 @@ def test_the_fourier_engine_acquires_what_a_bloch_simulation_does_of_a_phantom_f
     fat, agreement = AGREEMENT[name]
     phantom = _slab(fat=fat)
     sequence = converted / name
-    player = virtual.FourierPlayer(
-        sequence, phantom.tissue(3e-3, field_t=3.0), device=device
-    )
+    player = FourierPlayer(sequence, phantom.tissue(3e-3, field_t=3.0), device=device)
     fourier = np.concatenate(
         [readout.ravel() for readout in player.readouts(0, player.blocks)]
     )
@@ -392,7 +391,7 @@ def test_the_fourier_engine_acquires_what_a_bloch_simulation_does_of_an_unspoile
 ):
     sequence = _steady(kind, tmp_path / f"{kind}.seq", selective=selective)
     water = _slab(half_thickness=6e-3, radius=0.03, fat=False)
-    player = virtual.FourierPlayer(
+    player = FourierPlayer(
         sequence,
         water.tissue(2e-3, field_t=3.0, off_resonance_hz=offset_hz),
         device=device,
@@ -444,9 +443,7 @@ def test_a_balanced_steady_state_reads_the_free_induction_as_a_bloch_simulation_
     water = virtual.Phantom(
         [virtual.Ellipse((0.0, 0.0, 0.0), (0.03, 0.03), t1=0.8, t2=0.08)]
     )
-    player = virtual.FourierPlayer(
-        sequence, water.tissue(2e-3, field_t=3.0), device=device
-    )
+    player = FourierPlayer(sequence, water.tissue(2e-3, field_t=3.0), device=device)
     fourier = np.concatenate(
         [readout.ravel() for readout in player.readouts(0, player.blocks)]
     )
@@ -472,7 +469,7 @@ def test_a_stream_plays_its_repetitions_until_they_settle_and_reads_the_rest_off
         return played, column
 
     def acquired():
-        player = virtual.FourierPlayer(sequence, tissue, device=device)
+        player = FourierPlayer(sequence, tissue, device=device)
         return np.concatenate(
             [readout.ravel() for readout in player.readouts(0, player.blocks)]
         )
@@ -501,7 +498,7 @@ def test_finer_than_its_cubes_a_scan_reads_their_spectrum_off_the_lattice_they_l
         [virtual.Ellipse((0.01, -0.005, 0.0), (0.03, 0.02), t1=0.8, t2=0.08)],
         coils=4,
     ).tissue(2e-3, field_t=3.0)
-    player = virtual.FourierPlayer(sequence, tissue, device=device)
+    player = FourierPlayer(sequence, tissue, device=device)
     grid = player._grids[0]
     k = player._timeline.kspace(0, len(player._timeline.readouts))[1]
     k = k[np.isfinite(k).all(axis=1)][::7]
@@ -534,16 +531,14 @@ def test_a_scan_read_span_by_span_reads_what_it_reads_whole(
     tissue = virtual.Phantom(
         [virtual.Ellipse((0.0, 0.0, 0.0), (0.03, 0.03), t1=0.8, t2=0.08)], coils=2
     ).tissue(2e-3, field_t=3.0)
-    player = virtual.FourierPlayer(sequence, tissue, device=device)
+    player = FourierPlayer(sequence, tissue, device=device)
     spans, first = [], 0
     while first < player.blocks:
         last = player.boundary(first + 1)
         spans.extend(player.readouts(first, last))
         first = last
     whole = list(
-        virtual.FourierPlayer(sequence, tissue, device=device).readouts(
-            0, player.blocks
-        )
+        FourierPlayer(sequence, tissue, device=device).readouts(0, player.blocks)
     )
 
     assert len(spans) == len(whole) > 2
@@ -559,10 +554,10 @@ def test_a_scan_acquired_in_batches_under_a_small_budget_reads_what_it_reads_who
     tissue = virtual.Phantom(
         [virtual.Ellipse((0.0, 0.0, 0.0), (0.03, 0.03), t1=0.8, t2=0.08)], coils=2
     ).tissue(2e-3, field_t=3.0)
-    reference = virtual.FourierPlayer(sequence, tissue, device=device)
+    reference = FourierPlayer(sequence, tissue, device=device)
     whole = list(reference.readouts(0, reference.blocks))
     monkeypatch.setattr(_fourier, "_BUDGET", 1 << 12)
-    player = virtual.FourierPlayer(sequence, tissue, device=device)
+    player = FourierPlayer(sequence, tissue, device=device)
     batched = list(player.readouts(0, player.blocks))
 
     assert len(batched) == len(whole) > 2
@@ -1066,7 +1061,7 @@ def test_a_channel_driven_at_phase_phi_turns_the_signal_by_minus_phi_as_a_pulse_
     )
 
     def first_sample(path, tissue):
-        player = virtual.FourierPlayer(path, tissue, device=device)
+        player = FourierPlayer(path, tissue, device=device)
         return list(player.readouts(0, player.blocks))[-1].ravel()[0]
 
     still = first_sample(_free_induction(tmp_path / "still.seq", 0.0), tissue)
@@ -1543,7 +1538,7 @@ def test_two_slices_apart_along_an_axis_read_with_a_small_moment_add_up_as_each_
 
     def read(ellipses):
         tissue = virtual.Phantom(ellipses).tissue(0.5e-3, field_t=3.0)
-        player = virtual.FourierPlayer(path, tissue, device=device)
+        player = FourierPlayer(path, tissue, device=device)
         return list(player.readouts(0, player.blocks))[-1].ravel()
 
     both = read(discs)
@@ -1566,7 +1561,7 @@ def test_two_wide_slices_of_a_coarse_lattice_add_up_as_each_alone(tmp_path, devi
 
     def read(ellipses):
         tissue = virtual.Phantom(ellipses).tissue(1e-3, field_t=3.0)
-        player = virtual.FourierPlayer(path, tissue, device=device)
+        player = FourierPlayer(path, tissue, device=device)
         return list(player.readouts(0, player.blocks))[-1].ravel()
 
     both = read(discs)
@@ -1590,7 +1585,7 @@ def test_a_turned_phantom_read_along_three_axes_is_warned_of(tmp_path, caplog):
     tissue = virtual.Phantom(discs, rotation=turn).tissue(1e-3, field_t=3.0)
     path = _hard_pulse_then_kz(tmp_path / "kz.seq", 20.0)
     with caplog.at_level("WARNING", logger="pulserver.virtual"):
-        player = virtual.FourierPlayer(path, tissue, device="cpu")
+        player = FourierPlayer(path, tissue, device="cpu")
         list(player.readouts(0, player.blocks))
 
     assert "do not add up exactly" in caplog.text
@@ -1607,7 +1602,7 @@ def test_the_same_play_of_the_same_tissue_reads_the_same_samples(tmp_path, devic
     tissue = virtual.Phantom(discs).tissue(0.5e-3, field_t=7.0)
 
     def play():
-        player = virtual.FourierPlayer(path, tissue, device=device)
+        player = FourierPlayer(path, tissue, device=device)
         return np.concatenate(
             [np.asarray(r).ravel() for r in player.readouts(0, player.blocks)]
         )
@@ -1652,7 +1647,7 @@ def test_a_slice_thinner_than_the_tissues_cubes_moved_through_uniform_tissue_kee
         -1, 3
     )
     count = len(positions)
-    tissue = virtual.Tissue(
+    tissue = Tissue(
         positions=positions,
         density=np.full(count, 1e-9),
         t1=np.full(count, 1.0),

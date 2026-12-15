@@ -14,25 +14,23 @@ from pulserver.design import (
     TimeParam,
     load_plugin,
 )
-from pulserver.host import DesignStore, call, design_identity
+from pulserver.host import DesignStore, call
 from pulserver.host._blocks import format_import, parse_import
+from pulserver.host._store import design_identity
 from pulserver.protocol import (
-    FloatKey,
     ImagingMode,
-    Kind,
-    ProtocolKey,
     SequenceType,
     TEPreset,
     TRPreset,
     UIParam,
     UserKey,
     format_listing,
-    format_prescription,
     format_validation,
-    parse_prescription,
     parse_values,
 )
-from pulserver.protocol._keys import StrEnum
+from pulserver.protocol._keys import FloatKey, ProtocolKey, StrEnum
+from pulserver.protocol._schema import Kind
+from pulserver.protocol._wire import format_prescription, parse_prescription
 
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")
 
@@ -136,6 +134,7 @@ GRE2D_LISTING = block(
         "user4_value: int|typein|24|0|128|1|",
         "user6_name: description|Readout oversampling",
         "user6_value: float|typein|2.0|1.0|4.0|0.1|",
+        "nex: float|typein|1.0|1.0|16.0|1.0|",
         "enable_saturation_ui: config|1",
         "exsat_mask: int|typein|0|0|63|1|",
         "exsat1_normal_x: float|typein|1.0|-1.0|1.0|0.001|",
@@ -168,7 +167,6 @@ GRE2D_LISTING = block(
         "exsat6_normal_z: float|typein|1.0|-1.0|1.0|0.001|",
         "exsat6_loc: float|typein|150.0|-500.0|500.0|1.0|mm",
         "exsat6_thickness: float|typein|40.0|5.0|200.0|1.0|mm",
-        "nex: float|typein|1.0|1.0|16.0|1.0|",
         "swap_phase_freq: bool|true",
         *PRESCRIPTION_LISTING,
     ]

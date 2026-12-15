@@ -233,7 +233,8 @@ def _calibration_unit(location, kspace, position):
 
 
 def test_the_stack_maps_are_estimated_once_in_slice_position_order_and_stored_per_slice():
-    from pulserver.recon import ReconContext, volume_coil_maps
+    from pulserver.recon import ReconContext
+    from pulserver.recon._calibration import volume_coil_maps
 
     context = ReconContext.offline()
     calls = []

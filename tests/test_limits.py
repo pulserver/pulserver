@@ -15,8 +15,10 @@ from pulserver import _plugins, ir
 from pulserver.host import DesignStore, call
 from pulserver.host._blocks import format_import
 from pulserver.host._limits import check_limits, design_system, split_limits
-from pulserver.mrd import read_chain
-from pulserver.protocol import FOV_ROTATION, prescribed_rotation
+from pulserver.ir._checks import spl_levels
+from pulserver.ir._waves import heaviest_repetitions
+from pulserver.mrd._sequence import read_chain
+from pulserver.protocol._prescription import FOV_ROTATION, prescribed_rotation
 
 SCANNER = {
     "max_grad": 40.0,
@@ -201,7 +203,7 @@ def test_a_design_under_an_acoustic_file_carries_its_levels_in_the_prescription_
     stored = store.directory(reply.split()[1]) / "sequence.seq"
     system, _, checked = split_limits({**SCANNER, **acoustic})
     (loaded,) = ir.summary(stored, system, cache_ext=".pseg")["subsequences"]
-    (expected,) = ir.spl_levels(path, system, checked, rotation=QUARTER)
+    (expected,) = spl_levels(path, system, checked, rotation=QUARTER)
     assert loaded["spl_peak_db"] == pytest.approx(expected.peak_db, abs=1e-4)
     assert loaded["spl_average_dba"] == pytest.approx(expected.average_dba, abs=1e-4)
     assert expected.peak_db > 0.0
@@ -367,7 +369,7 @@ def test_a_shipped_cine_of_several_slices_converts_and_plays_its_files_time(
     chain = [sequence for _, sequence in read_chain(directory / "sequence.seq")]
 
     assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
-    assert len(ir.heaviest_repetitions(chain, design_system(limits))) == len(chain)
+    assert len(heaviest_repetitions(chain, design_system(limits))) == len(chain)
     assert len(chain) == 2 * nslices
 
 

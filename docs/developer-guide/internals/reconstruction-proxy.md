@@ -159,7 +159,7 @@ The context names three maps shared by the series of an exam, which a hook
 reaches as attributes: `b0_map` is off-resonance in Hz, `b1_map` the
 transmit field as a fraction of what was asked for, and `coil_sensitivities`
 the receive sensitivity of each coil, a
-{class}`~pulserver.recon.CoilSensitivities`. A calibration hook assigns what it
+`CoilSensitivities`. A calibration hook assigns what it
 measured and a later hook reads it, with `None` meaning no series of the exam
 has measured it yet.
 
@@ -184,7 +184,7 @@ resliced the same way by {func}`~pulserver.recon.coil_maps`, as
 No other attribute name is accepted, so a misspelt name raises instead of
 storing a map under a key no series reads. An artifact a
 plugin carries for itself goes in `context.exam` under a key of its own, as
-{obj}`~pulserver.recon.NOISE_COVARIANCE` does for the whitening of a noise
+`NOISE_COVARIANCE` does for the whitening of a noise
 series.
 
 The number of series reconstructed concurrently is bounded by a number of

@@ -126,8 +126,8 @@ class AcquisitionBucketStats:
 
     Examples
     --------
-    >>> import pulserver.mrd as mrd
-    >>> stats = mrd.AcquisitionBucketStats(kspace_encode_step_1=frozenset({0, 1, 2}))
+    >>> from pulserver.mrd._acquisitions import AcquisitionBucketStats
+    >>> stats = AcquisitionBucketStats(kspace_encode_step_1=frozenset({0, 1, 2}))
     >>> sorted(stats.kspace_encode_step_1)
     [0, 1, 2]
     """

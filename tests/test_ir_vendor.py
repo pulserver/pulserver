@@ -7,6 +7,7 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver import ir
+from pulserver.ir._convert import Format, Quantity
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s", B0=3.0)
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
@@ -32,9 +33,9 @@ rf_frequency: float32 0
 """
 
 PROFILE = ir.VendorProfile(
-    grad_sample=ir.Quantity(ir.Format.INT16, 2.0**-15),
-    rf_sample=ir.Quantity(ir.Format.INT16, 2.0**-15),
-    rf_phase=ir.Quantity(ir.Format.INT32, 0.125),
+    grad_sample=Quantity(Format.INT16, 2.0**-15),
+    rf_sample=Quantity(Format.INT16, 2.0**-15),
+    rf_phase=Quantity(Format.INT32, 0.125),
 )
 GROUPING = ir.Grouping(
     boundary_gradient_hz_per_m=2000.0,

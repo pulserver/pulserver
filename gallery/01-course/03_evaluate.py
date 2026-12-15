@@ -42,7 +42,13 @@ import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences import steady_state_dummies
 
-from pulserver.design import FloatParam, IntParam, SequencePlugin, TimeParam
+from pulserver.design import (
+    AveragesParam,
+    FloatParam,
+    IntParam,
+    SequencePlugin,
+    TimeParam,
+)
 from pulserver.protocol import TEPreset, TRPreset, UIParam
 
 system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
@@ -233,6 +239,7 @@ class Gre2D(SequencePlugin):
             presets={TRPreset.MINIMUM: None},
         ),
         UIParam.NY: IntParam("n_lines", range_min=32, range_max=512, range_incr=2),
+        UIParam.NEX: AveragesParam(),
     }
 
     def generate(self, system, protocol):
@@ -332,8 +339,8 @@ for repetition in validation.grad_layout.repetitions:
 #
 # Here the only repetition is the imaging TR, so it is ``"main"``.
 #
-# System limits: who does what
-# ----------------------------
+# System limits
+# -------------
 #
 # A product sequence fits its timing to the scanner's limits itself. Here
 # the work is split three ways. ``evaluate()`` computes no SAR, heating or
@@ -363,7 +370,7 @@ for repetition in validation.grad_layout.repetitions:
 #        EPI and spectral-spatial modules move their echo or subpulse
 #        spacing out of them, and arbitrary-gradient readouts lower their
 #        amplitude where they fall in one; where the TR sets the frequency,
-#        as in bSSFP, :func:`~pulserver.tools.band_clear_design` steps a
+#        as in bSSFP, ``band_clear_design`` steps a
 #        *Minimum* TR past a band
 #      - refuses the protocol when ``sequence``, repeated over two resonance
 #        windows, drives a band; at predownload, checks the whole generated

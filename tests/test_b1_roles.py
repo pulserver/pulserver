@@ -7,7 +7,8 @@ from pulserver import _plugins
 from pulserver.design import load_plugin
 from pulserver.host import _b1_roles
 from pulserver.host import _service as service
-from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END, TEPreset, TRPreset, UIParam
+from pulserver.protocol import TEPreset, TRPreset, UIParam
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 COIL = {
     "B0": 7.0,

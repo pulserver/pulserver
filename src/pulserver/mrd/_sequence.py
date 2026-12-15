@@ -201,7 +201,7 @@ class ReadoutTable:
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.mrd import ReadoutTable
+    >>> from pulserver.mrd._sequence import ReadoutTable
     >>> seq = pp.Sequence(pp.Opts())
     >>> gx = pp.make_trapezoid("x", flat_area=160.0, flat_time=3.2e-3)
     >>> adc = pp.make_adc(num_samples=32, duration=3.2e-3, delay=gx.rise_time)

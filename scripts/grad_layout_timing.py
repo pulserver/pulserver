@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pulserver import _plugins
 from pulserver.design import _grad, load_plugin
 from pulserver.host._limits import design_system
-from pulserver.protocol import format_grad_layout
+from pulserver.protocol._wire import format_grad_layout
 
 #: A plausible 7 T gradient coil; the cost is what is being measured.
 LIMITS = {

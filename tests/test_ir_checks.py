@@ -9,6 +9,7 @@ import pytest
 from pypulseqpp import safety
 
 from pulserver import ir
+from pulserver.ir._checks import SarRatio, SplLevels, sar_ratios, spl_levels
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 #: A quarter turn about z: logical x plays on physical y.
@@ -204,7 +205,7 @@ def test_a_repetitions_sar_is_measured_against_the_same_repetition_of_reference_
     # counts (flip / 180)^2 of the reference's.
     repetition = [(_pulse(flip),) for flip in pulses] + [(pp.make_delay(9e-3),)]
     path = _written(tmp_path, repetition * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, one_channel)
+    (found,) = sar_ratios(path, SYSTEM, one_channel)
     assert (found.local_sar, found.global_sar) == pytest.approx((ratio, ratio))
 
 
@@ -213,13 +214,13 @@ def test_a_longer_pulse_of_the_same_flip_angle_deposits_less_than_the_reference(
 ):
     # Half the amplitude for twice as long: half the energy.
     path = _written(tmp_path, [(_pulse(180, 2e-3),), (pp.make_delay(9e-3),)] * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, one_channel)
+    (found,) = sar_ratios(path, SYSTEM, one_channel)
     assert (found.local_sar, found.global_sar) == pytest.approx((0.5, 0.5))
 
 
 def test_a_sequence_without_rf_has_no_sar_ratio(tmp_path, one_channel):
     path = _written(tmp_path, [(pp.make_delay(1e-3),)] * 5)
-    assert ir.sar_ratios(path, SYSTEM, one_channel) == [ir.SarRatio(0.0, 0.0)]
+    assert sar_ratios(path, SYSTEM, one_channel) == [SarRatio(0.0, 0.0)]
 
 
 @pytest.mark.parametrize(("default_shim", "ratio"), [(None, 1.0), ((1, 1), 0.5)])
@@ -233,7 +234,7 @@ def test_the_reference_pulse_is_played_in_the_default_shim(
     np.savez(vops, vops=np.eye(2)[None], global_matrix=0.5 * np.eye(2))
     on_first = pp.make_rf_shim([1.0, 0.0])
     path = _written(tmp_path, [(_pulse(180), on_first), (pp.make_delay(9e-3),)] * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, _limits(vops, default_shim=default_shim))
+    (found,) = sar_ratios(path, SYSTEM, _limits(vops, default_shim=default_shim))
     assert (found.local_sar, found.global_sar) == pytest.approx((ratio, ratio))
 
 
@@ -242,9 +243,7 @@ def test_vops_given_as_a_model_or_as_their_file_give_the_same_ratios(
 ):
     path = _written(tmp_path, [(_pulse(90),), (pp.make_delay(9e-3),)] * 20)
     model = _limits(safety.read_vops(one_channel.vops))
-    assert ir.sar_ratios(path, SYSTEM, model) == ir.sar_ratios(
-        path, SYSTEM, one_channel
-    )
+    assert sar_ratios(path, SYSTEM, model) == sar_ratios(path, SYSTEM, one_channel)
 
 
 def test_the_file_s_safety_factor_raises_the_local_ratio_and_not_the_global(
@@ -252,7 +251,7 @@ def test_the_file_s_safety_factor_raises_the_local_ratio_and_not_the_global(
 ):
     vops = _one_channel_file(tmp_path, {"safety_factor": 1.5})
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, _limits(vops))
+    (found,) = sar_ratios(path, SYSTEM, _limits(vops))
     assert (found.local_sar, found.global_sar) == pytest.approx((1.5, 1.0))
 
 
@@ -263,7 +262,7 @@ def test_the_local_ratio_goes_with_the_head_limit_over_the_local_limit(
     vops = _one_channel_file(tmp_path)
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
     limits = ir.CheckLimits(vops=vops, vop_head_limit=head_limit, vop_local_limit=10.0)
-    (found,) = ir.sar_ratios(path, SYSTEM, limits)
+    (found,) = sar_ratios(path, SYSTEM, limits)
     assert (found.local_sar, found.global_sar) == pytest.approx(
         (2.0 * head_limit / 10.0, 1.0)
     )
@@ -274,7 +273,7 @@ def test_the_local_ratio_is_over_the_body_model_the_reference_heats_least(tmp_pa
     # reference at the head limit there is twice as large.
     vops = _one_channel_file(tmp_path, global_matrix=[[[0.5]], [[0.25]]])
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, _limits(vops))
+    (found,) = sar_ratios(path, SYSTEM, _limits(vops))
     assert (found.local_sar, found.global_sar) == pytest.approx((2.0, 1.0))
 
 
@@ -291,9 +290,9 @@ def test_the_vop_file_must_name_the_transmit_configuration_the_scanner_reports(
     limits = _limits(vops, vop_coil="Head8Tx/8/0x1a2b3c4d")
     if refused:
         with pytest.raises(ValueError, match="transmit configuration"):
-            ir.sar_ratios(path, SYSTEM, limits)
+            sar_ratios(path, SYSTEM, limits)
     else:
-        (found,) = ir.sar_ratios(path, SYSTEM, limits)
+        (found,) = sar_ratios(path, SYSTEM, limits)
         assert found.local_sar == pytest.approx(1.0)
 
 
@@ -301,7 +300,7 @@ def test_sar_ratios_need_the_head_and_local_limits(tmp_path):
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
     limits = ir.CheckLimits(vops=_one_channel_file(tmp_path), vop_head_limit=3.2)
     with pytest.raises(ValueError, match="head and local SAR limits"):
-        ir.sar_ratios(path, SYSTEM, limits)
+        sar_ratios(path, SYSTEM, limits)
 
 
 def test_sar_ratios_need_the_head_matrices(tmp_path):
@@ -309,7 +308,7 @@ def test_sar_ratios_need_the_head_matrices(tmp_path):
     np.savez(vops, vops=np.ones((1, 1, 1)))
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
     with pytest.raises(ValueError, match="global SAR matrices"):
-        ir.sar_ratios(path, SYSTEM, _limits(vops))
+        sar_ratios(path, SYSTEM, _limits(vops))
 
 
 def test_a_file_that_cannot_be_parsed_is_refused_by_the_checks_and_the_ratios(
@@ -320,12 +319,12 @@ def test_a_file_that_cannot_be_parsed_is_refused_by_the_checks_and_the_ratios(
     with pytest.raises(ValueError, match="cannot read"):
         ir.check(path, SYSTEM)
     with pytest.raises(ValueError, match="cannot read"):
-        ir.sar_ratios(path, SYSTEM, one_channel)
+        sar_ratios(path, SYSTEM, one_channel)
 
 
 def test_sar_ratios_need_vops(train):
     with pytest.raises(ValueError, match="need VOPs"):
-        ir.sar_ratios(train, SYSTEM, ir.CheckLimits())
+        sar_ratios(train, SYSTEM, ir.CheckLimits())
 
 
 def test_the_checks_apply_no_sar_limit(tmp_path, one_channel):
@@ -358,7 +357,7 @@ def test_a_repetition_too_loud_on_the_physical_axis_it_plays_on_is_refused(train
 
 def test_the_levels_the_cache_carries_are_those_the_check_holds_to_its_limits(train):
     limits = ir.CheckLimits(acoustic=_heard_on("y"))
-    (carried,) = ir.spl_levels(train, SYSTEM, limits, rotation=QUARTER)
+    (carried,) = spl_levels(train, SYSTEM, limits, rotation=QUARTER)
     (sequence,) = (s for _, s in ir._checks._read(train))
     pp.TransformFOV(rotation=QUARTER).apply_to_sequence(sequence, in_place=True)
     _, checked = safety.check_spl(sequence, limits.acoustic, system=SYSTEM)
@@ -390,7 +389,7 @@ def test_an_acoustic_file_without_its_interval_is_refused(tmp_path):
 def test_levels_handed_to_the_check_are_held_to_its_limits_in_place_of_a_response(
     train,
 ):
-    levels = [ir.SplLevels(150.0, 80.0, (1, 2))]
+    levels = [SplLevels(150.0, 80.0, (1, 2))]
     assert ir.check(train, SYSTEM, spl_levels=levels) == [
         "peak sound pressure level of 150.0 dB over blocks 1-2 played without end "
         "exceeds 140 dB"

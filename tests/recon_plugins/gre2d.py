@@ -12,9 +12,11 @@ import os
 import time
 from pathlib import Path
 
+import bartorch
 import numpy as np
+import torch
 
-from pulserver.mrd import AcquisitionFlag, center_crop, coil_combine
+from pulserver.mrd import AcquisitionFlag
 from pulserver.recon import ReconPlugin, ReconResult
 
 HOLD_SECONDS = 0.5
@@ -56,18 +58,14 @@ PLUGIN = TracedFft()
 def _image(lines, header):
     if not lines:
         return None
-    kspace = np.stack([line.data for line in lines], axis=-1)
-    axes = (1, 2)
-    image = np.fft.fftshift(
-        np.fft.ifft2(np.fft.ifftshift(kspace, axes=axes), axes=axes), axes=axes
-    )
-    image = coil_combine(image, coil_axis=0)
+    kspace = torch.from_numpy(np.stack([line.data for line in lines], axis=-1))
+    image = bartorch.rss(bartorch.ifft(kspace, (1, 2)), 0)
     matrix = header.encoding[0].reconSpace.matrixSize
     shape = (
         min(int(matrix.x or image.shape[0]), image.shape[0]),
         min(int(matrix.y or image.shape[1]), image.shape[1]),
     )
-    return ReconResult(np.array(center_crop(image, shape)).transpose())
+    return ReconResult(bartorch.resize(image, shape).numpy().transpose())
 
 
 def _parameter(config, name):

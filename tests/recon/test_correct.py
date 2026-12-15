@@ -213,7 +213,7 @@ def centred_fft(image, axes):
 @pytest.mark.parametrize("shape", [(24, 32), (6, 20, 16), (1, 40, 40)])
 def test_the_filtered_image_has_the_k_space_of_the_image_times_the_fermi_window(shape):
     bartorch = pytest.importorskip("bartorch")
-    from pulserver.recon import fermi_filtered
+    from pulserver.recon._correct import fermi_filtered
 
     rng = np.random.default_rng(0)
     image = (rng.standard_normal(shape) + 1j * rng.standard_normal(shape)).astype(
@@ -236,7 +236,7 @@ def test_the_filtered_image_has_the_k_space_of_the_image_times_the_fermi_window(
 
 def test_a_real_image_stays_real_and_the_edge_of_k_space_is_halved():
     pytest.importorskip("bartorch")
-    from pulserver.recon import fermi_filtered
+    from pulserver.recon._correct import fermi_filtered
 
     rng = np.random.default_rng(1)
     image = rng.random((64, 64)).astype(np.complex64)

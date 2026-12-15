@@ -1,8 +1,13 @@
 """The design calls of an interpreter host process, and the design store they write."""
 
-from ._store import DesignStore, design_id, design_identity, prune
+from ._store import DesignStore, design_id, prune
 
-__all__ = ["DesignStore", "call", "design_id", "design_identity", "prune"]
+__all__ = [
+    "DesignStore",
+    "call",
+    "design_id",
+    "prune",
+]
 
 
 def __getattr__(name: str):

@@ -45,7 +45,6 @@ from .pics import (
     VIRTUAL_COILS,
     PicsRecon,
     averaged,
-    center_crop,
     nlinv_estimate,
     partial_fourier_axes,
     sense_encoding,
@@ -1018,14 +1017,18 @@ class Epi3dRecon(PicsRecon):
                     combined = combined[0]
                 self.pair_magnitudes[location, unit_set] = np.abs(
                     self._filtered(
-                        np.array(center_crop(combined, shape[-combined.ndim :])),
+                        bartorch.resize(
+                            torch.as_tensor(combined), shape[-combined.ndim :]
+                        ).numpy(),
                         None,
                     )
                 )
         image = image.numpy()
         if kspace.ndim == 3:
             image = image[0]
-        return self._filtered(np.array(center_crop(image, shape[-image.ndim :])), None)
+        return self._filtered(
+            bartorch.resize(torch.as_tensor(image), shape[-image.ndim :]).numpy(), None
+        )
 
     def _calibrate(self, context):
         """Estimate the maps of each held calibration unit, and keep the forward slab calibration's acquired region for the GRAPPA kernels (:meth:`_grappa_filled`)."""

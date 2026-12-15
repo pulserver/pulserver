@@ -7,7 +7,8 @@ from typing import Any
 
 from ..design import ConfigParam, FloatParam, IntParam
 from ..design._entries import Entry
-from ..protocol import ProtocolKey, UIParam
+from ..protocol import UIParam
+from ..protocol._keys import ProtocolKey
 
 #: The normal each band starts with, along the physical axes, before the console turns it.
 _NORMALS = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)) * 2

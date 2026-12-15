@@ -63,7 +63,7 @@ phantom's edges, and the number of cubes grows as $1/\Delta^2$ for a spacing
 $\Delta$, or as $1/\Delta^3$ for a phantom that fills a volume.
 
 {func}`~pulserver.virtual.simulate` plays the cache on the cubes with the
-Fourier engine ({class}`~pulserver.virtual.FourierPlayer`), on a CUDA device
+Fourier engine (`FourierPlayer`), on a CUDA device
 where torch sees one and blochsim and bartorch can both run on it, and on the
 CPU otherwise; `device` names another. blochsim runs on a CUDA device only with
 its CUDA build, `pip install 'blochsim[cu12]'`, and bartorch only with

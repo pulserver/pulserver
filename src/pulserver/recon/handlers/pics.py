@@ -11,7 +11,6 @@ from typing import Any
 import numpy as np
 
 from ...mrd._acquisitions import AcquisitionFlag
-from ...mrd._images import center_crop
 from .._buffers import ReconBuffer, ReconData
 from .._calibration import CoilCompression, MissingCalibration, _id, coil_maps
 from .._correct import RECEIVE_FIELDS, Corrections
@@ -310,6 +309,7 @@ class PicsRecon(ReconPlugin):
         Fermi filtered over its axes of more than one point where the
         stream's :attr:`corrections` say so.
         """
+        import bartorch
         import torch
         from bartorch import apps
 
@@ -335,7 +335,9 @@ class PicsRecon(ReconPlugin):
         image = image.numpy()
         if kspace.ndim == 3:
             image = image[0]
-        return self._filtered(np.array(center_crop(image, shape[-image.ndim :])))
+        return self._filtered(
+            bartorch.resize(torch.as_tensor(image), shape[-image.ndim :]).numpy()
+        )
 
     def unit_maps(self, context: ReconContext, data: ReconData, volume: Any) -> Any:
         """Return the coil sensitivities of the unit, ``(coils, z, y, x)`` as ``volume``: the calibrated maps of :func:`~pulserver.recon.coil_maps`, else those fitted to the centre of the first unit of its slice and set."""

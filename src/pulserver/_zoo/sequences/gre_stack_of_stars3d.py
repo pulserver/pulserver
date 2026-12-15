@@ -5,6 +5,7 @@ from pypulseqpp.sequences.sequence.gre_stack_of_stars3D_sequence import (
 )
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     Evaluation,
@@ -18,15 +19,17 @@ from pulserver.design import (
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
-    axis_views,
     dummies,
     extremes,
-    first_readout,
     grad_repetition,
-    nyquist_spokes,
     pixel_bandwidth,
     repetitions_of,
     rf_layout,
+)
+from pulserver.tools._evaluation import (
+    axis_views,
+    first_readout,
+    nyquist_spokes,
     turned,
 )
 
@@ -80,6 +83,7 @@ class GreStackOfStars3D(SequencePlugin):
         UIParam.user_value(6): FloatParam(
             "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

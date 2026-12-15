@@ -26,10 +26,11 @@ from _host import (
     needs_blochsim,
 )
 
-from pulserver import _plugins, ir, virtual
+from pulserver import _plugins, ir
 from pulserver.design import load_plugin
 from pulserver.mrd._sequence import read_chain
 from pulserver.proxy import SequenceTable
+from pulserver.virtual._export import export
 
 SYSTEM = pp.Opts(**LIMITS)
 #: Prescriptions that excite more than one slice: in a slice group, and two
@@ -130,7 +131,7 @@ def _played(first, offset, directory):
     """The pulses and receiver phases the cache converted at ``offset`` plays, with the proxy's correction added."""
     ir.convert(first, SYSTEM, fov_offset=offset)
     target = directory / "played.seq"
-    receiver = virtual.export(first, target, SYSTEM)
+    receiver = export(first, target, SYSTEM)
     table = SequenceTable.read(first, fov_offset_m=offset)
     for index, phase in enumerate(receiver):
         correction = table.readout_phase_modulation(index)

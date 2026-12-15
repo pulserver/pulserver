@@ -16,7 +16,7 @@ from _host import LIMITS, PLUGINS
 
 from pulserver.host._blocks import format_limits
 from pulserver.host._server import answer
-from pulserver.protocol import (
+from pulserver.protocol._wire import (
     PROTOCOL_BEGIN,
     PROTOCOL_END,
     parse_rf_definitions,

@@ -9,7 +9,6 @@ from typing import Any
 import numpy as np
 
 from ...mrd._acquisitions import AcquisitionFlag
-from ...mrd._images import center_crop
 from .._buffers import ReconBuffer, ReconData
 from .._calibration import _id, digest
 from .._correct import Corrections
@@ -257,7 +256,7 @@ class PicsNoncartRecon(ReconPlugin):
             raise ValueError(
                 f"the solve's grid {image.shape} is not the image matrix {extent}"
             )
-        return np.array(center_crop(image, extent))
+        return np.array(image)
 
     def _calibration(
         self, parts: tuple, compute: Any, what: str, *, per_location: bool = True

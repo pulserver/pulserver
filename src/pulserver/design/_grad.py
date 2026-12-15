@@ -74,7 +74,7 @@ class GradShape:
     def heaviest(cls, sequence: pp.Sequence) -> GradShape:
         """Return the repetition of most gradient energy of ``sequence``, as a scanner chooses it.
 
-        The rule of :func:`pulserver.ir.heaviest_repetitions`, the one the
+        The rule of ``heaviest_repetitions``, the one the
         stretch a scanner evaluates its gradient-heating model on starts at;
         each block plays at its own duration.
 
@@ -87,7 +87,7 @@ class GradShape:
 
 
 def _heaviest(sequence: pp.Sequence) -> GradShape:
-    from ..ir import heaviest_repetitions
+    from ..ir._waves import heaviest_repetitions
 
     (found,) = heaviest_repetitions([sequence], sequence.system)
     return GradShape(

@@ -25,7 +25,6 @@ from _host import generate
 from pulserver.host import DesignStore
 from pulserver.host._push import push
 from pulserver.proxy import (
-    DesignCache,
     DesignIntake,
     LocalReconstruction,
     ReconProxy,
@@ -35,6 +34,7 @@ from pulserver.proxy import (
     _held,
     _proxy,
 )
+from pulserver.proxy._designs import DesignCache
 from pulserver.proxy._enrich import is_enriched
 from pulserver.proxy._proxy import _config_plugin
 from pulserver.proxy._receiver import DicomReceiver

@@ -9,7 +9,7 @@ from pulserver.host import _service as service
 from pulserver.host import call
 from pulserver.host._limits import design_system
 from pulserver.host._padding import pads_tr
-from pulserver.protocol import (
+from pulserver.protocol._wire import (
     DesignPeriod,
     format_tr_padding,
     parse_design_periods,

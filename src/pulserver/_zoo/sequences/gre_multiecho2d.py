@@ -4,6 +4,7 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_multiecho2D_sequence import gre_multiecho2d
 
 from pulserver.design import (
+    AveragesParam,
     Description,
     Evaluation,
     FloatParam,
@@ -16,17 +17,15 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
-    OPTIONS,
     achieved,
-    axis_views,
     dummies,
     extremes,
-    first_readout,
     grad_repetition,
-    packets,
     pixel_bandwidth,
     rf_layout,
 )
+from pulserver.tools._evaluation import axis_views, first_readout, packets
+from pulserver.tools._user import OPTIONS
 
 #: Monopolar echo train, each echo rewound; bipolar, with even echoes read
 #: backwards, otherwise.
@@ -98,6 +97,7 @@ class GreMultiecho2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.01,
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

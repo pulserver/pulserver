@@ -17,21 +17,14 @@ from _host import ANY_ORIENTATION, FIXTURE_LIMITS, LIMITS, PLUGINS, VENDOR_IR
 from _virtual import OBLIQUE
 
 from pulserver import ir
-from pulserver.host import DesignStore, design_id, design_identity, prune
+from pulserver.host import DesignStore, design_id, prune
 from pulserver.host import _service as service
 from pulserver.host._blocks import format_import, format_limits
-from pulserver.host._store import scans
+from pulserver.host._store import design_identity, scans
 from pulserver.ir import _checks
-from pulserver.protocol import (
-    FOV_ROTATION,
-    PROTOCOL_BEGIN,
-    PROTOCOL_END,
-    TEPreset,
-    TRPreset,
-    Validation,
-    parse_listing,
-    parse_validation,
-)
+from pulserver.protocol import TEPreset, TRPreset, parse_listing, parse_validation
+from pulserver.protocol._prescription import FOV_ROTATION
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END, Validation
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 GRE = {"nx": 32, "ny": 32, "TE": 5000}

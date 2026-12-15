@@ -6,6 +6,7 @@ from pypulseqpp.sequences.sequence.mprage_stack_of_spirals3D_sequence import (
 )
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     Evaluation,
@@ -18,17 +19,9 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import (
-    OPTIONS,
-    OWN,
-    achieved,
-    axis_views,
-    edge,
-    first_readout,
-    grad_repetition,
-    pixel_bandwidth,
-    rf_layout,
-)
+from pulserver.tools import achieved, grad_repetition, pixel_bandwidth, rf_layout
+from pulserver.tools._evaluation import axis_views, edge, first_readout
+from pulserver.tools._user import OPTIONS, OWN
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
@@ -93,6 +86,7 @@ class MprageStackOfSpirals3D(SequencePlugin):
         UIParam.user_value(7): FloatParam(
             "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
         ),
+        UIParam.NEX: AveragesParam(),
     }
     if VARIABLE_DENSITY:
         protocol |= {

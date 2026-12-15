@@ -8,6 +8,7 @@ import pytest
 from conftest import segments_off_their_instances
 
 from pulserver import ir
+from pulserver.ir._convert import played_time
 
 SYSTEM = pp.Opts(max_grad=30, grad_unit="mT/m", max_slew=120, slew_unit="T/m/s", B0=3.0)
 REPETITIONS = 6
@@ -478,7 +479,7 @@ def test_a_pure_delay_after_a_packed_section_is_its_quiet_tail_unless_it_is_a_wa
     path = _written(tmp_path, seq, timing=TIMING)
 
     segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
-    played = ir.played_time(path, SYSTEM, TIMING)
+    played = played_time(path, SYSTEM, TIMING)
 
     assert [(s["start_block"], s["num_blocks"]) for s in segments] == spans
     assert played.extra == pytest.approx(0.0, abs=1e-9)

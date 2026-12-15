@@ -6,7 +6,8 @@ import numpy as np
 import pypulseqpp as pp
 
 from pulserver import ir
-from pulserver.ir import Prescan, WaveBudget
+from pulserver.ir import WaveBudget
+from pulserver.ir._playout import Prescan
 
 SYSTEM = pp.Opts(B0=3.0)
 THICKNESS = 5e-3

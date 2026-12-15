@@ -64,7 +64,7 @@ class Chunk:
 class Scan:
     """The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine, against a scan clock.
 
-    The blocks are acquired as :class:`~pulserver.virtual.FourierPlayer`
+    The blocks are acquired as ``FourierPlayer``
     acquires them.
 
     Parameters
@@ -83,13 +83,13 @@ class Scan:
         isocentre by default.
     device : str, default=None
         Where the Fourier engine runs, as
-        :class:`~pulserver.virtual.FourierPlayer` takes it.
+        ``FourierPlayer`` takes it.
     motion : RigidMotion, default=None
-        How the subject moves, as :class:`~pulserver.virtual.FourierPlayer`
+        How the subject moves, as ``FourierPlayer``
         takes it.
     girf : Girf, default=None
         The gradients' impulse response, as
-        :class:`~pulserver.virtual.FourierPlayer` takes it.
+        ``FourierPlayer`` takes it.
     noise : ReceiveNoise, default=None
         Receive noise added to every readout, noise-only readouts included;
         none by default.

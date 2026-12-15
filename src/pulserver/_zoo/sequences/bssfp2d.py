@@ -14,6 +14,7 @@ from pypulseqpp.sequences.sequence.bssfp2D_sequence import (
 )
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     Evaluation,
@@ -28,18 +29,15 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam
 from pulserver.tools import (
-    OPTIONS,
-    OWN,
     achieved,
-    axis_views,
-    band_clear_design,
-    edge,
     extremes,
-    first_readout,
     grad_repetition,
     pixel_bandwidth,
     rf_layout,
 )
+from pulserver.tools._bands import band_clear_design
+from pulserver.tools._evaluation import axis_views, edge, first_readout
+from pulserver.tools._user import OPTIONS, OWN
 
 #: ECG gating is retrospective: each segment cycled over ``RETROSPECTIVE_WINDOW``
 #: heartbeats, binned into cardiac phases by the reconstruction from the
@@ -146,6 +144,7 @@ class Bssfp2D(SequencePlugin):
         UIParam.user_value(6): FloatParam(
             "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def generate(self, system, protocol):

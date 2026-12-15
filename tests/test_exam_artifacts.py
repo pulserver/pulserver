@@ -5,11 +5,12 @@ from conftest import exam_header
 
 import pulserver.recon as recon
 from pulserver.recon._runtime.exam import ExamCacheManager
+from pulserver.recon.plugin import B0_MAP, B1_MAP, COIL_SENSITIVITIES, EXAM_ARTIFACTS
 
 
 def test_a_hook_reads_a_map_as_an_attribute_of_its_context():
     context = recon.ReconContext.offline()
-    context.exam[recon.B0_MAP] = [3.0, 4.0]
+    context.exam[B0_MAP] = [3.0, 4.0]
     assert context.b0_map == [3.0, 4.0]
 
 
@@ -17,7 +18,7 @@ def test_a_map_a_hook_assigns_is_stored_for_the_exam():
     """The write a calibration hook makes is the read a later series makes."""
     context = recon.ReconContext.offline()
     context.coil_sensitivities = ["c0", "c1"]
-    assert context.exam[recon.COIL_SENSITIVITIES] == ["c0", "c1"]
+    assert context.exam[COIL_SENSITIVITIES] == ["c0", "c1"]
 
 
 def test_a_map_no_series_has_measured_reads_as_nothing():
@@ -86,12 +87,12 @@ def test_a_map_one_series_measures_reaches_the_next_through_the_exam(tmp_path):
 
 def test_every_name_is_one_of_the_agreed_keys():
     """An attribute and the key behind it are the same word, or they drift apart."""
-    assert set(recon.EXAM_ARTIFACTS) == {
-        recon.B0_MAP,
-        recon.B1_MAP,
-        recon.COIL_SENSITIVITIES,
+    assert set(EXAM_ARTIFACTS) == {
+        B0_MAP,
+        B1_MAP,
+        COIL_SENSITIVITIES,
     }
     context = recon.ReconContext.offline()
-    for key in recon.EXAM_ARTIFACTS:
+    for key in EXAM_ARTIFACTS:
         setattr(context, key, key)
         assert context.exam[key] == key

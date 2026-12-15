@@ -11,7 +11,8 @@ import pypulseqpp as pp
 
 from ..design import Protocol, SequencePlugin
 from ..design._plugin import _hook
-from ..protocol import ProtocolKey, UIParam
+from ..protocol import UIParam
+from ..protocol._keys import ProtocolKey
 
 _log = logging.getLogger("pulserver.host")
 

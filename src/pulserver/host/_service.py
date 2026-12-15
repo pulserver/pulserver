@@ -36,36 +36,35 @@ from pypulseqpp import safety
 from .. import __version__, _plugins, ir
 from .._accelerators import require
 from .._plugins import PluginPath
-from ..design import (
-    OptionError,
-    OptionParam,
-    SequencePlugin,
-    load_plugin,
-)
+from ..design import SequencePlugin, load_plugin
+from ..design._entries import OptionParam
+from ..design._options import OptionError
 from ..design._plugin import requested_options
+from ..ir._calibration import receive_calibration_sequence
 from ..ir._checks import (
     _RASTERS,
     RESONANCE_WINDOW,
+    SplLevels,
     _resonance,
     enables_pmc,
     played_over,
+    sar_ratios,
+    spl_levels,
 )
-from ..ir._convert import _payload, _played_time, _read_chain, _write_cache
+from ..ir._convert import _payload, _played_time, _read_chain, _write_cache, played_time
 from ..mrd._sequence import designed_chain
 from ..protocol import (
-    Parameter,
-    ProtocolKey,
     TRPreset,
     UIParam,
-    Validation,
     format_listing,
-    format_rf_definitions,
     format_validation,
     format_values,
     parse_values,
-    prescribed_offset,
-    prescribed_rotation,
 )
+from ..protocol._keys import ProtocolKey
+from ..protocol._prescription import prescribed_offset, prescribed_rotation
+from ..protocol._schema import Parameter
+from ..protocol._wire import Validation, format_rf_definitions
 from . import _b1_roles, _memo, _slew
 from ._blocks import import_averages, parse_import
 from ._limits import design_system, follows_poses, split_limits
@@ -1209,7 +1208,7 @@ def _with_segment_timing(
     """Return ``validation`` refused where a segment of the representative sequence cannot keep its time.
 
     The representative sequence is segmented as the conversion segments it,
-    under the limits' sequencer timing (:func:`pulserver.ir.played_time`), so
+    under the limits' sequencer timing (``played_time``), so
     a protocol whose design the conversion would refuse for a gap neither a
     quiet tail nor a pure delay gives back is invalid, with the conversion's
     reason. Nothing changes without a timing or a sequence, or where the
@@ -1222,7 +1221,7 @@ def _with_segment_timing(
         return validation
     path = Path("evaluated.seq")
     try:
-        ir.played_time(path, system, designed=[(path, sequence)], **options)
+        played_time(path, system, designed=[(path, sequence)], **options)
     except require("SegmentTimingError") as refusal:
         return Validation(False, None, str(refusal), validation.values)
     except ValueError:
@@ -1532,18 +1531,18 @@ def _check_and_convert(
 
     The chain is ``designed`` when given, else read once from ``seq_path`` and
     verified. A receive calibration generated from it
-    (:func:`~pulserver.ir.receive_calibration_sequence`) joins it as its last
+    (``receive_calibration_sequence``) joins it as its last
     subsequence, so it is checked, costed and written like any other. Its
     sound pressure levels are taken first, held to the limits by the check
     and written into the cache. The cache is segmented from copies of the
     chain moved to ``fov_offset`` while the check rotates the chain in place.
     Where the limits state the sequencer's segment
-    timing, the time the chain plays (:func:`pulserver.ir.played_time`) is
+    timing, the time the chain plays (``played_time``) is
     put into ``record`` as ``played_time_s``, beside ``blocks_time_s``.
     """
     if designed is None:
         designed = _read_chain(Path(seq_path), True)
-    calibration = ir.receive_calibration_sequence([s for _, s in designed], system)
+    calibration = receive_calibration_sequence([s for _, s in designed], system)
     if calibration is not None:
         designed = [
             *designed,
@@ -1552,7 +1551,7 @@ def _check_and_convert(
     levels = (
         None
         if checked.acoustic is None
-        else ir.spl_levels(seq_path, system, checked, designed, rotation)
+        else spl_levels(seq_path, system, checked, designed, rotation)
     )
     writer = _converting(
         seq_path, system, checked, fov_offset, options, designed, levels
@@ -1595,7 +1594,7 @@ def _converting(
     fov_offset: tuple[float, float, float],
     options: dict[str, Any],
     designed: list[tuple[Path, pp.Sequence]],
-    spl_levels: list[ir.SplLevels] | None,
+    spl_levels: list[SplLevels] | None,
 ) -> Callable[[], Path]:
     """Move the chain to ``fov_offset`` and return the call that writes its cache.
 
@@ -1605,7 +1604,7 @@ def _converting(
     ratios = (
         None
         if checked.vops is None
-        else ir.sar_ratios(seq_path, system, checked, designed)
+        else sar_ratios(seq_path, system, checked, designed)
     )
     payload = _payload(Path(seq_path), system, True, fov_offset, designed)
     return partial(

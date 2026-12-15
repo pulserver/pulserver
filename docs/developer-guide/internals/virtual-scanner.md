@@ -48,7 +48,7 @@ checks, and the trajectory of the identity to the one the enrichment states.
 
 ## Signal model
 
-The Fourier engine ({class}`~pulserver.virtual.FourierPlayer`) acquires a
+The Fourier engine (`FourierPlayer`) acquires a
 phantom's tissue under the pulses, gradients and readouts the cache plays. It
 separates what happens to the magnetization of each kind of tissue over time,
 which extended phase graphs give, from where that tissue is, which the
@@ -59,7 +59,7 @@ trajectory encodes.
 The phantom lies in the physical frame, where a rotation and a position place
 it ({class}`~pulserver.virtual.Phantom`).
 {meth}`~pulserver.virtual.Phantom.tissue` samples it as cubes of uniform
-magnetization ({class}`~pulserver.virtual.Tissue`), $\Delta$ wide along the
+magnetization (`Tissue`), $\Delta$ wide along the
 axes the phantom spans: a square in the plane of a phantom of ellipses, a
 cube of BrainWeb's head. Each cube $j$ holds a proton density $\rho_j$,
 relaxation times $T_{1,j}$, $T_{2,j}$ and $T'_{2,j}$, and a frequency $f_j$
@@ -274,7 +274,7 @@ electromagnetic and susceptibility models of BrainWeb's head instead
 
 ## Fourier engine
 
-{class}`~pulserver.virtual.FourierPlayer` builds the acquisition of a tissue
+`FourierPlayer` builds the acquisition of a tissue
 once, from the whole playout, and then acquires any range of readouts from it.
 `src/pulserver/virtual/_fourier.py` holds the engine and
 `src/pulserver/virtual/_timeline.py` the timeline it reads; the integration of
@@ -413,7 +413,7 @@ the images whatever its samples.
 A Bloch simulator that reads Pulseq files integrates the Bloch equation
 through every RF pulse, which the Fourier engine reduces to a rotation at its
 centre. A simulation of the design would test
-the design alone; {func}`~pulserver.virtual.export` writes the blocks the
+the design alone; `export` writes the blocks the
 cache plays instead, so that a simulation of the file tests the IR as the
 virtual interpreter does. Each played block becomes one block of a Pulseq
 1.5.1 file, of the duration it plays:

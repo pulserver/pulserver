@@ -9,6 +9,7 @@ import pytest
 
 from pulserver import ir
 from pulserver.ir import WaveBudget
+from pulserver.ir._waves import sample_wave
 
 SYSTEM = pp.Opts(max_grad=30, grad_unit="mT/m", max_slew=120, slew_unit="T/m/s", B0=3.0)
 # A playout raster other than the file's, as a scanner's may be.
@@ -359,7 +360,7 @@ def test_a_sampled_wave_is_the_played_wave_at_the_raster_centres(radial):
     for block in rotated:
         wave = (int(played["subsequence"][block]), int(played["wave"][block]))
         region = plan["waves"][wave[0]][wave[1]]
-        sampled = ir.sample_wave(radial, wave, region, budget)
+        sampled = sample_wave(radial, wave, region, budget)
         centres = region["start_us"] + (np.arange(region["samples"]) + 0.5) * RASTER_US
         for axis in np.flatnonzero(played["gradient_hz_per_m"][block] != 0.0):
             np.testing.assert_allclose(

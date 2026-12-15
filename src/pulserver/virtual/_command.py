@@ -258,14 +258,9 @@ def _design_call(args: argparse.Namespace, store: Path, scan: str) -> tuple[int,
     """Import or generate the design, as ``pulserver design`` does; return its status and reply."""
     from ..host._blocks import format_import
     from ..host._server import answer
-    from ..protocol import (
-        FOV_OFFSET,
-        FOV_ROTATION,
-        PROTOCOL_BEGIN,
-        PROTOCOL_END,
-        UIParam,
-        format_prescription,
-    )
+    from ..protocol import UIParam
+    from ..protocol._prescription import FOV_OFFSET, FOV_ROTATION
+    from ..protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END, format_prescription
 
     rotation, offset = prescription(args)
     call: dict[str, Any] = {

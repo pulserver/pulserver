@@ -241,7 +241,13 @@ plt.show()
 # shows *Minimum* in the TE menu and passes ``None`` to your function, which
 # ``gre2d`` reads as "as short as possible". TE and TR default to ``None``,
 # so both offer it.
-from pulserver.design import FloatParam, IntParam, SequencePlugin, TimeParam
+from pulserver.design import (
+    AveragesParam,
+    FloatParam,
+    IntParam,
+    SequencePlugin,
+    TimeParam,
+)
 from pulserver.protocol import TEPreset, TRPreset, UIParam, format_listing
 
 
@@ -259,6 +265,7 @@ class Gre2D(SequencePlugin):
             presets={TRPreset.MINIMUM: None},
         ),
         UIParam.NY: IntParam("n_lines", range_min=32, range_max=512, range_incr=2),
+        UIParam.NEX: AveragesParam(),
     }
 
 
@@ -277,9 +284,11 @@ ui(Gre2D())
 # This is what the scanner receives when the operator opens your sequence:
 # one line per button, with its type, current value, range, step and unit.
 # The current values are your function's defaults. ``nex``, the number of
-# averages, is added by pulserver, which plays the main sequence that many
-# times. Every other argument of ``gre2d`` keeps its default and is out of
-# the operator's reach.
+# averages, is an :class:`~pulserver.design.AveragesParam`: it sets no
+# argument of ``gre2d``, and pulserver plays the main sequence that many
+# times and counts each in the scan time. A plugin that leaves it out offers
+# no averages. Every other argument of ``gre2d`` keeps its default and is out
+# of the operator's reach.
 #
 # Hook 2: ``generate()``
 # ----------------------

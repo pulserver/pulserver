@@ -11,17 +11,14 @@ from pulserver.design import (
     TimeParam,
     load_plugin,
 )
-from pulserver.protocol import (
+from pulserver.protocol import TEPreset, TRPreset, UIParam
+from pulserver.protocol._keys import FloatKey
+from pulserver.protocol._prescription import (
     PRESCRIPTION,
-    FloatKey,
-    InputMode,
-    Kind,
-    TEPreset,
-    TRPreset,
-    UIParam,
     prescribed_offset,
     prescribed_rotation,
 )
+from pulserver.protocol._schema import InputMode, Kind
 
 PLUGINS = Path(__file__).parent / "plugins"
 SHORTEST_TE = 2.5e-3

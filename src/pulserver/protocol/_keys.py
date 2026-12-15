@@ -301,7 +301,8 @@ class UIParam:
 
     Examples
     --------
-    >>> from pulserver.protocol import FloatKey, UIParam
+    >>> from pulserver.protocol import UIParam
+    >>> from pulserver.protocol._keys import FloatKey
     >>> UIParam.TE is FloatKey.TE
     True
     >>> f"{UIParam.PHASE_FOV}"

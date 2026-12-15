@@ -155,7 +155,7 @@ the unit that estimates them has closed finds none in the first three sources.
 ### Reuse
 
 Maps stored in the stream are returned only to a unit for which every field of
-the {class}`~pulserver.recon.CoilSensitivities` is equal to that of the unit.
+the `CoilSensitivities` is equal to that of the unit.
 The fields are compared in this order, and the first that differs is reported.
 
 | Field | Equal to |
@@ -198,9 +198,9 @@ no coil sensitivities for slice 0; sources consulted:
 
 | Quantity | Interface | State |
 | --- | --- | --- |
-| Whitening $W$ | {class}`~pulserver.recon.Prewhiten`, a gadget | `context.noise`; the exam key {obj}`~pulserver.recon.NOISE_COVARIANCE` |
+| Whitening $W$ | {class}`~pulserver.recon.Prewhiten`, a gadget | `context.noise`; the exam key `NOISE_COVARIANCE` |
 | Compression basis $A$ | {class}`~pulserver.recon.CompressChannels`, a gadget; {class}`~pulserver.recon.CoilCompression`, called from `recon` | `context.coil_compression` |
-| Maps $\mathbf{S}$ | {func}`~pulserver.recon.coil_maps`, called from `recon`; {class}`~pulserver.recon.CoilSensitivities` | `context.coil_maps` by slice; the exam key {obj}`~pulserver.recon.COIL_SENSITIVITIES`, read and written as `context.coil_sensitivities` |
+| Maps $\mathbf{S}$ | {func}`~pulserver.recon.coil_maps`, called from `recon`; `CoilSensitivities` | `context.coil_maps` by slice; the exam key `COIL_SENSITIVITIES`, read and written as `context.coil_sensitivities` |
 
 The state in `context` belongs to one stream. What a series leaves to the next
 is what it stores in `context.exam` under the exam keys, which

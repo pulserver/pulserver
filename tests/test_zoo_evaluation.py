@@ -20,24 +20,13 @@ from pulserver._zoo import ZOO_PAIRS
 from pulserver.design import Protocol, RfLayout, StatedParam, load_plugin
 from pulserver.host import call
 from pulserver.host._limits import design_system
-from pulserver.protocol import (
-    ImagingMode,
-    TEPreset,
-    TRPreset,
-    UIParam,
-    parse_rf_definitions,
-    parse_rf_layout,
-)
-from pulserver.tools import (
-    FIELD_PAIR,
-    OWN,
-    achieved,
-    axis_views,
-    band_arguments,
-    bounding_train,
-    first_readout,
-    rf_layout,
-)
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol._wire import parse_rf_definitions, parse_rf_layout
+from pulserver.tools import achieved, rf_layout
+from pulserver.tools._evaluation import FIELD_PAIR, axis_views, first_readout
+from pulserver.tools._fse import bounding_train
+from pulserver.tools._saturation import band_arguments
+from pulserver.tools._user import OWN
 
 #: The limits the service designs under: the scanner's, less the design margin.
 SYSTEM = design_system(LIMITS)
@@ -1064,7 +1053,7 @@ def test_a_sequence_with_navigators_asks_for_motion_correction(zoo, name):
 
 
 def _turned(changes, rotation, offset_mm):
-    from pulserver.protocol import FOV_OFFSET, FOV_ROTATION
+    from pulserver.protocol._prescription import FOV_OFFSET, FOV_ROTATION
 
     return {
         **changes,
@@ -1701,7 +1690,7 @@ def test_poisson_disc_views_are_counted_as_the_draw_holds_them(zoo):
 
 def test_the_sampling_option_sits_on_an_own_entry_the_console_reaches(zoo):
     """user45 maps to no console entry on a GE scanner: the option is listed at the plugin's first own entry, whatever the other options."""
-    from pulserver.tools import OWN
+    from pulserver.tools._user import OWN
 
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
         protocol = zoo[name].protocol
@@ -1715,7 +1704,7 @@ def test_the_sampling_option_sits_on_an_own_entry_the_console_reaches(zoo):
 def test_the_qsm_anatomy_option_sits_on_the_own_entry_after_the_sampling(zoo):
     """QSM anatomy is user13 (user12 is the view sampling), its choices phantom, brain and body in that order."""
     from pulserver._zoo.sequences.gre_multiecho3d import QSM_ANATOMIES
-    from pulserver.tools import OWN
+    from pulserver.tools._user import OWN
 
     assert QSM_ANATOMIES == ("phantom", "brain", "body")
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
@@ -1729,7 +1718,7 @@ def test_the_main_sequence_states_the_qsm_anatomy_for_the_reconstruction(
     zoo, monkeypatch
 ):
     """The reconstruction reads the anatomy from the header: the sequence lists QsmAnatomy as a recon parameter, as the option's index."""
-    from pulserver.design import RECON_PARAMETERS
+    from pulserver.design._recon_parameters import RECON_PARAMETERS
 
     plugin = zoo["gre_multiecho3d"]
     names = _hook_names(plugin)
@@ -1952,7 +1941,7 @@ def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design
 
 def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server():
     from pulserver.host import _memo
-    from pulserver.tools import SolvedTrain, solved_train
+    from pulserver.tools._fse import SolvedTrain, solved_train
 
     solved = []
 
@@ -2009,7 +1998,7 @@ def test_busse_listing_and_evaluation_import_no_torch(tmp_path):
 
 @WITH_BLOCHSIM
 def test_fse_ordering_choices_keep_their_released_indices():
-    from pulserver.design import OptionParam
+    from pulserver.design._entries import OptionParam
 
     plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
     ordering = next(
@@ -2022,7 +2011,7 @@ def test_fse_ordering_choices_keep_their_released_indices():
 
 @WITH_BLOCHSIM
 def test_busse_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
-    from pulserver.mrd import SequenceDefinitions
+    from pulserver.mrd._sequence import SequenceDefinitions
 
     plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
     assert plugin.protocol[UIParam.TE].argument == "busse_effective_te"
@@ -2047,7 +2036,7 @@ def test_busse_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
 
 
 def test_a_bandwidth_the_slew_rate_cannot_reach_is_stated_with_why():
-    from pulserver.tools import bandwidth_note
+    from pulserver.tools._evaluation import bandwidth_note
 
     system = pp.Opts(adc_raster_time=2e-6)
 
@@ -2061,7 +2050,7 @@ def test_a_bandwidth_the_slew_rate_cannot_reach_is_stated_with_why():
 
 
 def test_a_bandwidth_off_the_adc_raster_is_stated_as_rounded_to_it():
-    from pulserver.tools import bandwidth_note
+    from pulserver.tools._evaluation import bandwidth_note
 
     system = pp.Opts(adc_raster_time=2e-6)
 
@@ -2074,7 +2063,7 @@ def test_a_bandwidth_off_the_adc_raster_is_stated_as_rounded_to_it():
 
 
 def test_a_bandwidth_met_states_nothing():
-    from pulserver.tools import bandwidth_note
+    from pulserver.tools._evaluation import bandwidth_note
 
     assert bandwidth_note(pp.Opts(adc_raster_time=2e-6), 250e3, 256, 4e-6) == ""
 

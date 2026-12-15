@@ -13,7 +13,8 @@ from _virtual import ORIENTATIONS
 from _zoo import SMALL, designed
 from pypulseqpp import sequences
 
-from pulserver import ir, virtual
+from pulserver import ir
+from pulserver.virtual._export import export
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 SYSTEM = pp.Opts(B0=3.0)
@@ -40,7 +41,7 @@ STANDARD_SECTIONS = {
 def _exported(path, target, rotation=None):
     """Convert ``path``, export its cache to ``target`` and read the file back."""
     ir.convert(path, SYSTEM)
-    phases = virtual.export(path, target, SYSTEM, rotation=rotation)
+    phases = export(path, target, SYSTEM, rotation=rotation)
     back = pp.Sequence(SYSTEM)
     back.read(str(target))
     return back, phases

@@ -39,21 +39,21 @@ writes such a plugin.
 - **Carries the prescription (offset and rotation) through unchanged and binds it to no argument.**
 
   Code: {mod}`pulserver.protocol`. Tests: *the prescription travels through resolution unchanged*; *a sequence plugin may not bind a prescription entry*; *a request whose rotation is not orthonormal is invalid* (`test_resolution.py`).
-- **Adds averages to every plugin, repeating the main sequence but not its prescans.**
+- **Plays the averages a plugin declares, repeating the main sequence but not its prescans.**
 
-  Code: {class}`~pulserver.design.SequencePlugin`. Tests: *every plugin offers its averages unless it declares them*; *the averages repeat the main sequence and not its prescans*; *the scan time counts every average* (`test_sequence_plugin.py`).
+  Code: {class}`~pulserver.design.SequencePlugin`. Tests: *a plugin lists averages only when it declares them*; *the averages repeat the main sequence and not its prescans*; *the scan time counts every average* (`test_sequence_plugin.py`).
 - **Replies, when asked, with the RF layout of one TR.**
 
   Code: {class}`~pulserver.design.RfLayout`. Tests: *a gre layout is one excitation and lists one definition whatever the matrix*; *a validated amplitude times the listed peak is the peak the instance plays*; *the rf layout is sent only when asked* (`test_rf_layout.py`); *an epi layout plays the rf power of its calibration*; *the 2d epi states its excitation by the number the listing gives it* (`test_zoo_evaluation.py`).
 - **Replies, when asked, with the gradient layout a scanner costs the heating from.**
 
-  Code: {class}`~pulserver.design.GradLayout`, {func}`~pulserver.ir.heaviest_repetitions`. Tests: *the gradient layout is sent only when asked*; *a plugin stating no gradient layout replies as without the flag*; *the gradient layout round trips its corner points copies and periods*; *a repetition other than main states the period the design plays*; *an epi layout states the repetitions the stored design is costed on* (`test_grad_layout.py`); *the heaviest repetition of a designed chain starts the stretch from it* (`test_ir_gradient_stretch.py`).
+  Code: {class}`~pulserver.design.GradLayout`, `heaviest_repetitions`. Tests: *the gradient layout is sent only when asked*; *a plugin stating no gradient layout replies as without the flag*; *the gradient layout round trips its corner points copies and periods*; *a repetition other than main states the period the design plays*; *an epi layout states the repetitions the stored design is costed on* (`test_grad_layout.py`); *the heaviest repetition of a designed chain starts the stretch from it* (`test_ir_gradient_stretch.py`).
 - **Replies, when asked, whether the plugin's TR may be padded.**
 
-  Code: {func}`~pulserver.protocol.format_tr_padding`, `pulserver.host._padding`. Tests: *the padding block is sent only when asked*; *a shipped plugin pads its tr only where a closing delay absorbs it*; *a plugin without a tr pads none* (`test_tr_padding.py`).
+  Code: `format_tr_padding`, `pulserver.host._padding`. Tests: *the padding block is sent only when asked*; *a shipped plugin pads its tr only where a closing delay absorbs it*; *a plugin without a tr pads none* (`test_tr_padding.py`).
 - **States the prescan periods a scanner may lengthen on their own, and designs them at the period asked back.**
 
-  Code: {class}`~pulserver.protocol.DesignPeriod`, {func}`~pulserver.design.design_period`. Tests: *the padding block states the periods a scanner may lengthen*; *an epi validation states its field pair period* (`test_tr_padding.py`); *a field pair period asked back lengthens the pair and the scan and not the tr* (`test_zoo_evaluation.py`).
+  Code: `DesignPeriod`, `design_period`. Tests: *the padding block states the periods a scanner may lengthen*; *an epi validation states its field pair period* (`test_tr_padding.py`); *a field pair period asked back lengthens the pair and the scan and not the tr* (`test_zoo_evaluation.py`).
 - **Ships evaluations that design a few TRs, however large the prescription.**
 
   Code: the shipped plugins, `src/pulserver/_zoo/sequences/`. Tests: *a zoo evaluation designs a few trs however large the prescription*; *an evaluation states the values and the scan time of the design* (`test_zoo_evaluation.py`).

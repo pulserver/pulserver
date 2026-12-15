@@ -88,7 +88,7 @@ class DesignPeriod:
 
     A scanner whose safety models find the subsequences at this period over
     a limit asks a longer one back as the design limit
-    ``design_period_<name>_us``, which :func:`pulserver.design.design_period` reads from the
+    ``design_period_<name>_us``, which ``design_period`` reads from the
     design limits; the protocol's TR is never one.
 
     Attributes
