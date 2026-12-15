@@ -39,6 +39,18 @@ class ReceiveNoise:
     ------
     ValueError
         If ``covariance`` is not square or not positive definite.
+
+    Examples
+    --------
+    Two uncorrelated channels, 8 samples a readout:
+
+    >>> import numpy as np
+    >>> from pulserver.virtual import ReceiveNoise
+    >>> noise = ReceiveNoise(np.eye(2), std=0.1, seed=3)
+    >>> noise(0, 8).shape
+    (2, 8)
+    >>> bool(np.array_equal(noise(0, 8), noise(0, 8)))
+    True
     """
 
     def __init__(self, covariance: np.ndarray, std: float, *, seed: int = 0) -> None:
@@ -72,10 +84,39 @@ class ReceiveNoise:
         its preamplifier gain. The covariance is scaled to a mean diagonal of
         one.
 
+        Parameters
+        ----------
+        tissue : Tissue
+            The sampled phantom, received by an array.
+        std : float
+            Standard deviation of the real and of the imaginary part of a
+            sample of a channel whose covariance diagonal is one, in the units
+            of the readouts.
+        coil_noise : float, default=COIL_NOISE
+            Each channel's own noise variance, as a fraction of the mean
+            sample variance.
+        gains : Sequence[float], default=None
+            Preamplifier gain of each channel; unity without it.
+        seed : int, default=0
+            Seed of the noise.
+
+        Returns
+        -------
+        ReceiveNoise
+            Noise whose channel covariance is ``(coils, coils)``.
+
         Raises
         ------
         ValueError
             If the tissue has a single coil of unit sensitivity.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import Ellipse, Phantom, ReceiveNoise
+        >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))], coils=2)
+        >>> noise = ReceiveNoise.of_tissue(head.tissue(8e-3), std=0.1)
+        >>> noise.covariance.shape
+        (2, 2)
         """
         sensitivity = tissue.receive(tissue.positions[tissue.density > 0])
         if sensitivity is None:
@@ -95,7 +136,29 @@ class ReceiveNoise:
         return self._drawn(np.random.default_rng((self.seed, int(at))), samples)
 
     def readouts(self, count: int, samples: int) -> list[np.ndarray]:
-        """Return ``count`` noise-only readouts of ``samples`` each, as a noise scan acquires them, apart from any readout of the scan."""
+        """Return ``count`` noise-only readouts of ``samples`` each, as a noise scan acquires them, apart from any readout of the scan.
+
+        Parameters
+        ----------
+        count : int
+            Number of readouts.
+        samples : int
+            Samples in each.
+
+        Returns
+        -------
+        list of np.ndarray
+            ``count`` arrays of ``(coils, samples)`` complex64, the same for a
+            given ``seed``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.virtual import ReceiveNoise
+        >>> readouts = ReceiveNoise(np.eye(2), std=1.0).readouts(3, 8)
+        >>> len(readouts), readouts[0].shape
+        (3, (2, 8))
+        """
         rng = np.random.default_rng((self.seed, 0, 1))
         return [self._drawn(rng, samples) for _ in range(count)]
 

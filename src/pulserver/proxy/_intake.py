@@ -44,6 +44,17 @@ class DesignIntake:
         Called with the directory of each design stored or found stored, in
         a thread of its own once the request is answered: a proxy tabulates
         the design there, ahead of the scan that plays it.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.proxy import DesignIntake
+    >>> with tempfile.TemporaryDirectory() as store:
+    ...     intake = DesignIntake(store)
+    ...     bound = intake.port > 0
+    ...     intake.close()
+    >>> bound
+    True
     """
 
     def __init__(
@@ -141,14 +152,32 @@ class DesignIntake:
         return int(self._server.server_address[1])
 
     def start(self) -> None:
-        """Serve requests in a thread of its own until :meth:`close`."""
+        """Serve requests in a thread of its own until :meth:`close`.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.proxy import DesignIntake
+        >>> with tempfile.TemporaryDirectory() as store:
+        ...     intake = DesignIntake(store)
+        ...     intake.start()
+        ...     intake.close()
+        """
         self._thread = threading.Thread(
             target=self._server.serve_forever, daemon=True, name="design-intake"
         )
         self._thread.start()
 
     def close(self) -> None:
-        """Stop serving and release the port."""
+        """Stop serving and release the port.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.proxy import DesignIntake
+        >>> with tempfile.TemporaryDirectory() as store:
+        ...     DesignIntake(store).close()
+        """
         if self._thread is not None:
             self._server.shutdown()
             self._thread.join()

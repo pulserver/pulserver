@@ -23,6 +23,23 @@ class Girf:
         the axis's gain at zero frequency.
     dt_s : float
         The spacing of the delays, in s.
+
+    Raises
+    ------
+    ValueError
+        If ``impulse`` is not ``(taps, 3)`` or ``dt_s`` is not above zero.
+
+    Examples
+    --------
+    A pure delay of 5 µs, of unit gain, alike on the three axes:
+
+    >>> import numpy as np
+    >>> from pulserver.virtual import Girf
+    >>> taps = np.zeros((6, 3))
+    >>> taps[5] = 1e6
+    >>> girf = Girf(taps, dt_s=1e-6)
+    >>> (girf.impulse.sum(axis=0) * girf.dt_s).tolist()
+    [1.0, 1.0, 1.0]
     """
 
     def __init__(self, impulse: np.ndarray, dt_s: float) -> None:
@@ -38,7 +55,30 @@ class Girf:
     def delay_lowpass(
         cls, delay_s: float, time_constant_s: float, dt_s: float = 1e-6
     ) -> Girf:
-        """Return a delay followed by a first-order low pass, alike on every axis, of unit gain at zero frequency."""
+        """Return a delay followed by a first-order low pass, alike on every axis, of unit gain at zero frequency.
+
+        Parameters
+        ----------
+        delay_s : float
+            Delay, in s.
+        time_constant_s : float
+            Time constant of the low pass, in s; a pure delay where not above
+            zero.
+        dt_s : float, default=1e-6
+            Spacing of the impulse response's taps, in s.
+
+        Returns
+        -------
+        Girf
+            The response, sampled until eight time constants after the delay.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import Girf
+        >>> girf = Girf.delay_lowpass(5e-6, 0.0)
+        >>> girf.impulse.argmax(axis=0).tolist()
+        [5, 5, 5]
+        """
         if time_constant_s <= 0.0:
             taps = np.zeros(round(delay_s / dt_s) + 1)
             taps[-1] = 1.0
@@ -51,7 +91,38 @@ class Girf:
         return cls(np.repeat(taps[:, None] / dt_s, 3, axis=1), dt_s)
 
     def filtered(self, moment, starts_us: np.ndarray, times_us: np.ndarray):
-        """Return the moment the response plays by ``times_us``, from ``moment(block, since_us)`` of the gradients asked for, ``(n, 3)`` along the physical axes."""
+        """Return the moment the response plays by ``times_us``, from ``moment(block, since_us)`` of the gradients asked for, ``(n, 3)`` along the physical axes.
+
+        Parameters
+        ----------
+        moment : Callable[[np.ndarray, np.ndarray], np.ndarray]
+            ``moment(block, since_us)``: the moment of the gradients asked for
+            along the physical axes, ``(n, 3)`` in 1/m, at times ``since_us``
+            in µs within ``block``, both ``(n,)``.
+        starts_us : np.ndarray
+            ``(blocks + 1,)`` start of each block, and the end of the last, in
+            µs from the start of the scan.
+        times_us : np.ndarray
+            ``(n,)`` times, in µs from the start of the scan.
+
+        Returns
+        -------
+        np.ndarray
+            ``(n, 3)`` moment, in 1/m.
+
+        Examples
+        --------
+        A moment growing by 1e-3 1/m per µs from the start of each block, played
+        100 µs late:
+
+        >>> import numpy as np
+        >>> from pulserver.virtual import Girf
+        >>> starts = np.array([0.0, 1000.0, 2000.0])
+        >>> asked = lambda block, since: np.repeat(1e-3 * since[:, None], 3, axis=1)
+        >>> girf = Girf.delay_lowpass(100e-6, 0.0)
+        >>> girf.filtered(asked, starts, np.array([500.0, 1500.0]))[0].round(3)
+        array([0.4, 0.4, 0.4])
+        """
         out = np.zeros((times_us.size, 3))
         for tap, weights in enumerate(self.impulse):
             if not weights.any():

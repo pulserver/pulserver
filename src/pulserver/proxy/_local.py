@@ -34,6 +34,15 @@ class LocalReconstruction:
     plugins : PluginPath
         Directories of reconstruction plugin files, ``<plugin>.py``, in search
         order.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.proxy import LocalReconstruction
+    >>> with tempfile.TemporaryDirectory() as store:
+    ...     reconstruction = LocalReconstruction(store, store)
+    >>> reconstruction.exams is not None
+    True
     """
 
     def __init__(self, store: Path | str, plugins: PluginPath) -> None:
@@ -57,6 +66,39 @@ class LocalReconstruction:
         A series the proxy would refuse ends with ``pulserver:`` and the
         reason, and a reconstruction that fails with ``pulserver: <plugin>
         failed:`` and the error, as the proxy's client receives them.
+
+        Parameters
+        ----------
+        header : ismrmrd.xsd.ismrmrdHeader
+            Parsed MRD header of the series; enriched in place.
+        items : Iterable
+            Acquisitions and waveforms, in play order.
+        send : Callable
+            Receives each output of the reconstruction, or the refusal text.
+        config : str, default=''
+            Config text naming the reconstruction plugin.
+
+        Returns
+        -------
+        bool
+            False when the series was refused or the reconstruction failed.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> import ismrmrd.xsd
+        >>> from pulserver.proxy import LocalReconstruction
+        >>> header = ismrmrd.xsd.ismrmrdHeader(
+        ...     experimentalConditions=ismrmrd.xsd.experimentalConditionsType(
+        ...         H1resonanceFrequency_Hz=123200000
+        ...     )
+        ... )
+        >>> sent = []
+        >>> with tempfile.TemporaryDirectory() as store:
+        ...     LocalReconstruction(store, store).run(header, [], sent.append)
+        False
+        >>> sent
+        ['pulserver: the header carries no pulserver_scan']
         """
         try:
             design = self.designs.resolve(header)

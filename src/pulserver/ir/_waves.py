@@ -73,6 +73,23 @@ def plan_waves(
     ValueError
         If the cache cannot be loaded, if neither layout fits, or if a
         segment instance cannot be loaded in time.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> cache = ir.convert(path, system)
+    >>> plan = ir.plan_waves(path, ir.WaveBudget(max_samples=4096, raster_us=4.0))
+    >>> plan["mode"]
+    'none'
+    >>> directory.cleanup()
     """
     seq_path = Path(seq_path)
     return require("plan_waves_from_cache")(

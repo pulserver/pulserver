@@ -813,11 +813,58 @@ def simulate(
     noise: ReceiveNoise | None = None,
     physiology: PhysiologicalField | None = None,
 ) -> list[np.ndarray]:
-    """Return every readout the cache beside a sequence file acquires of a phantom's tissue.
+    r"""Return every readout the cache beside a sequence file acquires of a phantom's tissue.
 
     One ``(coils, samples)`` complex64 array per readout, in play order,
     demodulated, as :class:`FourierPlayer` acquires them with the same
     arguments.
+
+    Parameters
+    ----------
+    seq_path : Path | str
+        The first file of the sequence's chain, beside its cache.
+    tissue : Tissue
+        The phantom's tissue.
+    cache_ext : str, default='.pseg'
+        The extension of the cache beside each file.
+    rotation : np.ndarray, default=None
+        ``(3, 3)`` rotation of the prescription from logical to physical axes;
+        the identity by default.
+    centre : np.ndarray, default=None
+        ``(3,)`` the prescription's centre along the physical axes, in m; the
+        isocentre by default.
+    device : torch.device | str, default=None
+        Where the engine runs.
+    motion : RigidMotion, default=None
+        How the subject moves.
+    girf : Girf, default=None
+        The gradients' impulse response.
+    noise : ReceiveNoise, default=None
+        Receive noise added to every readout.
+    physiology : PhysiologicalField, default=None
+        Frequency offset of the subject's physiology.
+
+    Returns
+    -------
+    list of np.ndarray
+        One ``(coils, samples)`` complex64 array per readout.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.host import DesignStore
+    >>> from pulserver.virtual import Console, Ellipse, Phantom
+    >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+    >>> store = tempfile.mkdtemp()
+    >>> block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"
+    >>> made = Console(plugins=[], limits=limits, store=store).design("generate", "gre2d", block)
+    >>> seq = DesignStore(store, made["scan"]).directory(made["design"]) / "sequence.seq"
+    >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)], coils=2)
+    >>> tissue = head.tissue(8e-3, field_t=3.0)
+    >>> from pulserver.virtual import simulate
+    >>> readouts = simulate(seq, tissue)
+    >>> len(readouts), readouts[0].shape[0], readouts[0].dtype
+    (16, 2, dtype('complex64'))
     """
     player = FourierPlayer(
         seq_path,

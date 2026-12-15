@@ -50,6 +50,12 @@ class MissingCalibration(RuntimeError):
     """No source holds a calibration the stream can use.
 
     The message names each source consulted and why it was rejected.
+
+    Examples
+    --------
+    >>> import pulserver.recon as recon
+    >>> issubclass(recon.MissingCalibration, RuntimeError)
+    True
     """
 
 
@@ -241,6 +247,37 @@ def coil_maps(
         If the unit's calibration k-space is of a non-Cartesian space, varies
         along an axis other than the partition and phase-encode axes, or the
         estimate returns maps on another grid than it was given.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import torch
+    >>> from types import SimpleNamespace as NS
+    >>> import pulserver.mrd as mrd
+    >>> import pulserver.recon as recon
+    >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+    >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+    >>> header = NS(
+    ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+    ...     acquisitionSystemInformation=NS(receiverChannels=4),
+    ... )
+    >>> context = recon.ReconContext.offline(header)
+    >>> bucket = mrd.AcquisitionBucket.from_arrays(
+    ...     np.ones((4, 4, 8), dtype=np.complex64),
+    ...     labels={"kspace_encode_step_1": np.arange(4)},
+    ... )
+    >>> buffer = recon.ReconBuffer(mrd.EncodingSpace.all_from_header(header)[0])
+    >>> for acquisition in bucket.acquisitions:
+    ...     buffer.add(acquisition)
+    >>> unit = recon.ReconData("imaging", data=buffer, ref=buffer)
+    >>> maps = recon.coil_maps(
+    ...     context, unit, estimate=lambda kspace: torch.ones_like(kspace)
+    ... )
+    >>> tuple(maps.shape)
+    (4, 4, 8)
+    >>> later = recon.ReconData("imaging", data=buffer)
+    >>> tuple(recon.coil_maps(context, later, estimate=None).shape)
+    (4, 4, 8)
     """
     import torch
 
@@ -406,8 +443,8 @@ class CoilCompression:
     Each slice location has a basis of its own, estimated from the first unit
     of that location and applied to every later unit of it, so a slice keeps
     the channels that see it whatever slice the stream opens with. With
-    ``by_slice`` false the stream has one basis for every location: the one
-    :meth:`pool` estimated, else that of the first unit. A basis consists of
+    ``by_slice`` false the stream has one basis for every location: that of
+    the first unit. A basis consists of
     the eigenvectors of the channel covariance over every placed sample of
     the calibration k-space, or of the imaging k-space where there is no
     calibration data (:func:`bartorch.tools.cc`), of which the ``n_virtual``
@@ -435,6 +472,34 @@ class CoilCompression:
         Virtual channels kept, at most the number of channels of the units.
     by_slice : bool, default=True
         Estimate a basis per slice location rather than one for the stream.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import torch
+    >>> from types import SimpleNamespace as NS
+    >>> import pulserver.mrd as mrd
+    >>> import pulserver.recon as recon
+    >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+    >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+    >>> header = NS(
+    ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+    ...     acquisitionSystemInformation=NS(receiverChannels=4),
+    ... )
+    >>> context = recon.ReconContext.offline(header)
+    >>> bucket = mrd.AcquisitionBucket.from_arrays(
+    ...     np.ones((4, 4, 8), dtype=np.complex64),
+    ...     labels={"kspace_encode_step_1": np.arange(4)},
+    ... )
+    >>> buffer = recon.ReconBuffer(mrd.EncodingSpace.all_from_header(header)[0])
+    >>> for acquisition in bucket.acquisitions:
+    ...     buffer.add(acquisition)
+    >>> unit = recon.ReconData("imaging", data=buffer, ref=buffer)
+    >>> compressed = recon.CoilCompression(2)(context, unit)
+    >>> compressed.data.kspace.shape
+    (2, 4, 8)
+    >>> context.coil_compression.n_virtual
+    2
     """
 
     def __init__(self, n_virtual: int, *, by_slice: bool = True) -> None:

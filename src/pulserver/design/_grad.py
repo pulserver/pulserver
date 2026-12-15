@@ -131,6 +131,24 @@ class GradRepetition:
     ValueError
         If the name is not a token, ``copies`` or ``groups`` is below one, or
         the period is shorter than the copies of every group.
+
+    Examples
+    --------
+    >>> import math
+    >>> import pypulseqpp as pp
+    >>> system = pp.Opts()
+    >>> seq = pp.Sequence(system)
+    >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+    >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+    >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+    ...     _ = seq.add_block(block)
+    >>> seq.set_definition("TR", [10e-3])
+    >>> from pulserver.design import GradRepetition
+    >>> repetition = GradRepetition.of(seq, "main", period=10e-3)
+    >>> repetition.name, repetition.period
+    ('main', 0.01)
+    >>> round(repetition.shape.peak)
+    1666667
     """
 
     name: str
@@ -193,6 +211,21 @@ class GradRepetition:
             ``None``, logged, where ``sequence`` cannot be segmented or the
             period cannot hold the copies: :meth:`GradLayout.of` leaves it
             out, and the check of the stored design costs its heating.
+
+        Examples
+        --------
+        >>> import math
+        >>> import pypulseqpp as pp
+        >>> system = pp.Opts()
+        >>> seq = pp.Sequence(system)
+        >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+        >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+        >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+        ...     _ = seq.add_block(block)
+        >>> seq.set_definition("TR", [10e-3])
+        >>> from pulserver.design import GradRepetition
+        >>> GradRepetition.of(seq, "main", period=10e-3, copies=1).shape.duration
+        0.00684
         """
         from . import _costs
 
@@ -246,6 +279,22 @@ class GradLayout:
     ------
     ValueError
         If two repetitions share a name.
+
+    Examples
+    --------
+    >>> import math
+    >>> import pypulseqpp as pp
+    >>> system = pp.Opts()
+    >>> seq = pp.Sequence(system)
+    >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+    >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+    >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+    ...     _ = seq.add_block(block)
+    >>> seq.set_definition("TR", [10e-3])
+    >>> from pulserver.design import GradLayout, GradRepetition
+    >>> layout = GradLayout.of([GradRepetition.of(seq, "main", period=10e-3)])
+    >>> [repetition.name for repetition in layout.repetitions]
+    ['main']
     """
 
     repetitions: tuple[GradRepetition, ...]
@@ -261,6 +310,24 @@ class GradLayout:
 
     @classmethod
     def of(cls, repetitions: Sequence[GradRepetition | None]) -> GradLayout | tuple[()]:
-        """Return the layout of the repetitions given, ``None`` left out; empty where none is given."""
+        """Return the layout of the repetitions given, ``None`` left out; empty where none is given.
+
+        Parameters
+        ----------
+        repetitions : sequence of GradRepetition or None
+            Typically the results of :meth:`GradRepetition.of`, in chain order.
+
+        Returns
+        -------
+        GradLayout or tuple
+            ``()``, the layout that states no estimate, where every item is
+            ``None`` or none is given.
+
+        Examples
+        --------
+        >>> from pulserver.design import GradLayout
+        >>> GradLayout.of([None])
+        ()
+        """
         kept = tuple(r for r in repetitions if r is not None)
         return cls(kept) if kept else ()

@@ -918,6 +918,50 @@ def call(name: str, **inputs: Any) -> tuple[int, str]:
     ``inputs`` the keyword arguments of :func:`list_protocol`,
     :func:`validate`, :func:`generate` or :func:`import_chain`. An exception a
     plugin raises is an ``ERROR`` reply like any other.
+
+    Parameters
+    ----------
+    name : str
+        ``list``, ``validate``, ``generate`` or ``import``.
+    **inputs
+        Keyword arguments of the call named.
+
+    Returns
+    -------
+    tuple of (int, str)
+        Exit status and the reply text.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from pulserver import host
+    >>> source = '''
+    ... import pypulseqpp as pp
+    ... from pulserver.design import Evaluation, IntParam, SequencePlugin
+    ... from pulserver.protocol import UIParam
+    ...
+    ... def delay(system=None, *, n_repetitions=4):
+    ...     seq = pp.Sequence(system)
+    ...     for _ in range(n_repetitions):
+    ...         seq.add_block(pp.make_delay(1e-3))
+    ...     return seq
+    ...
+    ... class Delay(SequencePlugin):
+    ...     app = delay
+    ...     protocol = {UIParam.NX: IntParam("n_repetitions", range_min=1, range_max=64)}
+    ...
+    ...     def evaluate(self, system, protocol):
+    ...         return Evaluation(protocol, 1e-3 * protocol.arguments["n_repetitions"])
+    ... '''
+    >>> with tempfile.TemporaryDirectory() as plugins:
+    ...     _ = (Path(plugins) / "delay.py").write_text(source)
+    ...     status, reply = host.call("list", plugins=plugins, plugin="delay")
+    ...     failed = host.call("list", plugins=plugins, plugin="absent")[0]
+    >>> status, reply.splitlines()[:3]
+    (0, ['PROTOCOL', '[Protocol]', 'nx: int|typein|4|1|64|1|'])
+    >>> failed
+    1
     """
     calls = {
         "list": list_protocol,

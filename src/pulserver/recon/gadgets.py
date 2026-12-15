@@ -100,12 +100,74 @@ class Prewhiten(Gadget):
     ValueError
         From a call, if the collected noise has at most as many samples as
         channels, or a readout does not have the channels of ``W``.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.Prewhiten()
+        >>> gadget.startup(context)
+        >>> for _ in range(2):
+        ...     noise = readout(rng.standard_normal((2, 16)))
+        ...     noise.setFlag(ismrmrd.ACQ_IS_NOISE_MEASUREMENT)
+        ...     _ = gadget(noise, noise.data)
+        >>> acquisition = readout(np.ones((2, 8)))
+        >>> gadget(acquisition, acquisition.data).shape
+        (2, 8)
+        >>> context.noise.matrix.shape
+        (2, 2)
     """
 
     def __init__(self, required: bool = False) -> None:
         self.required = required
 
     def startup(self, context):
+        """Begin a stream; take the exam's stored noise covariance when its coil labels are those of the header.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context; ``context.noise`` is reset.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.Prewhiten()
+        >>> gadget.startup(context)
+        >>> context.noise is None
+        True
+        """
         super().startup(context)
         self._noise: list[np.ndarray] = []
         self._dwell_us: float | None = None
@@ -138,6 +200,35 @@ class Prewhiten(Gadget):
         ------
         MissingCalibration
             If the stream has neither noise readouts nor a stored covariance.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.Prewhiten()
+        >>> gadget.startup(context)
+        >>> for _ in range(2):
+        ...     noise = readout(rng.standard_normal((2, 16)))
+        ...     noise.setFlag(ismrmrd.ACQ_IS_NOISE_MEASUREMENT)
+        ...     _ = gadget(noise, noise.data)
+        >>> gadget.publish()
+        >>> list(context.exam)
+        ['noise_covariance']
         """
         if self._noise:
             self._resolve()
@@ -259,6 +350,36 @@ class CompressChannels(Gadget):
     geometry : Callable or None
         Takes an encoding space to the ``(columns, fov)`` of its readout grid,
         ``fov`` in m, or ``None``.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.CompressChannels(1)
+        >>> gadget.startup(context)
+        >>> for line in range(3):
+        ...     acquisition = readout(rng.standard_normal((2, 8)))
+        ...     acquisition.idx.kspace_encode_step_1 = line
+        ...     given = gadget(acquisition, acquisition.data)
+        >>> [readout.shape for _, readout in given]
+        [(1, 8), (1, 8), (1, 8)]
+        >>> context.coil_compression.n_virtual
+        1
     """
 
     grid = None
@@ -323,6 +444,38 @@ class CompressChannels(Gadget):
         return self._on_spaces[key]
 
     def startup(self, context):
+        """Begin a stream with no readout held.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context; its header gives the k-space centre
+            line and slice count of each encoding space.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.CompressChannels(1)
+        >>> gadget.startup(context)
+        >>> gadget.release()
+        []
+        """
         super().startup(context)
         self._held: list[tuple[Any, np.ndarray]] = []
         self._held_calibrated: dict[int, set[int]] = {}
@@ -418,7 +571,44 @@ class CompressChannels(Gadget):
         return self.release() if ends else None
 
     def release(self) -> list[tuple[Any, np.ndarray]]:
-        """Return the readouts held, projected onto the basis they give, in the order they arrived."""
+        """Return the readouts held, projected onto the basis they give, in the order they arrived.
+
+        Returns
+        -------
+        list of tuple
+            ``(acquisition, readout)`` with ``n_virtual`` channels; empty when
+            none is held.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.CompressChannels(1)
+        >>> gadget.startup(context)
+        >>> for line in range(2):
+        ...     acquisition = readout(rng.standard_normal((2, 8)))
+        ...     acquisition.idx.kspace_encode_step_1 = line
+        ...     held = gadget(acquisition, acquisition.data)
+        >>> held is None
+        True
+        >>> [readout.shape for _, readout in gadget.release()]
+        [(1, 8), (1, 8)]
+        """
         if not self._held and not self._queued:
             return []
         basis = self.context.coil_compression or self._basis()
@@ -498,6 +688,30 @@ class AsymmetricEcho(Gadget):
     ``center_sample`` is centred.
 
     This is Gadgetron's ``AsymmetricEchoAdjustROGadget``.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> acquisition = readout(np.ones((2, 8)), center_sample=2)
+        >>> filled = recon.AsymmetricEcho()(acquisition, acquisition.data)
+        >>> filled.shape, acquisition.discard_pre, acquisition.center_sample
+        ((2, 12), 4, 6)
     """
 
     def __call__(self, acquisition: Any, data: np.ndarray) -> np.ndarray:
@@ -537,9 +751,70 @@ class RemoveReadoutOversampling(Gadget):
     ------
     ValueError
         From a call, if a readout to be cropped is not a centred full echo.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> oversampled = NS(matrixSize=xyz(16, 4, 1), fieldOfView_mm=xyz(400.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=oversampled, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.RemoveReadoutOversampling()
+        >>> gadget.startup(context)
+        >>> acquisition = readout(np.ones((2, 16)), center_sample=8)
+        >>> gadget(acquisition, acquisition.data).shape
+        (2, 8)
     """
 
     def startup(self, context):
+        """Read the readout oversampling of each encoding space from the header.
+
+        The ratio is that of the encoded to the reconstructed field of view
+        along the readout; 1 where either is not stated.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> oversampled = NS(matrixSize=xyz(16, 4, 1), fieldOfView_mm=xyz(400.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=oversampled, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.RemoveReadoutOversampling()
+        >>> gadget.startup(context)
+        >>> gadget.oversampling
+        [2.0]
+        """
         super().startup(context)
         encodings = getattr(context.header, "encoding", None) or ()
         self.oversampling = [_oversampling(encoding) for encoding in encodings]

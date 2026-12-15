@@ -121,6 +121,14 @@ class Evaluation:
         The periods of the design a scanner may lengthen
         (:class:`DesignPeriod`), each at most once by name; ``()``, the
         default, states none.
+
+    Examples
+    --------
+    >>> from pulserver.design import Evaluation, Protocol, TimeParam
+    >>> from pulserver.protocol import UIParam
+    >>> protocol = Protocol({UIParam.TE: TimeParam("te")}, {UIParam.TE: 0.008})
+    >>> Evaluation(protocol, duration=12.5, info="shortest TE").duration
+    12.5
     """
 
     protocol: Protocol
@@ -264,6 +272,25 @@ class SequencePlugin:
         entry of an option.
     TypeError
         When a subclass is defined with a class as ``app``.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import Evaluation, SequencePlugin, TimeParam
+    >>> from pulserver.protocol import UIParam
+    >>> def app(system, te=8e-3):
+    ...     seq = pp.Sequence(system)
+    ...     seq.add_block(pp.make_delay(te))
+    ...     return seq
+    >>> class Plugin(SequencePlugin):
+    ...     app = app
+    ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+    ...
+    ...     def evaluate(self, system, protocol):
+    ...         return Evaluation(protocol, self.app(system, **protocol.arguments).duration()[0])
+    >>> reply = Plugin().validate(pp.Opts(), {UIParam.TE: 5000})
+    >>> reply.valid, reply.duration, reply.values[UIParam.TE]
+    (True, 0.005, 5000)
     """
 
     app: ClassVar[Callable[..., Any]]
@@ -310,6 +337,29 @@ class SequencePlugin:
         ``None``. The ``PRESCRIPTION`` entries of :mod:`pulserver.protocol`
         follow the declared ones, not editable in the UI: the offset at zero
         (mm), the rotation at the identity.
+
+        Returns
+        -------
+        dict
+            :class:`~pulserver.protocol.Parameter` by key, in the order the
+            interpreter lists them.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     app = app
+        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> listing = plugin.listing()
+        >>> listing[UIParam.TE].value, listing[UIParam.TE].unit
+        (8000, 'us')
         """
         defaults = self._defaults()
         listing = {
@@ -360,6 +410,24 @@ class SequencePlugin:
         -------
         Evaluation or None
             The protocol to show back, the scan time and a note.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     app = app
+        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> from pulserver.design import Protocol
+        >>> protocol = Protocol.from_wire(plugin.protocol, {UIParam.TE: 5000}, system)
+        >>> plugin.evaluate(system, protocol).protocol is protocol
+        True
         """
         return Evaluation(protocol)
 
@@ -383,6 +451,24 @@ class SequencePlugin:
         pypulseqpp.Sequence or list of pypulseqpp.Sequence
             A sequence, or a chain of them, prescans first and the main
             sequence last.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     app = app
+        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> from pulserver.design import Protocol
+        >>> protocol = Protocol.from_wire(plugin.protocol, {UIParam.TE: 5000}, system)
+        >>> plugin.generate(system, protocol).duration()[0]
+        0.005
         """
         return self.app(system, **protocol.arguments)
 
@@ -420,12 +506,44 @@ class SequencePlugin:
         :meth:`evaluate` as its ``exam`` argument where it takes one, and read
         with :func:`load_exam`.
 
+        Parameters
+        ----------
+        system : pypulseqpp.Opts
+            The scanner limits the sequence is designed under.
+        request : Mapping[ProtocolKey, Any]
+            Wire values by key; keys it omits keep their initial values.
+        exam : Path or str, optional
+            Directory of the current exam's cache.
+
+        Returns
+        -------
+        Validation
+            The evaluated protocol in wire values, scan time, note and
+            layouts where valid; the request and the reason where not.
+
         Raises
         ------
         ValueError
             If the declared entries are inconsistent with the sequence function, as
             :meth:`listing` reports; this is a defect of the plugin and not of
             the request.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     app = app
+        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> reply = plugin.validate(system, {UIParam.TE: 5000})
+        >>> reply.valid, reply.values[UIParam.TE]
+        (True, 5000)
         """
         return self._validated(system, request, exam)[0]
 
@@ -458,6 +576,17 @@ class SequencePlugin:
         passed to :meth:`evaluate` and :meth:`generate` as :meth:`validate`
         passes it.
 
+        Parameters
+        ----------
+        system : pypulseqpp.Opts
+            The scanner limits the sequence is designed under.
+        request : Mapping[ProtocolKey, Any]
+            Wire values by key, as :meth:`validate` takes them.
+        directory : Path or str
+            Existing directory the files are written into.
+        exam : Path or str, optional
+            Directory of the current exam's cache.
+
         Returns
         -------
         Validation
@@ -470,6 +599,26 @@ class SequencePlugin:
         ------
         TypeError
             If ``app`` returns neither a sequence nor a list of them.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     app = app
+        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as directory:
+        ...     reply, paths = plugin.design(system, {UIParam.TE: 5000}, directory)
+        ...     written = [os.path.basename(path) for path in paths]
+        >>> reply.valid, written
+        (True, ['sequence.seq'])
         """
         validation, paths, _ = self._design(system, request, directory, exam)
         return validation, paths
@@ -621,6 +770,24 @@ def load_exam(exam: Path | str) -> MutableMapping[Hashable, Any]:
     :class:`~pulserver.recon.ExamCache` over ``exam``. A key no
     reconstruction stored raises ``KeyError``. The values are those of the
     series that measured them, on their own grid.
+
+    Parameters
+    ----------
+    exam : Path or str
+        Directory of the exam's cache.
+
+    Returns
+    -------
+    MutableMapping
+        The cache; reads and writes go to ``exam``.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.design import load_exam
+    >>> with tempfile.TemporaryDirectory() as directory:
+    ...     "b0_map" in load_exam(directory)
+    False
     """
     from ..recon import ExamCache
 
@@ -764,6 +931,18 @@ def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> Sequenc
     defaults, by option name; the module is executed again for each load, so
     each combination of options is a plugin of its own.
 
+    Parameters
+    ----------
+    path : Path
+        The plugin file.
+    options : Mapping[str, Any], optional
+        Option values by name.
+
+    Returns
+    -------
+    SequencePlugin
+        An instance of the plugin class the file defines.
+
     Raises
     ------
     ValueError
@@ -771,6 +950,27 @@ def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> Sequenc
     OptionError
         If ``options`` names an option the plugin does not declare, or gives
         one a value it does not take.
+
+    Examples
+    --------
+    >>> import pathlib, tempfile
+    >>> from pulserver.design import load_plugin
+    >>> source = '''
+    ... import pypulseqpp as pp
+    ... from pulserver.design import SequencePlugin
+    ...
+    ... def app(system):
+    ...     return pp.Sequence(system)
+    ...
+    ... class Empty(SequencePlugin):
+    ...     app = app
+    ... '''
+    >>> with tempfile.TemporaryDirectory() as directory:
+    ...     file = pathlib.Path(directory) / "empty.py"
+    ...     _ = file.write_text(source)
+    ...     plugin = load_plugin(file)
+    >>> type(plugin).__name__
+    'Empty'
     """
     path = Path(path)
     from .._site_packages import requirements

@@ -357,6 +357,20 @@ class ReconProxy(_Listener):
     ------
     ValueError
         If the proxy neither forwards nor has a plugin directory.
+
+    Examples
+    --------
+    A proxy that forwards starts no worker; one that reconstructs locally
+    starts a warm worker process.
+
+    >>> import tempfile
+    >>> from pulserver.proxy import ReconProxy
+    >>> with tempfile.TemporaryDirectory() as store:
+    ...     proxy = ReconProxy(store, forward=("127.0.0.1", 9100))
+    ...     workers = proxy.workers
+    ...     proxy.close()
+    >>> workers is None
+    True
     """
 
     def __init__(
@@ -404,7 +418,16 @@ class ReconProxy(_Listener):
         self.workers, self.exams, self.queue = local.workers, local.exams, local.queue
 
     def close(self) -> None:
-        """Stop accepting clients, wait for running series and release the spares."""
+        """Stop accepting clients, wait for running series and release the spares.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.proxy import ReconProxy
+        >>> with tempfile.TemporaryDirectory() as store:
+        ...     proxy = ReconProxy(store, forward=("127.0.0.1", 9100))
+        ...     proxy.close()
+        """
         self._close_listener()
         self._reconstruction.close()
 
@@ -498,6 +521,15 @@ class ReconServer(_Listener):
         The current exam and its directory.
     queue : Path
         The queue directory.
+
+    Examples
+    --------
+    The constructor starts a warm worker process, which a doctest does not.
+
+    >>> from pulserver.proxy import ReconServer
+    >>> server = ReconServer("/opt/pulserver/recon", slots=2)  # doctest: +SKIP
+    >>> port = server.bind()  # doctest: +SKIP
+    >>> server.close()  # doctest: +SKIP
     """
 
     def __init__(
@@ -528,7 +560,14 @@ class ReconServer(_Listener):
         self.workers, self.exams, self.queue = local.workers, local.exams, local.queue
 
     def close(self) -> None:
-        """Stop accepting clients, wait for running series and release the spares."""
+        """Stop accepting clients, wait for running series and release the spares.
+
+        Examples
+        --------
+        >>> from pulserver.proxy import ReconServer
+        >>> server = ReconServer("/opt/pulserver/recon")  # doctest: +SKIP
+        >>> server.close()  # doctest: +SKIP
+        """
         self._close_listener()
         self._reconstruction.close()
 

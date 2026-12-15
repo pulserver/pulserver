@@ -176,6 +176,42 @@ def echo_train_layout(
     shot ``i``'s length plays at ``rms_deg[i]`` but the second, which plays
     at the peak above, so the layout states both the energy and the largest
     angle.
+
+    Parameters
+    ----------
+    train : pypulseqpp.Sequence
+        One train as long as the longest, startup echoes included.
+    lengths : sequence of int
+        Acquired echoes of each shot.
+    times : sequence of float
+        TR of each shot, in seconds.
+    peak_deg : float, optional
+        Largest refocusing angle a later pulse plays at, in degrees.
+    rms_deg : sequence of float, optional
+        Root mean square refocusing angle of each shot, in degrees.
+
+    Returns
+    -------
+    RfLayout
+        The layout of the shot of most RF energy over its TR; its period is
+        that shot's TR.
+
+    Examples
+    --------
+    >>> import math
+    >>> import pypulseqpp as pp
+    >>> from pulserver.tools import echo_train_layout
+    >>> system = pp.Opts()
+    >>> train = pp.Sequence(system)
+    >>> _ = train.add_block(
+    ...     pp.make_block_pulse(math.pi / 2, duration=1e-3, system=system, use="excitation")
+    ... )
+    >>> for _echo in range(4):
+    ...     pulse = pp.make_block_pulse(math.pi, duration=1e-3, system=system, use="refocusing")
+    ...     _ = train.add_block(pulse, pp.make_delay(2e-3))
+    >>> layout = echo_train_layout(train, lengths=[3, 2], times=[0.1, 0.1])
+    >>> layout.period, len(layout.instances.definition)
+    (0.1, 5)
     """
     base = RfLayout.of(train, period=float(times[0]))
     instances = base.instances

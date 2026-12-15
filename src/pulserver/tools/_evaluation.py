@@ -53,6 +53,27 @@ def edge_arguments(args: dict[str, Any], *axes: str) -> dict[str, Any]:
     designed. The
     lattice is whole: no calibration region, partial Fourier or CAIPI shift
     drops or moves a line of it.
+
+    Parameters
+    ----------
+    args : dict
+        The arguments of the full design; ``n_<axis>`` is the matrix along each
+        axis, and ``caipi_shift`` and ``sampling`` are reset where present.
+    *axes : str
+        The phase-encoding axes, such as ``"y"`` and ``"z"``.
+
+    Returns
+    -------
+    dict
+        Per axis the undersampling ``r<axis>`` that leaves the centre line and
+        the first line, no calibration lines ``n_acs_<axis>`` and
+        ``partial_fourier_<axis>`` of 1; to be merged over ``args``.
+
+    Examples
+    --------
+    >>> from pulserver.tools import edge_arguments
+    >>> edge_arguments({"n_y": 64, "n_z": 32}, "y", "z")
+    {'ry': 32, 'n_acs_y': 0, 'partial_fourier_y': 1.0, 'rz': 16, 'n_acs_z': 0, 'partial_fourier_z': 1.0}
     """
     one: dict[str, Any] = {}
     for axis in axes:
@@ -152,7 +173,28 @@ _ACHIEVED: dict[ProtocolKey, Callable[[pp.Sequence], float]] = {
 
 
 def pixel_bandwidth(main: pp.Sequence) -> float:
-    """Return the pixel bandwidth in Hz of ``main``: the inverse of the window of its first ADC event outside a navigator."""
+    """Return the pixel bandwidth in Hz of ``main``: the inverse of the window of its first ADC event outside a navigator.
+
+    Parameters
+    ----------
+    main : pypulseqpp.Sequence
+        The designed main sequence.
+
+    Returns
+    -------
+    float
+        Receive bandwidth across one readout pixel, in Hz.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.tools import pixel_bandwidth
+    >>> system = pp.Opts()
+    >>> seq = pp.Sequence(system)
+    >>> _ = seq.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
+    >>> round(pixel_bandwidth(seq), 2)
+    1953.12
+    """
     samples, dwell = first_readout(main)
     return 1.0 / (samples * dwell)
 
@@ -167,6 +209,40 @@ def achieved(plugin: SequencePlugin, main: pp.Sequence) -> dict[ProtocolKey, flo
     thickness is its ``SliceThickness`` definition, and the requested one where
     it states none; a 3D sequence's is its slab, the ``z`` of its ``FOV``
     definition, over its locations, the ``z`` of its ``Matrix``.
+
+    Parameters
+    ----------
+    plugin : SequencePlugin
+        The plugin whose ``protocol`` names the entries to report.
+    main : pypulseqpp.Sequence
+        The designed main sequence.
+
+    Returns
+    -------
+    dict
+        Achieved value by key, for the ``TE``, ``TR``, ``BANDWIDTH`` and
+        ``SLICE_THICKNESS`` entries the plugin declares: seconds, seconds, Hz
+        and metres.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import SequencePlugin, TimeParam
+    >>> from pulserver.protocol import UIParam
+    >>> from pulserver.tools import achieved
+    >>> system = pp.Opts()
+    >>> main = pp.Sequence(system)
+    >>> main.set_definition("TE", [5e-3])
+    >>> main.set_definition("TR", [20e-3])
+    >>> _ = main.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
+    >>> def app(system):
+    ...     return main
+    >>> class Plugin(SequencePlugin):
+    ...     app = app
+    ...     protocol = {UIParam.TE: TimeParam("te"), UIParam.TR: TimeParam("tr")}
+    >>> values = achieved(Plugin(), main)
+    >>> values[UIParam.TE], values[UIParam.TR]
+    (0.005, 0.02)
     """
     values = {
         key: read(main) for key, read in _ACHIEVED.items() if key in plugin.protocol
@@ -235,10 +311,55 @@ def heaviest_encoding(
     The rescaled train is a new sequence, of the timing and RF of ``repetition``,
     which is left as designed.
 
+    Parameters
+    ----------
+    repetition : pypulseqpp.Sequence
+        One train as designed, one ADC block per echo.
+    views : callable
+        Returns the views of every train of the scan, one list per train.
+    n_y, n_z : int
+        Matrix along the two phase-encoding axes; the encodes are normalized
+        to ``[-1, 1)`` about ``n // 2``.
+    encodes : tuple of int
+        Block offsets from each ADC block at which a phase encode plays.
+    units_from : tuple of pypulseqpp.Sequence, default=()
+        Further designs of the same sequence function whose ``LIN`` and
+        ``PAR`` labels let more shapes of encode be read.
+    key : str, optional
+        What the trains depend on, under which a warm design server keeps the
+        heaviest one; ``None`` keeps nothing.
+
+    Returns
+    -------
+    pypulseqpp.Sequence
+        The rescaled train, with the definitions of ``repetition``.
+
     Raises
     ------
     ValueError
         If a train holds more views than ``repetition`` has echoes.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.tools import heaviest_encoding
+    >>> system = pp.Opts()
+    >>> n_y = 8
+    >>> train = pp.Sequence(system)
+    >>> for line in (5, 6):
+    ...     ky = (line - n_y // 2) / (n_y / 2)
+    ...     encode = pp.make_trapezoid(
+    ...         channel="y", amplitude=ky * 1e5, flat_time=1e-3, rise_time=1e-4, system=system
+    ...     )
+    ...     _ = train.add_block(encode)
+    ...     _ = train.add_block(
+    ...         pp.make_adc(num_samples=64, dwell=4e-6, system=system),
+    ...         pp.make_label("LIN", "SET", line),
+    ...     )
+    >>> views = lambda: [[(5, 0), (6, 0)], [(0, 0), (1, 0)]]
+    >>> heaviest = heaviest_encoding(train, views, n_y=n_y, n_z=1, encodes=(-1,))
+    >>> [round(heaviest.get_block(i).gy.amplitude) for i in (1, 3)]
+    [-100000, -75000]
     """
     read: dict[tuple, list[tuple[Any, float]]] = {}
     for designed in (repetition, *units_from):
@@ -468,6 +589,26 @@ def dummies(args: dict[str, Any], repetition_s: float) -> int:
     state within 1 % at a repetition every ``repetition_s``
     (:func:`pypulseqpp.sequences.steady_state_dummies`), at its flip angle or,
     without one, a spin echo's 90 degrees.
+
+    Parameters
+    ----------
+    args : dict
+        The arguments of the full design: ``n_dummy`` and ``flip_angle_deg``.
+    repetition_s : float
+        The repetition time in seconds.
+
+    Returns
+    -------
+    int
+        The number of dummy repetitions.
+
+    Examples
+    --------
+    >>> from pulserver.tools import dummies
+    >>> dummies({"n_dummy": 4}, 10e-3)
+    4
+    >>> dummies({"n_dummy": None, "flip_angle_deg": 15.0}, 5e-3) > 0
+    True
     """
     if args.get("n_dummy") is not None:
         return int(args["n_dummy"])

@@ -190,6 +190,22 @@ class SequenceTable:
         The definitions the chain's files list in ``ReconParameters``
         (:func:`pulserver.design.recon_parameters`), by name, their values as
         written; a later file's value replaces an earlier one's.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver.proxy import SequenceTable
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> table = SequenceTable.read(path)
+    >>> len(table), table.spaces[0].matrix
+    (8, (32, 8, 1))
+    >>> directory.cleanup()
     """
 
     counters: dict[str, np.ndarray]
@@ -215,6 +231,31 @@ class SequenceTable:
         """Return the k-space position of each sample of one readout, in 1/m.
 
         ``(3, num_samples)``, absolute, with block rotations applied.
+
+        Parameters
+        ----------
+        index : int
+            Readout, in play order.
+
+        Returns
+        -------
+        numpy.ndarray
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import pypulseqpp as pp
+        >>> from pypulseqpp import sequences
+        >>> from pulserver.proxy import SequenceTable
+        >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+        >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+        >>> directory = tempfile.TemporaryDirectory()
+        >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+        >>> table = SequenceTable.read(path)
+        >>> table.readout_k(0).shape
+        (3, 64)
+        >>> directory.cleanup()
         """
         last = self._last_k
         if last and last[0] == index:
@@ -279,6 +320,32 @@ class SequenceTable:
         states no matrix size or field of view is on the grid of its file's
         imaging space, so its readouts carry the phase of the readouts they
         navigate; any other such space is at zero.
+
+        Parameters
+        ----------
+        index : int
+            Readout, in play order.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(3,)`` offset along the logical readout, phase and slice axes.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import pypulseqpp as pp
+        >>> from pypulseqpp import sequences
+        >>> from pulserver.proxy import SequenceTable
+        >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+        >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+        >>> directory = tempfile.TemporaryDirectory()
+        >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+        >>> table = SequenceTable.read(path)
+        >>> table.grid_offset_m(0).shape
+        (3,)
+        >>> directory.cleanup()
         """
         return self._grid_offsets[int(self.encoding_space[index])]
 
@@ -311,6 +378,37 @@ class SequenceTable:
         the sequence file stores is not applied: Pulseq carries a shift
         computed at design time there, and the shift applied is the
         converted one. None when nothing is applied.
+
+        Parameters
+        ----------
+        index : int
+            Readout, in play order.
+        fov_offset_m : array_like, default=None
+            Position of the object along the logical readout, phase and slice
+            axes, in m; the converted shift when None.
+
+        Returns
+        -------
+        numpy.ndarray or None
+            One phase per sample, in rad.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import pypulseqpp as pp
+        >>> from pypulseqpp import sequences
+        >>> from pulserver.proxy import SequenceTable
+        >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+        >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+        >>> directory = tempfile.TemporaryDirectory()
+        >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+        >>> table = SequenceTable.read(path)
+        >>> table.readout_phase_modulation(0) is None
+        True
+        >>> table.readout_phase_modulation(0, (0.0, 0.0, 0.01)).shape
+        (64,)
+        >>> directory.cleanup()
         """
         converted = np.asarray(self.fov_offset_m, dtype=np.float64)
         moved = (
@@ -330,12 +428,40 @@ class SequenceTable:
     ) -> SequenceTable:
         """Tabulate the ``NextSequence`` chain starting at a sequence file.
 
+        Parameters
+        ----------
+        path : Path | str
+            The first file of the chain.
+        fov_offset_m : tuple of float, default=(0.0, 0.0, 0.0)
+            Field-of-view shift the chain was converted at, in m, recorded as
+            :attr:`fov_offset_m`.
+
+        Returns
+        -------
+        SequenceTable
+
         Raises
         ------
         FileNotFoundError
             If a file of the chain does not exist.
         ValueError
             If the chain names a file it has already played.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import pypulseqpp as pp
+        >>> from pypulseqpp import sequences
+        >>> from pulserver.proxy import SequenceTable
+        >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+        >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+        >>> directory = tempfile.TemporaryDirectory()
+        >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+        >>> table = SequenceTable.read(path)
+        >>> table.sequence_parameters["TE"]
+        [8.0]
+        >>> directory.cleanup()
         """
         parts: list[dict[str, Any]] = []
         files: list[ReadoutTable] = []
@@ -576,6 +702,45 @@ def enrich_header(header: Any, table: SequenceTable) -> None:
     per volume (:func:`pulserver.mrd.diffusion_table`). Each recon parameter
     of the table becomes a user parameter string of its name, and
     :func:`acceleration_per_solve` the ``ACCELERATION_PER_SOLVE`` one.
+
+    Parameters
+    ----------
+    header : ismrmrd.xsd.ismrmrdHeader
+        Parsed MRD header; modified in place.
+    table : SequenceTable
+        Readouts of the chain the series was played from.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver.proxy import SequenceTable
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> table = SequenceTable.read(path)
+    >>> import ismrmrd.xsd
+    >>> space = (
+    ...     "<matrixSize><x>1</x><y>1</y><z>1</z></matrixSize>"
+    ...     "<fieldOfView_mm><x>1</x><y>1</y><z>1</z></fieldOfView_mm>"
+    ... )
+    >>> document = (
+    ...     '<ismrmrdHeader xmlns="http://www.ismrm.org/ISMRMRD">'
+    ...     "<experimentalConditions><H1resonanceFrequency_Hz>123200000"
+    ...     "</H1resonanceFrequency_Hz></experimentalConditions>"
+    ...     f"<encoding><encodedSpace>{space}</encodedSpace>"
+    ...     f"<reconSpace>{space}</reconSpace><encodingLimits/>"
+    ...     "<trajectory>cartesian</trajectory></encoding></ismrmrdHeader>"
+    ... )
+    >>> header = ismrmrd.xsd.CreateFromDocument(document)
+    >>> from pulserver.proxy import enrich_header
+    >>> enrich_header(header, table)
+    >>> header.encoding[0].encodedSpace.matrixSize.y
+    8
+    >>> directory.cleanup()
     """
     _set_user_string(header, ENRICHED, "1")
     _set_user_string(
@@ -700,10 +865,45 @@ def enrich_acquisition(
     the longest readout of the scan, its own samples first: it is cut to the
     row's count.
 
+    Parameters
+    ----------
+    acquisition : ismrmrd.Acquisition
+        A received readout; modified in place.
+    table : SequenceTable
+        Readouts of the chain the series was played from.
+    index : int
+        Row of ``table`` the acquisition is, in play order.
+    fov_offset_m : array_like, default=None
+        Position of the object along the logical readout, phase and slice
+        axes, in m, as for :meth:`SequenceTable.readout_phase_modulation`.
+
     Raises
     ------
     ValueError
         If the acquisition has fewer samples than the row.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver.proxy import SequenceTable
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> table = SequenceTable.read(path)
+    >>> import ismrmrd
+    >>> import numpy as np
+    >>> from pulserver.proxy import enrich_acquisition
+    >>> acquisition = ismrmrd.Acquisition.from_array(
+    ...     np.ones((2, int(table.num_samples[0])), np.complex64)
+    ... )
+    >>> enrich_acquisition(acquisition, table, 0)
+    >>> acquisition.sample_time_us, acquisition.center_sample
+    (10.0, 32)
+    >>> directory.cleanup()
     """
     count = int(table.num_samples[index])
     if int(acquisition.number_of_samples) > count:

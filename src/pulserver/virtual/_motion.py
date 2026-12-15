@@ -104,6 +104,35 @@ class RigidMotion:
         ``duration_s``, so the pose is a Markov jump process. Each move adds
         to the pose a translation and a rotation vector whose components are
         normal, of standard deviations ``translation_m`` and ``rotation_rad``.
+
+        Parameters
+        ----------
+        rate_hz : float
+            Mean number of moves a second.
+        translation_m : float
+            Standard deviation of each translation component, in m.
+        rotation_rad : float
+            Standard deviation of each rotation-vector component, in rad.
+        duration_s : float
+            Time over which moves are drawn, in s; the subject
+            holds its last pose after it.
+        centre : Sequence[float], default=(0.0, 0.0, 0.0)
+            The point the rotations turn about, in m.
+        seed : int, default=0
+            Seed of the moves.
+
+        Returns
+        -------
+        RigidMotion
+            Starting at 0 s.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import RigidMotion
+        >>> motion = RigidMotion.jumps(1.0, 1e-3, 0.01, duration_s=10.0, seed=1)
+        >>> rotation, shift = motion.transform(5.0)
+        >>> rotation.shape, shift.shape
+        ((3, 3), (3,))
         """
         rng = np.random.default_rng(seed)
         times = np.cumsum(rng.exponential(1.0 / rate_hz, int(rate_hz * duration_s) + 8))
@@ -122,11 +151,31 @@ class RigidMotion:
     def transform(self, t: float) -> tuple[np.ndarray, np.ndarray]:
         """Return ``(R, shift)``, with which the point ``p`` at rest lies at ``R @ p + shift`` at ``t``.
 
+        Parameters
+        ----------
+        t : float
+            Time, in s from the start of the scan.
+
+        Returns
+        -------
+        R : np.ndarray
+            ``(3, 3)`` rotation.
+        shift : np.ndarray
+            ``(3,)`` translation, in m.
+
         Raises
         ------
         ValueError
             If ``start`` is ``'imaging'``, or ``R`` is not a ``(3, 3)``
             rotation.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import RigidMotion
+        >>> drift = RigidMotion(offset=lambda t: [0.0, 0.0, 1e-3 * t])
+        >>> rotation, shift = drift.transform(2.0)
+        >>> shift.tolist()
+        [0.0, 0.0, 0.002]
         """
         if isinstance(self.start, str):
             raise ValueError(

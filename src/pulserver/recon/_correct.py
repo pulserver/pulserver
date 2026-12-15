@@ -351,6 +351,20 @@ class Corrections:
         The stream's header.
     kspace_filter, gradient_unwarp, intensity_correction : bool, default=True
         Each step where the header states no recon parameter for it.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> corrections.filtered(image).shape
+        (16, 16)
+        >>> corrections.applied()
+        ['FERMI']
     """
 
     def __init__(
@@ -396,7 +410,32 @@ class Corrections:
         )
 
     def filtered(self, image: Any, axes: tuple[int, ...] | None = None) -> Any:
-        """Return ``image`` Fermi filtered (:func:`fermi_filtered`) where the filter is on; ``image`` itself otherwise or where it fails."""
+        """Return ``image`` Fermi filtered (:func:`fermi_filtered`) where the filter is on; ``image`` itself otherwise or where it fails.
+
+        Parameters
+        ----------
+        image : array_like
+            Complex image, the last axes the image plane or volume.
+        axes : tuple of int, default=None
+            Axes the filter acts over; ``None`` is :func:`fermi_filtered`'s default.
+
+        Returns
+        -------
+        array_like
+            The filtered image, of the shape of ``image``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> corrections.filtered(image).shape
+        (16, 16)
+        """
         if not self.kspace_filter:
             return image
         start = time.perf_counter()
@@ -414,7 +453,36 @@ class Corrections:
         return filtered
 
     def unwarped(self, image: Any, context: Any, data: Any, planes: Any = None) -> Any:
-        """Return ``image`` corrected for gradient nonlinearity (:func:`gradient_unwarped`, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream."""
+        """Return ``image`` corrected for gradient nonlinearity (:func:`gradient_unwarped`, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream.
+
+        Parameters
+        ----------
+        image : array_like
+            Reconstructed image.
+        context : ReconContext
+            Scan context; its header states the coil table.
+        data : ReconData
+            The unit the image was reconstructed from, for its geometry.
+        planes : Any, default=None
+            Per-plane geometries of a stack of slices, as :func:`gradient_unwarped` takes them.
+
+        Returns
+        -------
+        array_like
+            The corrected image; ``image`` itself where the correction is off.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> corrections.unwarped(image, None, None) is image
+        True
+        """
         if not self.gradient_unwarp:
             return image
         start = time.perf_counter()
@@ -431,13 +499,61 @@ class Corrections:
     def intensity_corrected(
         self, results: Any, data: Any, by_plane: bool = False
     ) -> Any:
-        """Return ``results`` with their magnitude images divided by the receive field (:class:`IntensityCorrection`, of each plane where ``by_plane``) where the correction is on."""
+        """Return ``results`` with their magnitude images divided by the receive field (:class:`IntensityCorrection`, of each plane where ``by_plane``) where the correction is on.
+
+        Parameters
+        ----------
+        results : Any
+            :class:`~pulserver.recon.ReconResult` objects, or a sequence of them.
+        data : ReconData
+            The unit the results were reconstructed from.
+        by_plane : bool, default=False
+            Fit the field of each plane of a stack of slices on its own.
+
+        Returns
+        -------
+        Any
+            ``results`` with the magnitude images corrected; ``results`` itself
+            where the correction is off.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> results = [recon.ReconResult(np.ones((4, 4)))]
+        >>> corrections.intensity_corrected(results, None) is results
+        True
+        """
         if self.intensity is None:
             return results
         return self.intensity(results, data, by_plane)
 
     def applied(self) -> list[str]:
-        """Return the history tags of the steps applied since the last call, in order, and forget them."""
+        """Return the history tags of the steps applied since the last call, in order, and forget them.
+
+        Returns
+        -------
+        list of str
+            Each tag once, in the order first applied.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> _ = corrections.filtered(image)
+        >>> corrections.applied(), corrections.applied()
+        (['FERMI'], [])
+        """
         applied, self._applied = list(dict.fromkeys(self._applied)), []
         return applied
 
@@ -448,6 +564,28 @@ class Corrections:
         logging format with ``args``, is logged as each correction's own line
         is: at ``INFO`` the first time the tag runs in the stream, at
         ``DEBUG`` after.
+
+        Parameters
+        ----------
+        tag : str
+            History tag of the step.
+        message : str
+            Logging format string.
+        *args
+            Arguments of ``message``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> corrections.ran("EPI", "susceptibility corrected in %.1f s", 0.2)
+        >>> corrections.applied()
+        ['EPI']
         """
         self._ran(tag, message, *args)
 

@@ -62,6 +62,19 @@ def localizer(
         Slab thickness, in metres.
     centre : Sequence[float], default=(0.0, 0.0, 0.0)
         Physical point the three planes cross at, in metres.
+
+    Returns
+    -------
+    list of pydicom.Dataset
+        The axial, coronal and sagittal images, in that order.
+
+    Examples
+    --------
+    >>> from pulserver.virtual import Ellipse, Phantom, localizer
+    >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))])
+    >>> images = localizer(head, field_t=3.0, matrix=16)
+    >>> len(images), images[0].Rows, images[0].Columns
+    (3, 16, 16)
     """
     header = ismrmrd.xsd.ismrmrdHeader(
         experimentalConditions=ismrmrd.xsd.experimentalConditionsType(

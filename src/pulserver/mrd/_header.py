@@ -159,6 +159,29 @@ class EncodingSpace:
         ------
         IndexError
             If the header describes no such encoding space.
+
+        Returns
+        -------
+        EncodingSpace
+
+        Examples
+        --------
+        >>> from types import SimpleNamespace as NS
+        >>> from pulserver.mrd import EncodingSpace
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> header = NS(
+        ...     acquisitionSystemInformation=NS(receiverChannels=4),
+        ...     encoding=[
+        ...         NS(
+        ...             encodedSpace=NS(matrixSize=xyz(64, 32, 1)),
+        ...             reconSpace=NS(matrixSize=xyz(32, 32, 1), fieldOfView_mm=xyz(220, 220, 5)),
+        ...             encodingLimits=NS(slice=NS(maximum=1)),
+        ...         )
+        ...     ],
+        ... )
+        >>> space = EncodingSpace.from_header(header)
+        >>> space.shape, space.recon_matrix
+        ((4, 2, 32, 64), (32, 32))
         """
         encodings = getattr(header, "encoding", None) or ()
         encoding = encodings[index]
@@ -214,7 +237,27 @@ class EncodingSpace:
     ) -> tuple[EncodingSpace, ...]:
         """Read every encoding space of a parsed MRD header, in index order.
 
-        ``loops`` is as for :meth:`from_header`.
+        Parameters
+        ----------
+        header : ismrmrd.xsd.ismrmrdHeader
+            Parsed MRD header.
+        loops : Iterable[str], default=None
+            As for :meth:`from_header`.
+
+        Returns
+        -------
+        tuple of EncodingSpace
+            One per entry of the header's encoding list.
+
+        Examples
+        --------
+        >>> from types import SimpleNamespace as NS
+        >>> from pulserver.mrd import EncodingSpace
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> encoding = NS(encodedSpace=NS(matrixSize=xyz(64, 32, 1)))
+        >>> header = NS(encoding=[encoding, encoding])
+        >>> [space.index for space in EncodingSpace.all_from_header(header)]
+        [0, 1]
         """
         encodings = getattr(header, "encoding", None) or ()
         return tuple(
@@ -228,6 +271,28 @@ class EncodingSpace:
         ``partition`` of a Cartesian space whose header states the centre, so the
         centre line lands on ``extent // 2``; 0 for every other axis and for a
         space that states no centre.
+
+        Parameters
+        ----------
+        axis : str
+            Placement axis, one of those of :attr:`extents`.
+
+        Returns
+        -------
+        int
+            Counter shift, in lines.
+
+        Examples
+        --------
+        >>> from pulserver.mrd import EncodingSpace
+        >>> space = EncodingSpace(
+        ...     index=0, coils=1, readout=64, phase_encodes=32, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(32, 32), phase_center=12,
+        ... )
+        >>> space.offset("phase_encode")
+        4
+        >>> space.offset("partition")
+        0
         """
         if not self.cartesian:
             return 0

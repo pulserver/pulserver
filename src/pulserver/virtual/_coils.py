@@ -89,6 +89,27 @@ class Coil:
     normalisation does. A model's
     transmit sensitivities are the complex conjugates of its receive
     sensitivities, the quasi-static limit of reciprocity.
+
+    Parameters
+    ----------
+    name : str
+        ``transmit/receive``, or one coil's name.
+    transmit_model : tuple[str, int] | Path, default=None
+        Model name and channel count, or the field-map file, of the transmit
+        side.
+    receive_model : tuple[str, int] | Path, default=None
+        The same for the receive side.
+
+    Examples
+    --------
+    The body coil, and a 4-channel receive array under the body coil:
+
+    >>> from pulserver.virtual import COILS, Coil
+    >>> COILS["body"].receive_channels
+    1
+    >>> array = Coil("body/array", receive_model=("HEAD_2D_8CH", 4))
+    >>> array.transmit_channels, array.receive_channels
+    (1, 4)
     """
 
     name: str
@@ -122,6 +143,26 @@ class Coil:
         """Return each channel's transmit sensitivity at ``(n, 3)`` physical points, in m.
 
         ``(n, channels)``; None for one uniform channel.
+
+        Parameters
+        ----------
+        points : np.ndarray
+            ``(n, 3)`` physical points, in m.
+
+        Returns
+        -------
+        np.ndarray or None
+            Complex sensitivities, scaled so that :attr:`default_shim` plays a
+            pulse at its nominal amplitude at the isocentre.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.virtual import COILS
+        >>> COILS["body"].transmit(np.zeros((2, 3))) is None
+        True
+        >>> COILS["head8/head32"].transmit(np.zeros((2, 3))).shape
+        (2, 8)
         """
         if self.transmit_model is None:
             return None
@@ -131,6 +172,25 @@ class Coil:
         """Return each coil's receive sensitivity at ``(n, 3)`` physical points, in m.
 
         ``(n, coils)``; None for one uniform coil.
+
+        Parameters
+        ----------
+        points : np.ndarray
+            ``(n, 3)`` physical points, in m.
+
+        Returns
+        -------
+        np.ndarray or None
+            Complex sensitivities, scaled to a root sum of squares of 1 at the
+            isocentre.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.virtual import Coil
+        >>> array = Coil("array", receive_model=("HEAD_2D_8CH", 4))
+        >>> array.receive(np.zeros((2, 3))).shape
+        (2, 4)
         """
         if self.receive_model is None:
             return None
@@ -152,6 +212,12 @@ class Coil:
             and a phase per channel; and ``vop_head_limit`` and
             ``vop_local_limit``, :data:`HEAD_SAR_LIMIT` and
             :data:`LOCAL_SAR_LIMIT`.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import COILS
+        >>> COILS["body"].limits()
+        {}
         """
         maps = self.transmit_model
         if not isinstance(maps, Path):

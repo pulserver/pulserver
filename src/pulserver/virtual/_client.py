@@ -52,6 +52,45 @@ def send(
     ``readouts`` may be an iterator: the header is sent once its first
     readout is taken, and each readout once the next one is, so that the
     last carries its flag.
+
+    Parameters
+    ----------
+    address : tuple[str, int]
+        ``(host, port)`` of the reconstruction proxy.
+    scan : str
+        Name of the scan in the proxy's design store.
+    design : str
+        Identifier of the design within the scan.
+    readouts : Iterable[np.ndarray]
+        ``(coils, samples)`` complex arrays, one per readout, in play order.
+    frequency_hz : float, default=123_200_000.0
+        Resonance frequency, in Hz.
+    position_mm : Sequence[float], default=(0.0, 0.0, 0.0)
+        Field-of-view centre along the physical axes, in mm.
+    rotation : np.ndarray, default=None
+        ``(3, 3)`` prescription rotation from logical to physical axes; the
+        identity by default.
+    config : str, default=None
+        Config text sent before the header.
+    exam : str, default=None
+        ``ExamID`` of the header.
+    timeout : float, default=600.0
+        Socket timeout, in s.
+
+    Returns
+    -------
+    list
+        What the proxy sends back: images, DICOM datasets and texts, in
+        arrival order.
+
+    Examples
+    --------
+    With a proxy listening, here at port 9002:
+
+    >>> import numpy as np
+    >>> from pulserver.virtual import send
+    >>> readouts = [np.zeros((2, 64), np.complex64) for _ in range(4)]
+    >>> replies = send(("localhost", 9002), "<scan>", "<design>", readouts)  # doctest: +SKIP
     """
     header, acquisitions = _series(
         scan, design, readouts, frequency_hz, position_mm, rotation, exam
@@ -85,6 +124,28 @@ def record(
 
     The header and the acquisitions are those :func:`send` sends, in the
     group ``dataset`` of the file, which is created where it does not exist.
+
+    Parameters
+    ----------
+    path : Path | str
+        ISMRMRD file.
+    scan, design, readouts, frequency_hz, position_mm, rotation, exam
+        As :func:`send` takes them.
+
+    Returns
+    -------
+    int
+        Number of readouts written.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import numpy as np
+    >>> from pulserver.virtual import record
+    >>> readouts = [np.zeros((2, 64), np.complex64) for _ in range(4)]
+    >>> record(Path(tempfile.mkdtemp()) / "series.h5", "<scan>", "<design>", readouts)
+    4
     """
     import ismrmrd.hdf5
 

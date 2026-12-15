@@ -86,6 +86,19 @@ def option(
         not among them, there are more than five or ``user`` is not a user
         entry; or, while a plugin loads, if ``name`` or ``user`` is declared
         twice or the value it is loaded with is not among the choices.
+
+    Returns
+    -------
+    bool, int, float or str
+        The value the plugin is loaded with, one of ``choices``.
+
+    Examples
+    --------
+    >>> from pulserver.design import option
+    >>> option("fat_sat", False, user=1, label="Fat saturation")
+    False
+    >>> option("refocusing", "constant", ("constant", "optimized"), user=0, label="Refocusing")
+    'constant'
     """
     if isinstance(default, bool):
         if choices:

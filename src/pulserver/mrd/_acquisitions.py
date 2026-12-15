@@ -238,6 +238,23 @@ class AcquisitionBucket:
         ValueError
             If ``data`` has no leading axis, or ``trajectory`` has a different
             number of acquisitions.
+
+        Returns
+        -------
+        AcquisitionBucket
+            ``data`` holds one acquisition per leading index of ``data``;
+            ``ref`` holds those of ``reference``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.mrd import AcquisitionBucket
+        >>> bucket = AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), np.complex64),
+        ...     reference=np.ones((3, 2, 8), np.complex64),
+        ... )
+        >>> len(bucket.data), len(bucket.ref)
+        (4, 3)
         """
         arrays = _split_leading(data)
         trajectories = _split_optional_leading(trajectory, len(arrays))
@@ -270,6 +287,24 @@ class AcquisitionBucket:
 
         Torch tensors stack with Torch. Readouts of unequal shape come back as a
         tuple, and no acquisitions as an empty complex array.
+
+        Parameters
+        ----------
+        reference : bool
+            Stack the calibration acquisitions ``ref`` instead of ``data``.
+
+        Returns
+        -------
+        numpy.ndarray or torch.Tensor or tuple
+            ``(acquisitions, coils, samples)``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.mrd import AcquisitionBucket
+        >>> bucket = AcquisitionBucket.from_arrays(np.ones((4, 2, 8), np.complex64))
+        >>> bucket.kspace().shape
+        (4, 2, 8)
         """
         acquisitions = self.ref if reference else self.data
         return _stack_or_tuple(tuple(acquisition.data for acquisition in acquisitions))
@@ -279,6 +314,29 @@ class AcquisitionBucket:
 
         ``None`` when no acquisition carries one; a tuple holding ``None`` entries
         when only some do.
+
+        Parameters
+        ----------
+        reference : bool
+            Read the calibration acquisitions ``ref`` instead of ``data``.
+
+        Returns
+        -------
+        numpy.ndarray or torch.Tensor or tuple or None
+            ``(acquisitions, ...)`` with the shape of one trajectory after the
+            first axis.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.mrd import AcquisitionBucket
+        >>> bucket = AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), np.complex64), np.zeros((4, 8, 2))
+        ... )
+        >>> bucket.trajectory().shape
+        (4, 8, 2)
+        >>> bucket.trajectory(reference=True) is None
+        True
         """
         acquisitions = self.ref if reference else self.data
         values = tuple(_trajectory(acquisition) for acquisition in acquisitions)
@@ -289,7 +347,31 @@ class AcquisitionBucket:
         return _stack_or_tuple(values)
 
     def labels(self, name: str, *, reference: bool = False) -> np.ndarray:
-        """Return one encoding counter per acquisition, 0 where absent."""
+        """Return one encoding counter per acquisition, 0 where absent.
+
+        Parameters
+        ----------
+        name : str
+            MRD field name of the counter, such as ``"kspace_encode_step_1"``.
+        reference : bool
+            Read the calibration acquisitions ``ref`` instead of ``data``.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(acquisitions,)``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.mrd import AcquisitionBucket
+        >>> bucket = AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> bucket.labels("kspace_encode_step_1")
+        array([0, 1, 2, 3])
+        """
         acquisitions = self.ref if reference else self.data
         return np.asarray(
             [_acquisition_label(acquisition, name) for acquisition in acquisitions]

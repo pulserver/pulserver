@@ -27,9 +27,32 @@ class FloatParam:
     """A float UI entry bound to an argument of the sequence function.
 
     The UI value is the argument divided by ``scale``, in ``unit``; a dropdown
-    when it has options. ``range_min``, ``range_max``, ``range_incr`` and
-    ``options`` are in UI units. ``default`` is the UI value the protocol
-    starts at; ``None`` starts it at the sequence function's default.
+    when it has options.
+
+    Parameters
+    ----------
+    argument : str
+        Name of the sequence function argument it binds.
+    unit : str, default=""
+        Unit of the UI value.
+    scale : float, default=1.0
+        Argument units per UI unit.
+    range_min, range_max, range_incr : float
+        Limits and step of the UI value.
+    options : tuple of float, default=()
+        Dropdown values, in UI units.
+    default : float, optional
+        UI value the protocol starts at; ``None`` starts it at the sequence
+        function's default.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import FloatParam, Protocol
+    >>> from pulserver.protocol import UIParam
+    >>> fov = FloatParam("fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0)
+    >>> Protocol.from_wire({UIParam.FOV: fov}, {UIParam.FOV: 240.0}, pp.Opts()).arguments
+    {'fov': 0.24}
     """
 
     argument: str
@@ -51,9 +74,35 @@ class TimeParam:
     design reported. Each key of ``presets`` is a dropdown preset; its value is the
     time it requests: seconds, ``None`` for the sequence function's own shortest
     choice, or a function of the scanner limits. The entry is a dropdown when
-    it has options or presets. ``default``, microseconds or a key of
-    ``presets``, is the value the protocol starts at; ``None`` starts it at the
-    sequence function's default.
+    it has options or presets.
+
+    Parameters
+    ----------
+    argument : str
+        Name of the sequence function argument it binds.
+    range_min, range_max, range_incr : int
+        Limits and step, in microseconds.
+    options : tuple of int, default=()
+        Dropdown values, in microseconds.
+    presets : mapping, default={}
+        Preset code (:class:`~pulserver.protocol.TEPreset` or
+        :class:`~pulserver.protocol.TRPreset`) to the time it requests.
+    default : int, optional
+        Microseconds or a key of ``presets``, the value the protocol starts
+        at; ``None`` starts it at the sequence function's default.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import Protocol, TimeParam
+    >>> from pulserver.protocol import TEPreset, UIParam
+    >>> te = TimeParam("te", presets={TEPreset.MINIMUM: None})
+    >>> entries = {UIParam.TE: te}
+    >>> shortest = Protocol.from_wire(entries, {UIParam.TE: TEPreset.MINIMUM}, pp.Opts())
+    >>> shortest.arguments, shortest.preset(UIParam.TE)
+    ({'te': None}, <TEPreset.MINIMUM: -2>)
+    >>> Protocol.from_wire(entries, {UIParam.TE: 8000}, pp.Opts()).arguments
+    {'te': 0.008}
     """
 
     argument: str
@@ -69,10 +118,34 @@ class TimeParam:
 class IntParam:
     """An integer UI entry bound to an argument of the sequence function; a dropdown when it has options.
 
-    ``default`` is the value the protocol starts at; ``None`` starts it at the
-    sequence function's default. ``automatic`` is the value a console sends
-    for the sequence function's own choice, which the function takes as
-    ``None``: where its default is ``None``, the protocol starts at it.
+    Parameters
+    ----------
+    argument : str
+        Name of the sequence function argument it binds.
+    unit : str, default=""
+        Unit of the value.
+    range_min, range_max, range_incr : int
+        Limits and step.
+    options : tuple of int, default=()
+        Dropdown values.
+    default : int, optional
+        Value the protocol starts at; ``None`` starts it at the sequence
+        function's default.
+    automatic : int, optional
+        Value a console sends for the sequence function's own choice, which
+        the function takes as ``None``: where its default is ``None``, the
+        protocol starts at it.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import IntParam, Protocol
+    >>> from pulserver.protocol import UIParam
+    >>> entries = {UIParam.NX: IntParam("n_x", range_min=32, range_max=512, automatic=-1)}
+    >>> Protocol.from_wire(entries, {UIParam.NX: 128}, pp.Opts()).arguments
+    {'n_x': 128}
+    >>> Protocol.from_wire(entries, {UIParam.NX: -1}, pp.Opts()).arguments
+    {'n_x': None}
     """
 
     argument: str
@@ -89,8 +162,22 @@ class IntParam:
 class BoolParam:
     """A checkbox UI entry bound to an argument of the sequence function.
 
-    ``default`` is the value the protocol starts at; ``None`` starts it at the
-    sequence function's default.
+    Parameters
+    ----------
+    argument : str
+        Name of the sequence function argument it binds.
+    default : bool, optional
+        Value the protocol starts at; ``None`` starts it at the sequence
+        function's default.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import BoolParam, Protocol
+    >>> from pulserver.protocol import UIParam
+    >>> entries = {UIParam.FAT_SAT: BoolParam("fat_sat")}
+    >>> Protocol.from_wire(entries, {UIParam.FAT_SAT: 1}, pp.Opts()).arguments
+    {'fat_sat': True}
     """
 
     argument: str
@@ -103,9 +190,26 @@ class ChoiceParam:
 
     The argument receives the chosen member, a ``str`` equal to its option. The
     options are the members in definition order, and the wire carries the index
-    of the chosen one. ``default`` is the member the protocol starts at;
-    ``None`` starts it at the sequence function's default, which has to be a
-    member or the value of one.
+    of the chosen one.
+
+    Parameters
+    ----------
+    argument : str
+        Name of the sequence function argument it binds.
+    choices : type of StrEnum
+        The enum whose members are the options.
+    default : StrEnum, optional
+        Member the protocol starts at; ``None`` starts it at the sequence
+        function's default, which has to be a member or the value of one.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import ChoiceParam, Protocol
+    >>> from pulserver.protocol import Excitation, UIParam
+    >>> entries = {UIParam.EXCITATION: ChoiceParam("excitation", Excitation)}
+    >>> Protocol.from_wire(entries, {UIParam.EXCITATION: "spsp"}, pp.Opts()).arguments
+    {'excitation': <Excitation.SPSP: 'spsp'>}
     """
 
     argument: str
@@ -120,6 +224,24 @@ class StatedParam:
     It is listed as a choice among all the members of its enum, so that the
     wire carries the value's index among them, as the interpreter reads it
     once at its start; any other value is refused.
+
+    Parameters
+    ----------
+    value : StrEnum
+        The member the sequence states.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import Protocol, StatedParam
+    >>> from pulserver.protocol import ImagingMode, UIParam
+    >>> entries = {UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D)}
+    >>> Protocol.from_wire(entries, {UIParam.IMAGING_MODE: "2d"}, pp.Opts())
+    Protocol({imaging_mode: <ImagingMode.TWO_D: '2d'>})
+    >>> Protocol.from_wire(entries, {UIParam.IMAGING_MODE: "3d"}, pp.Opts())
+    Traceback (most recent call last):
+    ...
+    ValueError: imaging_mode is 2d, not 3d
     """
 
     value: StrEnum
@@ -134,6 +256,20 @@ class AveragesParam:
     is designed (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition
     past the first numbered by ``AVG``. It travels as a float, as the
     interpreter's NEX does, and holds a whole number from 1.
+
+    Parameters
+    ----------
+    range_max : int, default=16
+        The most averages the entry accepts.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import AveragesParam, Protocol
+    >>> from pulserver.protocol import UIParam
+    >>> entries = {UIParam.NEX: AveragesParam()}
+    >>> Protocol.from_wire(entries, {UIParam.NEX: 2.0}, pp.Opts())[UIParam.NEX]
+    2
     """
 
     range_max: int = 16
@@ -157,14 +293,52 @@ class FrequencyDirectionParam:
 
 @dataclass(frozen=True)
 class ConfigParam:
-    """A value the sequence declares to the interpreter; never shown or edited."""
+    """A value the sequence declares to the interpreter; never shown or edited.
+
+    Parameters
+    ----------
+    value : int
+        The value the interpreter reads once while setting the scan up.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import ConfigParam, SequencePlugin
+    >>> from pulserver.protocol import ConfigKey
+    >>> def app(system):
+    ...     return pp.Sequence(system)
+    >>> class Plugin(SequencePlugin):
+    ...     app = app
+    ...     protocol = {ConfigKey.ENABLE_SAR_BURST_MODE: ConfigParam(1)}
+    >>> Plugin().listing()[ConfigKey.ENABLE_SAR_BURST_MODE].value
+    1
+    """
 
     value: int
 
 
 @dataclass(frozen=True)
 class Description:
-    """A read-only text row in the UI."""
+    """A read-only text row in the UI.
+
+    Parameters
+    ----------
+    text : str
+        The row's text.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import Description, SequencePlugin
+    >>> from pulserver.protocol import UIParam
+    >>> def app(system):
+    ...     return pp.Sequence(system)
+    >>> class Plugin(SequencePlugin):
+    ...     app = app
+    ...     protocol = {UIParam.user_name(0): Description("Dummy scans")}
+    >>> Plugin().listing()[UIParam.user_name(0)].value
+    'Dummy scans'
+    """
 
     text: str
 
@@ -450,6 +624,21 @@ class Protocol(Mapping[ProtocolKey, Any]):
     for a float, to six significant digits. :meth:`from_wire` and
     :meth:`to_wire` are the only conversions between the two.
 
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import FloatParam, Protocol, TimeParam
+    >>> from pulserver.protocol import UIParam
+    >>> entries = {
+    ...     UIParam.TE: TimeParam("te"),
+    ...     UIParam.FOV: FloatParam("fov", unit="mm", scale=1e-3),
+    ... }
+    >>> protocol = Protocol.from_wire(entries, {UIParam.TE: 8000, UIParam.FOV: 240.0}, pp.Opts())
+    >>> protocol[UIParam.TE], protocol.arguments
+    (0.008, {'te': 0.008, 'fov': 0.24})
+    >>> protocol.to_wire()[UIParam.TE]
+    8000
+
     Parameters
     ----------
     entries : Mapping[ProtocolKey, Entry]
@@ -505,6 +694,11 @@ class Protocol(Mapping[ProtocolKey, Any]):
         system : pypulseqpp.Opts
             The scanner limits a callable preset is a function of.
 
+        Returns
+        -------
+        Protocol
+            The values in argument units.
+
         Raises
         ------
         ValueError
@@ -512,6 +706,14 @@ class Protocol(Mapping[ProtocolKey, Any]):
             time is a preset its entry does not offer, a choice is not one
             of its options, or an option names another choice than the one
             the plugin is loaded with.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import Protocol, TimeParam
+        >>> from pulserver.protocol import UIParam
+        >>> Protocol.from_wire({UIParam.TE: TimeParam("te")}, {UIParam.TE: 8000}, pp.Opts())
+        Protocol({TE: 0.008})
         """
         converted: dict[ProtocolKey, Any] = {}
         presets: dict[ProtocolKey, TEPreset | TRPreset] = {}
@@ -552,6 +754,20 @@ class Protocol(Mapping[ProtocolKey, Any]):
         A time showing a preset is its preset code. A float is rounded to six
         significant digits, the precision of a float32 parameter, and a time
         to the nearest microsecond, ties to even.
+
+        Returns
+        -------
+        dict
+            Wire value by key.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import Protocol, TimeParam
+        >>> from pulserver.protocol import UIParam
+        >>> protocol = Protocol({UIParam.TE: TimeParam("te")}, {UIParam.TE: 0.008})
+        >>> protocol.to_wire()[UIParam.TE]
+        8000
         """
         wire: dict[ProtocolKey, Any] = {}
         for key, value in self._values.items():
@@ -593,6 +809,28 @@ class Protocol(Mapping[ProtocolKey, Any]):
         The preset is the key of the entry's ``presets`` the wire value
         selected: a :class:`~pulserver.protocol.TEPreset` or
         :class:`~pulserver.protocol.TRPreset` member.
+
+        Parameters
+        ----------
+        key : ProtocolKey
+            A time entry's key.
+
+        Returns
+        -------
+        TEPreset or TRPreset or None
+            The preset the wire value selected.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import Protocol, TimeParam
+        >>> from pulserver.protocol import TEPreset, UIParam
+        >>> entries = {UIParam.TE: TimeParam("te", presets={TEPreset.MINIMUM: None})}
+        >>> protocol = Protocol.from_wire(entries, {UIParam.TE: TEPreset.MINIMUM}, pp.Opts())
+        >>> protocol.preset(UIParam.TE)
+        <TEPreset.MINIMUM: -2>
+        >>> protocol.replace({UIParam.TE: 0.008}).preset(UIParam.TE) is None
+        True
         """
         return self._presets.get(key)
 
@@ -602,11 +840,29 @@ class Protocol(Mapping[ProtocolKey, Any]):
         The values are in argument units, and a time given in seconds no
         longer shows a preset.
 
+        Parameters
+        ----------
+        changes : Mapping[ProtocolKey, Any]
+            New values by key, in argument units.
+
+        Returns
+        -------
+        Protocol
+            A new protocol; this one is unchanged.
+
         Raises
         ------
         ValueError
             If a key is not in the protocol, or a choice is not one of its
             options.
+
+        Examples
+        --------
+        >>> from pulserver.design import Protocol, TimeParam
+        >>> from pulserver.protocol import UIParam
+        >>> protocol = Protocol({UIParam.TE: TimeParam("te")}, {UIParam.TE: 0.008})
+        >>> protocol.replace({UIParam.TE: 0.01})[UIParam.TE]
+        0.01
         """
         unknown = sorted(key for key in changes if key not in self._values)
         if unknown:

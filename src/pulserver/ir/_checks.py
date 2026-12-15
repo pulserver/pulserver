@@ -114,6 +114,13 @@ class CheckLimits:
     ValueError
         If the PNS limit or a SAR limit is not positive, or an acoustic
         file comes without its interval.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> limits = ir.CheckLimits(pns_limit=0.8, adc_gap=10e-6, wave_memory=2e-3)
+    >>> limits.follows_poses
+    False
     """
 
     pns: Any = None
@@ -144,7 +151,19 @@ class CheckLimits:
             raise ValueError("an acoustic file needs a positive acoustic_interval")
 
     def acoustic_response(self) -> safety.AcousticResponse | None:
-        """Return the acoustic transfer function, read from its file where given as one."""
+        """Return the acoustic transfer function, read from its file where given as one.
+
+        Returns
+        -------
+        pypulseqpp.safety.AcousticResponse or None
+            ``None`` when ``acoustic`` is ``None``.
+
+        Examples
+        --------
+        >>> from pulserver import ir
+        >>> ir.CheckLimits().acoustic_response() is None
+        True
+        """
         if self.acoustic is None or isinstance(self.acoustic, safety.AcousticResponse):
             return self.acoustic
         return safety.read_acoustic_response(self.acoustic, self.acoustic_interval)
@@ -266,6 +285,23 @@ def check(
     ValueError
         If a file of the chain or the acoustic file cannot be read, or
         ``rotation`` is not orthonormal.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> ir.check(path, system)
+    []
+    >>> ir.check(path, pp.Opts(max_grad=1, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")) != []
+    True
+    >>> directory.cleanup()
     """
     limits = CheckLimits() if limits is None else limits
     response = None if spl_levels is not None else limits.acoustic_response()

@@ -94,6 +94,22 @@ def validate(
         If ``vendor`` is known but nothing here reads its recordings.
     FileNotFoundError
         If no recording is given and none can be made.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pulserver.validate import validate
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+    >>> seq = pp.Sequence(system)
+    >>> _ = seq.add_block(pp.make_trapezoid("x", area=1000, system=system))
+    >>> with tempfile.TemporaryDirectory() as directory:
+    ...     path = Path(directory) / "trapezoid.seq"
+    ...     _ = pp.io.write(seq, path)
+    ...     comparison = validate(path, system=system)
+    >>> comparison.reference, comparison.agrees
+    ('ir', True)
     """
     seq_path = Path(seq_path)
     sequence = pp.io.read(seq_path)

@@ -258,6 +258,26 @@ class ReconBuffer:
         """Free :attr:`kspace` and :attr:`trajectory`; :attr:`mask`, the headers and the geometry stay.
 
         :attr:`kspace` then reads as an empty array and :attr:`trajectory` as ``None``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> buffer.release()
+        >>> buffer.kspace.shape, int(buffer.mask.sum())
+        ((0,), 32)
         """
         self._rows = None
         self._kspace = np.zeros((0,), dtype=self._dtype)
@@ -300,6 +320,26 @@ class ReconBuffer:
         kspace : ndarray
             ``(coils, lines, readout)``, zero where ``mask`` is false. A line
             placed more than once holds its last placement.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> lines, mask, kspace = buffer.readouts()
+        >>> lines.ravel().tolist(), mask.shape, kspace.shape
+        ([0, 1, 2, 3], (4, 8), (2, 4, 8))
         """
         placed = self.mask.any(axis=-1)
         lines = np.argwhere(placed).astype(np.int64)
@@ -339,12 +379,40 @@ class ReconBuffer:
     def position(self, acquisition: Any) -> tuple[int, ...]:
         """Index along each placement axis of :attr:`kspace` this acquisition fills.
 
+        Parameters
+        ----------
+        acquisition : ismrmrd.Acquisition
+            Read for its counters.
+
+        Returns
+        -------
+        tuple of int
+            One index per placement axis of :attr:`axes`, relative to the first
+            position the buffer holds (:attr:`origin`).
+
         Raises
         ------
         ValueError
             If a counter, placed about the limits' centre, lies outside what the
             header laid this space out for, or outside the part of the grid a
             cropped buffer holds.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> buffer.position(bucket.acquisitions[3])
+        (3,)
         """
         grid = _grid_position(self.space, acquisition)
         where = tuple(
@@ -385,6 +453,25 @@ class ReconBuffer:
         ValueError
             If the data is not two-dimensional, the readout does not fit the
             buffer along the readout, or a counter is outside the laid-out extent.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> int(buffer.mask.sum()), buffer.readout, buffer.center_sample
+        (32, (0, 7), 4)
         """
         data = _as_readout(acquisition.data if data is None else data)
         coils, samples = data.shape
@@ -522,6 +609,26 @@ class ReconBuffer:
             If a name is not an encoding axis.
         IndexError
             If an axis this space does not vary is asked for beyond index 0.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> kspace, mask = buffer.select(phase_encode=1)
+        >>> kspace.shape, mask.shape
+        ((2, 8), (8,))
         """
         picks = self._picks(where)
         return self.kspace[(slice(None), *picks)], self.mask[picks]
@@ -571,6 +678,28 @@ class ReconBuffer:
         ValueError
             If the header states no field of view along an axis the trajectory
             carries.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8), recon_fov=(0.1, 0.2),
+        ... )
+        >>> trajectory = np.zeros((4, 8, 2), dtype=np.float32)
+        >>> trajectory[..., 0] = np.linspace(-0.5, 0.5, 8)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     trajectory=trajectory,
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> buffer.grid_trajectory().shape
+        (4, 8, 3)
         """
         if self.trajectory is None:
             return None
@@ -591,11 +720,38 @@ class ReconBuffer:
     def points(self, **where: int) -> Any:
         """Return the trajectory at one position, indexed as :meth:`select` indexes.
 
+        Parameters
+        ----------
+        **where
+            Index per axis, as in :meth:`select`.
+
         Returns
         -------
         ndarray or None
             ``(dimensions, ...)`` over the axes not fixed, or ``None`` when no
             acquisition carried a trajectory.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8), recon_fov=(0.1, 0.2),
+        ... )
+        >>> trajectory = np.zeros((4, 8, 2), dtype=np.float32)
+        >>> trajectory[..., 0] = np.linspace(-0.5, 0.5, 8)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     trajectory=trajectory,
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> buffer.points(phase_encode=1).shape
+        (2, 8)
         """
         if self.trajectory is None:
             return None

@@ -31,6 +31,20 @@ def user_parameter(metadata: Any, name: str, default: Any = None) -> Any:
     The long, double, string and base64 collections are searched in that order;
     the value is returned as the XML binding typed it.
 
+    Parameters
+    ----------
+    metadata : ismrmrd.xsd.ismrmrdHeader
+        Parsed MRD header, or an object with a ``userParameters`` attribute.
+    name : str
+        Parameter name.
+    default : Any
+        Returned when no collection holds ``name``.
+
+    Returns
+    -------
+    Any
+        The first match's value, else ``default``.
+
     Examples
     --------
     >>> from types import SimpleNamespace
@@ -73,9 +87,15 @@ DIFFUSION_TABLE = "diffusion_table"
 
 
 def diffusion_table(metadata: Any) -> tuple[np.ndarray, np.ndarray] | None:
-    """Return the diffusion table an MRD header states, or None when it states none.
+    r"""Return the diffusion table an MRD header states, or None when it states none.
 
     Row ``i`` is the volume whose ``repetition`` counter is ``i``.
+
+    Parameters
+    ----------
+    metadata : ismrmrd.xsd.ismrmrdHeader
+        Parsed MRD header; the table is its ``diffusion_table`` user
+        parameter, one ``x y z b`` row per line.
 
     Returns
     -------
@@ -85,6 +105,21 @@ def diffusion_table(metadata: Any) -> tuple[np.ndarray, np.ndarray] | None:
         ``(volumes, 3)``, unit directions along the logical readout, phase and
         slice axes, which an acquisition's ``read_dir``, ``phase_dir`` and
         ``slice_dir`` state in the patient frame; zero where ``b`` is zero.
+
+    Examples
+    --------
+    >>> from types import SimpleNamespace as NS
+    >>> import pulserver.mrd as mrd
+    >>> table = NS(name="diffusion_table", value="0 0 0 0\n1 0 0 800")
+    >>> metadata = NS(userParameters=NS(userParameterString=[table]))
+    >>> b, g = mrd.diffusion_table(metadata)
+    >>> b
+    array([  0., 800.])
+    >>> g
+    array([[0., 0., 0.],
+           [1., 0., 0.]])
+    >>> mrd.diffusion_table(NS(userParameters=None)) is None
+    True
     """
     text = user_parameter(metadata, DIFFUSION_TABLE)
     if not text:
@@ -103,6 +138,20 @@ def acquisition_label(acquisition: Any, name: str, default: Any = None) -> Any:
 
     Index counters (``slice``, ``kspace_encode_step_1``) are read from
     ``acquisition.idx``; any other name from the acquisition itself.
+
+    Parameters
+    ----------
+    acquisition : ismrmrd.Acquisition
+        An acquisition, or an object with the same attribute names.
+    name : str
+        MRD field name.
+    default : Any
+        Returned when the acquisition has no such field.
+
+    Returns
+    -------
+    Any
+        The field's value, else ``default``.
 
     Examples
     --------
@@ -135,6 +184,12 @@ def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
         A single :class:`~pulserver.mrd.AcquisitionFlag`, a 1-based bit position
         as the ``ismrmrd.ACQ_*`` constants are, a constant name
         (``"ACQ_LAST_IN_MEASUREMENT"``), or a flag label (``"LASTSCAN"``).
+
+    Returns
+    -------
+    bool
+        ``False`` for an object that exposes neither ``flags`` nor
+        ``is_flag_set``.
 
     Raises
     ------

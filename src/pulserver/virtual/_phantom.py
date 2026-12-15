@@ -30,6 +30,33 @@ class Ellipse:
     shift of its spins from water, in ppm: -3.45 for the main fat resonance.
     ``t1``, ``t2`` and ``t2_prime``, in s, act in :meth:`Phantom.tissue`
     alone; ``diffusion`` is the isotropic diffusion coefficient in m²/s.
+
+    Parameters
+    ----------
+    centre : tuple[float, float, float]
+        Centre, in m; its z is the plane's.
+    semi_axes : tuple[float, float]
+        Semi-axes, in m.
+    angle : float, default=0.0
+        Rotation of the first semi-axis from x towards y, in rad.
+    intensity : complex, default=1.0
+        Magnetization per unit area; real where the phantom is sampled as
+        tissue.
+    shift_ppm : float, default=0.0
+        Chemical shift from water, in ppm.
+    t1, t2, t2_prime : float, default=inf
+        Relaxation times, in s.
+    diffusion : float, default=0.0
+        Isotropic diffusion coefficient, in m²/s.
+
+    Examples
+    --------
+    A fat-like ellipse of 8 cm by 6 cm semi-axes:
+
+    >>> from pulserver.virtual import Ellipse
+    >>> ellipse = Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), shift_ppm=-3.45, t1=0.35)
+    >>> ellipse.semi_axes
+    (0.08, 0.06)
     """
 
     centre: tuple[float, float, float]
@@ -47,6 +74,27 @@ class Ellipse:
 
         The transform of magnetization m is the integral of m(r) exp(-2 pi i k.r),
         with k and r along the phantom's axes.
+
+        Parameters
+        ----------
+        k : np.ndarray
+            ``(3, n)`` k-space locations, in 1/m.
+
+        Returns
+        -------
+        np.ndarray
+            ``(n,)`` complex spectrum.
+
+        Examples
+        --------
+        At the k-space origin the spectrum is the ellipse's area times its
+        intensity:
+
+        >>> import numpy as np
+        >>> from pulserver.virtual import Ellipse
+        >>> ellipse = Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), intensity=2.0)
+        >>> bool(np.isclose(ellipse.spectrum(np.zeros((3, 1)))[0], 2 * np.pi * 0.08 * 0.06))
+        True
         """
         k = np.asarray(k, dtype=float)
         a, b = self.semi_axes
@@ -89,6 +137,18 @@ class Phantom:
         ones, a reflection included; the identity by default.
     position : Sequence[float], default=(0.0, 0.0, 0.0)
         Physical location of the phantom's origin, in metres.
+
+    Raises
+    ------
+    ValueError
+        If ``coils`` is below one.
+
+    Examples
+    --------
+    >>> from pulserver.virtual import Ellipse, Phantom
+    >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))], coils=2)
+    >>> head.coils, head.shifts_ppm
+    (2, (0.0,))
     """
 
     def __init__(
@@ -128,12 +188,41 @@ class Phantom:
         ``region`` keeps the points it answers True for, from their ``(n, 3)``
         physical positions, in m, and their frequencies, in Hz.
 
+        Parameters
+        ----------
+        spacing : float
+            Grid spacing, in m.
+        field_t : float, default=None
+            Field, in T, that converts chemical shifts to Hz; required where
+            an ellipse has one.
+        off_resonance_hz : float, default=0.0
+            Frequency offset added to every point, in Hz.
+        region : Callable[[np.ndarray, np.ndarray], np.ndarray], default=None
+            ``region(positions, frequency_hz)`` returning an ``(n,)`` boolean
+            mask of the points to keep.
+        coil : Coil, default=None
+            RF coil the tissue is transmitted and received by, in place of
+            the phantom's own sensitivities.
+
+        Returns
+        -------
+        Tissue
+            One entry per grid point inside an ellipse.
+
         Raises
         ------
         ValueError
             If an ellipse has a complex intensity, the phantom has a chemical
             shift and ``field_t`` is not given, or it has coils of its own and
             ``coil`` is given.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import Ellipse, Phantom
+        >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)])
+        >>> tissue = head.tissue(8e-3, field_t=3.0)
+        >>> tissue.positions.shape[1], tissue.coils, float(tissue.t1[0])
+        (3, 1, 0.8)
         """
         from ._tissue import Tissue, transmitted
 
@@ -215,6 +304,27 @@ class Phantom:
         """Return each coil's signal at ``(3, n)`` physical k-space locations in 1/m: ``(coils, n)``.
 
         With ``shift_ppm``, of the ellipses of that chemical shift alone.
+
+        Parameters
+        ----------
+        k : np.ndarray
+            ``(3, n)`` k-space locations along the physical axes, in 1/m.
+        shift_ppm : float, default=None
+            Chemical shift, in ppm, of the ellipses to include; all without
+            it.
+
+        Returns
+        -------
+        np.ndarray
+            ``(coils, n)`` complex signal.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.virtual import Ellipse, Phantom
+        >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))], coils=2)
+        >>> head.kspace(np.zeros((3, 4))).shape
+        (2, 4)
         """
         k = np.asarray(k, dtype=float)
         ellipses = [
@@ -248,6 +358,29 @@ class Phantom:
         Each ellipse stands for a disc ``thickness`` thick about its plane, so a
         slab through it at any orientation shows its section, and overlapping
         ellipses add.
+
+        Parameters
+        ----------
+        points : np.ndarray
+            ``(n, 3)`` physical points, in m.
+        normal : np.ndarray
+            Slab normal; unused, as every ellipse is a disc.
+        thickness : float
+            Slab thickness, in m.
+
+        Returns
+        -------
+        np.ndarray
+            ``(n,)`` density.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.virtual import Ellipse, Phantom
+        >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))])
+        >>> points = np.array([[0.0, 0.0, 0.0], [0.2, 0.0, 0.0]])
+        >>> head.proton_density(points, normal=np.array([0.0, 0.0, 1.0]), thickness=5e-3).tolist()
+        [1.0, 0.0]
         """
         own = (np.asarray(points, dtype=float) - self._position) @ self._rotation
         total = np.zeros(len(own), dtype=complex)

@@ -151,6 +151,22 @@ class BrainWeb:
         holding that fraction of its density (the fractions scaled to sum to
         one), as :attr:`FAT_PEAKS` gives them;
         a single peak at pypulseqpp's fat shift without one.
+
+    Raises
+    ------
+    ValueError
+        If ``t2_prime`` or ``diffusion`` names a class BrainWeb lacks, or
+        ``fat_peaks`` has no positive fraction.
+
+    Examples
+    --------
+    The model is downloaded on first use of :attr:`fractions`, not on
+    construction:
+
+    >>> from pulserver.virtual import BrainWeb
+    >>> brain = BrainWeb(coils=2)
+    >>> brain.coils, brain.susceptibility
+    (2, True)
     """
 
     #: The six-peak spectrum of fat, ``(shift_ppm, fraction)`` relative to
@@ -271,10 +287,27 @@ class BrainWeb:
         Magn Reson Med 32:749, 1994). :attr:`t2_prime` overrides any class;
         T2' is infinite for a class without T2 or T2*.
 
+        Parameters
+        ----------
+        field_t : float
+            Field, in T.
+
+        Returns
+        -------
+        dict of str to tuple of float
+            ``(T1, T2, T2')`` in s, by tissue class.
+
         Raises
         ------
         ValueError
             If ``field_t`` is not above zero.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import BrainWeb
+        >>> t1, t2, _ = BrainWeb().relaxation(3.0)["white matter"]
+        >>> round(t1, 2), round(t2, 3)
+        (0.89, 0.071)
         """
         if not field_t > 0.0:
             raise ValueError(f"tissues relax at a field above zero, not {field_t} T")
@@ -312,6 +345,29 @@ class BrainWeb:
 
         The density is each tissue's times the fraction of the nearest voxel it
         fills, averaged in 1 mm steps across the slab; zero outside the model.
+
+        Parameters
+        ----------
+        points : np.ndarray
+            ``(n, 3)`` physical points, in m.
+        normal : np.ndarray
+            ``(3,)`` slab normal.
+        thickness : float
+            Slab thickness, in m.
+
+        Returns
+        -------
+        np.ndarray
+            ``(n,)`` density.
+
+        Examples
+        --------
+        The model is downloaded on first use:
+
+        >>> import numpy as np
+        >>> from pulserver.virtual import BrainWeb
+        >>> points = np.zeros((1, 3))
+        >>> BrainWeb().proton_density(points, normal=np.array([0.0, 0.0, 1.0]), thickness=5e-3)  # doctest: +SKIP
         """
         return _slab_density(
             self.fractions, np.asarray(points, dtype=float), normal, thickness
@@ -342,6 +398,32 @@ class BrainWeb:
             If ``spacing`` is neither a whole number nor a whole fraction of a
             millimetre, ``field_t`` is not given, or the brain has coils of
             its own and ``coil`` is given.
+
+        Parameters
+        ----------
+        spacing : float, default=1e-3
+            Cube width, in m.
+        field_t : float, default=None
+            Field, in T; required.
+        off_resonance_hz : float, default=0.0
+            Frequency offset added to every entry, in Hz.
+        region : Callable[[np.ndarray, np.ndarray], np.ndarray], default=None
+            ``region(positions, frequency_hz)`` returning an ``(n,)`` boolean
+            mask of the entries to keep.
+        coil : Coil, default=None
+            RF coil the tissue is transmitted and received by.
+
+        Returns
+        -------
+        Tissue
+            One entry per tissue of each cube holding any.
+
+        Examples
+        --------
+        The model is downloaded on first use:
+
+        >>> from pulserver.virtual import BrainWeb
+        >>> tissue = BrainWeb().tissue(4e-3, field_t=3.0)  # doctest: +SKIP
         """
         from ._tissue import Tissue, transmitted
 

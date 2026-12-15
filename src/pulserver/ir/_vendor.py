@@ -50,6 +50,36 @@ def read_vendor(path: Path | str) -> tuple[VendorProfile, Grouping]:
     ValueError
         If the file states anything else, leaves a field out, or states one
         twice: nothing falls back to a default.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from pulserver import ir
+    >>> text = '''[Grouping]
+    ... boundary_gradient_hz_per_m: 100
+    ... split_by_pulses: true
+    ... split_by_readouts: true
+    ... split_navigators: true
+    ... split_edge_delays: true
+    ... [Grouping End]
+    ... [VendorProfile]
+    ... grad_sample: int16 1.5e-4
+    ... grad_amplitude: float32 0
+    ... rf_sample: int16 3.0e-5
+    ... rf_amplitude: float32 0
+    ... rf_phase: float32 0
+    ... rf_frequency: float32 0
+    ... [VendorProfile End]
+    ... '''
+    >>> with tempfile.TemporaryDirectory() as directory:
+    ...     path = Path(directory) / "vendor.txt"
+    ...     _ = path.write_text(text)
+    ...     profile, grouping = ir.read_vendor(path)
+    >>> profile.grad_sample.format.name, profile.grad_sample.step
+    ('INT16', 0.00015)
+    >>> grouping.split_edge_delays
+    True
     """
     blocks: dict[str, dict[str, str]] = {}
     current: dict[str, str] | None = None

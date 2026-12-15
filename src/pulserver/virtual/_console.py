@@ -89,7 +89,7 @@ def image_version(
 
 
 class Console:
-    """What a scanner console asks of pulserver, answered in this process.
+    r"""What a scanner console asks of pulserver, answered in this process.
 
     A console lists a plugin's protocol, validates and generates designs with
     the text blocks the interpreter sends, starts an exam on a subject with
@@ -146,6 +146,24 @@ class Console:
         of an array are correlated by the overlap of their sensitivities over
         the subject. Every readout receives it, those of a noise scan included;
         without it the readouts are noiseless.
+
+    Raises
+    ------
+    ValueError
+        If both ``recon`` and ``recon_plugins`` are given, or ``coil`` is
+        not one of the coils.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from pulserver.virtual import Console
+    >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+    >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+    >>> console.field_t
+    3.0
+    >>> console.coil.name
+    'body'
     """
 
     def __init__(
@@ -208,11 +226,44 @@ class Console:
         self._exams = 0
 
     def design(self, call: str, plugin: str | None = None, block: str = "") -> dict:
-        """Answer a design call; the id of a generated or imported design is ``design``.
+        r"""Answer a design call; the id of a generated or imported design is ``design``.
 
         A generated or imported design is stored as the design of a new scan,
         named in the reply as ``scan`` and found again by :meth:`scan` from the
         design, and scans the store has not used for a day are removed.
+
+        Parameters
+        ----------
+        call : {'list', 'validate', 'generate', 'import'}
+            The design call, as ``pulserver design`` takes it.
+        plugin : str, default=None
+            Plugin name; not used by ``import``.
+        block : str, default=''
+            The call's input text: the protocol block, or the sequence to
+            import.
+
+        Returns
+        -------
+        dict
+            ``status`` (0 on success) and ``reply``, the call's text; after a
+            successful ``generate`` or ``import`` also ``design``, the design
+            identifier, and ``scan``, the store's scan holding it.
+
+        Raises
+        ------
+        ValueError
+            If ``call`` is not a design call.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> answer = console.design("generate", "gre2d", "[Protocol]\nnx: 32\nny: 32\n[Protocol End]\n")
+        >>> answer["status"], sorted(answer)
+        (0, ['design', 'reply', 'scan', 'status'])
         """
         from ..host._server import answer
         from ..host._store import new_scan, prune
@@ -243,23 +294,69 @@ class Console:
         return answered
 
     def plugin_names(self) -> list[str]:
-        """Return the names of the plugins a console can list."""
+        r"""Return the names of the plugins a console can list.
+
+        Returns
+        -------
+        list of str
+            The shipped plugins and those of the ``plugins`` directories.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> "gre2d" in console.plugin_names()
+        True
+        """
         return names(self.plugins)
 
     def recon_names(self) -> list[str]:
-        """Return the names of the reconstruction plugins a scan can name.
+        r"""Return the names of the reconstruction plugins a scan can name.
 
         The shipped ones and those of ``recon_plugins``. A console that
         reconstructs through a proxy lists the shipped ones only; a name the
         proxy holds is used all the same.
+
+        Returns
+        -------
+        list of str
+            Reconstruction plugin names.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> "cine" in console.recon_names()
+        True
         """
         return recon_names(() if self.local is None else self.local.plugins)
 
     def coils(self) -> list[dict[str, Any]]:
-        """Return each coil an exam can be started with.
+        r"""Return each coil an exam can be started with.
 
         Each entry holds the coil's ``name`` and its ``transmit`` and ``receive``
         channel counts.
+
+        Returns
+        -------
+        list of dict
+            One ``{'name', 'transmit', 'receive'}`` per coil.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> console.coils()[0]
+        {'name': 'body', 'transmit': 1, 'receive': 1}
         """
         return [
             {
@@ -271,16 +368,38 @@ class Console:
         ]
 
     def exam(self, subject: str, coil: str | None = None) -> list[bytes]:
-        """Start an exam on a subject, in a coil; return its three-plane localizer as DICOM files.
+        r"""Start an exam on a subject, in a coil; return its three-plane localizer as DICOM files.
 
         ``brainweb`` names BrainWeb's normal brain, and so does every subject
         of a console with field maps; any other subject, the vials. Without
         ``coil``, the exam keeps the coil it had.
 
+        Parameters
+        ----------
+        subject : str
+            Patient name of the exam.
+        coil : str, default=None
+            Name of the coil to scan with.
+
+        Returns
+        -------
+        list of bytes
+            The axial, coronal and sagittal images, one DICOM file each.
+
         Raises
         ------
         ValueError
             If ``coil`` names none of the virtual scanner's coils.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> len(console.exam("phantom"))
+        3
         """
         from ._localizer import localizer
 
@@ -311,7 +430,7 @@ class Console:
         sound: bool = False,
         recon: str | None = None,
     ) -> int:
-        """Scan a stored design on the exam's phantom; return the status of the reconstruction.
+        r"""Scan a stored design on the exam's phantom; return the status of the reconstruction.
 
         ``emit`` receives the scan clock after each span played, a span
         lasting at least :data:`_SPAN`, as ``{"clock": s, "duration": s}``,
@@ -342,6 +461,46 @@ class Console:
             If the console reconstructs, ``recon`` is ``None`` and the design
             is not of a shipped scanner sequence, as an imported design is
             not.
+
+        Parameters
+        ----------
+        design : str
+            Identifier of a stored design, as :meth:`design` returns it.
+        rotation : np.ndarray
+            ``(3, 3)`` rotation of the prescription from logical to physical
+            axes.
+        centre_mm : Sequence[float]
+            ``(3,)`` centre of the prescription along the physical axes, in
+            mm.
+        emit : Callable[[dict], None]
+            Receives each message.
+        cancelled : Callable[[], bool], default=lambda: False
+            Polled during the scan; the scan stops once it returns true.
+        sound : bool, default=False
+            Whether to emit the sound of the gradients.
+        recon : str, default=None
+            Reconstruction plugin name.
+
+        Returns
+        -------
+        int
+            0 on success.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> import numpy as np
+        >>> block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"
+        >>> design = console.design("generate", "gre2d", block)["design"]
+        >>> _ = console.exam("phantom")
+        >>> messages = []
+        >>> status = console.scan(design, rotation=np.eye(3), centre_mm=(0, 0, 0), emit=messages.append)
+        >>> status, "clock" in messages[-1]
+        (0, True)
         """
         from ..host import DesignStore
         from ..host._store import find_scan
@@ -597,7 +756,7 @@ class Console:
         reply: Callable[[dict], None],
         cancelled: Callable[[], bool] = lambda: False,
     ) -> None:
-        """Answer one request of a console, handing ``reply`` each message of the answer.
+        r"""Answer one request of a console, handing ``reply`` each message of the answer.
 
         ``request`` carries its ``call`` and that call's fields, and the
         messages are those ``pulserver console`` sends over its WebSocket,
@@ -605,6 +764,27 @@ class Console:
         sends its clock, images and texts before ``{"done": status}``. A call
         that fails, or is not one of the console's, is answered with
         ``{"error": text}``. A scan stops once ``cancelled`` returns true.
+
+        Parameters
+        ----------
+        request : Mapping[str, Any]
+            The request, with its ``call``.
+        reply : Callable[[dict], None]
+            Receives each message of the answer.
+        cancelled : Callable[[], bool], default=lambda: False
+            Polled during a scan.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> messages = []
+        >>> console.answer({"call": "coils"}, messages.append)
+        >>> messages[0]["coils"][0]["name"]
+        'body'
         """
         call = request.get("call")
         try:

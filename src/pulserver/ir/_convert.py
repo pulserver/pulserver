@@ -57,6 +57,19 @@ class VendorProfile:
 
     The steps belong to the machine and arrive with its other limits. Nothing
     here supplies one.
+
+    Attributes
+    ----------
+    grad_sample, grad_amplitude, rf_sample, rf_amplitude, rf_phase, rf_frequency
+        Format and integer step of each quantity: gradient samples and
+        amplitude, RF samples and amplitude, RF phase and RF frequency offset.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> profile = ir.VendorProfile()
+    >>> profile.grad_sample.format.name, profile.grad_sample.step
+    ('FLOAT32', 0.0)
     """
 
     grad_sample: Quantity = field(default_factory=Quantity)
@@ -67,7 +80,20 @@ class VendorProfile:
     rf_frequency: Quantity = field(default_factory=Quantity)
 
     def as_pairs(self) -> tuple[float, ...]:
-        """Return a format and a step per quantity, as the extension takes them."""
+        """Return a format and a step per quantity, as the extension takes them.
+
+        Returns
+        -------
+        tuple of float
+            ``(format, step)`` for each attribute in declaration order, the
+            format as its integer code.
+
+        Examples
+        --------
+        >>> from pulserver import ir
+        >>> ir.VendorProfile().as_pairs()[:4]
+        (0.0, 0.0, 0.0, 0.0)
+        """
         return tuple(
             value
             for quantity in (
@@ -133,6 +159,13 @@ class Grouping:
         interpreter that inserts transmit-to-receive switching time at every
         segment boundary needs as few segments as possible, and sets this
         False.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> grouping = ir.Grouping(boundary_gradient_hz_per_m=1e6, split_edge_delays=False)
+    >>> grouping.as_values()
+    (1000000.0, 1.0, 1.0, 1.0, 0.0)
     """
 
     boundary_gradient_hz_per_m: float = 100.0
@@ -142,7 +175,19 @@ class Grouping:
     split_edge_delays: bool = True
 
     def as_values(self) -> tuple[float, ...]:
-        """Return the rule as the extension takes it, in the order C declares it."""
+        """Return the rule as the extension takes it, in the order C declares it.
+
+        Returns
+        -------
+        tuple of float
+            The boundary gradient in Hz/m, then the four flags as 0 or 1.
+
+        Examples
+        --------
+        >>> from pulserver import ir
+        >>> ir.Grouping().as_values()
+        (100.0, 1.0, 1.0, 1.0, 1.0)
+        """
         return (
             float(self.boundary_gradient_hz_per_m),
             float(self.split_by_pulses),
@@ -181,6 +226,13 @@ class WaveBudget:
     ValueError
         If the raster or the headroom is not positive, the memory or the load
         rate is negative, or there are fewer than two slots.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> budget = ir.WaveBudget(max_samples=4096, raster_us=4.0, slots=3)
+    >>> budget.headroom
+    0.5
     """
 
     max_samples: int
@@ -257,6 +309,15 @@ class SequencerTiming:
     ValueError
         If a time is negative, the raster is not positive, or the gap or the
         tail is off the raster, where no segment can end on its file's time.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> timing = ir.SequencerTiming(gap_us=4, tail_us=8, min_wait_us=100)
+    >>> timing.quiet_tail_us, timing.shortest_wait_segment_us, timing.ends_early
+    (12, 116, False)
+    >>> timing.as_values()
+    [4, 8, 100, 1, 0, 0, -1, 0]
     """
 
     gap_us: int
@@ -296,7 +357,20 @@ class SequencerTiming:
         return self.min_wait_us + 2 * self.gap_us + self.tail_us
 
     def as_values(self) -> list[int]:
-        """Return the timing as the extension takes it, in the order C declares it."""
+        """Return the timing as the extension takes it, in the order C declares it.
+
+        Returns
+        -------
+        list of int
+            Times in µs: gap, tail, minimum wait, raster, RF, ADC, quiet
+            margin, trigger tail.
+
+        Examples
+        --------
+        >>> from pulserver import ir
+        >>> ir.SequencerTiming(gap_us=4).as_values()
+        [4, 0, 0, 1, 0, 0, -1, 0]
+        """
         return [
             self.gap_us,
             self.tail_us,
@@ -478,6 +552,21 @@ def chain(seq_path: Path | str) -> list[Path]:
         If a file of the chain does not exist.
     ValueError
         If the chain names a file it has already played.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> [file.name for file in ir.chain(path)]
+    ['gre.seq']
+    >>> directory.cleanup()
     """
     return [path for path, _ in read_chain(seq_path)]
 
@@ -603,6 +692,21 @@ def convert(
         output's file block and the segment.
     OSError
         If no cache was written.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> ir.convert(path, system).name
+    'gre.pseg'
+    >>> directory.cleanup()
     """
     cache_path(Path(seq_path), cache_ext).unlink(missing_ok=True)
     payload = _payload(Path(seq_path), system, verify_signature, fov_offset, designed)
@@ -733,10 +837,33 @@ def summary(
         Label state indices of the three readout label columns, as for
         :func:`convert`; unused with ``cache_ext``.
 
+    Returns
+    -------
+    dict of str to Any
+        ``num_subsequences``, ``num_segments``, ``max_adc_samples``,
+        ``total_readouts``, ``total_duration_us`` (µs), and the per-subsequence
+        and per-segment reports ``subsequences`` and ``segments``, as above.
+
     Raises
     ------
     ValueError
         If the file cannot be read or the cache cannot be loaded.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> found = ir.summary(path, system)
+    >>> found["num_subsequences"], found["total_readouts"]
+    (1, 8)
+    >>> directory.cleanup()
     """
     seq_path = Path(seq_path)
     if cache_ext is None:
@@ -920,6 +1047,23 @@ def play(
         With ``waveforms``, if a block's gradient holds another number of
         samples than the segment position it plays at is prepared with, or
         its wave more points than that position reserves.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> cache = ir.convert(path, system)
+    >>> played = ir.play(path)
+    >>> int(played["adc"].sum()), int(played["adc_samples"].max())
+    (8, 64)
+    >>> directory.cleanup()
     """
     seq_path = Path(seq_path)
     return require("play_cache")(

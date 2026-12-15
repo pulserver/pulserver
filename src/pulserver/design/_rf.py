@@ -28,6 +28,22 @@ class RfLayout:
     ------
     ValueError
         If ``period`` is not positive.
+
+    Examples
+    --------
+    >>> import math
+    >>> import pypulseqpp as pp
+    >>> system = pp.Opts()
+    >>> seq = pp.Sequence(system)
+    >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+    >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+    >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+    ...     _ = seq.add_block(block)
+    >>> seq.set_definition("TR", [10e-3])
+    >>> from pulserver.design import RfLayout
+    >>> layout = RfLayout.of(seq)
+    >>> layout.period, len(layout.instances.definition)
+    (0.01, 1)
     """
 
     instances: pp.RfInstances
@@ -72,6 +88,26 @@ class RfLayout:
             Number the definitions of saturation pulses after the others, so
             a saturation band placed or removed leaves the numbers of the
             others as the listing, made with every band placed, states them.
+
+        Returns
+        -------
+        RfLayout
+            The pulses of one TR, played ``copies`` times over, and the period.
+
+        Examples
+        --------
+        >>> import math
+        >>> import pypulseqpp as pp
+        >>> system = pp.Opts()
+        >>> seq = pp.Sequence(system)
+        >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+        >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+        >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+        ...     _ = seq.add_block(block)
+        >>> seq.set_definition("TR", [10e-3])
+        >>> from pulserver.design import RfLayout
+        >>> RfLayout.of(seq, copies=3).instances.amplitude.tolist()
+        [1.0, 1.0, 1.0]
         """
         import numpy as np
         import pypulseqpp as pp

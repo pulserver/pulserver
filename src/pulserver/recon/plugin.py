@@ -285,8 +285,26 @@ class ExamCache(MutableMapping[Hashable, Any]):
 
         Parameters
         ----------
+        key : Hashable
+            Artifact name.
+        value : Any
+            The artifact.
         cleanup : Callable[[Any], None], default=None
             Called with the value when it is disposed, instead of its ``close()``.
+
+        Returns
+        -------
+        Any
+            ``value``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache.set("b0_map", [0.0, 12.5], cleanup=lambda value: value.clear())
+        [0.0, 12.5]
+        >>> cache["b0_map"]
+        [0.0, 12.5]
         """
         previous: tuple[Any, Callable[[Any], None] | None] | None = None
         with self._lock:
@@ -311,6 +329,29 @@ class ExamCache(MutableMapping[Hashable, Any]):
 
         The factory runs under the cache lock: concurrent callers create a key once,
         and every other access waits until the factory returns.
+
+        Parameters
+        ----------
+        key : Hashable
+            Artifact name.
+        factory : Callable[[], Any]
+            Creates the artifact; not called when ``key`` is held.
+        cleanup : Callable[[Any], None], default=None
+            Stored with a value the factory created; see :meth:`set`.
+
+        Returns
+        -------
+        Any
+            The artifact at ``key``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache.get_or_create("maps", lambda: [1, 2])
+        [1, 2]
+        >>> cache.get_or_create("maps", lambda: [3])
+        [1, 2]
         """
         with self._lock:
             self._require_open()
@@ -328,6 +369,33 @@ class ExamCache(MutableMapping[Hashable, Any]):
 
         Ownership transfers to the caller. Use ``del cache[key]`` when the
         artifact should be disposed immediately.
+
+        Parameters
+        ----------
+        key : Hashable
+            Artifact name.
+        default : Any
+            Returned when ``key`` is absent; without it, absence raises.
+
+        Returns
+        -------
+        Any
+            The artifact, or ``default``.
+
+        Raises
+        ------
+        KeyError
+            If ``key`` is absent and no ``default`` is given.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache["b1_map"] = [1.0]
+        >>> cache.pop("b1_map")
+        [1.0]
+        >>> cache.pop("b1_map", None) is None
+        True
         """
         with self._lock:
             self._require_open()
@@ -341,7 +409,17 @@ class ExamCache(MutableMapping[Hashable, Any]):
             return value
 
     def clear(self) -> None:
-        """Dispose and remove every cached artifact, the directory's included."""
+        """Dispose and remove every cached artifact, the directory's included.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache["b1_map"] = [1.0]
+        >>> cache.clear()
+        >>> len(cache)
+        0
+        """
         with self._lock:
             values = tuple(
                 (value, self._cleanups[key]) for key, value in self._values.items()
@@ -355,7 +433,19 @@ class ExamCache(MutableMapping[Hashable, Any]):
             _dispose(value, cleanup)
 
     def close(self) -> None:
-        """Dispose every artifact and retire the cache; repeated calls do nothing."""
+        """Dispose every artifact and retire the cache; repeated calls do nothing.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache.close()
+        >>> cache.closed
+        True
+        >>> cache["b1_map"]
+        Traceback (most recent call last):
+        RuntimeError: exam cache 'exam-1' is retired
+        """
         with self._lock:
             if self._closed:
                 return
@@ -534,6 +624,18 @@ class ReconContext:
         -------
         Any
             The value computed for ``key``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> context = recon.ReconContext.offline()
+        >>> calls = []
+        >>> context.memoized(("density", 8), lambda: calls.append(1) or 0.5)
+        0.5
+        >>> context.memoized(("density", 8), lambda: calls.append(1) or 0.5)
+        0.5
+        >>> len(calls)
+        1
         """
         if key in self.memos:
             return self.memos[key]
@@ -578,7 +680,29 @@ class ReconContext:
         exam_id: Hashable = "offline",
         config: Any = None,
     ) -> ReconContext:
-        """Create a context with a new :class:`ExamCache`."""
+        """Create a context with a new :class:`ExamCache`, for running a plugin outside a stream.
+
+        Parameters
+        ----------
+        header : Any, default=None
+            MRD header, or any header-like object.
+        exam_id : Hashable, default='offline'
+            Identifier of the new cache.
+        config : Any, default=None
+            Configuration payload.
+
+        Returns
+        -------
+        ReconContext
+            A context with no device.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> context = recon.ReconContext.offline(exam_id="exam-7")
+        >>> context.exam_id, context.device
+        ('exam-7', None)
+        """
         return cls(header=header, exam=ExamCache(exam_id), config=config)
 
     @property
@@ -622,7 +746,25 @@ class Gadget(ABC):
     """
 
     def startup(self, context: Any) -> None:
-        """Prepare for one stream; the default stores ``context``, so overrides call it."""
+        """Prepare for one stream; the default stores ``context``, so overrides call it.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Passthrough(recon.Gadget):
+        ...     def __call__(self, acquisition, data):
+        ...         return data
+        >>> gadget = Passthrough()
+        >>> context = recon.ReconContext.offline()
+        >>> gadget.startup(context)
+        >>> gadget.context is context
+        True
+        """
         self.context = context
 
     @abstractmethod
@@ -649,7 +791,23 @@ class Gadget(ABC):
         """
 
     def release(self) -> list[tuple[Any, Any]]:
-        """Return the ``(acquisition, readout)`` pairs still held when the stream ends; the default holds none."""
+        """Return the ``(acquisition, readout)`` pairs still held when the stream ends; the default holds none.
+
+        Returns
+        -------
+        list of tuple
+            Held readouts in arrival order, each with the acquisition it was
+            given with.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Passthrough(recon.Gadget):
+        ...     def __call__(self, acquisition, data):
+        ...         return data
+        >>> Passthrough().release()
+        []
+        """
         return []
 
 
@@ -838,6 +996,22 @@ class ReconPlugin(ABC):
         A shallow copy holding its own copy of each gadget, so resources the
         configured plugin holds -- a loaded network, a compiled operator -- are
         shared. Override to isolate anything else a shallow copy would share.
+
+        Returns
+        -------
+        ReconPlugin
+            A new instance of the same class.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Null(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return None
+        >>> plugin = Null(gadgets=[recon.AsymmetricEcho()])
+        >>> stream = plugin.spawn()
+        >>> stream is plugin, stream.gadgets[0] is plugin.gadgets[0]
+        (False, False)
         """
         plugin = copy.copy(self)
         plugin.gadgets = tuple(copy.copy(gadget) for gadget in self.gadgets)
@@ -848,6 +1022,34 @@ class ReconPlugin(ABC):
 
         Nothing is allocated until a readout is placed. Overrides call
         ``super().startup(context)``.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context; its header gives the encoding spaces.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return float(np.abs(data.data.kspace).sum())
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> plugin = Sum()
+        >>> plugin.startup(context)
+        >>> plugin.receive(bucket.acquisitions[0], context)
+        []
         """
         self._reset()
         for gadget in self.gadgets:
@@ -868,10 +1070,30 @@ class ReconPlugin(ABC):
         Hooks reach gadgets through this rather than through ``PLUGIN``, whose gadgets
         :meth:`spawn` copied.
 
+        Parameters
+        ----------
+        kind : type
+            Gadget class to look for; subclasses match.
+
+        Returns
+        -------
+        Gadget
+            The first gadget that is an instance of ``kind``.
+
         Raises
         ------
         LookupError
             If the plugin holds no gadget of that type.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Null(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return None
+        >>> plugin = Null(gadgets=[recon.Prewhiten(), recon.AsymmetricEcho()])
+        >>> type(plugin.gadget(recon.AsymmetricEcho)).__name__
+        'AsymmetricEcho'
         """
         for gadget in self.gadgets:
             if isinstance(gadget, kind):
@@ -884,6 +1106,37 @@ class ReconPlugin(ABC):
         Noise measurements belong to none. Navigator readouts belong to
         ``"navigator"`` when ``triggers`` declares it, else to none. Anything
         else belongs to the first branch ``triggers`` declares.
+
+        Parameters
+        ----------
+        acquisition : ismrmrd.Acquisition
+            Read for its flags.
+
+        Returns
+        -------
+        str or None
+            The branch name, or ``None`` to drop the acquisition.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return float(np.abs(data.data.kspace).sum())
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> Sum().branch_for(bucket.acquisitions[0])
+        'imaging'
         """
         if has_acquisition_flag(acquisition, "ACQ_IS_NOISE_MEASUREMENT"):
             return None
@@ -907,11 +1160,43 @@ class ReconPlugin(ABC):
         ``LAST_IN_MEASUREMENT`` closes every open unit instead, as :meth:`flush`
         does, whether or not it has samples: the stream's end marker has none.
 
+        Parameters
+        ----------
+        acquisition : ismrmrd.Acquisition
+            The next acquisition of the stream.
+        context : ReconContext
+            The scan context given to :meth:`startup`.
+
         Returns
         -------
         list
             ``(data, output)`` for each unit :meth:`recon` returned something
             for, ``data`` being what it was given.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return float(np.abs(data.data.kspace).sum())
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> plugin = Sum()
+        >>> plugin.startup(context)
+        >>> [plugin.receive(acquisition, context) for acquisition in bucket.acquisitions]
+        [[], [], [], []]
+        >>> [output for _, output in plugin.flush(context)]
+        [64.0]
         """
         emitted: list[tuple[ReconData | None, Any]] = []
         if self._accepts(acquisition):
@@ -926,7 +1211,37 @@ class ReconPlugin(ABC):
         return emitted + self._collected()
 
     def receive_waveform(self, waveform: Any) -> None:
-        """Hold a waveform for the next units that close; see :attr:`ReconData.waveforms`."""
+        """Hold a waveform for the next units that close; see :attr:`ReconData.waveforms`.
+
+        Parameters
+        ----------
+        waveform : Any
+            An MRD waveform, in arrival order with the acquisitions.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Waveforms(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return data.waveforms
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((1, 2, 8), dtype=np.complex64)
+        ... )
+        >>> plugin = Waveforms()
+        >>> plugin.startup(context)
+        >>> plugin.receive_waveform("ecg")
+        >>> _ = plugin.receive(bucket.acquisitions[0], context)
+        >>> [output for _, output in plugin.flush(context)]
+        [('ecg',)]
+        """
         self._waveforms.append(waveform)
 
     def flush(self, context: ReconContext) -> list[tuple[ReconData | None, Any]]:
@@ -935,11 +1250,43 @@ class ReconPlugin(ABC):
         :meth:`receive` calls it at ``LAST_IN_MEASUREMENT`` and the runtime at
         the end of the stream; :meth:`finish` runs the first time only.
 
+        Parameters
+        ----------
+        context : ReconContext
+            The scan context given to :meth:`startup`.
+
         Returns
         -------
         list
             As :meth:`receive`; the output of :meth:`finish`, if any, comes last
             and with ``None`` for ``data``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return float(np.abs(data.data.kspace).sum())
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> plugin = Sum()
+        >>> plugin.startup(context)
+        >>> for acquisition in bucket.acquisitions:
+        ...     _ = plugin.receive(acquisition, context)
+        >>> [(data.branch, output) for data, output in plugin.flush(context)]
+        [('imaging', 64.0)]
+        >>> plugin.flush(context)
+        []
         """
         for index, gadget in enumerate(self.gadgets):
             for held, data in gadget.release():
@@ -976,6 +1323,16 @@ class ReconPlugin(ABC):
         object or None
             A :class:`ReconResult`, an ``ismrmrd`` output, an array (a magnitude
             :class:`ReconResult`), a sequence of these, or ``None``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class SliceNumber(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return branch, data.counters["slice"]
+        >>> unit = recon.ReconData("imaging", counters={"slice": 3})
+        >>> SliceNumber().recon(None, "imaging", unit)
+        ('imaging', 3)
         """
         ...
 
@@ -985,6 +1342,25 @@ class ReconPlugin(ABC):
         A :class:`ReconResult` takes its geometry from an acquisition of its
         unit, and this has none, so it returns ``ismrmrd`` outputs or ``None``.
         The default returns ``None``.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The scan context given to :meth:`startup`.
+
+        Returns
+        -------
+        object or None
+            ``ismrmrd`` outputs, or ``None``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Null(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return None
+        >>> Null().finish(recon.ReconContext.offline()) is None
+        True
         """
         del context
         return None
@@ -1062,6 +1438,52 @@ class ReconPlugin(ABC):
             are given, if ``design`` is not a file its manifest records, if the
             header names another design, or if the series does not match its
             design's readouts.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import ismrmrd
+        >>> import ismrmrd.xsd as xsd
+        >>> import numpy as np
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return recon.ReconResult(np.abs(data.data.kspace).sum(axis=0))
+        >>> matrix = xsd.matrixSizeType(x=8, y=4, z=1)
+        >>> fov = xsd.fieldOfViewMm(x=200.0, y=100.0, z=5.0)
+        >>> space = xsd.encodingSpaceType(matrixSize=matrix, fieldOfView_mm=fov)
+        >>> header = xsd.ismrmrdHeader(
+        ...     experimentalConditions=xsd.experimentalConditionsType(
+        ...         H1resonanceFrequency_Hz=298_000_000
+        ...     ),
+        ...     acquisitionSystemInformation=xsd.acquisitionSystemInformationType(
+        ...         receiverChannels=2
+        ...     ),
+        ...     encoding=[
+        ...         xsd.encodingType(
+        ...             encodedSpace=space,
+        ...             reconSpace=space,
+        ...             trajectory=xsd.trajectoryType.CARTESIAN,
+        ...             encodingLimits=xsd.encodingLimitsType(),
+        ...         )
+        ...     ],
+        ... )
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     path = str(Path(folder) / "scan.h5")
+        ...     dataset = ismrmrd.Dataset(path, "dataset", create_if_needed=True)
+        ...     dataset.write_xml_header(xsd.ToXML(header).encode())
+        ...     for line in range(4):
+        ...         acquisition = ismrmrd.Acquisition.from_array(
+        ...             np.ones((2, 8), dtype=np.complex64)
+        ...         )
+        ...         acquisition.center_sample = 4
+        ...         acquisition.idx.kspace_encode_step_1 = line
+        ...         dataset.append_acquisition(acquisition)
+        ...     dataset.close()
+        ...     images = Sum().run(path)
+        >>> len(images), images[0].data.shape
+        (1, (1, 1, 4, 8))
         """
         from ._runtime.offline import reconstruct_file
 
