@@ -498,8 +498,26 @@ plt.show()
 #
 #
 # Directions are in the logical gradient frame and turn with the prescription.
+
+# %%
+# Configuration keys
+# ------------------
 #
+# Some settings go to the interpreter without a console widget: it reads them
+# once while setting the scan up and never sends them back. They are
+# :class:`~pulserver.protocol.ConfigKey` entries with a
+# :class:`~pulserver.design.ConfigParam` value. A 3D FSE asks for SAR burst
+# limits this way:
 #
+# .. code-block:: pycon
+#
+#    >>> from pulserver.design import ConfigParam
+#    >>> from pulserver.protocol import ConfigKey
+#    >>> entries = {ConfigKey.ENABLE_SAR_BURST_MODE: ConfigParam(1)}
+#    >>> f"{ConfigKey.ENABLE_SAR_BURST_MODE}"
+#    'enable_sar_burst_mode'
+
+# %%
 # Take-home
 # ---------
 #

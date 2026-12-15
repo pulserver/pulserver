@@ -764,6 +764,48 @@ plt.show()
 # measured them. A new map yields a new design.
 
 # %%
+
+# %%
+# Achieved values and dummy repetitions
+# -------------------------------------
+#
+# Most evaluations report the same four values of the repetition they design.
+# :func:`~pulserver.tools.achieved_values` reads them from the designed main
+# sequence for the entries the plugin declares: TE and TR from its ``TE`` and
+# ``TR`` definitions, the receiver bandwidth from the dwell time of its first
+# readout, and the slice thickness. The result goes straight into
+# ``protocol.replace``:
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.design import SequencePlugin, TimeParam
+#    >>> from pulserver.tools import achieved_values
+#    >>> system = pp.Opts()
+#    >>> main = pp.Sequence(system)
+#    >>> main.set_definition("TE", [5e-3])
+#    >>> main.set_definition("TR", [20e-3])
+#    >>> _ = main.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
+#    >>> class Plugin(SequencePlugin):
+#    ...     app = staticmethod(lambda system: main)
+#    ...     protocol = {UIParam.TE: TimeParam("te"), UIParam.TR: TimeParam("tr")}
+#    >>> values = achieved_values(Plugin(), main)
+#    >>> values[UIParam.TE], values[UIParam.TR]
+#    (0.005, 0.02)
+#
+# The scan time counts the dummy repetitions played before acquisition.
+# :func:`~pulserver.tools.dummy_count` returns the sequence function's
+# ``n_dummy`` or, where that is ``None``, as many as bring the steady state
+# within 1 % at the flip angle and TR:
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.tools import dummy_count
+#    >>> dummy_count({"n_dummy": 4}, 10e-3)
+#    4
+#    >>> dummy_count({"n_dummy": None, "flip_angle_deg": 15.0}, 5e-3) > 0
+#    True
+
+# %%
 # Prescan periods, saturation bands and slice packets
 # ---------------------------------------------------
 #
