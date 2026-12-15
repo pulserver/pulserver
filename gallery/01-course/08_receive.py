@@ -161,8 +161,11 @@ def noise_scan(system, readout_bandwidth_hz=100e3, n_readouts=32, n_samples=256)
 
 
 class Gre2D(SequencePlugin):
-    app = gre2d
-    protocol = {UIParam.NY: TypeInInt("n_lines", range_min=32, range_max=512, range_incr=2)}
+    protocol = {
+        UIParam.NY: TypeInInt(
+            "n_lines", default=128, range_min=32, range_max=512, range_incr=2
+        )
+    }
 
     def generate(self, system, protocol):
         args = protocol.arguments

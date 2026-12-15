@@ -207,12 +207,12 @@ plt.show()
 # Hook 1: ``protocol``
 # --------------------
 #
-# A plugin class names your function as ``app``. Its ``protocol`` maps
+# A plugin class states the console entries in its ``protocol``, which maps
 #
 # - a **key**, a scanner UI parameter from the fixed set
 #   :class:`~pulserver.protocol.UIParam`, such as ``UIParam.FLIP``, to
 # - a **value**, named by the console widget it is, stating the argument it
-#   sets, its unit and range: :class:`~pulserver.design.TypeInFloat`,
+#   sets, its default, unit and range: :class:`~pulserver.design.TypeInFloat`,
 #   :class:`~pulserver.design.DropdownFloat`,
 #   :class:`~pulserver.design.TypeInInt` and a few more.
 #
@@ -227,13 +227,13 @@ from pulserver.protocol import TEPreset, TRPreset, UIParam, format_listing
 
 
 class Gre2D(SequencePlugin):
-    app = gre2d
     protocol = {
         UIParam.FLIP: TypeInFloat(
-            "flip_deg", unit="deg", range_min=1.0, range_max=90.0
+            "flip_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
         UIParam.TE: DropdownFloat(
             "te",
+            default=TEPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -242,22 +242,39 @@ class Gre2D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NY: TypeInInt("n_lines", range_min=32, range_max=512, range_incr=2),
-        UIParam.NX: TypeInInt("n_readout", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt(
+            "n_lines", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NX: TypeInInt(
+            "n_readout", default=128, range_min=32, range_max=512, range_incr=2
+        ),
         UIParam.FOV: TypeInFloat(
-            "fov", unit="mm", scale=1e-3, range_min=100.0, range_max=400.0
+            "fov",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=100.0,
+            range_max=400.0,
         ),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=10e3, range_max=500e3
+            "readout_bandwidth_hz",
+            default=100e3,
+            unit="Hz",
+            range_min=10e3,
+            range_max=500e3,
         ),
         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
+
+    def generate(self, system, protocol):
+        return gre2d(system, **protocol.arguments)
 
 
 # sphinx_gallery_start_ignore
@@ -273,17 +290,17 @@ ui(Gre2D())
 
 # %%
 # The scanner receives one line per parameter: type, value, range, step and
-# unit; values are your function's defaults; times travel in integer µs. ``nex``
+# unit; values are the entries' defaults; times travel in integer µs. ``nex``
 # binds no argument: pulserver plays the main sequence that many times. Arguments left out of ``protocol`` keep their defaults.
 #
 # Hook 2: ``generate()``
 # ----------------------
 #
 # On *Scan*, pulserver calls ``generate()`` and writes what it returns. The
-# default calls your function with ``protocol.arguments`` (SI units, presets
-# resolved), so the plugin above already scans.
+# plugin above calls your function with ``protocol.arguments`` (SI units,
+# presets resolved), so it already scans.
 #
-# Override it for a prescan. A list of sequences is a *chain*, played back to
+# A prescan goes in ``generate()`` too. A list of sequences is a *chain*, played back to
 # back as one scan, prescans first, and reconstructed as one stream.
 #
 # Here the prescan is a noise scan: ``NOISE``-labelled readouts with the RF
@@ -303,7 +320,6 @@ def noise_scan(system, readout_bandwidth_hz=100e3, n_readouts=32, n_samples=256)
 
 
 class Gre2D(SequencePlugin):
-    app = gre2d
     protocol = Gre2D.protocol
 
     def generate(self, system, protocol):
@@ -398,7 +414,6 @@ except ValueError as error:
 #    def noise_scan(system, ...): ...
 #
 #    class Gre2D(SequencePlugin):
-#        app = gre2d
 #        protocol = {...}
 #
 #        def generate(self, system, protocol): ...
@@ -420,18 +435,20 @@ except ValueError as error:
 #    >>> from pulserver.design import DropdownFloat, SequencePlugin, TypeInFloat, TypeInInt
 #    >>> from pulserver.protocol import TEPreset, TRPreset, UIParam
 #    >>> class Gre2D(SequencePlugin):
-#    ...     app = gre2d
 #    ...     protocol = {
-#    ...         UIParam.TE: DropdownFloat("te", unit="ms", scale=1e-3, range_min=1.0,
+#    ...         UIParam.TE: DropdownFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0,
 #    ...                                   range_max=80.0, range_incr=0.01,
 #    ...                                   presets={TEPreset.MINIMUM: None}),
-#    ...         UIParam.TR: DropdownFloat("tr", unit="ms", scale=1e-3, range_min=1.0,
+#    ...         UIParam.TR: DropdownFloat("tr", default=250.0, unit="ms", scale=1e-3, range_min=1.0,
 #    ...                                   range_max=5000.0, presets={TRPreset.MINIMUM: None}),
-#    ...         UIParam.FOV: TypeInFloat("fov_x", unit="mm", scale=1e-3,
+#    ...         UIParam.FOV: TypeInFloat("fov_x", default=220.0, unit="mm", scale=1e-3,
 #    ...                                  range_min=50.0, range_max=500.0),
-#    ...         UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+#    ...         UIParam.NX: TypeInInt("n_x", default=128, range_min=32, range_max=512, range_incr=2),
 #    ...         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
 #    ...     }
+#    ...
+#    ...     def generate(self, system, protocol):
+#    ...         return gre2d(system, **protocol.arguments)
 #
 #
 #
@@ -479,10 +496,10 @@ except ValueError as error:
 # ``Dropdown("mode", ImagingMode)``. The argument receives the member, a ``str``.
 #
 # A preset is a negative value sent in place of a time.
-# ``{TEPreset.MINIMUM: None}`` passes ``None``: the shortest echo time. An entry's
-# ``default``, in UI units, replaces the function's default as the initial value;
-# ``default=TEPreset.MINIMUM`` gives an initial protocol that weaker gradients can
-# play.
+# ``{TEPreset.MINIMUM: None}`` passes ``None``: the shortest echo time. Every
+# entry that sets an argument states its ``default``, the initial value in UI
+# units; ``default=TEPreset.MINIMUM`` gives an initial protocol that weaker
+# gradients can play.
 #
 # The plugin names no reconstruction; the reconstruction client does
 # (:ref:`offline-reconstruction`).
@@ -498,10 +515,9 @@ except ValueError as error:
 # A sequence function takes the scanner limits, a :class:`pypulseqpp.Opts`,
 # and one keyword argument per ``protocol`` entry, and returns a
 # :class:`pypulseqpp.Sequence`, or a list of them: prescans first, main sequence
-# last, chained by ``NextSequence``. Initial values are the signature's defaults,
-# so a :func:`functools.partial` works too. The function is called by
-# :meth:`~pulserver.design.SequencePlugin.generate`, not by the default
-# evaluation (:ref:`evaluating-a-protocol`).
+# last, chained by ``NextSequence``. The plugin calls it in
+# :meth:`~pulserver.design.SequencePlugin.generate`, and in an evaluation that
+# designs one repetition (:ref:`evaluating-a-protocol`).
 #
 # .. code-block:: pycon
 #
@@ -517,12 +533,14 @@ except ValueError as error:
 #    ...         seq.add_block(pp.make_delay(tr - 11e-3))
 #    ...     return seq
 #    >>> class PulseAcquire(SequencePlugin):
-#    ...     app = pulse_acquire
 #    ...     protocol = {
-#    ...         UIParam.FLIP: TypeInFloat("flip", unit="deg", range_min=1.0, range_max=180.0),
-#    ...         UIParam.TR: TypeInFloat("tr", unit="ms", scale=1e-3, range_min=20.0, range_max=5000.0),
-#    ...         UIParam.NEX: TypeInInt("averages", range_min=1, range_max=64),
+#    ...         UIParam.FLIP: TypeInFloat("flip", default=90.0, unit="deg", range_min=1.0, range_max=180.0),
+#    ...         UIParam.TR: TypeInFloat("tr", default=100.0, unit="ms", scale=1e-3, range_min=20.0, range_max=5000.0),
+#    ...         UIParam.NEX: TypeInInt("averages", default=8, range_min=1, range_max=64),
 #    ...     }
+#    ...
+#    ...     def generate(self, system, protocol):
+#    ...         return pulse_acquire(system, **protocol.arguments)
 #    >>> listing = PulseAcquire().listing()
 #    >>> {key.value: listing[key].value for key in PulseAcquire.protocol}
 #    {'flip': 90.0, 'TR': 100000, 'nex': 8, 'swap_phase_freq': True}

@@ -56,16 +56,18 @@ from pulserver.design import Evaluation, SequencePlugin, TypeInFloat, UIParam
 
 
 class Gre(SequencePlugin):
-    app = gre2d
     protocol = {
         # ms on the scanner UI, s for gre2d
         UIParam.TE: TypeInFloat(
-            "te", unit="ms", scale=1e-3, range_min=2.0, range_max=20.0
+            "te", default=8.0, unit="ms", scale=1e-3, range_min=2.0, range_max=20.0
         ),
         UIParam.FLIP: TypeInFloat(
-            "flip_angle_deg", unit="deg", range_min=1, range_max=90
+            "flip_angle_deg", default=12.0, unit="deg", range_min=1, range_max=90
         ),
     }
+
+    def generate(self, system, protocol):
+        return gre2d(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
         args = protocol.arguments  # SI units, as gre2d takes them

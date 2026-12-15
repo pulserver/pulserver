@@ -56,9 +56,8 @@ design choice, not a time.
 **Design.** A *sequence function* is a function of the scanner limits and the
 protocol arguments that returns the designed sequences, a chain with the
 prescans first and the main sequence last. A *scanner sequence* is the
-pulserver `SequencePlugin` that binds a sequence function, its `app`
-attribute, to protocol entries. "App" names that attribute only; in prose the
-bound function is the *sequence function*. A *plugin* is the file a scanner sequence or a reconstruction is loaded
+pulserver `SequencePlugin` that binds protocol entries to the arguments of the
+sequence function its `generate()` calls. A *plugin* is the file a scanner sequence or a reconstruction is loaded
 from; say which kind. The *evaluation* of a prescription is what the scanner
 sequence's `evaluate` returns: the resolved protocol, the scan time, a note and,
 optionally, the *RF layout*. An RF layout is the RF *definitions* of a sequence

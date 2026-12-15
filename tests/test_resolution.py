@@ -113,7 +113,7 @@ class Defaulted(Stated):
     }
 
 
-def test_an_entry_s_default_is_the_protocol_s_initial_value_in_place_of_the_app_s():
+def test_an_entry_s_default_is_the_protocol_s_initial_value():
     listing = Defaulted().listing()
     values = Defaulted().validate(SYSTEM, {}).values
 

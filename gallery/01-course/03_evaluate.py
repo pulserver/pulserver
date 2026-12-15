@@ -211,13 +211,13 @@ NOISE = {"n_readouts": 32, "n_samples": 256}
 
 
 class Gre2D(SequencePlugin):
-    app = gre2d
     protocol = {
         UIParam.FLIP: TypeInFloat(
-            "flip_deg", unit="deg", range_min=1.0, range_max=90.0
+            "flip_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
         UIParam.TE: DropdownFloat(
             "te",
+            default=TEPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
@@ -226,19 +226,33 @@ class Gre2D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NY: TypeInInt("n_lines", range_min=32, range_max=512, range_incr=2),
-        UIParam.NX: TypeInInt("n_readout", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt(
+            "n_lines", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NX: TypeInInt(
+            "n_readout", default=128, range_min=32, range_max=512, range_incr=2
+        ),
         UIParam.FOV: TypeInFloat(
-            "fov", unit="mm", scale=1e-3, range_min=100.0, range_max=400.0
+            "fov",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=100.0,
+            range_max=400.0,
         ),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=10e3, range_max=500e3
+            "readout_bandwidth_hz",
+            default=100e3,
+            unit="Hz",
+            range_min=10e3,
+            range_max=500e3,
         ),
         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
@@ -573,7 +587,7 @@ plt.show()
 #    >>> from pulserver.design import Evaluation
 #    >>> class Resolved(Gre2D):
 #    ...     def evaluate(self, system, protocol):
-#    ...         seq = self.app(system, **protocol.arguments)
+#    ...         seq = gre2d(system, **protocol.arguments)
 #    ...         achieved = {UIParam.TE: seq.definitions["TE"][0],
 #    ...                     UIParam.TR: seq.definitions["TR"][0]}
 #    ...         return Evaluation(protocol.replace(achieved), sequences.chain_duration(seq))
@@ -719,7 +733,7 @@ plt.show()
 #    >>> from pulserver.design import GradLayout, GradRepetition
 #    >>> class Heated(Gre2D):
 #    ...     def evaluate(self, system, protocol):
-#    ...         seq = self.app(system, **protocol.arguments)
+#    ...         seq = gre2d(system, **protocol.arguments)
 #    ...         tr = seq.definitions["TR"][0]
 #    ...         main = GradRepetition.from_sequence(seq, "main", period=tr)
 #    ...         return Evaluation(protocol.replace({UIParam.TR: tr}),
@@ -756,8 +770,6 @@ plt.show()
 #
 #
 #    class Shimmed(SequencePlugin):
-#        app = pulse_acquire
-#
 #        def evaluate(self, system, protocol, exam=None):
 #            if exam is None:
 #                return Evaluation(protocol, 0.0, "no B0 map")
@@ -791,8 +803,7 @@ plt.show()
 #    >>> main.set_definition("TR", [20e-3])
 #    >>> _ = main.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
 #    >>> class Plugin(SequencePlugin):
-#    ...     app = staticmethod(lambda system: main)
-#    ...     protocol = {UIParam.TE: TypeInFloat("te"), UIParam.TR: TypeInFloat("tr")}
+#    ...     protocol = {UIParam.TE: TypeInFloat("te", default=5.0), UIParam.TR: TypeInFloat("tr", default=20.0)}
 #    >>> values = achieved_values(Plugin(), main)
 #    >>> values[UIParam.TE], values[UIParam.TR]
 #    (0.005, 0.02)

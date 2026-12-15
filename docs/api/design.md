@@ -7,8 +7,8 @@ A sequence function bound to the entries of the scanner protocol.
 ```
 
 A plugin file in the design calls' plugin directory defines one
-{class}`SequencePlugin` subclass. Its `app` is a function returning sequences,
-and its `protocol` maps each key of the interpreter's parameter table, a
+{class}`SequencePlugin` subclass. Its `generate()` calls a function returning
+sequences, and its `protocol` maps each key of the interpreter's parameter table, a
 `ProtocolKey`, to an entry naming the argument of the
 sequence function it sets. Its methods evaluate a request into the protocol the design plays
 and write the design. Conversion between the UI's units and the sequence function's SI

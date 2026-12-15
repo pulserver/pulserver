@@ -19,6 +19,28 @@ RECONS = ZOO / "recon"
 OUT = Path("generated") / "plugins"
 
 
+def _sequence_function(path: Path) -> str:
+    """Return the dotted name of the pypulseqpp function the plugin's ``generate()`` designs with."""
+    tree = ast.parse(path.read_text())
+    imported = {
+        alias.asname or alias.name: f"{node.module}.{alias.name}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+    generate = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "generate"
+    )
+    names = [node.id for node in ast.walk(generate) if isinstance(node, ast.Name)]
+    return next(
+        imported[name]
+        for name in names
+        if imported.get(name, "").startswith("pypulseqpp.")
+    )
+
+
 def _summary(path: Path) -> str:
     return ast.get_docstring(ast.parse(path.read_text())) or ""
 
@@ -74,14 +96,14 @@ def sequence_page(path: Path) -> str:
     name = path.stem
     plugin = load_sequence_plugin(path)
     listing = plugin.listing()
-    app = plugin.app
+    function = _sequence_function(path)
     recon = ZOO_PAIRS.get(name)
     lines = [
         f"# `{name}`",
         "",
         _summary(path),
         "",
-        f"Sequence function: `{app.__module__}.{app.__name__}`.",
+        f"Sequence function: `{function}`.",
     ]
     if recon:
         lines.append(f"Reconstruction a console pairs it with: [`{recon}`](../recon/{recon}.md).")

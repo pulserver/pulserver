@@ -56,7 +56,7 @@ The scanner costs RF and gradient heating from the evaluation's layouts before t
 ```python
 class Resolved(Gre2D):
     def evaluate(self, system, protocol):
-        seq = self.app(system, **protocol.arguments)
+        seq = gre2d(system, **protocol.arguments)
         achieved = {UIParam.TE: seq.definitions["TE"][0],
                     UIParam.TR: seq.definitions["TR"][0]}
         return Evaluation(protocol.replace(achieved), sequences.chain_duration(seq))

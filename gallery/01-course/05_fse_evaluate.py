@@ -205,10 +205,10 @@ from pulserver.tools import edge_arguments, heaviest_encoding
 
 
 class Fse3D(SequencePlugin):
-    app = busse
     protocol = {
         UIParam.TE: DropdownFloat(
             "busse_effective_te",
+            default=TEPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=2.0,
@@ -217,17 +217,24 @@ class Fse3D(SequencePlugin):
         ),
         UIParam.TR: TypeInFloat(
             "tr",
+            default=1800.0,
             unit="ms",
             scale=1e-3,
             range_min=10.0,
             range_max=10000.0,
         ),
         UIParam.FLIP: TypeInFloat(
-            "busse_maximum_angle_deg", unit="deg", range_min=60, range_max=179
+            "busse_maximum_angle_deg",
+            default=120.0,
+            unit="deg",
+            range_min=60,
+            range_max=179,
         ),
-        UIParam.ETL: TypeInInt("etl", range_min=8, range_max=256),
-        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: TypeInInt("n_z", range_min=8, range_max=256),
+        UIParam.ETL: TypeInInt("etl", default=45, range_min=8, range_max=256),
+        UIParam.NY: TypeInInt(
+            "n_y", default=240, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NSLICES: TypeInInt("n_z", default=240, range_min=8, range_max=256),
     }
 
     def evaluate(self, system, protocol):
@@ -454,7 +461,6 @@ plt.show()
 #
 #
 #    class Spiral(SequencePlugin):
-#        app = spiral
 #        protocol = {
 #            ...,
 #            UserKey.USER42: TypeInInt(
@@ -467,9 +473,13 @@ plt.show()
 #            entries = dict(self.protocol)
 #            if options["variable_density"]:
 #                entries[UserKey.USER12] = TypeInFloat(
-#                    "undersampling", range_min=1.0, description="Periphery undersampling"
+#                    "undersampling", default=2.0, range_min=1.0,
+#                    description="Periphery undersampling",
 #                )
 #            return entries
+#
+#        def generate(self, system, protocol):
+#            return spiral(system, **protocol.arguments)
 #
 #
 # A request with an option out of its range,
@@ -514,12 +524,14 @@ plt.show()
 #
 #
 #    class Dwi(SequencePlugin):
-#        app = dwi
 #        protocol = {
-#            UIParam.DIFFUSION_TABLE: TypeInInt("table", range_min=1),
-#            UIParam.DIFFUSION_BVALUES: TypeInFloat("b_value", unit="s/mm²"),
-#            UIParam.DIFFUSION_DIRECTIONS: TypeInInt("directions", range_min=1),
+#            UIParam.DIFFUSION_TABLE: TypeInInt("table", default=1, range_min=1),
+#            UIParam.DIFFUSION_BVALUES: TypeInFloat("b_value", default=1000.0, unit="s/mm²"),
+#            UIParam.DIFFUSION_DIRECTIONS: TypeInInt("directions", default=6, range_min=1),
 #        }
+#
+#        def generate(self, system, protocol):
+#            return dwi(system, **protocol.arguments)
 #
 #
 # Directions are in the logical gradient frame and turn with the prescription.
