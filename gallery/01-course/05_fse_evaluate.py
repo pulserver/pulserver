@@ -156,6 +156,19 @@ plt.show()
 # The RF layout is ``RfLayout.from_sequence`` the bounding train, its refocusing pulses
 # rescaled to the Busse train's RMS angle.
 #
+# Gradient heating of the heaviest train
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#
+# The evaluation designs one train, at the centre partition. Its phase and
+# partition encodes are the smallest of the scan, so a gradient layout taken
+# from it underestimates the gradient heating of the full scan, whose edge
+# partitions play the largest encodes.
+# :func:`~pulserver.tools.heaviest_encoding` fixes this without designing more
+# trains: it takes a copy of the designed train and rescales its y and z encode
+# events to the views of the scan's heaviest train, the one with the most
+# gradient energy. The gradient layout of that copy matches the full scan. The
+# plugin calls it in one commented line, below.
+#
 # The views of every train come from pypulseqpp's own sampling and ordering
 # functions, the ones ``fse3d`` deals the scan with: the Cartesian sampling
 # of the plane, then the view order of each train around the Busse centre
