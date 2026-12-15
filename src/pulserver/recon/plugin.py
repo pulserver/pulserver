@@ -369,8 +369,8 @@ class ExamCache(MutableMapping[Hashable, Any]):
         ----------
         key : Hashable
             Artifact name.
-        default : Any
-            Returned when ``key`` is absent; without it, absence raises.
+        default : Any, default=...
+            Returned when ``key`` is absent; with ``...``, absence raises.
 
         Returns
         -------

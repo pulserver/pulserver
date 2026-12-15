@@ -129,8 +129,21 @@ def write_series(
     ----------
     path : Path | str
         ISMRMRD file.
-    scan, design, readouts, frequency_hz, position_mm, rotation, exam
-        As :func:`send_series` takes them.
+    scan : str
+        Name of the scan in the proxy's design store.
+    design : str
+        Identifier of the design within the scan.
+    readouts : Iterable[np.ndarray]
+        ``(coils, samples)`` complex arrays, one per readout, in play order.
+    frequency_hz : float, default=123_200_000.0
+        Resonance frequency, in Hz.
+    position_mm : Sequence[float], default=(0.0, 0.0, 0.0)
+        Field-of-view centre along the physical axes, in mm.
+    rotation : np.ndarray, default=None
+        ``(3, 3)`` prescription rotation from logical to physical axes; the
+        identity by default.
+    exam : str, default=None
+        ``ExamID`` of the header.
 
     Returns
     -------

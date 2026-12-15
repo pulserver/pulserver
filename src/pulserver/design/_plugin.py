@@ -531,7 +531,7 @@ class SequencePlugin:
             The scanner limits the sequence is designed under.
         request : Mapping[``ProtocolKey``, Any]
             Wire values by key; keys it omits keep their initial values.
-        exam : Path or str, optional
+        exam : Path or str, default=None
             Directory of the current exam's cache.
 
         Returns
@@ -603,7 +603,7 @@ class SequencePlugin:
             Wire values by key, as :meth:`~pulserver.design.SequencePlugin.validate` takes them.
         directory : Path or str
             Existing directory the files are written into.
-        exam : Path or str, optional
+        exam : Path or str, default=None
             Directory of the current exam's cache.
 
         Returns
@@ -956,7 +956,7 @@ def load_sequence_plugin(
     ----------
     path : Path
         The plugin file.
-    options : Mapping[str, Any], optional
+    options : Mapping[str, Any], default=None
         Option values by name.
 
     Returns

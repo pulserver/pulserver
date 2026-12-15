@@ -290,7 +290,7 @@ class AcquisitionBucket:
 
         Parameters
         ----------
-        reference : bool
+        reference : bool, default=False
             Stack the calibration acquisitions ``ref`` instead of ``data``.
 
         Returns
@@ -317,7 +317,7 @@ class AcquisitionBucket:
 
         Parameters
         ----------
-        reference : bool
+        reference : bool, default=False
             Read the calibration acquisitions ``ref`` instead of ``data``.
 
         Returns
@@ -353,7 +353,7 @@ class AcquisitionBucket:
         ----------
         name : str
             MRD field name of the counter, such as ``"kspace_encode_step_1"``.
-        reference : bool
+        reference : bool, default=False
             Read the calibration acquisitions ``ref`` instead of ``data``.
 
         Returns

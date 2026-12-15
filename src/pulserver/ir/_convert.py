@@ -466,9 +466,9 @@ def played_time(
         The sequencer's segment timing.
     vendor : int, default=0
         ``PULSEG_VENDOR_*`` code, as for :func:`convert`.
-    label_column_map : Sequence[int]
-        Label state indices of the three readout label columns, ``(0, 1, 2)``
-        by default, as for :func:`convert`.
+    label_column_map : Sequence[int], default=(0, 1, 2)
+        Label state indices of the three readout label columns, as for
+        :func:`convert`.
     profile : VendorProfile, default=None
         What the cache holds its numbers as, as for :func:`convert`.
     grouping : Grouping, default=None
@@ -626,8 +626,8 @@ def convert(
         designed.
     vendor : int, default=0
         ``PULSEG_VENDOR_*`` code; 0 is vendor-neutral.
-    label_column_map : Sequence[int]
-        Pulseq label state indices filling the three ADC label columns, ``(0, 1, 2)`` by default:
+    label_column_map : Sequence[int], default=(0, 1, 2)
+        Pulseq label state indices filling the three ADC label columns:
         0 SLC, 1 PHS, 2 REP, 3 AVG, 4 SEG, 5 SET, 6 ECO, 7 PAR, 8 LIN, 9 ACQ.
     cache_ext : str, default='.pseg'
         Extension of the cache file, dot included.
@@ -833,9 +833,9 @@ def segmentation(
         cache is loaded instead of the chain being read and segmented again;
         this build loads only vendor-neutral caches, and only when the size
         recorded in the cache matches the file.
-    label_column_map : Sequence[int]
-        Label state indices of the three readout label columns, ``(0, 1, 2)``
-        by default, as for :func:`convert`; unused with ``cache_ext``.
+    label_column_map : Sequence[int], default=(0, 1, 2)
+        Label state indices of the three readout label columns, as for
+        :func:`convert`; unused with ``cache_ext``.
 
     Returns
     -------

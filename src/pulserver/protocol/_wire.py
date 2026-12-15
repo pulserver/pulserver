@@ -213,7 +213,7 @@ def _listing_line(name: ProtocolKey, p: Parameter) -> str:
     elif p.kind is Kind.CONFIG:
         fields = ["config", str(p.value)]
     else:
-        fields = ["description", str(p.value).replace("\n", "\n")]
+        fields = ["description", str(p.value).replace("\n", "\\n")]
     return f"{name}: {'|'.join(fields)}"
 
 
@@ -324,7 +324,7 @@ def parse_listing(text: str) -> dict[ProtocolKey, Parameter]:
         elif kind is Kind.CONFIG:
             parameters[name] = Parameter(kind, int(fields[0]), InputMode.OFF)
         else:
-            text_value = "|".join(fields).replace("\n", "\n")
+            text_value = "|".join(fields).replace("\\n", "\n")
             parameters[name] = Parameter(kind, text_value)
     return parameters
 
@@ -407,7 +407,7 @@ def parse_values(
         A block as :func:`~pulserver.protocol.format_values` writes it.
     listing : dict[str, ``Parameter``]
         The schema the values are read against.
-    unlisted : str
+    unlisted : str, default="refuse"
         ``"refuse"`` or ``"skip"``: what to do with a line naming a parameter ``listing`` does not declare.
 
     Returns
@@ -510,13 +510,13 @@ def format_validation(
         The reply to format.
     listing : dict[str, ``Parameter``]
         The schema of ``validation.values``.
-    rf_layout : bool
+    rf_layout : bool, default=False
         Append the ``[RfLayout]`` block.
-    listed_peak_hz : sequence of float
+    listed_peak_hz : sequence of float, default=()
         Peak RF amplitude in Hz the listing states per RF definition.
-    grad_layout : bool
+    grad_layout : bool, default=False
         Append the ``[GradLayout]`` block.
-    tr_padding : bool or None
+    tr_padding : bool or None, default=None
         Whether the ``[Padding]`` block states TR padding; ``None`` omits the
         block.
 

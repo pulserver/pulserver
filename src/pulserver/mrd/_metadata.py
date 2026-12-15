@@ -37,7 +37,7 @@ def user_parameter(metadata: Any, name: str, default: Any = None) -> Any:
         Parsed MRD header, or an object with a ``userParameters`` attribute.
     name : str
         Parameter name.
-    default : Any
+    default : Any, default=None
         Returned when no collection holds ``name``.
 
     Returns
@@ -145,7 +145,7 @@ def acquisition_label(acquisition: Any, name: str, default: Any = None) -> Any:
         An acquisition, or an object with the same attribute names.
     name : str
         MRD field name.
-    default : Any
+    default : Any, default=None
         Returned when the acquisition has no such field.
 
     Returns

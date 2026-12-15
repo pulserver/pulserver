@@ -117,7 +117,7 @@ suppress_warnings = ["config.cache"]
 # whose inventory is not mapped are not link targets.
 nitpick_ignore_regex = [
     (r"py:class", r"default=.*"),
-    (r"py:class", r"(optional|array_like|mapping|callable|ndarray|np\.ndarray|Path|torch\.Tensor|0\.0|1\.0)"),
+    (r"py:class", r"(optional|array_like|mapping|callable|ndarray|np\.ndarray|Path|torch\.Tensor|\d+(\.\d+)?)"),
     (r"py:class", r"(ismrmrd|torch|pydicom)\..*"),
     (r"py:class", r"(StrEnum|enum\.StrEnum)"),
     # Annotations of public dataclass fields and enum members that name a type

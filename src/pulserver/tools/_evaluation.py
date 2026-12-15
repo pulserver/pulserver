@@ -271,7 +271,7 @@ def heaviest_encoding(
     units_from : tuple of pypulseqpp.Sequence, default=()
         Further designs of the same sequence function whose ``LIN`` and
         ``PAR`` labels let more shapes of encode be read.
-    key : str, optional
+    key : str, default=None
         What the trains depend on, under which a warm design server keeps the
         heaviest one; ``None`` keeps nothing.
 
