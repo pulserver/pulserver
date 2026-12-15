@@ -27,7 +27,7 @@ where:
 
 The steps are:
 
-1. Omitted entries take their initial values.
+1. Omitted entries take the `default=` value their entry states.
 2. Wire values become SI arguments in a {class}`~pulserver.design.Protocol`.
 3. `evaluate` returns the achieved protocol, the scan time, a note and, when asked, the layouts. An exception from the sequence function refuses the request and its message is the note.
 
