@@ -746,3 +746,95 @@ def test_a_compact_wave_echo_solved_alone_is_the_image_of_its_dense_grid():
     np.testing.assert_allclose(
         images[1], images[0], atol=1e-5 * float(np.abs(images[0]).max())
     )
+
+
+def _shifted_echoes_problem(echoes=3):
+    """Wave-encoded readouts of decaying echoes, each echo on the Rz3 lattice of the one before displaced by one partition."""
+    from bartorch import linop
+
+    _, maps, psf, shape, truth = _wave_echoes_problem(echoes)
+    readout = int(psf.shape[-1])
+    gen = torch.Generator().manual_seed(1)
+    positions, samples = [], []
+    for e in range(echoes):
+        lines = torch.tensor(
+            [
+                [z, y]
+                for z in range(shape[0])
+                for y in range(shape[1])
+                if (z - e - y) % 3 == 0 or (3 <= z < 5 and 6 <= y < 10)
+            ]
+        )
+        encoding = linop.WaveSense(
+            maps, shape, readout, centred=True, psf=psf, positions=lines
+        )
+        clean = encoding(truth[e])
+        positions.append(lines)
+        samples.append(
+            clean + 1e-4 * torch.randn(clean.shape, dtype=clean.dtype, generator=gen)
+        )
+    return torch.stack(positions), torch.stack(samples), maps, psf, shape, truth
+
+
+def test_echoes_on_one_set_of_lines_given_per_echo_are_the_shared_lines_solve():
+    from pulserver.recon.handlers.pics_wave import wave_echoes
+
+    waves, maps, psf, shape, _ = _wave_echoes_problem()
+    z, y = torch.nonzero(waves[0].abs().sum(dim=(0, -1)) > 0, as_tuple=True)
+    lines = torch.stack([z, y], -1)
+    readouts = waves[:, :, z, y]
+    shared = wave_echoes(
+        readouts.clone(), maps, psf, shape, 1e-4, 50, None, positions=lines
+    )
+    own = wave_echoes(
+        readouts.clone(),
+        maps,
+        psf,
+        shape,
+        1e-4,
+        50,
+        None,
+        positions=lines.expand(waves.shape[0], -1, -1),
+    )
+    assert float((shared - own).abs().max() / shared.abs().max()) < 1e-4
+
+
+@pytest.mark.parametrize("prior", ["wavelet", "llr"])
+def test_echoes_on_shifted_lattices_solved_together_reach_each_echo(prior):
+    from bartorch.tools import nrmse
+
+    from pulserver.recon.handlers.pics_wave import wave_echoes
+
+    positions, samples, maps, psf, shape, truth = _shifted_echoes_problem()
+    images = wave_echoes(
+        samples, maps, psf, shape, 1e-4, 200, None, prior=prior, positions=positions
+    )
+    assert images.shape == truth.shape
+    for image, echo in zip(images, truth, strict=True):
+        assert float(nrmse(echo, image)) < 0.1
+
+
+def test_a_qsm_scan_whose_echoes_read_shifted_lattices_solves_them_together(
+    monkeypatch,
+):
+    positions, samples, maps, psf, shape, _ = _shifted_echoes_problem()
+    waves = torch.zeros(
+        (*samples.shape[:2], *shape[:2], samples.shape[-1]), dtype=torch.complex64
+    )
+    for e in range(len(positions)):
+        waves[e][:, positions[e][:, 0], positions[e][:, 1]] = samples[e]
+    plugin, _, _ = _wave_plugin(
+        monkeypatch, shape, maps, psf, wavelet=1e-4, iterations=5
+    )
+    from pulserver.recon.handlers import qsm as module
+
+    seen = []
+    original = module.wave_echoes
+
+    def spy(waves_, *args, **kwargs):
+        seen.append(tuple(kwargs["positions"].shape))
+        return original(waves_, *args, **kwargs)
+
+    monkeypatch.setattr(module, "wave_echoes", spy)
+    _wave_stream(plugin, waves, shape)
+    assert seen == [(3, max(len(p) for p in positions), 2)]

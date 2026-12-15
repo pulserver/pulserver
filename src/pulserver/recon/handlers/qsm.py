@@ -299,18 +299,33 @@ class QsmRecon(WaveCaipi, PicsRecon):
 
         echoes = sorted(volume.lines)
         first = volume.lines[echoes[0]]
-        together = all(
+        whole = all(volume.readouts[e].all() for e in echoes)
+        same = all(
             np.array_equal(volume.lines[e], first)
             and np.array_equal(volume.readouts[e], volume.readouts[echoes[0]])
             for e in echoes
         )
-        groups = [echoes] if together else [[e] for e in echoes]
         _log.info(
             "qsm: %d wave-CAIPI echoes solved %s (%s)",
             len(echoes),
-            "together" if together else "one at a time",
+            "together" if same or whole else "one at a time",
             self.joint_prior,
         )
+        if whole and not same:
+            positions, samples = _own_readouts(volume, echoes)
+            return wave_echoes(
+                samples,
+                volume.maps,
+                volume.psf,
+                volume.shape,
+                self.wavelet,
+                self.iterations,
+                context.device,
+                prior=self.joint_prior,
+                block=self.joint_block,
+                positions=positions,
+            ).numpy()
+        groups = [echoes] if same else [[e] for e in echoes]
         images = []
         for group in groups:
             lines, readouts = volume.lines[group[0]], volume.readouts[group[0]]
@@ -517,6 +532,23 @@ def synthstrip_weights() -> str | None:
         if shipped.is_file():
             return str(shipped)
     return None
+
+
+def _own_readouts(volume: _WaveVolume, echoes: list[int]) -> tuple[Any, Any]:
+    """Return each echo's ``(z, y)`` lines ``(echoes, lines, 2)``, padded with trailing ``-1``, and its samples ``(echoes, coils, lines, readout)``, zero in the padding; the samples are taken from ``volume``."""
+    import torch
+
+    most = max(len(volume.lines[e]) for e in echoes)
+    first = volume.samples[echoes[0]]
+    positions = torch.full((len(echoes), most, 2), -1, dtype=torch.int64)
+    samples = torch.zeros(
+        (len(echoes), first.shape[0], most, first.shape[-1]), dtype=torch.complex64
+    )
+    for i, e in enumerate(echoes):
+        n = len(volume.lines[e])
+        positions[i, :n] = torch.from_numpy(np.asarray(volume.lines[e]))
+        samples[i, :, :n] = torch.as_tensor(volume.samples.pop(e))
+    return positions, samples
 
 
 class _WaveVolume:
