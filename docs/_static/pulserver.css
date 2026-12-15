@@ -84,3 +84,21 @@ div.highlight-text .copybtn {
   color: var(--pst-color-text-base);
   cursor: pointer;
 }
+
+/* Body text is justified; headings, code, tables, equations and captions stay left-aligned. */
+.bd-article p,
+.bd-article li {
+  text-align: justify;
+  hyphens: auto;
+}
+.bd-article table p,
+.bd-article table li,
+.bd-article figcaption,
+.bd-article figcaption p,
+.bd-article .math,
+.bd-article .caption,
+.bd-article dl.field-list p,
+.bd-article dl.py p,
+.bd-article .admonition-title {
+  text-align: left;
+}
