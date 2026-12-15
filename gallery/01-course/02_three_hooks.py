@@ -16,9 +16,10 @@ This lesson writes the first two; lesson 3 writes ``evaluate()``.
 **Learning objectives**
 
 - Write a sequence function as a scanner plays it: events built once, dummy
-  TRs, one phase-encoding line per TR.
-- Expose its arguments with ``protocol``.
-- Add a noise prescan with ``generate()``.
+  TRs, one phase-encoding line per TR, labels and definitions.
+- Check it against the shipped ``gre2d``: the same ``.seq`` file.
+- Expose its arguments with ``protocol``, and load a plugin file.
+- Chain the shipped noise prescan in ``generate()``.
 - See what the default ``evaluate()`` gives the operator.
 
 Previous: :doc:`01_protocol_to_image`. Next: :doc:`03_evaluate`.
@@ -39,154 +40,213 @@ logging.disable(logging.WARNING)
 #
 # A sequence is a Python function of the scanner limits, a
 # :class:`pypulseqpp.Opts`, and keyword arguments in SI units. It returns a
-# Pulseq sequence. On a scanner pulserver builds the limits; here you do.
+# Pulseq sequence. On a scanner, pulserver builds the limits from what the
+# scanner sends; here they are written out: a GE scanner's rasters (RF 2 µs,
+# gradient 4 µs, ADC 2 µs, block 4 µs) and its gradient limits.
 import pypulseqpp as pp
+from pypulseqpp import sequences
 
-system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+system = pp.Opts(
+    max_grad=50,
+    grad_unit="mT/m",
+    max_slew=200,
+    slew_unit="T/m/s",
+    rf_raster_time=2e-6,
+    grad_raster_time=4e-6,
+    adc_raster_time=2e-6,
+    block_duration_raster=4e-6,
+)
 
 # %%
-# Events: defined once, before the scan loop
-# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+# The function written here is one slice of the ``gre2d`` pulserver ships
+# (pypulseqpp's :func:`~pypulseqpp.sequences.gre2D_sequence`): the same events,
+# constants and block order, without slice packets, saturation bands,
+# undersampling or partial Fourier, which lesson 3 adds.
 #
-# A scanner plays a few waveforms many times, changing only amplitude, phase
-# and rotation. Build every event once, before the loop, the phase encode
-# sized for line 0; each line only scales it, and the rewinder reverses it. An
-# event built inside the loop costs the scanner one waveform per line.
+# Events, built once
+# ^^^^^^^^^^^^^^^^^^
 #
-# Dummy TRs, without ADC, reach the steady state. ``n_dummy=None`` plays as
-# many as :func:`~pypulseqpp.sequences.steady_state_dummies` needs to get
-# within 1 %. RF spoiling is quadratic, 117°, over every TR, on pulse and
-# receiver. The ``LIN`` label places each readout.
+# A scanner prepares a few waveforms and plays them many times, changing only
+# amplitudes and the RF and ADC phase and frequency. Every event is therefore
+# built once, before the loop. Two pypulseqpp modules build them
+# (:doc:`pypulseqpp:generated/gallery/01-course/09_sequence_modules`):
 #
-# The readout is 2x oversampled; its dwell time is 1 / bandwidth on the ADC
-# raster. ``te=None`` and ``tr=None`` mean *minimum*. An unreachable TE or TR
-# raises a ``ValueError`` whose message the operator reads. The definitions
-# tell the reconstruction the field of view, matrix, TE and TR.
-import math
+# - :class:`~pypulseqpp.sequences.SpatialSelectiveExcitation`: an SLR pulse,
+#   3 ms, time-bandwidth product 4, with its slice-select gradient ``gz`` and
+#   rephaser ``gz_reph``;
+# - :class:`~pypulseqpp.sequences.LineReadout2D`: the read prephaser
+#   ``gx_pre``, the largest phase encode ``gy_pre``, the readout ``gx`` and
+#   its ``adc``, the spoiler ``gx_spoil`` (4 cycles per voxel along x) and the
+#   phase rewinder ``gy_rew``. It places the echo at ``te``, through a delay
+#   ``wait_te`` when ``te`` is longer than the shortest; ``te=None`` is the
+#   shortest. A ``te`` the events cannot reach raises a ``ValueError``, whose
+#   message the operator reads.
+#
+# The design is held under 80 mT/m and 200 T/m/s whatever the scanner offers
+# (:func:`~pypulseqpp.cap_system`).
+system_capped = pp.cap_system(system, max_grad=80.0, max_slew=200.0)
+exc = sequences.SpatialSelectiveExcitation(
+    system_capped, 12.0, 5e-3, duration_s=3e-3, time_bw_product=4.0
+)
+ro = sequences.LineReadout2D(
+    system_capped,
+    exc.rf,
+    exc.gz,
+    exc.gz_reph,
+    fov=(0.22, 0.22),
+    matrix=(64, 64),
+    te=8e-3,
+    oversampling=2.0,
+    readout_bandwidth_hz=250e3,
+    spoiling_cycles=4.0,
+)
+print(f"TE {ro.echo_time * 1e3:.2f} ms; the events take {ro.duration * 1e3:.3f} ms")
+print(f"{ro.adc.num_samples} samples at {ro.adc.dwell * 1e6:.1f} us dwell")
 
-from pypulseqpp.sequences import steady_state_dummies
+# %%
+# One TR
+# ^^^^^^
+#
+# One TR plays six blocks: excitation; TE delay with the slice rephaser;
+# read prephaser with the phase encode; readout; spoiler with the phase
+# rewinder; the delay to the next TR. Line ``k`` scales the phase encode by
+# ``(k - n_y // 2) / (n_y / 2)``, from -1 to almost +1; the rewinder plays the
+# same scale.
+#
+# RF spoiling sets the pulse and receiver phase of every TR from a quadratic
+# schedule, 117° increment (:func:`~pypulseqpp.make_rf_spoiling_schedule`).
+# The pulse's phase also carries the phase its frequency offset adds up to its
+# centre, zero for a slice at the isocentre.
+#
+# Dummy TRs, without ADC, reach the steady state before the first line;
+# ``n_dummy=None`` plays as many as
+# :func:`~pypulseqpp.sequences.steady_state_dummies` needs to come within 1 %.
+#
+# Labels tell the reconstruction what each readout encodes: ``SLC`` the slice,
+# ``LIN`` the line, ``ONCE`` 1 on the dummies, which pulserver plays only once
+# when the scan repeats. :class:`~pypulseqpp.sequences.Labels` writes only the
+# labels that change.
+import numpy as np
 
-
-def receive_dwell(system, bandwidth_hz):
-    """Dwell time in s of a receive bandwidth (1 / dwell) in Hz, on the ADC raster."""
-    raster = system.adc_raster_time
-    return raster * round(1 / (bandwidth_hz * raster))
+NAME = "gre_2d"
 
 
 def gre2d(
     system,
     *,
-    flip_deg=12.0,
-    te=None,
-    tr=None,
-    n_lines=128,
-    n_readout=128,
-    fov=0.22,
-    readout_bandwidth_hz=100e3,
+    fov_x=220e-3,
+    fov_y=220e-3,
+    n_x=128,
+    n_y=128,
     slice_thickness=5e-3,
+    flip_angle_deg=12.0,
+    te=8e-3,
+    tr=250e-3,
+    readout_bandwidth_hz=250e3,
     n_dummy=None,
-    lines=None,
+    readout_oversampling=2.0,
 ):
-    """2D RF-spoiled gradient echo, one TR per phase-encode line.
+    """RF-spoiled 2D Cartesian gradient echo, one slice at the isocentre.
 
-    te, tr: in s; None plays the shortest the events allow.
-    fov: in m, square in-plane.
-    readout_bandwidth_hz: receive bandwidth 1 / dwell of the 2x oversampled readout.
+    te, tr: s; None is the shortest the events allow.
+    fov_x, fov_y, slice_thickness: m.
+    readout_bandwidth_hz: receive bandwidth, 1 / dwell.
     n_dummy: TRs without ADC before the first line; None reaches the steady state.
-    lines: the phase-encode lines to play; all of them by default.
     """
-    # Events every TR shares
-    rf, gz, gz_rephase = pp.make_sinc_pulse(
-        math.radians(flip_deg), duration=1e-3, slice_thickness=slice_thickness,
-        return_gz=True, system=system, use="excitation")  # fmt: skip
-    dwell = receive_dwell(system, readout_bandwidth_hz)
-    readout = pp.make_trapezoid(
-        "x", flat_area=n_readout / fov, flat_time=2 * n_readout * dwell, system=system
+    system = pp.cap_system(system, max_grad=80.0, max_slew=200.0)
+
+    # Events, built once
+    exc = sequences.SpatialSelectiveExcitation(
+        system,
+        flip_angle_deg,
+        slice_thickness,
+        duration_s=3e-3,
+        time_bw_product=4.0,
     )
-    adc = pp.make_adc(  # 2x oversampled
-        2 * n_readout,
-        dwell=dwell,
-        delay=readout.rise_time,
-        system=system,
-    )
-    prephase = pp.make_trapezoid(
-        "x", area=-readout.area / 2, duration=1e-3, system=system
-    )
-    spoiler = pp.make_trapezoid(
-        "z", area=2 * n_readout / fov, duration=2e-3, system=system
-    )
-    # The largest phase encode, line 0; every line plays it scaled.
-    phase = pp.make_trapezoid(
-        "y", area=-n_lines / 2 / fov, duration=1e-3, system=system
+    ro = sequences.LineReadout2D(
+        system,
+        exc.rf,
+        exc.gz,
+        exc.gz_reph,
+        fov=(fov_x, fov_y),
+        matrix=(n_x, n_y),
+        te=te,
+        oversampling=readout_oversampling,
+        readout_bandwidth_hz=readout_bandwidth_hz,
+        spoiling_cycles=4.0,
     )
 
-    # Shortest TE: from the RF centre to the centre of the readout.
+    # TR: the events, then a delay of at least one block raster
     raster = system.block_duration_raster
-    te_min = (
-        pp.calc_duration(rf, gz) - rf.delay - pp.calc_rf_center(rf)[0]
-        + pp.calc_duration(gz_rephase, prephase)
-        + adc.delay + adc.num_samples / 2 * adc.dwell
-    )  # fmt: skip
-    te_min = raster * math.ceil(te_min / raster - 1e-6)
-    if te is None:
-        te = te_min
-    if te < te_min - 1e-9:
-        raise ValueError(
-            f"the requested TE of {te * 1e3:.3f} ms is shorter than the "
-            f"{te_min * 1e3:.3f} ms this readout can achieve"
-        )
-    te_fill = pp.make_delay(raster * round((te - te_min) / raster))
-
-    # Shortest TR: the blocks of one TR, back to back.
-    busy = (pp.calc_duration(rf, gz) + pp.calc_duration(gz_rephase, prephase)
-            + pp.calc_duration(te_fill) + pp.calc_duration(readout, adc)
-            + pp.calc_duration(spoiler))  # fmt: skip
+    shot = ro.duration + raster  # the shortest TR
     if tr is None:
-        tr = busy
-    if tr < busy - 1e-9:
+        tr = shot
+    pad = pp.round_to_raster(tr - shot, raster) + raster
+    if pad < raster:
         raise ValueError(
             f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
-            f"{busy * 1e3:.3f} ms one TR takes at this TE"
+            f"{shot * 1e3:.3f} ms one slice takes"
         )
-    fill = pp.make_delay(raster * round((tr - busy) / raster))  # the rest of the TR
-
+    tr = ro.duration + pad  # on the block raster
     if n_dummy is None:
-        n_dummy = steady_state_dummies(tr, flip_deg)
-    if lines is None:
-        lines = range(n_lines)
-    plays = [None] * n_dummy + list(lines)  # None: a dummy TR
-    rf_phases = pp.make_rf_spoiling_schedule(len(plays), increment=math.radians(117))
+        n_dummy = sequences.steady_state_dummies(tr, flip_angle_deg)
 
-    seq = pp.Sequence(system)
-    for line, rf_phase in zip(plays, rf_phases, strict=True):
-        rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
-        scale = 0.0 if line is None else 1 - 2 * line / n_lines
-        encode = pp.scale_grad(phase, scale)
-        seq.add_block(rf, gz)  # excite the slice
-        seq.add_block(gz_rephase, prephase, encode)  # encode the line
-        seq.add_block(te_fill)
+    seq, labels = pp.Sequence(system), sequences.Labels()
+    played = [None] * n_dummy + list(range(n_y))  # None: a dummy TR
+    phases = pp.make_rf_spoiling_schedule(len(played), increment=np.deg2rad(117.0))
+    for line, phase in zip(played, phases, strict=True):
+        exc.rf.freq_offset = 0.0  # one slice, at the isocentre
+        exc.rf.phase_offset = phase - 2 * np.pi * exc.rf.freq_offset * exc.rf.center
+        ro.adc.phase_offset = phase
         if line is None:
-            seq.add_block(readout)  # dummy: no ADC
+            ky, label_events = 0.0, labels(SLC=0, ONCE=1)
         else:
-            seq.add_block(
-                readout, adc, pp.make_label(type="SET", label="LIN", value=line)
-            )
-        seq.add_block(spoiler, pp.scale_grad(encode, -1))  # rewind, spoil
-        seq.add_block(fill)
+            ky = (line - n_y // 2) / (n_y / 2)
+            label_events = labels(SLC=0, LIN=line, IMA=False, SEG=True, ONCE=0)
 
-    seq.set_definition("FOV", [fov, fov, slice_thickness])
-    seq.set_definition("Matrix", [n_readout, n_lines, 1])
-    seq.set_definition("Name", "gre2d")
-    seq.set_definition("TE", te)
-    seq.set_definition("TR", tr)
+        seq.add_block(exc.rf, exc.gz, *label_events)
+        wait_te = getattr(ro, "wait_te", None)
+        if wait_te is not None:
+            seq.add_block(wait_te, ro.gz_reph)
+            seq.add_block(ro.gx_pre, pp.scale_grad(ro.gy_pre, ky))
+        else:
+            seq.add_block(ro.gx_pre, pp.scale_grad(ro.gy_pre, ky), ro.gz_reph)
+        if line is None:
+            seq.add_block(ro.gx)  # dummy: no ADC
+        else:
+            seq.add_block(ro.gx, ro.adc)
+        seq.add_block(ro.gx_spoil, pp.scale_grad(ro.gy_rew, ky))
+        seq.add_block(pp.make_delay(pad))
+
+    # Definitions: what the reconstruction reads about the scan
+    definitions = {
+        "FOV": [fov_x, fov_y, slice_thickness],
+        "Matrix": [n_x, n_y, 1],
+        "Name": NAME,
+        "TE": ro.echo_time,
+        "TR": tr,
+        "kSpaceCenterLine": n_y // 2,
+        "kSpaceCenterSample": ro.center_sample,
+        "SlicePositions": [0.0],
+        "SliceThickness": exc.slice_thickness,
+        "SliceGap": slice_thickness - exc.slice_thickness,
+    }
+    for key, value in definitions.items():
+        seq.set_definition(key=key, value=value)
+    seq.set_definition(
+        key="NumGainCalibrationReadouts",
+        value=sequences.gain_calibration_readouts(seq),
+    )
     return seq
 
 
 # %%
-# The start of an 8-line scan with 2 dummies, at minimum TE and TR:
-seq = gre2d(system, n_lines=8, n_dummy=2)
+# The start of an 8-line scan with 2 dummies, at the shortest TE and TR:
+seq = gre2d(system, n_x=64, n_y=8, te=None, tr=None, n_dummy=2)
 te, tr = seq.definitions["TE"][0], seq.definitions["TR"][0]
-print(f"TE {te * 1e3:.2f} ms, TR {tr * 1e3:.2f} ms, scan {seq.duration()[0]:.3f} s")
+print(
+    f"TE {te * 1e3:.2f} ms, TR {tr * 1e3:.2f} ms, scan {seq.duration()[0] * 1e3:.1f} ms"
+)
 seq.paper_plot(time_range=(0, 3 * tr))
 
 # sphinx_gallery_start_ignore
@@ -199,6 +259,23 @@ for i, name in enumerate(("dummy", "dummy", "line 0")):
     ax.text((i + 0.5) * tr, ax.get_ylim()[1], name, ha="center", va="bottom")
 plt.show()
 # sphinx_gallery_end_ignore
+
+# %%
+# The shipped sequence at one slice, with no bands and every line, writes the
+# same file:
+import tempfile
+from pathlib import Path
+
+
+def file_bytes(sequence):
+    path = Path(tempfile.mkdtemp()) / "gre.seq"
+    return Path(pp.io.write(sequence, path)[0]).read_bytes()
+
+
+shipped = sequences.gre2D_sequence(
+    system, n_x=64, n_y=8, te=None, tr=None, n_dummy=2, n_slices=1
+)
+print("same .seq as the shipped gre2d:", file_bytes(seq) == file_bytes(shipped))
 
 # %%
 # Your function is plain Pulseq: it runs, plots and writes a ``.seq`` file
@@ -220,55 +297,104 @@ plt.show()
 # ``unit="mm", scale=1e-3`` for mm on the scanner, m in your function;
 # ``unit="ms", scale=1e-3`` for a time in ms on the scanner, s in your function.
 #
-# A *preset* adds a menu choice. ``TEPreset.MINIMUM`` shows *Minimum* and
-# passes ``None``.
+# A *preset* adds a menu choice: ``TEPreset.MINIMUM`` shows *Minimum* and
+# passes ``None``. ``options`` lists the values a dropdown offers besides the
+# presets. Arguments without a scanner parameter take a user entry,
+# :class:`~pulserver.protocol.UserKey`, labelled by ``description``;
+# ``automatic`` is the value that means "let the sequence choose", here -1
+# for "dummies until steady state". ``UIParam.IMAGING_MODE`` states a 2D scan.
+#
+# These are the entries of the shipped ``gre2d`` that bind arguments of the
+# function above.
 from pulserver.design import DropdownFloat, SequencePlugin, TypeInFloat, TypeInInt
-from pulserver.protocol import TEPreset, TRPreset, UIParam, format_listing
+from pulserver.protocol import (
+    ImagingMode,
+    TEPreset,
+    TRPreset,
+    UIParam,
+    UserKey,
+    format_listing,
+)
 
 
 class Gre2D(SequencePlugin):
     protocol = {
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
         UIParam.FLIP: TypeInFloat(
-            "flip_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
+            "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
         UIParam.TE: DropdownFloat(
             "te",
-            default=TEPreset.MINIMUM,
+            default=8.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
             range_max=80.0,
+            range_incr=0.01,
+            options=(5.0, 8.0),
             presets={TEPreset.MINIMUM: None},
         ),
         UIParam.TR: DropdownFloat(
             "tr",
-            default=TRPreset.MINIMUM,
+            default=250.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NY: TypeInInt(
-            "n_lines", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NX: TypeInInt(
-            "n_readout", default=128, range_min=32, range_max=512, range_incr=2
+        UIParam.BANDWIDTH: TypeInFloat(
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov",
+            "fov_x",
             default=220.0,
             unit="mm",
             scale=1e-3,
-            range_min=100.0,
-            range_max=400.0,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz",
-            default=100e3,
-            unit="Hz",
-            range_min=10e3,
-            range_max=500e3,
+        UIParam.PHASE_FOV: TypeInFloat(
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
+        ),
+        UIParam.NX: TypeInInt(
+            "n_x", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NY: TypeInInt(
+            "n_y", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
+            "slice_thickness",
+            default=5.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=20.0,
+        ),
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            default=-1,
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
+        ),
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            default=2.0,
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
         ),
         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
@@ -303,31 +429,26 @@ ui(Gre2D())
 # A prescan goes in ``generate()`` too. A list of sequences is a *chain*, played back to
 # back as one scan, prescans first, and reconstructed as one stream.
 #
-# Here the prescan is a noise scan: ``NOISE``-labelled readouts with the RF
-# off, at the readout's dwell time. The reconstruction uses them to whiten the
-# channels (lesson 8).
-
-
-def noise_scan(system, readout_bandwidth_hz=100e3, n_readouts=32, n_samples=256):
-    seq = pp.Sequence(system)
-    dwell = receive_dwell(system, readout_bandwidth_hz)
-    adc = pp.make_adc(n_samples, dwell=dwell, system=system)
-    noise = pp.make_label(type="SET", label="NOISE", value=True)
-    for _ in range(n_readouts):
-        seq.add_block(adc, noise)
-    seq.set_definition("Name", "noise")
-    return seq
+# The shipped ``gre2d`` plays a noise prescan first: readouts with the RF and
+# gradients off, at the dwell time and sample count of the imaging readout
+# (:func:`~pypulseqpp.sequences.noise_scan`). The reconstruction whitens the
+# receive channels with them (lesson 8).
+# :func:`~pulserver.tools.imaging_readout` reads the sample count and dwell
+# time of the main sequence's readout. This is the shipped ``generate()``:
+from pulserver.tools import imaging_readout
 
 
 class Gre2D(SequencePlugin):
     protocol = Gre2D.protocol
 
     def generate(self, system, protocol):
-        args = protocol.arguments  # the arguments of gre2d, in SI units
-        return [
-            noise_scan(system, args["readout_bandwidth_hz"]),
-            gre2d(system, **args),
-        ]
+        args = protocol.arguments
+        main = gre2d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]
 
 
 plugin = Gre2D()
@@ -335,20 +456,17 @@ plugin = Gre2D()
 # %%
 # ``plugin.design`` runs on *Scan*: it evaluates the request (wire units),
 # calls ``generate()`` and writes the chain. The operator asks for 64 lines:
-import tempfile
-from pathlib import Path
-
 folder = Path(tempfile.mkdtemp())
 validation, files = plugin.design(system, {UIParam.NY: 64}, folder)
 for name in files:
     written = pp.Sequence()
     written.read(folder / name)
     duration = written.duration()[0]
-    print(f"{Path(name).name}: {written.definitions['Name']}, {duration:.3f} s")
+    print(f"{Path(name).name}: {duration:.3f} s")
 
 # %%
-# Two files, noise first. Most of the main sequence is dummies: at a TR under
-# 8 ms, steady state takes hundreds of TRs, and only 64 acquire.
+# Two files, the noise prescan first, then the gradient echo: its dummies
+# and 64 lines at a TR of 250 ms.
 #
 # Hook 3: default ``evaluate()``
 # ------------------------------
@@ -373,9 +491,8 @@ except ValueError as error:
 # Exercise
 # --------
 #
-# Expose the slice thickness, 3 to 20 mm (``UIParam.SLICE_THICKNESS``; your
-# function takes metres). Below 3 mm the 1 ms pulse needs more gradient than
-# this scanner has.
+# Offer TR values of 100 and 250 ms in the TR menu besides *Minimum*, and
+# make *Minimum* the initial TR.
 
 # %%
 # .. raw:: html
@@ -384,10 +501,17 @@ except ValueError as error:
 #
 # .. code-block:: python
 #
-#    class GreThickness(Gre2D):
+#    class GreMinimumTR(Gre2D):
 #        protocol = dict(Gre2D.protocol)
-#        protocol[UIParam.SLICE_THICKNESS] = TypeInFloat(
-#            "slice_thickness", unit="mm", scale=1e-3, range_min=3, range_max=20
+#        protocol[UIParam.TR] = DropdownFloat(
+#            "tr",
+#            default=TRPreset.MINIMUM,
+#            unit="ms",
+#            scale=1e-3,
+#            range_min=1.0,
+#            range_max=5000.0,
+#            options=(100.0, 250.0),
+#            presets={TRPreset.MINIMUM: None},
 #        )
 #
 # .. raw:: html
@@ -397,27 +521,33 @@ except ValueError as error:
 # Plugin file
 # -----------
 #
-# A plugin is a ``.py`` file in a plugin folder; its name is the name the
-# operator picks:
-#
-# .. code-block:: python
-#
-#    # sequences/my_gre.py
-#    import pypulseqpp as pp
-#
-#    from pulserver.design import DropdownFloat, SequencePlugin, TypeInFloat, TypeInInt
-#    from pulserver.protocol import TEPreset, TRPreset, UIParam
-#
-#    def receive_dwell(system, bandwidth_hz): ...
-#
-#    def gre2d(system, *, flip_deg=12.0, te=None, tr=None, n_lines=128, ...): ...
-#    def noise_scan(system, ...): ...
-#
-#    class Gre2D(SequencePlugin):
-#        protocol = {...}
-#
-#        def generate(self, system, protocol): ...
-#
+# A plugin is a ``.py`` file in a plugin folder that defines one
+# ``SequencePlugin`` subclass; the file's name is the name the operator picks.
+# :func:`~pulserver.design.load_sequence_plugin` loads it as the design calls
+# do:
+plugin_file = Path(tempfile.mkdtemp()) / "my_gre.py"
+plugin_file.write_text(
+    """
+from pypulseqpp import sequences
+
+from pulserver.design import SequencePlugin, TypeInInt
+from pulserver.protocol import UIParam
+
+
+class MyGre(SequencePlugin):
+    protocol = {
+        UIParam.NY: TypeInInt("n_y", default=64, range_min=32, range_max=512),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+    }
+
+    def generate(self, system, protocol):
+        return sequences.gre2D_sequence(system, **protocol.arguments)
+"""
+)
+from pulserver.design import load_sequence_plugin
+
+loaded = load_sequence_plugin(plugin_file)
+print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 
 # %%
 # Protocol entries
