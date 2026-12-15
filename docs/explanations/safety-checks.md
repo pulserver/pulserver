@@ -1,8 +1,8 @@
 # Safety checks
 
-A sequence that is valid Pulseq is not necessarily playable. This page describes the limits a scanner imposes, how oblique prescriptions change which limit binds, and which checks pulserver runs before a design is stored. The checks compute estimates; passing them does not establish scanner or patient safety, and the scanner's own routines have the last say.
+A sequence that is valid Pulseq is not necessarily playable. The gradient echo of the example is now designed at the protocol it resolved to, and before it is stored it is checked against the scanner's limits, with its 45° oblique prescription. The checks compute estimates; passing them does not establish scanner or patient safety, and the scanner's own routines have the last say.
 
-## Limits of a scanner
+## Scanner limits
 
 - **Hardware.** Gradient amplitude and slew rate, RF peak amplitude, dead times and rasters. A violation cannot be played.
 - **Physiological.** A fast-changing gradient induces currents in the body. Above a threshold it stimulates peripheral nerves (PNS), which the operator feels as tingling or twitching.
@@ -24,7 +24,7 @@ where:
 - $R$ is the 3x3 rotation from logical to physical axes;
 - $\mathbf{g}_\text{phys}$ is the amplitude on the physical axes, in mT/m.
 
-Worked example. Two logical axes each at 0.8 of the coil limit, rotated by 45° about the third axis, put $0.8\sqrt{2} \approx 1.13$ of the limit on one physical axis. The limit that counts is that of the physical axis, so the sequence is designed under `design_max_grad` and `design_max_slew`, the share of the coil limit the rotation leaves every logical axis less a design margin. The rotated scan is then checked on each physical axis against `max_grad` and `max_slew`. The sequence function never sees the rotation. Blocks labelled `NOROT` are checked as they play, unrotated.
+Worked example. The 45° prescription of the gradient echo turns its readout and phase-encode axes about the slice axis. Where both logical gradients play at 0.8 of the coil limit at once, as during the spoiler, they add to $0.8\sqrt{2} \approx 1.13$ of the limit on one physical axis. The sequence is therefore designed under `design_max_grad` and `design_max_slew`, the share of the coil limit the rotation leaves every logical axis less a design margin, and the rotated scan is checked on each physical axis against `max_grad` and `max_slew`. The sequence function never sees the rotation. Blocks labelled `NOROT` are checked as they play, unrotated.
 
 A scan that follows motion-correction poses may be turned by any rotation. It is designed under the `any_rotation` limits, and its root sum of squares over the axes is held to the per-axis limits.
 
@@ -76,6 +76,8 @@ A design is rotated, checked on the physical axes, then refused or converted.
 ## SAR and heating
 
 SAR, RF coil heating and gradient heating are computed by the scanner's routines, as for a product sequence. pulserver supplies their inputs: the RF and gradient layouts of the evaluation and, for parallel transmit, SAR ratios from the virtual observation points (VOPs). A SAR ratio relates each subsequence's pulses to a 1 ms, 180° hard pulse in the default shim, the pulse the scanner's SAR routine is calibrated for. The scanner may lower the gradient amplitude or peak B1 the design is held to, or lengthen a padded *Minimum* $T_R$, and refuse a stored design that does not fit. The limits and the VOP file are part of the design's identity, so a design is always the one that was checked.
+
+A checked design is still a Pulseq file of thousands of blocks, while a scanner prepares only a few waveforms and plays them many times ({doc}`scanner-representation`).
 
 ```{note}
 {func}`~pulserver.ir.check_limits` and {class}`~pulserver.ir.CheckLimits` run the checks; {doc}`../api/ir` lists the objects.

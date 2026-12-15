@@ -1,6 +1,6 @@
 # MRD enrichment
 
-A scanner sends raw data as a stream of readouts, each a block of complex samples per receiver channel with a header. This page describes how the reconstruction proxy completes that stream from the stored design, so that a reconstruction plugin receives what a product reconstruction receives, and how the field-of-view offset is carried into the data.
+A scanner sends raw data as a stream of readouts, each a block of complex samples per receiver channel with a header. The readouts of the example's gradient echo reach the reconstruction proxy without the line and slice they encode; the proxy completes the stream from the stored design, so that a reconstruction plugin receives what a product reconstruction receives, and carries the field-of-view offset into the data.
 
 ## Counters and encoding spaces
 
@@ -17,7 +17,7 @@ The proxy writes into the stream, which stays ISMRMRD v1:
 
 A stream that does not match the design is refused: a gap in the scan counters stops the series unreconstructed.
 
-Worked example. A 2D gradient echo of 64 lines, 128 samples per line, arrives as 64 readouts all labelled line 0. The design lists 64 readouts in play order, with line numbers 0 to 63 in its `LIN` labels. The proxy matches the n-th acquisition to the n-th readout of the design and writes the line counter. The reconstruction then sorts the readouts by line into a 64 x 128 k-space.
+Worked example. The gradient echo's 128 readouts, of 128 samples each with twofold readout oversampling, arrive all labelled line 0 of slice 0. The design lists 128 readouts in play order, with line numbers 0 to 63 in its `LIN` labels and slices 0 and 1 in its `SLC` labels. The proxy matches the n-th acquisition to the n-th readout of the design and writes both counters, and the reconstruction sorts each slice's readouts by line into a 64 x 128 k-space.
 
 ## Trajectory
 
@@ -51,6 +51,8 @@ where:
 - $\mathbf{k}$ is the trajectory and $\dot{\mathbf{k}}$ its derivative, in 1/m and 1/(m s).
 
 An ADC phase modulation stored in the file is not applied, since it would add to the shift the conversion already made. Samples are otherwise left as received.
+
+An enriched stream is one series, but an exam sends several, each needing a worker, memory and possibly a GPU while the next one is already arriving ({doc}`reconstruction-session`).
 
 ```{note}
 {class}`~pulserver.proxy.SequenceTable` holds the design's readouts, and {doc}`../api/proxy` and {doc}`../api/mrd` list the enrichment and the MRD objects. {doc}`../developer-guide/internals/reconstruction-proxy` states the placement rules.

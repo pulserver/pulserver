@@ -1,6 +1,6 @@
 # Reconstruction units
 
-An MR reconstruction processes data in two ways. Some steps act on a readout as it arrives: removing the readout oversampling, whitening the noise, compressing the receiver channels. Others need k-space gathered: a Fourier transform, a parallel-imaging solve, a coil-sensitivity estimate. This page describes how a pulserver reconstruction plugin expresses both, and what the images it returns carry.
+An MR reconstruction processes data in two ways. Some steps act on a readout as it arrives: removing the readout oversampling, whitening the noise, compressing the receiver channels. Others need k-space gathered: a Fourier transform, a parallel-imaging solve, a coil-sensitivity estimate. A reconstruction plugin expresses both, and the example's gradient echo shows how its readouts become the images it returns.
 
 ## Gadgets and units
 
@@ -10,7 +10,7 @@ A unit is the readouts of one branch (such as `imaging` or `navigator`) and enco
 
 A readout lands in k-space where its own counters say, so a partial Fourier scan keeps its lines where the centre puts them. Only the open units are held, not the series: the memory is that of one frame whatever the number of frames. Closed units are reconstructed in a worker thread while readouts arrive, and their outputs follow the order in which the units closed.
 
-Worked example. A 2D gradient echo with two interleaved slices sends readouts in the order slice 0, slice 1, slice 0, slice 1, and so on. The plugin triggers on the last line of a slice. Slice 0's unit closes at its flag with its own readouts, slice 1's closes at its own, and each is reconstructed when it closes.
+Worked example. The gradient echo's two interleaved slices send readouts in the order slice 0, slice 1, slice 0, slice 1, and so on. Each readout is whitened and compressed by gadgets as it arrives. The plugin triggers on the last line of a slice, so slice 0's unit closes at its flag with its own 64 lines, slice 1's closes at its own, and each is reconstructed when it closes.
 
 ## Conditioning gadgets
 
@@ -25,6 +25,8 @@ where $\Psi$ is the noise covariance across channels, $L$ its Cholesky factor an
 An image takes its position, orientation and time stamps from the readout nearest the k-space centre. Values are written as returned, so intensity ratios within a series survive to the MRD images and the DICOM pixels. The shipped reconstructions correct each image in order by a Fermi filter, gradient nonlinearity unwarping and N4 receive-field correction, unless the header turns a step off. Per-series calibration is computed once and memoized, and a plugin runs offline on a kept series unchanged.
 
 The reconstruction engine does the numerical work, usually bartorch: the whitening, compression basis, coil maps, solve, Fermi window, gradient nonlinearity correction and N4 field. The plugin chooses the gadgets, axes, triggers and reconstruction.
+
+A unit of the gradient echo carries too few lines to estimate its own coil maps: the maps it needs were measured by another series ({doc}`calibration-context`).
 
 ```{note}
 {class}`~pulserver.recon.ReconPlugin` declares a reconstruction, {class}`~pulserver.recon.Gadget`, {class}`~pulserver.recon.Prewhiten` and {class}`~pulserver.recon.CompressChannels` condition readouts, {class}`~pulserver.recon.ReconBuffer` holds k-space and {class}`~pulserver.recon.ReconResult` the images; {doc}`../api/recon` lists the objects.

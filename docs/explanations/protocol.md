@@ -1,6 +1,6 @@
 # Protocol resolution
 
-A scanner console edits a list of parameters, but a sequence is computed from SI arguments, and some of the values the operator sees, such as the shortest echo time, are known only after the sequence has been designed. This page describes how a requested protocol is resolved into the protocol a design achieves, and why a resolved protocol resolves to itself.
+A scanner console edits a list of parameters, but a sequence is computed from SI arguments, and some of the values the operator sees, such as the shortest echo time, are known only after the sequence has been designed. The operator of the example exam asks the gradient echo for $T_E$ = *Minimum*; this page follows that request to the protocol the design achieves, and shows why a resolved protocol resolves to itself.
 
 ## Protocol and sequence arguments
 
@@ -45,11 +45,13 @@ A preset is a negative time shown as a word, such as *Minimum* ({class}`~pulserv
 
 Times travel as integer microseconds and other floats to six significant digits. Resolving a resolved protocol therefore changes nothing, and it gives the same design ({doc}`architecture`).
 
-Worked example. A gradient-echo plugin receives $T_E$ = *Minimum* with a matrix of 96. The sequence function designs one repetition and reports its shortest echo time, 3080 µs, and a repetition time of 250 000 µs. The reply carries $T_E$ = 3080 µs. Sending that reply back as a request resolves to $T_E$ = 3080 µs again, because the value is already an integer number of microseconds. A request of 1000 µs is refused with the message that the shortest this readout achieves is 3.4 ms.
+Worked example. The gradient echo receives $T_E$ = *Minimum* with a matrix of 64. The sequence function designs one repetition and reports its shortest echo time, 2760 µs, and a repetition time of 250 000 µs, and the reply carries both. Sending that reply back as a request resolves to $T_E$ = 2760 µs again, because the value is already an integer number of microseconds. A request of 1000 µs is refused with the sequence function's message that the shortest echo time this readout achieves is 2.760 ms.
 
 ## Layouts and padding
 
 The scanner costs RF and gradient heating from the evaluation's layouts before the design exists. The **RF layout** lists the distinct pulses of one repetition with their peak amplitudes; the **gradient layout** gives the corner points of the heaviest repetition for gradient heating. A reply may also state that a longer $T_R$ only lengthens the closing delay, so the scanner can lengthen a *Minimum* $T_R$, and it states the prescan periods the scanner may lengthen.
+
+A resolved protocol says what the gradient echo plays, not whether the scanner may play it: `evaluate` designs on the logical axes, while the 45° prescription adds gradients on the physical ones ({doc}`safety-checks`).
 
 ```{note}
 {class}`~pulserver.design.SequencePlugin` declares the protocol, {meth}`~pulserver.design.SequencePlugin.evaluate` and {class}`~pulserver.design.Evaluation` state the reply, {class}`~pulserver.design.RfLayout` and {class}`~pulserver.design.GradLayout` the layouts, and {doc}`../api/protocol` the entries.

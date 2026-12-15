@@ -1,8 +1,8 @@
 # PulSeg representation
 
-A scanner does not hold thousands of distinct waveforms. It prepares a few and plays them many times, changing only what each repetition needs. This page describes the model pulserver converts a Pulseq file into, in the terms of PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)): base blocks, virtual segments, segment instances and the execution stream, and the RF phase convention the cache uses.
+A scanner does not hold thousands of distinct waveforms. It prepares a few and plays them many times, changing only what each repetition needs. The checked gradient echo is converted into that form, in the terms of PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)): base blocks, virtual segments, segment instances and the execution stream, with the RF phase convention the cache uses.
 
-## Motivation
+## Distinct waveforms
 
 A scan of 64 phase-encoding lines is 64 repetitions of a gradient echo, each a handful of blocks. Between repetitions only a few things change: the phase-encode gradient amplitude and the RF phase of the spoiling schedule. Preparing a waveform is slow compared with playing it, so the fewer distinct waveforms a scan has, the faster it starts and the less memory it takes.
 
@@ -39,7 +39,7 @@ where:
 
 An output trigger's timing belongs to the base block, so each trigger timing needs its own block.
 
-Worked example. In `gre2d` with 64 lines, one excitation, readout and spoiler form one virtual segment, played once per line. The execution stream holds 64 instances of that segment, and they differ only in the phase-encode amplitude scale and the RF and ADC phase. The scanner prepares the segment once and plays the stream.
+Worked example. In the gradient echo, one excitation, readout and spoiler form one virtual segment. The dummy repetitions that reach the steady state and the 2 slices of 64 lines all play it, so the execution stream holds those 128 instances and the dummies, all of one segment. They differ only in the phase-encode amplitude scale, the RF and ADC phase of the spoiling schedule and the RF frequency that selects each slice. The scanner prepares the segment once and plays the stream.
 
 ## Repetition
 
@@ -64,17 +64,6 @@ One repetition of three segments played N times.
 
 One repetition of three segments played N times.
 ```
-
-## Segmentation
-
-A {class}`~pulserver.ir.Grouping` places the boundaries within the repetition:
-
-- only between a readout and the next RF pulse, where every gradient is near
-  zero, and where the `NOROT` or `PMC` label changes;
-- at the start and end of a `PACK_START`/`PACK_END` section, never inside it.
-
-A conversion keeps the file's duration or refuses
-({doc}`../developer-guide/internals/ir-cache`).
 
 ## Segmentation
 
@@ -111,6 +100,8 @@ $v_c = d\, w_c\, b_c(t)$, with $d$ the drive per hertz of RF amplitude.
 A per-channel image of a small-angle excitation has the phase of $s^+_c$ plus
 the receive phase and a constant. A shim fitted to such maps under the model
 $\sum_c w_c\, s^+_c$ is written as $\overline{w_c}$.
+
+The stream tells the scanner what to play, not what each readout encodes: the labels stay in the design, so the readouts the scanner sends carry no line or slice ({doc}`raw-data`).
 
 ```{note}
 {func}`~pulserver.ir.convert` writes the cache, {class}`~pulserver.ir.Grouping` sets the boundaries, {class}`~pulserver.ir.SequencerTiming` and {class}`~pulserver.ir.WaveBudget` hold the playout constraints, and {func}`~pulserver.ir.played_blocks` reads blocks back. {doc}`../developer-guide/internals/ir-cache` describes the passes, the cache file and how the model differs from PulSeg 2.1-alpha.

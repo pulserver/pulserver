@@ -1,8 +1,8 @@
 # Virtual scanner model
 
-Testing a sequence plugin and a reconstruction on a scanner takes scanner time. The virtual scanner stands in for the scanner's interpreter and reconstruction client, so the whole chain, from a protocol edit to an image, runs on a workstation. This page describes the signal model: how a phantom is acquired along the trajectory and under the pulses the IR cache plays, and what the model does not simulate.
+Testing a sequence plugin and a reconstruction on a scanner takes scanner time. The virtual scanner stands in for the scanner's interpreter and reconstruction client, so the whole chain, from a protocol edit to an image, runs on a workstation. Played on the virtual scanner, the example exam runs unchanged; the scanner's part is replaced by a signal model, which acquires a phantom along the trajectory and under the pulses the IR cache plays.
 
-## Stand-ins
+## Simulated scanner
 
 The virtual scanner plays the IR cache the scanner would play, simulates the signal a phantom gives under the played pulses and gradients, and sends the readouts to the proxy as a scanner's client does. Design calls, IR conversion, the proxy and the plugins run unchanged, so it tests the IR and the enrichment end to end. blochsim simulates the spin physics and bartorch performs every transform, including the NUFFT.
 
@@ -68,6 +68,8 @@ A diffusing tissue loses $e^{-bD}$ of its echo to the gradient lobes, with $b$ t
 - RF pulses act at their centre as ideal rotations, without relaxation or the phase across a selective slab.
 - pTx pulses sum their channels at unit, in-phase sensitivity.
 - Coil models are BART's, not electromagnetic simulations, unless the console is given field maps.
+
+The images that come back are those of the reconstruction plugin of {doc}`reconstruction`, run on the simulated readouts; what the model leaves out is listed above, and it is what only a scanner can test.
 
 ```{note}
 {class}`~pulserver.virtual.Phantom`, {class}`~pulserver.virtual.RigidMotion`, {class}`~pulserver.virtual.Girf`, {class}`~pulserver.virtual.Scan` and {func}`~pulserver.virtual.simulate` implement the model; {doc}`../api/virtual` lists the objects and {doc}`../developer-guide/internals/virtual-scanner` the full signal model.
