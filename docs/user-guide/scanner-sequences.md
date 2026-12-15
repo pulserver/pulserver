@@ -378,7 +378,7 @@ class Spiral(SequencePlugin):
 
 A non-flag option has at most five choices. A request with an invalid index,
 or stating an entry its options hide, is refused. Options are part of the
-design's identity. The shipped plugins' options are in {doc}`../api/zoo`.
+design's identity.
 
 
 ## Diffusion tables in the sequence

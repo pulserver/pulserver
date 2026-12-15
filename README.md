@@ -9,14 +9,14 @@
   <img src="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/pulserver-logo.svg" alt="pulserver" width="580">
 </picture></p>
 
-pulserver runs your own sequence on a clinical scanner like a product
+pulserver runs a custom sequence on a clinical scanner like a product
 sequence: the operator edits it in the scanner UI, and images return to the
 console. Sequences are Pulseq, from pypulseqpp or any tool that writes a
 `.seq` file.
 
-You write two Python plugins: one designs the sequence, one reconstructs it.
-pulserver answers the scanner UI, checks the sequence, converts it for the
-scanner, and routes the raw data to your reconstruction.
+Two Python plugins define a scan: one designs the sequence, one reconstructs
+it. pulserver answers the scanner UI, checks the sequence, converts it for the
+scanner, and routes the raw data to the reconstruction.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/architecture-dark.svg">
@@ -28,19 +28,19 @@ the hardware.
 
 ## How it works
 
-1. The operator opens your sequence; pulserver lists the parameters your
-   sequence plugin declares (TE, TR, flip angle, matrix...).
-2. On every edit, your plugin states whether the protocol is feasible and
-   what it achieves (TE, TR, scan time). An impossible value shows your error
-   message.
+1. The operator opens the sequence; pulserver lists the parameters its
+   plugin declares (TE, TR, flip angle, matrix...).
+2. On every edit, the plugin states whether the protocol is feasible and
+   what it achieves (TE, TR, scan time). An impossible value shows the plugin's
+   error message.
 3. On *Scan*, pulserver designs the sequence, checks it (timing, gradient and
    slew limits, PNS, mechanical resonance, acoustic noise) and converts it
    for the scanner at the prescribed field of view.
 4. The scanner plays it and streams the raw data.
 5. pulserver labels the raw data from the sequence: encoding, counters,
-   flags and trajectory. Your recon plugin receives readouts sorted into
+   flags and trajectory. The recon plugin receives readouts sorted into
    k-space and reconstructs each slice or volume when complete.
-6. pulserver returns your images to the console as DICOM.
+6. pulserver returns the images to the console as DICOM.
 
 ## The sequence plugin
 
@@ -84,7 +84,7 @@ echo, 3D FSE, MPRAGE, bSSFP and EPI, Cartesian and non-Cartesian, so
 ## The recon plugin
 
 A recon plugin receives an MRD stream, as in Gadgetron. Any framework can do
-the maths; this one uses bartorch:
+the numerics; this example uses bartorch:
 
 ```python
 # recon/pics.py
@@ -106,17 +106,26 @@ class Pics(recon.ReconPlugin):
 PLUGIN = Pics()
 ```
 
-- Readouts are placed in k-space by the counters your sequence's labels set
+- Readouts are placed in k-space by the counters the sequence's labels set
   (`pp.make_label`). `recon` runs when the closing flag arrives: the end of
   the scan by default, each slice with
   `triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE}`.
-- Return a `ReconResult`; pulserver writes the image geometry.
+- The plugin returns a `ReconResult`; pulserver writes the image geometry.
 - The scanner names the recon independently of the sequence.
+
+## Installation
+
+```bash
+pip install pulserver
+```
+
+Python 3.10 to 3.14. Sequence design runs on Linux and Windows; the services
+need Linux ([installation](https://pulserver.github.io/pulserver/stable/user-guide/installation.html)).
 
 ## Try it without a scanner
 
-The virtual scanner plays your sequence on a phantom and streams the data to
-your recon along the path of a real scan:
+The virtual scanner plays a sequence on a phantom and streams the data to
+the recon along the path of a real scan:
 
 ```bash
 pip install pulserver bartorch
@@ -126,7 +135,7 @@ pulserver scan --plugins sequences --plugin gre --reconstruction pics \
   --limits system.txt --store designs --recon 127.0.0.1:9002 --output images
 ```
 
-Or try it in your browser: <https://pulserver.github.io/MaRGE/>.
+Browser build: <https://pulserver.github.io/MaRGE/>.
 
 ## On a real scanner
 
@@ -145,7 +154,7 @@ safety. The scanner's own routines check SAR and RF and gradient heating.
 
 ## How to cite
 
-If you use pulserver in your work, please cite:
+To cite pulserver:
 
 ```bibtex
 @inproceedings{cencini2025pulserver,
@@ -160,7 +169,7 @@ If you use pulserver in your work, please cite:
 
 pulserver builds on Pulseq ([Layton et al., 2017](https://doi.org/10.1002/mrm.26235))
 and the ISMRM raw data format ([Inati et al., 2017](https://doi.org/10.1002/mrm.26089));
-please cite those too.
+cite those too.
 
 ## License
 

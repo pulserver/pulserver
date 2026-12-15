@@ -1,8 +1,6 @@
 # User guide
 
-Installing pulserver, running its services and writing their plugins.
-Concepts are in {doc}`../explanations/index`, interfaces in
-{doc}`../api/index`.
+Install pulserver, run its services and write plugins.
 
 | Page | Contents |
 | --- | --- |
