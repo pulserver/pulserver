@@ -5,6 +5,7 @@ with its partition encode; the partition rewinder and spoiler.
 """
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.gre_stack_of_spirals3D_sequence import (
     gre_stack_of_spirals3d,
 )
@@ -29,6 +30,7 @@ from pulserver.protocol import (
 )
 from pulserver.tools import (
     dummy_count,
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -164,6 +166,13 @@ class GreStackOfSpirals3D(SequencePlugin):
         one["ry"] = max(1, args["n_shots"] // _DIRECTIONS)
         main = gre_stack_of_spirals3d(system, **one)
         tr = main.definitions["TR"][0]
+        scan_time = (dummy_count(args, tr) + interleaves * partitions) * tr
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         values = {
             UIParam.TE: main.definitions["TE"][0],
             UIParam.TR: tr,
@@ -173,7 +182,7 @@ class GreStackOfSpirals3D(SequencePlugin):
         }
         return Evaluation(
             protocol.replace(values),
-            (dummy_count(args, tr) + interleaves * partitions) * tr,
+            scan_time,
             rf_layout=RfLayout.from_sequence(main),
             grad_layout=GradLayout.from_sequence(main, tr),
             sequence=main,
@@ -187,4 +196,9 @@ class GreStackOfSpirals3D(SequencePlugin):
             args["density"] = "variable"
         else:
             args["density"] = "constant"
-        return gre_stack_of_spirals3d(system, **args)
+        main = gre_stack_of_spirals3d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]

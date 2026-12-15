@@ -7,6 +7,7 @@ in a packet fill one TR.
 """
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.gre_spiral2D_sequence import gre_spiral2d
 
 from pulserver.design import (
@@ -21,6 +22,7 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
     dummy_count,
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -160,6 +162,11 @@ class GreSpiral2D(SequencePlugin):
         interleaves = len(range(0, args["n_shots"], args["ry"]))
         scan_time = len(packets) * (dummy_count(args, tr) + interleaves) * tr
 
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(shot)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         values = {
             UIParam.TE: shot.definitions["TE"][0],
             UIParam.TR: tr,
@@ -181,4 +188,9 @@ class GreSpiral2D(SequencePlugin):
             args["density"] = "variable"
         else:
             args["density"] = "constant"
-        return gre_spiral2d(system, **args)
+        main = gre_spiral2d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]

@@ -58,6 +58,7 @@ from pulserver.protocol import (
 )
 from pulserver.tools import (
     dummy_count,
+    imaging_readout,
 )
 
 #: The calibration every scan opens with, by the value of the ``calibration``
@@ -232,7 +233,12 @@ class Epi3D(SequencePlugin):
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         if args["slab_oversampling"] == 0:
             args["slab_oversampling"] = None
-        return epi3d(system, **args)
+        designed = epi3d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(designed[-1])
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, *designed]
 
     def evaluate(self, system, protocol):
         # A TR is a volume: one shot of every shell, each an excitation, the
@@ -317,8 +323,9 @@ class Epi3D(SequencePlugin):
         # states it.
         periods = ()
         own_tr = protocol.arguments.get("field_pair_tr")
+        # File 0 of the generated chain is the noise prescan.
         first_file = (
-            2 if args["calibration"] == "gre" and calibration is not None else 1
+            3 if args["calibration"] == "gre" and calibration is not None else 2
         )
         files = (first_file, first_file + 1)
         if args.get("field_pair", True) and args.get("field_pair_spin_echo", True):
@@ -362,6 +369,11 @@ class Epi3D(SequencePlugin):
                     calibrating(), "calibration", period
                 )
             grad.append(stated)
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(edge)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        duration += noise.duration()[0]
+
         values = {
             UIParam.TE: epi.echo_time,
             UIParam.TR: tr,

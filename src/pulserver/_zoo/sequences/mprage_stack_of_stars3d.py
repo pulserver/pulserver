@@ -7,6 +7,7 @@ inversion.
 """
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.mprage_stack_of_stars3D_sequence import (
     mprage_stack_of_stars3d,
 )
@@ -30,6 +31,7 @@ from pulserver.protocol import (
     UserKey,
 )
 from pulserver.tools import (
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -169,6 +171,13 @@ class MprageStackOfStars3D(SequencePlugin):
                 f"{(body + raster) * 1e3:.3f} ms one shot takes"
             )
         repetition = body + pp.round_to_raster(tr - body, raster)
+        scan_time = (args["n_dummy"] + partitions) * repetition
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(shot)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         values = {
             UIParam.TE: shot.definitions["TE"][0],
             UIParam.TR: repetition,
@@ -178,7 +187,7 @@ class MprageStackOfStars3D(SequencePlugin):
         }
         return Evaluation(
             protocol.replace(values),
-            (args["n_dummy"] + partitions) * repetition,
+            scan_time,
             rf_layout=RfLayout.from_sequence(shot, period=repetition),
             grad_layout=GradLayout.from_sequence(shot, repetition),
             sequence=shot,
@@ -191,4 +200,9 @@ class MprageStackOfStars3D(SequencePlugin):
         args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
         if args["esp"] == 0:
             args["esp"] = None
-        return mprage_stack_of_stars3d(system, **args)
+        main = mprage_stack_of_stars3d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]

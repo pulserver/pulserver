@@ -33,6 +33,7 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam, UserKey
 from pulserver.tools import (
     design_clear_of_forbidden_bands,
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -210,9 +211,14 @@ class Bssfp2D(SequencePlugin):
             "Ordering": _ordering(protocol, self.options),
             "CardiacPhases": int(args["n_phases"]),
         }
-        for part in designed if isinstance(designed, list) else [designed]:
+        chain = designed if isinstance(designed, list) else [designed]
+        for part in chain:
             set_recon_parameters(part, **stated)
-        return designed
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(chain[-1])
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, *chain]
 
     def evaluate(self, system, protocol):
         # Each slice plays its own train, one TR per repetition, the first
@@ -272,6 +278,13 @@ class Bssfp2D(SequencePlugin):
                 )
                 cycles = per_segment * sum(segments)
                 train = once + (n_dummy + cycles - 1) * tr
+        scan_time = args["n_slices"] * train
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(line)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         values = {
             UIParam.TR: tr,
             UIParam.BANDWIDTH: readout_bandwidth(line),
@@ -279,7 +292,7 @@ class Bssfp2D(SequencePlugin):
         }
         return Evaluation(
             protocol.replace(values),
-            args["n_slices"] * train,
+            scan_time,
             rf_layout=RfLayout.from_sequence(line, start=once - tr),
             grad_layout=GradLayout.from_sequence(line, tr),
             sequence=line,

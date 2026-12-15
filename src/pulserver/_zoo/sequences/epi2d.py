@@ -11,6 +11,7 @@ import math
 from typing import Any
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.epi2D_sequence import (
     NAVIGATOR_LINES,
     Calibration,
@@ -206,7 +207,12 @@ class Epi2D(SequencePlugin):
             args["navigator_lines"] = 0
         args["fat_saturation_bandwidth_ppm"] = FAT_SATURATION_BANDWIDTH_PPM
         args = _stretched_pair(system, args)
-        return epi2d(system, **args)
+        designed = epi2d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(designed[-1])
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, *designed]
 
     def evaluate(self, system, protocol):
         # One design of one slice group, one frame and no dummies holds a shot
@@ -312,6 +318,12 @@ class Epi2D(SequencePlugin):
             scan_time += groups * calibration.duration()[0]
         for stack in stacks:
             scan_time += stack.duration
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(volume)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         return Evaluation(
             protocol.replace(values),
             scan_time,
@@ -335,7 +347,8 @@ def _pair_period(prescans, stacks):
         return ()
     stem = pair[0].shot.definitions["Name"].rsplit("_", 2)[0]
     names = [str(seq.definitions["Name"]) for seq in prescans]
-    files = tuple(names.index(f"{stem}_{stack.name}") for stack in pair)
+    # File 0 of the generated chain is the noise prescan.
+    files = tuple(1 + names.index(f"{stem}_{stack.name}") for stack in pair)
     return (DesignPeriod("field_pair", files, pair[0].own),)
 
 

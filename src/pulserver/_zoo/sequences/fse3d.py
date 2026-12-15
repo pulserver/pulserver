@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.fse3D_sequence import (
     SHUFFLE_SEED,
     fse3d,
@@ -39,6 +40,7 @@ from pulserver.protocol import (
 from pulserver.tools import (
     dummy_count,
     heaviest_encoding,
+    imaging_readout,
     memoized,
     pixel_bandwidth,
     readout_bandwidth,
@@ -356,6 +358,13 @@ class Fse3D(SequencePlugin):
             units_from=(representative,),
             key=heaviest_key,
         )
+        scan_time = (dummy_count(args, tr) + references + trains) * tr
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(train)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         values = {
             UIParam.TE: found.te,
             UIParam.TR: train.definitions["TR"][0],
@@ -365,7 +374,7 @@ class Fse3D(SequencePlugin):
         }
         return Evaluation(
             protocol.replace(values),
-            (dummy_count(args, tr) + references + trains) * tr,
+            scan_time,
             sequence=representative,
             rf_layout=_busse_layout(train, tr, found.rms_deg),
             grad_layout=GradLayout.from_sequence(heaviest, tr),
@@ -400,7 +409,12 @@ class Fse3D(SequencePlugin):
         # Costed under the SAR burst limits, as ENABLE_SAR_BURST_MODE declares.
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
         main.set_definition(key="EnableSarBurstMode", value=1)
-        return designed
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        chain = designed if isinstance(designed, list) else [designed]
+        return [noise, *chain]
 
 
 #: The arguments the views of the trains depend on.

@@ -7,6 +7,7 @@ echo.
 """
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.gre_multiecho3D_sequence import (
     Sampling,
     gre_multiecho3d,
@@ -33,6 +34,7 @@ from pulserver.protocol import (
 )
 from pulserver.tools import (
     dummy_count,
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -289,6 +291,13 @@ class GreMultiecho3D(SequencePlugin):
         one["sampling"] = "lattice"
         main = gre_multiecho3d(system, **one)
         tr = main.definitions["TR"][0]
+        scan_time = (dummy_count(args, tr) + views) * tr
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         values = {
             UIParam.TE: main.definitions["TE"][0],
             UIParam.TR: tr,
@@ -298,7 +307,7 @@ class GreMultiecho3D(SequencePlugin):
         }
         return Evaluation(
             protocol.replace(values),
-            (dummy_count(args, tr) + views) * tr,
+            scan_time,
             rf_layout=RfLayout.from_sequence(main),
             grad_layout=GradLayout.from_sequence(main, tr),
             sequence=main,
@@ -315,4 +324,9 @@ class GreMultiecho3D(SequencePlugin):
         designed = gre_multiecho3d(system, **args)
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
         set_recon_parameters(main, QsmAnatomy=self.options["qsm_anatomy"])
-        return designed
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        chain = designed if isinstance(designed, list) else [designed]
+        return [noise, *chain]

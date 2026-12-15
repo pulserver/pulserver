@@ -9,6 +9,7 @@ both rewinders; the recovery to the next inversion.
 import math
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.mprage3D_sequence import (
     SHUFFLE_SEED,
     Ordering,
@@ -35,6 +36,7 @@ from pulserver.protocol import (
 )
 from pulserver.tools import (
     heaviest_encoding,
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -279,6 +281,13 @@ class Mprage3D(SequencePlugin):
             units_from=(edges,),
             key=repr(("mprage3d", length, *(args[name] for name in _SAMPLING))),
         )
+        scan_time = (args["n_dummy"] + references + trains) * shot.definitions["TR"][0]
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(shot)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         values = {
             UIParam.TE: shot.definitions["TE"][0],
             UIParam.TR: shot.definitions["TR"][0],
@@ -288,7 +297,7 @@ class Mprage3D(SequencePlugin):
         }
         return Evaluation(
             protocol.replace(values),
-            (args["n_dummy"] + references + trains) * shot.definitions["TR"][0],
+            scan_time,
             rf_layout=RfLayout.from_sequence(shot),
             grad_layout=GradLayout.from_sequence(heaviest, shot.definitions["TR"][0]),
             sequence=edges,
@@ -301,7 +310,12 @@ class Mprage3D(SequencePlugin):
         args["ordering"] = ORDERINGS[self.options["ordering"]]
         if args["esp"] == 0:
             args["esp"] = None
-        return mprage3d(system, **args)
+        main = mprage3d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]
 
 
 #: The arguments the views of the trains depend on.

@@ -6,6 +6,7 @@ rewinders.
 """
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.gre3D_sequence import gre3d
 
 from pulserver.design import (
@@ -28,6 +29,7 @@ from pulserver.protocol import (
 )
 from pulserver.tools import (
     dummy_count,
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -228,6 +230,13 @@ class Gre3D(SequencePlugin):
         one["caipi_shift"] = 0
         main = gre3d(system, **one)
         tr = main.definitions["TR"][0]
+        scan_time = (dummy_count(args, tr) + views) * tr
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         values = {
             UIParam.TE: main.definitions["TE"][0],
             UIParam.TR: tr,
@@ -237,7 +246,7 @@ class Gre3D(SequencePlugin):
         }
         return Evaluation(
             protocol.replace(values),
-            (dummy_count(args, tr) + views) * tr,
+            scan_time,
             rf_layout=RfLayout.from_sequence(main),
             grad_layout=GradLayout.from_sequence(main, tr),
             sequence=main,
@@ -247,4 +256,9 @@ class Gre3D(SequencePlugin):
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        return gre3d(system, **args)
+        main = gre3d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]
