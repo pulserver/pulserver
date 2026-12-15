@@ -5,15 +5,21 @@
 
 In lesson 2 the operator saw no TE, TR or scan time while editing, and an
 unreachable TE passed until *Scan*. A product sequence answers every edit at
-once. That is ``evaluate()``.
+once. That is ``evaluate()``. This lesson writes the ``evaluate()`` of the
+shipped ``gre2d``, step by step, and ends on the shipped plugin.
 
 **Learning objectives**
 
-- Write an ``evaluate()`` that designs one TR, not the scan.
-- Report the achieved TE, TR and scan time.
-- Give the scanner what it needs to preview SAR, peak B1, gradient heating
-  and nerve stimulation.
-- Check that ``evaluate()`` agrees with ``generate()``, and time it.
+- Extend the protocol of lesson 2 to the shipped one: slices, undersampling,
+  partial Fourier and saturation bands.
+- Write an ``evaluate()`` that designs one worst-case slice, not the scan.
+- Count the scan time from slice packets, lines, dummies and the noise
+  prescan.
+- Report the achieved TE, TR, bandwidth and slice thickness.
+- Give the scanner the RF and gradient layouts for SAR, peak B1, gradient
+  heating and nerve stimulation.
+- Check that ``evaluate()`` agrees with ``generate()`` and with the shipped
+  plugin, and time it.
 
 Previous: :doc:`02_three_hooks`. Next: :doc:`04_scanner_representation`.
 """
@@ -28,267 +34,342 @@ logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
 # %%
-# The plugin from lesson 2
-# ------------------------
+# The shipped sequence and protocol
+# ---------------------------------
 #
-# The sequence functions of lesson 2, unchanged.
-import math
-
+# Lesson 2 showed that its function writes the same file as pypulseqpp's
+# ``gre2d`` at one slice. From here the plugin calls the shipped function,
+# which adds slices, saturation bands, undersampling and partial Fourier.
 import numpy as np
 import pypulseqpp as pp
-from pypulseqpp.sequences import steady_state_dummies
+from pypulseqpp import sequences
+from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
+system = pp.Opts(
+    max_grad=50,
+    grad_unit="mT/m",
+    max_slew=200,
+    slew_unit="T/m/s",
+    rf_raster_time=2e-6,
+    grad_raster_time=4e-6,
+    adc_raster_time=2e-6,
+    block_duration_raster=4e-6,
+)
+
+# %%
+# The protocol is lesson 2's, plus the slice count and spacing, the
+# undersampling factor ``ry`` with its calibration lines, partial Fourier
+# along both axes, and up to six saturation bands the console places.
+# :func:`~pulserver.tools.saturation_band_entries` states the bands' entries
+# and :func:`~pulserver.tools.saturation_band_arguments` turns them into the
+# ``sat1_*`` to ``sat6_*`` arguments of ``gre2d``.
 from pulserver.design import (
     DropdownFloat,
+    Evaluation,
+    GradLayout,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
     TypeInInt,
 )
-from pulserver.protocol import TEPreset, TRPreset, UIParam
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
+from pulserver.tools import (
+    dummy_count,
+    imaging_readout,
+    pixel_bandwidth,
+    readout_bandwidth,
+    saturation_band_arguments,
+    saturation_band_entries,
+)
 
-system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
-
-
-def receive_dwell(system, bandwidth_hz):
-    """Dwell time in s of a receive bandwidth (1 / dwell) in Hz, on the ADC raster."""
-    raster = system.adc_raster_time
-    return raster * round(1 / (bandwidth_hz * raster))
-
-
-def gre2d(
-    system,
-    *,
-    flip_deg=12.0,
-    te=None,
-    tr=None,
-    n_lines=128,
-    n_readout=128,
-    fov=0.22,
-    readout_bandwidth_hz=100e3,
-    slice_thickness=5e-3,
-    n_dummy=None,
-    lines=None,
-):
-    """2D RF-spoiled gradient echo, one TR per phase-encode line.
-
-    te, tr: in s; None plays the shortest the events allow.
-    fov: in m, square in-plane.
-    readout_bandwidth_hz: receive bandwidth 1 / dwell of the 2x oversampled readout.
-    n_dummy: TRs without ADC before the first line; None reaches the steady state.
-    lines: the phase-encode lines to play; all of them by default.
-    """
-    # Events every TR shares
-    rf, gz, gz_rephase = pp.make_sinc_pulse(
-        math.radians(flip_deg), duration=1e-3, slice_thickness=slice_thickness,
-        return_gz=True, system=system, use="excitation")  # fmt: skip
-    dwell = receive_dwell(system, readout_bandwidth_hz)
-    readout = pp.make_trapezoid(
-        "x", flat_area=n_readout / fov, flat_time=2 * n_readout * dwell, system=system
-    )
-    adc = pp.make_adc(  # 2x oversampled
-        2 * n_readout,
-        dwell=dwell,
-        delay=readout.rise_time,
-        system=system,
-    )
-    prephase = pp.make_trapezoid(
-        "x", area=-readout.area / 2, duration=1e-3, system=system
-    )
-    spoiler = pp.make_trapezoid(
-        "z", area=2 * n_readout / fov, duration=2e-3, system=system
-    )
-    # The largest phase encode, line 0; every line plays it scaled.
-    phase = pp.make_trapezoid(
-        "y", area=-n_lines / 2 / fov, duration=1e-3, system=system
-    )
-
-    # Shortest TE: from the RF centre to the centre of the readout.
-    raster = system.block_duration_raster
-    te_min = (
-        pp.calc_duration(rf, gz) - rf.delay - pp.calc_rf_center(rf)[0]
-        + pp.calc_duration(gz_rephase, prephase)
-        + adc.delay + adc.num_samples / 2 * adc.dwell
-    )  # fmt: skip
-    te_min = raster * math.ceil(te_min / raster - 1e-6)
-    if te is None:
-        te = te_min
-    if te < te_min - 1e-9:
-        raise ValueError(
-            f"the requested TE of {te * 1e3:.3f} ms is shorter than the "
-            f"{te_min * 1e3:.3f} ms this readout can achieve"
-        )
-    te_fill = pp.make_delay(raster * round((te - te_min) / raster))
-
-    # Shortest TR: the blocks of one TR, back to back.
-    busy = (pp.calc_duration(rf, gz) + pp.calc_duration(gz_rephase, prephase)
-            + pp.calc_duration(te_fill) + pp.calc_duration(readout, adc)
-            + pp.calc_duration(spoiler))  # fmt: skip
-    if tr is None:
-        tr = busy
-    if tr < busy - 1e-9:
-        raise ValueError(
-            f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
-            f"{busy * 1e3:.3f} ms one TR takes at this TE"
-        )
-    fill = pp.make_delay(raster * round((tr - busy) / raster))  # the rest of the TR
-
-    if n_dummy is None:
-        n_dummy = steady_state_dummies(tr, flip_deg)
-    if lines is None:
-        lines = range(n_lines)
-    plays = [None] * n_dummy + list(lines)  # None: a dummy TR
-    rf_phases = pp.make_rf_spoiling_schedule(len(plays), increment=math.radians(117))
-
-    seq = pp.Sequence(system)
-    for line, rf_phase in zip(plays, rf_phases, strict=True):
-        rf.phase_offset = adc.phase_offset = rf_phase  # RF spoiling
-        scale = 0.0 if line is None else 1 - 2 * line / n_lines
-        encode = pp.scale_grad(phase, scale)
-        seq.add_block(rf, gz)  # excite the slice
-        seq.add_block(gz_rephase, prephase, encode)  # encode the line
-        seq.add_block(te_fill)
-        if line is None:
-            seq.add_block(readout)  # dummy: no ADC
-        else:
-            seq.add_block(
-                readout, adc, pp.make_label(type="SET", label="LIN", value=line)
-            )
-        seq.add_block(spoiler, pp.scale_grad(encode, -1))  # rewind, spoil
-        seq.add_block(fill)
-
-    seq.set_definition("FOV", [fov, fov, slice_thickness])
-    seq.set_definition("Matrix", [n_readout, n_lines, 1])
-    seq.set_definition("Name", "gre2d")
-    seq.set_definition("TE", te)
-    seq.set_definition("TR", tr)
-    return seq
-
-
-def noise_scan(system, readout_bandwidth_hz=100e3, n_readouts=32, n_samples=256):
-    seq = pp.Sequence(system)
-    dwell = receive_dwell(system, readout_bandwidth_hz)
-    adc = pp.make_adc(n_samples, dwell=dwell, system=system)
-    noise = pp.make_label(type="SET", label="NOISE", value=True)
-    for _ in range(n_readouts):
-        seq.add_block(adc, noise)
-    seq.set_definition("Name", "noise")
-    return seq
+#: Explicit saturation bands the console may place, each played while it is
+#: placed; 0 offers none.
+BANDS = 6
 
 
 # %%
-# Choice of the TR
-# ----------------
+# ``evaluate()`` in five steps
+# ----------------------------
 #
 # ``evaluate()`` runs on every edit and must answer in a few tens of
-# milliseconds, whatever the protocol. A 3D protocol has a hundred times the
-# TRs of this one. So ``evaluate()`` designs one TR and counts the rest.
+# milliseconds, whatever the protocol. It designs one slice and counts the
+# rest, in five steps.
 #
-# Every TR plays the same RF. The gradients differ only in the phase encode,
-# largest on line 0. That TR bounds the gradient heating and nerve
-# stimulation of the scan. ``evaluate()`` designs it with ``gre2d`` itself,
-# ``lines=[0]``, no dummies, so preview and scan cannot drift apart. The scan
-# time is counted: noise scan, dummies, one TR per line.
+# 1. **The worst case.** Every TR plays the same RF; the gradients differ only
+#    in the phase encode, largest at the edge of k-space. One slice designed
+#    at its shortest TR, without dummies, calibration lines or partial
+#    Fourier, and undersampled by ``ry = n_y // 2``, plays two lines: the
+#    centre line and the edge line. This design, ``shot``, holds the largest
+#    gradients and the echo, and states the time one slice takes. ``gre2d``
+#    itself designs it, so the preview and the scan cannot drift apart.
+# 2. **Slice packets.** The slices one TR cannot hold are dealt round-robin
+#    into packets (:func:`~pypulseqpp.make_slice_packets`), played one after
+#    another, as ``gre2d`` deals them. A typed TR shorter than one slice is
+#    refused with a message the operator reads. *Minimum* puts every slice in
+#    one packet.
+# 3. **Scan time.** Each packet plays its dummies and all its lines, one TR
+#    each. :func:`~pypulseqpp.make_cartesian_axis_sampling` gives the lines,
+#    :func:`~pulserver.tools.dummy_count` the dummies the protocol asks for,
+#    and the noise prescan, designed at the readout of ``shot``
+#    (:func:`~pulserver.tools.imaging_readout`), adds its own duration.
+# 4. **Reported values.** TE and slice thickness from the definitions of
+#    ``shot``, the TR counted in step 2, and the achieved receive bandwidth
+#    (:func:`~pulserver.tools.readout_bandwidth`).
+# 5. **Layouts.** The scanner costs SAR, peak B1 and gradient heating from the
+#    RF and gradient layouts before the scan exists
+#    (:meth:`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>`,
+#    :meth:`GradLayout.from_sequence <pulserver.design.GradLayout.from_sequence>`):
+#    the pulses and gradients of ``shot``, ``copies`` slices per TR. The
+#    bands' pulses count only while placed (``banded``). ``sequence=shot`` is
+#    the repetition pulserver checks nerve stimulation and slew rate on.
 #
-# ``evaluate()``
-# --------------
-#
-# ``evaluate()`` returns an :class:`~pulserver.design.Evaluation`:
-#
-# - the achieved protocol: *Minimum* comes back as a number;
-# - the scan time in seconds;
-# - ``rf_layout``: the RF of one TR, for SAR and peak B1;
-# - ``grad_layout``: the gradients of one TR and their period, for gradient
-#   heating; the repetition ``"main"`` has the operator's TR as period;
-# - ``sequence``: the TR itself, on which pulserver checks nerve stimulation
-#   and slew rate.
-#
-# An impossible protocol raises; the operator reads the message. Only
-# ``evaluate()`` and a shared noise-scan size are new.
-from pulserver.design import Evaluation, GradLayout
-
-NOISE = {"n_readouts": 32, "n_samples": 256}
+# ``evaluate()`` returns an :class:`~pulserver.design.Evaluation`: the
+# achieved protocol (*Minimum* comes back as a number), the scan time in
+# seconds, and the layouts. This is the shipped plugin:
 
 
 class Gre2D(SequencePlugin):
     protocol = {
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
         UIParam.FLIP: TypeInFloat(
-            "flip_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
+            "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
         UIParam.TE: DropdownFloat(
             "te",
-            default=TEPreset.MINIMUM,
+            default=8.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
             range_max=80.0,
+            range_incr=0.01,
+            options=(5.0, 8.0),
             presets={TEPreset.MINIMUM: None},
         ),
         UIParam.TR: DropdownFloat(
             "tr",
-            default=TRPreset.MINIMUM,
+            default=250.0,
             unit="ms",
             scale=1e-3,
             range_min=1.0,
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NY: TypeInInt(
-            "n_lines", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NX: TypeInInt(
-            "n_readout", default=128, range_min=32, range_max=512, range_incr=2
+        UIParam.BANDWIDTH: TypeInFloat(
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov",
+            "fov_x",
             default=220.0,
             unit="mm",
             scale=1e-3,
-            range_min=100.0,
-            range_max=400.0,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz",
-            default=100e3,
-            unit="Hz",
-            range_min=10e3,
-            range_max=500e3,
+        UIParam.PHASE_FOV: TypeInFloat(
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
+        ),
+        UIParam.NX: TypeInInt(
+            "n_x", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NY: TypeInInt(
+            "n_y", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.NSLICES: TypeInInt("n_slices", default=1, range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: TypeInFloat(
+            "slice_spacing",
+            default=0.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=0.0,
+            range_max=100.0,
+            range_incr=0.1,
+        ),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
+            "slice_thickness",
+            default=5.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=20.0,
+        ),
+        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            default=-1,
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
+        ),
+        UserKey.USER1: TypeInFloat(
+            "partial_fourier_x",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial echo",
+        ),
+        UserKey.USER2: TypeInFloat(
+            "partial_fourier_y",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
+        ),
+        UserKey.USER4: TypeInInt(
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
+        ),
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            default=2.0,
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
         ),
         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
-    def generate(self, system, protocol):
-        args = protocol.arguments  # the arguments of gre2d, in SI units
-        return [
-            noise_scan(system, args["readout_bandwidth_hz"], **NOISE),
-            gre2d(system, **args),
-        ]
+    if BANDS:
+        protocol.update(saturation_band_entries(BANDS))
 
     def evaluate(self, system, protocol):
         args = protocol.arguments
-        n_lines = args["n_lines"]
+        if BANDS:
+            args = saturation_band_arguments(args, BANDS)
 
-        # One TR on line 0: the largest phase encode. Its TE and TR are the scan's.
-        one_tr = gre2d(system, **{**args, "n_dummy": 0, "lines": [0]})
-        te, tr = one_tr.definitions["TE"][0], one_tr.definitions["TR"][0]
+        # Worst case: one slice at its shortest TR, playing the centre line and
+        # the edge line of k-space (the largest phase encode), without dummy
+        # scans, calibration lines or partial Fourier.
+        one = dict(args)
+        one["n_slices"] = 1
+        one["n_dummy"] = 0
+        one["tr"] = None
+        one["ry"] = max(1, args["n_y"] // 2)
+        one["n_acs_y"] = 0
+        one["partial_fourier_y"] = 1.0
+        shot = gre2d(system, **one)
+        slice_time = shot.definitions["TR"][0]
 
-        # Scan time: the noise scan, then the dummies and one TR per line.
-        dwell = receive_dwell(system, args["readout_bandwidth_hz"])
-        noise_adc = pp.make_adc(NOISE["n_samples"], dwell=dwell, system=system)
-        noise = NOISE["n_readouts"] * pp.calc_duration(noise_adc)
-        n_dummy = steady_state_dummies(tr, args["flip_deg"])
-        duration = noise + (n_dummy + n_lines) * tr
+        # The slices one TR cannot hold are dealt into packets; every packet
+        # plays all its lines, each over one TR.
+        tr = args["tr"]
+        if tr is None:
+            per_packet = args["n_slices"]
+        elif pp.round_to_raster(tr - slice_time, system.block_duration_raster) < 0:
+            raise ValueError(
+                f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
+                f"{slice_time * 1e3:.3f} ms one slice takes"
+            )
+        else:
+            per_packet = max(1, int(tr / slice_time + 1e-9))
+        packets = pp.make_slice_packets(args["n_slices"], per_packet)
+        per_tr = max(len(packet) for packet in packets)
+        if tr is None:
+            tr = per_tr * slice_time
+        tr = pp.round_to_raster(tr, system.block_duration_raster)
 
-        return Evaluation(  # the reply to the console
-            protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
-            duration,  # scan time on the console
-            rf_layout=RfLayout.from_sequence(one_tr),  # SAR, peak B1
-            grad_layout=GradLayout.from_sequence(one_tr, tr),  # gradient heating
-            sequence=one_tr,  # PNS and slew, checked before generate()
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_y"],
+            args["ry"],
+            args["n_acs_y"],
+            partial_fourier=args["partial_fourier_y"],
         )
+        lines = len(calibrating) + len(imaging)
+        scan_time = len(packets) * (dummy_count(args, tr) + lines) * tr
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(shot)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
+        values = {
+            UIParam.TE: shot.definitions["TE"][0],
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(shot),
+            UIParam.SLICE_THICKNESS: shot.definitions["SliceThickness"][0],
+        }
+        return Evaluation(
+            protocol.replace(values),
+            scan_time,
+            rf_layout=RfLayout.from_sequence(
+                shot, copies=per_tr, period=tr, banded=bool(BANDS)
+            ),
+            grad_layout=GradLayout.from_sequence(shot, tr, copies=per_tr),
+            sequence=shot,
+            pixel_bandwidth=pixel_bandwidth(shot),
+        )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        if BANDS:
+            args = saturation_band_arguments(args, BANDS)
+        main = gre2d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]
 
 
 plugin = Gre2D()
+
+# %%
+# Same answers as the shipped plugin
+# ----------------------------------
+#
+# The virtual console of lesson 1 serves the shipped ``gre2d``. Its replies
+# to a few edits with typed TE and TR match this plugin's. (The console designs
+# within the limits it derives for the prescription, so a *Minimum* it
+# resolves can differ from one designed at the full limits of ``system``.)
+from pulserver import virtual
+from pulserver.protocol import format_values, parse_listing, parse_validation
+
+limits = """[Limits]
+B0: 3.0
+max_grad: 50
+grad_unit: mT/m
+max_slew: 200
+slew_unit: T/m/s
+rf_raster_time: 2e-6
+grad_raster_time: 4e-6
+adc_raster_time: 2e-6
+block_duration_raster: 4e-6
+[Limits End]
+"""
+import tempfile
+from pathlib import Path
+
+console = virtual.Console(
+    plugins=[], limits=limits, store=Path(tempfile.mkdtemp()), recon_plugins=[]
+)
+listing = console.design("list", "gre2d")["reply"]
+entries = parse_listing(listing[listing.index("[Protocol]") :])
+for edit in (
+    {UIParam.NY: 64},
+    {UIParam.NSLICES: 12, UIParam.TR: 100_000, UIParam.SLICE_SPACING: 1.0},
+    {UIParam.NSLICES: 20, UIParam.TR: 50_000, UIParam.RY: 2},
+):
+    values = {key: entry.value for key, entry in entries.items()} | edit
+    reply = console.design("validate", "gre2d", format_values(values, entries))
+    shipped = parse_validation(reply["reply"], entries)
+    ours = plugin.validate(system, edit)
+    same = (
+        ours.values == {k: shipped.values[k] for k in ours.values}
+        and abs(ours.duration - shipped.duration) < 1e-6
+    )
+    described = ", ".join(f"{key.value} {value}" for key, value in edit.items())
+    print(f"{described}: scan time {ours.duration:.2f} s, same as shipped: {same}")
 
 # %%
 # Console values
@@ -313,8 +394,8 @@ for typed, value in (
         print(f"TE {typed}: refused, {validation.info}")
 
 # %%
-# 2 ms is refused as it is typed, with your function's message. *Minimum*
-# returns the shortest TE, and the TR the shortest at that TE.
+# 2 ms is refused as it is typed, with the message of ``gre2d``. *Minimum*
+# returns the shortest TE; the TR stays the typed 250 ms.
 #
 # RF and gradient layouts
 # -----------------------
@@ -481,9 +562,9 @@ plt.show()
 # Exercise
 # --------
 #
-# Expose ``UIParam.NX`` (``n_readout``, 64 to 256, even) and ask for the
-# *Minimum* TE at 64, 128 and 256. Why does it grow, and why does
-# ``evaluate()`` need no change?
+# Prescribe 12 slices at *Minimum* TR, then at a typed TR of 100 ms. How
+# many slices does each TR hold, how many packets play, and why does the scan
+# time change by the ratio it does?
 
 # %%
 # .. raw:: html
@@ -492,21 +573,14 @@ plt.show()
 #
 # .. code-block:: python
 #
-#    class Gre2DNx(Gre2D):
-#        protocol = Gre2D.protocol | {
-#            UIParam.NX: TypeInInt("n_readout", range_min=64, range_max=256, range_incr=2),
-#        }
+#    for tr in (TRPreset.MINIMUM.value, 100_000):
+#        validation = plugin.validate(system, {UIParam.NSLICES: 12, UIParam.TR: tr})
+#        print(validation.values[UIParam.TR] / 1e3, "ms", validation.duration, "s")
 #
-#    plugin = Gre2DNx()
-#    for n_readout in (64, 128, 256):
-#        validation = plugin.validate(
-#            system, {UIParam.NX: n_readout, UIParam.TE: TEPreset.MINIMUM.value}
-#        )
-#        print(n_readout, validation.values[UIParam.TE] / 1e3, "ms")
-#
-# At fixed dwell, the readout doubles with the matrix and the echo sits at
-# its centre: the TE grows by half the extra readout. ``evaluate()`` designs
-# one TR at whatever ``n_readout`` is typed.
+# *Minimum* puts the 12 slices in one packet, and the TR is 12 slice times.
+# At 100 ms a TR holds as many slices as fit, ``int(tr / slice_time)``; the
+# slices are dealt into ``ceil(12 / per_packet)`` packets, each playing its
+# dummies and every line, so the scan time grows with the packet count.
 #
 # .. raw:: html
 #
@@ -872,22 +946,28 @@ plt.show()
 # Take-home
 # ---------
 #
-# - ``evaluate()`` designs one TR and counts the rest.
-# - Pick the TR that bounds the scan: same RF, largest gradients.
+# - ``evaluate()`` designs one worst-case slice and counts the rest.
+# - The worst case plays the same RF and the largest gradients: the centre
+#   and edge lines, at the shortest TR.
+# - Slice packets, lines, dummies and the noise prescan give the scan time.
 # - Return the achieved values, scan time and layouts; the scanner previews
 #   SAR, peak B1, heating and nerve stimulation from them.
-# - Build the TR with the scan's own functions, and test that ``evaluate()``
-#   and ``generate()`` agree.
+# - Design the worst case with the scan's own function, and test that
+#   ``evaluate()`` and ``generate()`` agree.
 #
 # Task statement
 # --------------
 #
 # .. code-block:: text
 #
-#    Add evaluate() to the gre2d plugin of lesson 2. With
-#    args = protocol.arguments, design one TR with gre2d itself, line 0 (the
-#    largest phase encode) and no dummies. Return the TE and TR achieved, the
-#    scan time counted as the noise scan plus (dummies + lines) x TR,
-#    RfLayout.from_sequence(one_tr), GradLayout.from_sequence(one_tr, tr), and that TR as the sequence. Test that
-#    evaluate and generate give the same TR and scan time for three
-#    protocols, and time validate against design from 32 to 512 lines.
+#    Add evaluate() to the gre2d plugin of lesson 2, calling pypulseqpp's
+#    gre2d. With args = protocol.arguments, design one slice at TR None with
+#    no dummies, no calibration lines, no partial Fourier and ry = n_y // 2.
+#    Deal the slices into packets with pp.make_slice_packets, refuse a TR
+#    shorter than one slice, and count the scan time as
+#    packets x (dummies + lines) x TR plus the noise prescan. Return TE, TR,
+#    bandwidth and slice thickness, RfLayout.from_sequence and
+#    GradLayout.from_sequence of that slice with copies = slices per TR, and
+#    the slice as the sequence. Test that evaluate and generate give the same
+#    TR and scan time for three protocols, and time validate against design
+#    from 32 to 512 lines.
