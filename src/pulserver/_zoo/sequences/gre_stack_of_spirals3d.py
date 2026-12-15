@@ -1,4 +1,8 @@
-"""pypulseqpp's stack-of-spirals gradient echo bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's stack-of-spirals gradient echo bound to the scanner UI, its partitions counted by the number of slices.
+
+One TR, in play order: the slab-selective excitation; the spiral interleaf
+with its partition encode; the partition rewinder and spoiler.
+"""
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_stack_of_spirals3D_sequence import (

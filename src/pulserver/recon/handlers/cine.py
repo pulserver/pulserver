@@ -385,6 +385,10 @@ def cine_image(
 class CineRecon(PicsRecon):
     """Cine of each slice of a 2D Cartesian scan: every frame of the slice solved together once the slice closes.
 
+    From :class:`~pulserver.recon.handlers.pics.PicsRecon` it keeps the
+    readout gadgets, ``startup`` and the closing of units; it overrides ``recon``
+    to solve every frame of a slice together (:func:`bartorch.optim.admm`).
+
     The sequence states how the frames are told apart, in the recon
     parameters of the header (:func:`~pulserver.design.set_recon_parameters`):
 

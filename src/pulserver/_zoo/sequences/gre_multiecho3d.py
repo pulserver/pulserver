@@ -1,4 +1,10 @@
-"""pypulseqpp's 3D multi-echo gradient echo bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's 3D multi-echo gradient echo bound to the scanner UI, its partitions counted by the number of slices.
+
+One TR, in play order: the slab-selective excitation; the read prephaser with
+the phase and partition encodes; the echoes, each a readout followed by the
+read gradient to the next echo; the spoiler with both rewinders after the last
+echo.
+"""
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_multiecho3D_sequence import (

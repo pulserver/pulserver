@@ -1,4 +1,10 @@
-"""pypulseqpp's 2D radial gradient echo bound to the scanner UI."""
+"""pypulseqpp's 2D radial gradient echo bound to the scanner UI.
+
+One shot, in play order: the slice-selective excitation; the spoke, its
+prephaser and readout in one block; the slice spoiler; the wait to the next
+shot. Each spoke is its own waveform, built before the loop. The shots of the
+slices in a packet fill one TR.
+"""
 
 import math
 

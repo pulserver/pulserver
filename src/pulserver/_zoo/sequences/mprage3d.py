@@ -1,4 +1,10 @@
-"""pypulseqpp's 3D MPRAGE bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's 3D MPRAGE bound to the scanner UI, its partitions counted by the number of slices.
+
+One inversion shot, in play order: the inversion pulse; its spoiler; the
+wait to the first excitation; a train of excitations, each followed by the read
+prephaser with the phase and partition encodes, the readout and the spoiler with
+both rewinders; the recovery to the next inversion.
+"""
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage3D_sequence import (

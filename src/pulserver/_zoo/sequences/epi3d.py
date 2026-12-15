@@ -1,4 +1,10 @@
-"""pypulseqpp's 3D gradient-echo EPI bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's 3D gradient-echo EPI bound to the scanner UI, its partitions counted by the number of slices.
+
+One shot, in play order: the slab excitation; the navigator lines, read
+lobes without blips; the phase and partition prephasers; the echo train, each
+line a read lobe with its blips; the rewinders; the wait to the next shot. One
+shot of every shell makes one volume TR.
+"""
 
 import numpy as np
 import pypulseqpp as pp

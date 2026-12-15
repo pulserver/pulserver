@@ -1,4 +1,10 @@
-"""pypulseqpp's 2D spiral gradient echo bound to the scanner UI."""
+"""pypulseqpp's 2D spiral gradient echo bound to the scanner UI.
+
+One shot, in play order: the slice-selective excitation; the spiral
+interleaf with its rewinder; the slice spoiler; the wait to the next shot. Each
+interleaf is its own waveform, built before the loop. The shots of the slices
+in a packet fill one TR.
+"""
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_spiral2D_sequence import gre_spiral2d

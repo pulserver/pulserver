@@ -55,6 +55,12 @@ SWI_TE_3T = 20e-3
 class QsmRecon(WaveCaipi, PicsRecon):
     """Once the last echo of a volume is in, the maps of the anatomy the sequence states; the echoes themselves are not sent.
 
+    From :class:`~pulserver.recon.handlers.pics_wave.WaveCaipi` and
+    :class:`~pulserver.recon.handlers.pics.PicsRecon` it keeps the per-echo image,
+    wave-CAIPI or Cartesian; it overrides ``recon`` and ``maps`` to turn the
+    echoes of a volume into maps, and ``spawn`` to give each series its own echo
+    store.
+
     The anatomy is the ``QsmAnatomy`` recon parameter of the header (0
     phantom, 1 brain, 2 body), as ``gre_multiecho3d`` states it. Each echo
     ``pics`` makes, its intensity-corrected magnitude and its complex image,

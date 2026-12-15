@@ -1,4 +1,10 @@
-"""pypulseqpp's 2D radial spin echo bound to the scanner UI."""
+"""pypulseqpp's 2D radial spin echo bound to the scanner UI.
+
+One shot, in play order: the slice-selective excitation; the slice
+rephaser; the slice-selective refocusing pulse; the wait to the echo; the
+spoke; the wait to the next shot. Each spoke is its own waveform, built before
+the loop. The shots of the slices in a packet fill one TR.
+"""
 
 import math
 

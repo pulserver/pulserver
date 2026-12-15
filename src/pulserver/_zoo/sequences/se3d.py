@@ -1,4 +1,10 @@
-"""pypulseqpp's 3D spin echo bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's 3D spin echo bound to the scanner UI, its partitions counted by the number of slices.
+
+One TR, in play order: the slab-selective excitation; the wait and the
+crusher before the refocusing pulse; the non-selective refocusing pulse; the
+crusher after it; the read prephaser with the phase and partition encodes; the
+readout; the spoiler with both rewinders; the wait to the next TR.
+"""
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se3D_sequence import se3d

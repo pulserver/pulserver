@@ -1,4 +1,10 @@
-"""pypulseqpp's 2D gradient-echo EPI bound to the scanner UI."""
+"""pypulseqpp's 2D gradient-echo EPI bound to the scanner UI.
+
+One shot, in play order: the fat saturation pulse; its spoiler; the
+slice-selective excitation; the read, phase and slice prephasers; the echo
+train, each line a read lobe with the phase blip; the rewinders; the wait to
+the next shot. The shots of a slice group fill one TR.
+"""
 
 import dataclasses
 from typing import Any

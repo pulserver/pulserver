@@ -10,6 +10,9 @@ from .pics_noncart import PicsNoncartRecon
 class PicsNoncartTrainRecon(PicsNoncartRecon):
     """:class:`PicsNoncartRecon` of the readouts of every place in a train of excitations as one image.
 
+    Everything is :class:`PicsNoncartRecon`'s but ``merge``, which
+    ``__init__`` sets.
+
     A sequence that plays a train of excitations after one preparation, an
     inversion, and numbers each readout by its place in the train
     (``contrast``, ``ECO``) would be reconstructed as one image per place,

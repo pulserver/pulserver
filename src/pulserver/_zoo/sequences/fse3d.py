@@ -1,4 +1,9 @@
-"""pypulseqpp's 3D fast spin echo bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's 3D fast spin echo bound to the scanner UI, its partitions counted by the number of slices.
+
+One echo train, in play order: the slab-selective excitation with the read
+prephaser; then, per echo, the refocusing pulse at its flip in the train, the
+phase and partition encodes, the readout and the encode rewinders.
+"""
 
 import json
 from typing import NamedTuple

@@ -11,6 +11,9 @@ from .pics import PicsRecon
 class PicsTrainRecon(PicsRecon):
     """Images of :class:`~pulserver.recon.handlers.pics.PicsRecon` from readouts whose ``contrast`` counter numbers their place in a train.
 
+    Everything is :class:`~pulserver.recon.handlers.pics.PicsRecon`'s but
+    ``merge`` and the gadget list, which ``__init__`` sets.
+
     The echoes of a fast spin echo train and the excitations of one inversion
     shot are labelled ``ECO`` by their place in the train, and fill different
     phase encodes of one k-space. ``contrast`` is therefore neither an image

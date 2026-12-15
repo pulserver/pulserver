@@ -1,4 +1,10 @@
-"""pypulseqpp's 3D MPRAGE on a stack of spirals bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's 3D MPRAGE on a stack of spirals bound to the scanner UI, its partitions counted by the number of slices.
+
+One inversion shot, in play order: the inversion pulse; its spoiler; the
+wait to the first excitation; a train of excitations, each followed by a spiral
+interleaf with its partition encode and the partition rewinder; the recovery to
+the next inversion.
+"""
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage_stack_of_spirals3D_sequence import (

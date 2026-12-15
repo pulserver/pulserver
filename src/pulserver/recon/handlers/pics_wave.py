@@ -141,6 +141,9 @@ class WaveCaipi:
 class PicsWaveRecon(WaveCaipi, PicsRecon):
     """Images of :class:`~pulserver.recon.handlers.pics.PicsRecon`, a wave-CAIPI volume's by :meth:`~WaveCaipi.wave_image`.
 
+    Everything is :class:`~pulserver.recon.handlers.pics.PicsRecon`'s but
+    ``unit_image``, which :class:`WaveCaipi` replaces for a wave-encoded unit.
+
     Parameters
     ----------
     wavelet : float, default=0.005

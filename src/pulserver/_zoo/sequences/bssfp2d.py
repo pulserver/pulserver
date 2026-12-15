@@ -1,4 +1,9 @@
-"""pypulseqpp's 2D balanced SSFP bound to the scanner UI: free-running, retrospective and prospective cine."""
+"""pypulseqpp's 2D balanced SSFP bound to the scanner UI: free-running, retrospective and prospective cine.
+
+One TR, in play order: the slice-selective excitation; the readout with its
+prephasers on all three axes; the rewinders that balance every axis. Each
+slice plays its own train, and the frames of a cine follow one another.
+"""
 
 import math
 

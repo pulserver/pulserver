@@ -715,6 +715,11 @@ PAIR_T2STAR = 0.028
 class Epi3dRecon(PicsRecon):
     """Images of 3D EPI slabs: coil sensitivities from the slab calibration, GRAPPA on the CAIPI lattice or a linear SENSE solve with the shots' poses, one distortion field for every volume.
 
+    From :class:`~pulserver.recon.handlers.pics.PicsRecon` it keeps the closing
+    of units (``unit_results``); it overrides ``startup``, ``recon``,
+    ``unit_image``, ``image`` and ``finish`` with the EPI path: shot poses, the
+    CAIPI unfolding, the distortion field and its correction.
+
     Each readout is whitened (:class:`~pulserver.recon.Prewhiten`), projected
     onto ``virtual_coils`` channels (:class:`~pulserver.recon.CompressChannels`,
     one geometric basis per position along the readout from the calibration,

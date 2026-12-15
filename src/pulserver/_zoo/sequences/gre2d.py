@@ -1,4 +1,10 @@
-"""pypulseqpp's 2D gradient echo bound to the scanner UI."""
+"""pypulseqpp's 2D gradient echo bound to the scanner UI.
+
+One shot, in play order: the placed saturation bands; the slice-selective
+excitation; the slice rephaser; the read prephaser with the phase encode; the
+readout; the spoiler with the phase rewinder; the wait to the next shot. The
+shots of the slices in a packet fill one TR.
+"""
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d

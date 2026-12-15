@@ -720,6 +720,11 @@ PAIR_T2STAR = 0.028
 class Epi2dRecon(PicsRecon):
     """Images of 2D EPI slices and multiband groups: coil sensitivities of the stack from its calibration and SBRefs, GRAPPA or a linear SENSE solve, one distortion field for every image.
 
+    From :class:`~pulserver.recon.handlers.pics.PicsRecon` it keeps the closing
+    of units (``unit_results``); it overrides ``startup``, ``recon``,
+    ``unit_image``, ``image`` and ``finish`` with the EPI path: shot phases,
+    slice or band separation, the distortion field and its correction.
+
     Each readout is whitened (:class:`~pulserver.recon.Prewhiten`), projected
     onto ``virtual_coils`` channels (:class:`~pulserver.recon.CompressChannels`,
     one geometric basis for the stream from the calibration of every slice: a
