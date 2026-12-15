@@ -261,13 +261,18 @@ class QsmRecon(WaveCaipi, PicsRecon):
 
 def _rss(echoes: np.ndarray, magnitudes: list[ReconResult] | None) -> ReconResult:
     """Return the root sum of squares over echoes, of ``magnitudes`` with their attributes where given."""
+    import bartorch as bt
+    import torch
+
     if magnitudes is None:
         stack = np.abs(echoes)
         attributes = {"ImageProcessingHistory": ["PULSERVER", "PYTHON"]}
     else:
         stack = np.stack([np.asarray(m.data) for m in magnitudes])
         attributes = dict(magnitudes[0].attributes)
-    rss = np.sqrt((stack.astype(np.float64) ** 2).sum(0)).astype(np.float32)
+    rss = (
+        bt.rss(torch.from_numpy(stack.astype(np.float64)), 0).numpy().astype(np.float32)
+    )
     attributes["SeriesDescriptionAdditional"] = "_RSS"
     return ReconResult(rss, series_index=SERIES["rss"], attributes=attributes)
 
@@ -324,12 +329,13 @@ def _voxel_size(header: Any) -> tuple[float, float, float]:
 
 def _t2star_ms(magnitude: np.ndarray, phase: np.ndarray, te: list[float]) -> np.ndarray:
     """Return T2* in ms over the object fast-qsm finds from the magnitude, 0 elsewhere and where R2* <= 0."""
+    import bartorch as bt
     import fastqsm
     import torch
     from fastqsm.lab.compartments import object_mask
     from fastqsm.lab.fieldfit import core_fit_field, echo_difference
 
-    rss = np.sqrt((magnitude.astype(np.float64) ** 2).sum(0))
+    rss = bt.rss(torch.from_numpy(magnitude.astype(np.float64)), 0).numpy()
     obj = torch.from_numpy(object_mask(rss))
     mag = torch.from_numpy(magnitude)
     pha = torch.from_numpy(phase)
