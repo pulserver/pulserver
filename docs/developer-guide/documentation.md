@@ -127,13 +127,16 @@ explicitly. Layout, in order:
    (omitted when the page has one `##` section; landing, API and example pages
    have none).
 3. **Opening**, two to four sentences giving the mental model.
-4. **Capabilities**, one bold line per capability, each with a toggle naming
+4. **Background**, for a reader new to the topic: the problem, the terms and
+   the physics or workflow the page relies on, in as much depth as a newcomer
+   needs. Explanations teach; they are the one type that may be long.
+5. **Capabilities**, one bold line per capability, each with a toggle naming
    its code and the tests that hold it, in the words of the test names.
-5. **Division of responsibility**, what another layer owns: the scanner,
+6. **Division of responsibility**, what another layer owns: the scanner,
    pypulseqpp, bartorch.
-6. **Method**, one figure and a few short subsections, ending with a link to
+7. **Method**, one figure and a few short subsections, ending with a link to
    the page's counterpart under `internals/`.
-7. **Examples**, links to the lessons, Tours and pages that run it.
+8. **Examples**, links to the lessons, Tours and pages that run it.
 
 Long rules, formulas, tables and derivations go to `internals/`. No fact is
 stated twice on a page, and a plot replaces the prose it would repeat. The

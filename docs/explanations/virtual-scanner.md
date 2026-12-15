@@ -14,6 +14,26 @@ therefore tests the IR and the enrichment end to end. Lesson 1 of the
 {doc}`Course <../examples/course>` runs a sequence on it; a browser build of
 its console is at <https://pulserver.github.io/MaRGE/>.
 
+## Background
+
+Testing a sequence plugin and a reconstruction on a scanner takes scanner time.
+The virtual scanner stands in for the interpreter and the client so that the
+whole chain, from a protocol edit to an image, can run on a workstation.
+
+It plays the IR cache the scanner would play and simulates the signal a
+phantom gives under the played pulses and gradients. A phantom is a set of
+tissues, each with its relaxation times, magnetization and chemical shift,
+imaged by coils with their own sensitivities. The signal of each readout is
+the Fourier transform of the magnetization weighted by the signal the
+sequence gives each tissue, evaluated along the played k-space trajectory and
+summed over the coils. Because the sequence's own pulses and gradients
+produce the weighting, contrast follows from the sequence, not from a model of
+it.
+
+The readouts then go to the proxy exactly as a scanner's client sends them, so
+enrichment and reconstruction are tested as they run on a scanner. What the
+virtual scanner does not simulate is listed under the model limitations below.
+
 ## Capabilities
 
 :::{container} capabilities

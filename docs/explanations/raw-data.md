@@ -14,6 +14,28 @@ position. The proxy writes these into the stream, which stays ISMRMRD v1, so a
 recon plugin receives what a product reconstruction receives. Lesson 6 of the
 {doc}`Course <../examples/course>` prints the stream before and after.
 
+## Background
+
+A scanner sends raw data as a stream of readouts, each a block of complex
+samples per receiver channel with a header. The header fields the
+reconstruction relies on, the counters, state which line, slice, echo and
+repetition each readout belongs to. A product sequence writes them from its
+loop structure.
+
+A Pulseq sequence has no loops the scanner understands. Its readouts carry
+*labels* (`LIN`, `SLC`, `ECO`, ...) that say what each encodes, and its
+definitions give the matrix and field of view. The scanner's client does not
+see them, so every readout reaches the proxy as line 0 of slice 0 and cannot
+be sorted into k-space. The proxy therefore completes the stream from the
+stored design: it writes each readout's counters, the encoding spaces and the
+trajectory into the stream, and the reconstruction receives what a product
+reconstruction receives.
+
+The field-of-view offset is part of this. The scanner plays it as a frequency
+and phase offset per readout, which shifts the image correctly only when the
+readout gradient is constant; for ramp-sampled and non-Cartesian readouts the
+proxy adds the remaining phase.
+
 ## Capabilities
 
 :::{container} capabilities

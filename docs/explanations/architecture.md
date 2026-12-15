@@ -13,6 +13,29 @@ sequence. The proxy receives each series, completes it from the stored design
 and runs the recon plugin. Lesson 1 of the {doc}`Course <../examples/course>`
 runs one acquisition through both on the virtual scanner.
 
+## Background
+
+An MR scan passes through three stages that run on different computers. The
+operator edits a **protocol** on the console: the parameters a product
+sequence exposes, such as TE, TR, matrix and flip angle. When the scan starts,
+the sequence is **designed**: every RF pulse, gradient and readout is
+computed. The scanner **plays** it, and the digitized signals, the raw data,
+are **reconstructed** into images.
+
+pulserver sits between the stages. The design runs on the scanner host, where
+the interpreter asks pulserver to answer each edit and to design, check and
+convert the scan into the form the scanner plays. The reconstruction runs on
+the reconstruction computer, which receives the raw data as an ISMRMRD (MRD)
+stream. The raw data carry no description of the sequence that produced them;
+the stored design does.
+
+Two requirements follow. The scan that is played must be the scan that was
+checked, so a design is written once, under an identifier derived from
+everything it depends on, and never modified. And the reconstruction must find
+that design from the data alone, so the identifier travels in the MRD header
+and the proxy reads the design back from the store, or from the host that
+pushed it.
+
 ## Capabilities
 
 :::{container} capabilities

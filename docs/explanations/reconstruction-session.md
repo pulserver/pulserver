@@ -13,6 +13,23 @@ config, the MRD header and the acquisitions, and reads images back. The proxy
 refuses a series it cannot serve, enriches it ({doc}`raw-data`) and runs the
 recon plugin. Lessons 6 to 8 of the {doc}`Course <../examples/course>` use it.
 
+## Background
+
+For every series the scanner's reconstruction client opens a connection,
+sends a configuration naming the reconstruction, the MRD header and the
+readouts as they are acquired, and waits for images. The same exchange serves
+a product reconstruction; pulserver's proxy answers it.
+
+The proxy has three jobs. It checks that it can serve the series: the header
+must name a stored design and the configuration a recon plugin. It enriches the
+stream from the design ({doc}`raw-data`). And it runs the plugin, in a worker
+process so that a failing reconstruction ends one series and nothing else.
+Reconstructions are heavy, so the number running at once follows the memory and
+GPUs available; a series that finds no free slot waits on disk while the
+client stays connected. On a site where the proxy and the reconstruction run
+on different computers, the proxy forwards the enriched series to an MRD server
+instead of running a worker.
+
 ## Capabilities
 
 :::{container} capabilities

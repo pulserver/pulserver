@@ -12,6 +12,31 @@ A requested value is not always achievable, and *Minimum* has no number until
 the sequence is designed. The sequence plugin therefore answers every edit.
 Lesson 2 of the {doc}`Course <../examples/course>` writes one.
 
+## Background
+
+A scanner console shows a protocol: a list of parameters with a value, a
+range, a step and a unit, such as TE in ms or a matrix of 128. A sequence
+function does not work in these terms. It takes SI arguments (seconds, metres,
+radians), and several of its results are not known until it has run: the
+shortest achievable TE, the TR that follows from it and the scan time. A
+product sequence hides this behind a timing calculation that runs on every edit.
+
+A pulserver sequence plugin supplies that calculation in three parts:
+
+- the **protocol** maps each console parameter to an argument of the sequence
+  function, with its unit, range and presets such as *Minimum*;
+- **`evaluate`** runs on every edit and returns the protocol the sequence
+  would play, with the scan time and, optionally, the RF and gradient layouts
+  from which the scanner costs SAR and heating;
+- **`generate`** runs when the operator starts the scan and returns the
+  sequences to play, prescans first.
+
+Because the console waits for `evaluate`, it designs one repetition of the
+sequence and counts the rest, instead of designing the whole scan. The scanner
+then holds a request to values it can achieve: a preset resolves to a time, a
+value is rounded to the console's precision, and an unreachable value is
+refused with the sequence function's own message.
+
 ## Capabilities
 
 :::{container} capabilities

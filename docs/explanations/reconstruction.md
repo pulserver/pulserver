@@ -13,6 +13,24 @@ its closing flag arrives. pulserver sorts the readouts into k-space and
 carries calibration between the series of an exam. Lessons 7 and 8 of the
 {doc}`Course <../examples/course>` write a plugin.
 
+## Background
+
+An MR reconstruction processes data in two ways. Some steps act on a readout as
+it arrives: removing the readout oversampling, whitening the noise, compressing
+the receiver channels. Others need k-space gathered: a Fourier transform, a
+parallel-imaging solve, a coil-sensitivity estimate. Gadgetron expresses the
+first kind as gadgets in a chain and the second as a step triggered when a flag
+such as the last readout of a slice arrives. A pulserver recon plugin has the
+same two parts: **gadgets** that act on each readout, and a `recon` function
+that receives a **unit**, the k-space collected up to the trigger.
+
+Calibration complicates this. Coil sensitivities, the noise covariance and
+field maps usually come from a different series than the images, such as a
+fast calibration scan at the start of the exam. pulserver stores what a
+calibration series produces under the exam, and a later series finds it
+there, resliced onto its own grid, if the coils, whitening and geometry
+match. The plugin states what to compute; pulserver decides what can be reused.
+
 ## Capabilities
 
 :::{container} capabilities

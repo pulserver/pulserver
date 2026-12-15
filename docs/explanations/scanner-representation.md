@@ -13,6 +13,28 @@ amplitudes, phases and rotations. pulserver finds those pieces, in the terms of
 PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)).
 Lesson 4 of the {doc}`Course <../examples/course>` converts `gre2d`.
 
+## Background
+
+A scan of 64 phase-encoding lines is 64 repetitions of a gradient echo, each
+of a handful of blocks. A scanner does not hold thousands of distinct
+waveforms: it loads a few and plays them many times, changing only what each
+repetition needs, such as the phase-encode gradient amplitude and the RF
+phase of the spoiling schedule. Preparing a waveform is slow compared with
+playing it, so the fewer distinct waveforms a scan has, the faster it starts
+and the less memory it takes.
+
+PulSeg describes a sequence in these terms. Equal blocks are one **base
+block**. Consecutive base blocks that the scanner prepares together are a
+**virtual segment**, such as an excitation followed by a readout. The scan is
+the **execution stream**: the list of **segment instances**, each naming its
+segment and the amplitudes, phases and rotation that differ from the stored
+shape. For `gre2d` the stream is one segment played once per line.
+
+pulserver converts a Pulseq file into this form by finding the repetition,
+the part that recurs, and cutting it where the gradients are near zero, so a
+segment can end and the next begin without a discontinuity. The conversion
+changes no waveform and keeps the file's duration, or refuses.
+
 ## Capabilities
 
 :::{container} capabilities

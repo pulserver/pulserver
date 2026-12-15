@@ -15,6 +15,35 @@ the {doc}`Course <../examples/course>` runs the checks on a design that fails.
 The checks compute estimates. Passing them does not establish scanner or
 patient safety.
 
+## Background
+
+A sequence that is valid Pulseq is not necessarily playable. The scanner
+imposes limits at several levels:
+
+- **Hardware.** Gradient amplitude and slew rate, RF peak amplitude, dead
+  times and rasters. A violation cannot be played.
+- **Physiological.** A fast-changing gradient induces currents in the body.
+  Above a threshold it stimulates peripheral nerves (PNS), which the operator
+  feels as tingling or twitching. Thresholds follow a rheobase-chronaxie
+  model, or the scanner's own, which grows with the gradient step and falls
+  with the time it takes.
+- **Mechanical.** The gradient coil has resonances. A gradient train that
+  drives one wears the hardware and can damage it; forbidden frequency bands
+  are avoided or the amplitude is limited.
+- **Energy.** RF deposits heat in tissue (SAR) and the transmit chain; gradients
+  heat the coil. These depend on the whole repetition, so the scanner costs
+  them from the layouts the plugin states.
+- **Acoustic.** Gradient switching is loud, and standards bound the peak and
+  weighted average sound pressure.
+
+Oblique prescriptions complicate the first two. A sequence is designed on
+logical axes (readout, phase, slice) that are rotated to the scanner's
+physical axes, and two logical gradients can add on one physical axis. The
+limits that count are those of the physical axes, so pulserver designs under
+the share of each limit the rotation leaves every logical axis, then checks
+the rotated scan on the physical axes. The estimates are models: passing them
+does not establish safety, and the scanner's own routines have the last say.
+
 ## Capabilities
 
 :::{container} capabilities
