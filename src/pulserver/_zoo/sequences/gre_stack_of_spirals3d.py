@@ -11,7 +11,9 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -21,13 +23,10 @@ from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIPa
 from pulserver.tools import (
     achieved,
     dummies,
-    extremes,
-    grad_repetition,
+    edge_arguments,
     pixel_bandwidth,
-    repetitions_of,
-    rf_layout,
 )
-from pulserver.tools._evaluation import axis_views, first_readout, turned
+from pulserver.tools._evaluation import axis_views, repetitions_of, turned
 from pulserver.tools._user import OPTIONS, OWN
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
@@ -104,19 +103,21 @@ class GreStackOfSpirals3D(SequencePlugin):
         partitions = axis_views(
             args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
         )
-        one = {"n_dummy": 0} | extremes(args, "z") | {"ry": turned(args["n_shots"])}
+        one = (
+            {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": turned(args["n_shots"])}
+        )
         main = gre_stack_of_spirals3d(system, **(args | one))
         _, tr = repetitions_of(main)
         values = achieved(self, main)
         return Evaluation(
             protocol.replace(values),
             (dummies(args, tr) + interleaves * partitions) * tr,
-            rf_layout=rf_layout(main),
+            rf_layout=RfLayout.of(main),
             grad_layout=GradLayout.of(
-                [grad_repetition(main, "main", values[UIParam.TR])]
+                [GradRepetition.of(main, "main", values[UIParam.TR])]
             ),
             sequence=main,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(main)),
+            pixel_bandwidth=pixel_bandwidth(main),
         )
 
     def generate(self, system, protocol):

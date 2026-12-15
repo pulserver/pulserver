@@ -154,11 +154,11 @@ plt.show()
 # Busse maximum angle as the flip angle. The approximations are calls of the
 # same function with different arguments.
 #
-# Three tools of :mod:`pulserver.tools` keep it short: ``extremes``, the
+# Three tools of :mod:`pulserver.tools` keep it short: ``edge_arguments``, the
 # arguments that design only the centre and edge views of the phase- and
 # partition-encoding axes; ``echo_train_layout``, the RF layout of an echo
 # train with its refocusing pulses at a given RMS angle; and
-# ``heaviest_views``, which rescales the phase encodes of a designed train to
+# ``heaviest_encoding``, which rescales the phase encodes of a designed train to
 # the views of the heaviest train of the scan.
 #
 # The views of every train come from pypulseqpp's own sampling and ordering
@@ -187,6 +187,7 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
     SequencePlugin,
     TimeParam,
@@ -194,9 +195,8 @@ from pulserver.design import (
 from pulserver.protocol import TEPreset, UIParam
 from pulserver.tools import (
     echo_train_layout,
-    extremes,
-    grad_repetition,
-    heaviest_views,
+    edge_arguments,
+    heaviest_encoding,
 )
 
 
@@ -231,7 +231,7 @@ class Fse3D(SequencePlugin):
             "etl": etl + STARTUP_ECHOES,
             "busse_effective_te": None,
         }
-        bounding = args | one_train | extremes(args, "y", "z") | constant
+        bounding = args | one_train | edge_arguments(args, "y", "z") | constant
         bound = busse(system, **bounding)
         tr = bound.definitions["TR"][0]
 
@@ -245,7 +245,7 @@ class Fse3D(SequencePlugin):
         # 3. Gradient heating: a copy of that train, its phase encodes
         #    rescaled to the views of the scan's heaviest train.
         centre_echo = int(solved.definitions["BusseCentreEcho"][0])
-        heaviest = heaviest_views(
+        heaviest = heaviest_encoding(
             bound,
             lambda: train_views(args, centre_echo),
             n_y,
@@ -272,7 +272,7 @@ class Fse3D(SequencePlugin):
             (dummies + trains) * tr,  # scan time on the console
             rf_layout=echo_train_layout(bound, [etl], [tr], rms_deg=[rms]),  # SAR
             grad_layout=GradLayout.of(  # gradient heating
-                [grad_repetition(heaviest, "main", tr)]
+                [GradRepetition.of(heaviest, "main", tr)]
             ),
             sequence=bound,  # PNS and slew, checked before generate()
             echo_spacing=bound.definitions["EchoSpacing"][0],
@@ -403,7 +403,7 @@ plt.show()
 # ---------
 #
 # The constant train is designed at the centre and edge views only. Design
-# it again at the views of a full train (drop ``extremes``) and compare the
+# it again at the views of a full train (drop ``edge_arguments``) and compare the
 # largest gradient of the two with ``seq.waveforms()``. Which one bounds the
 # scan's nerve stimulation, and why is the cheaper one enough?
 #
@@ -428,9 +428,9 @@ plt.show()
 #    Minimum preset), TR, the Busse maximum angle as FLIP, ETL, ny and the
 #    partitions. In evaluate(), never fit: design a constant train at the
 #    Busse maximum angle with etl + startup echoes, at the centre and edge
-#    views (pulserver.tools.extremes), for TR, echo spacing and the
+#    views (pulserver.tools.edge_arguments), for TR, echo spacing and the
 #    representative sequence; rescale the phase encodes of a copy of it to
-#    the heaviest train of the scan (pulserver.tools.heaviest_views, views
+#    the heaviest train of the scan (pulserver.tools.heaviest_encoding, views
 #    from make_cartesian_plane_sampling and make_pclo_order) for the
 #    gradient layout; take the effective TE and the RMS refocusing angle
 #    from the unfitted solve on the centre view; count the

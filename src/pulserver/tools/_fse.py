@@ -10,8 +10,6 @@ import pypulseqpp as pp
 from pulserver.design import RfLayout
 from pulserver.host import _memo
 
-from ._evaluation import rf_layout
-
 
 def check_centre_first(args: Mapping[str, Any]) -> None:
     """Refuse a request the ``busse_radial`` view order cannot play.
@@ -68,7 +66,7 @@ def one_train(
     """Return one echo train of an FSE scan, and the representative sequence of its evaluation.
 
     ``designed`` are the arguments of the centre and edge views
-    (:func:`~pulserver.tools.extremes`), which one train holds where it has
+    (:func:`~pulserver.tools.edge_arguments`), which one train holds where it has
     the echoes for them: that train is both. Where they take more than one
     train, with few echoes, the trains are the representative
     sequence, and the centre view alone, designed again, is the one train.
@@ -179,7 +177,7 @@ def echo_train_layout(
     at the peak above, so the layout states both the energy and the largest
     angle.
     """
-    base = rf_layout(train, period=float(times[0]))
+    base = RfLayout.of(train, period=float(times[0]))
     instances = base.instances
     definitions = instances.definitions
     definition = np.asarray(instances.definition)

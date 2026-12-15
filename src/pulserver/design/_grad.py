@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -11,6 +12,8 @@ import numpy as np
 
 if TYPE_CHECKING:
     import pypulseqpp as pp
+
+_log = logging.getLogger("pulserver.design")
 
 #: The name of the main sequence's repetition, whose period is the protocol's TR.
 MAIN = "main"
@@ -157,19 +160,77 @@ class GradRepetition:
         cls,
         sequence: pp.Sequence,
         name: str,
+        period: float | None = None,
         *,
         copies: int = 1,
-        period: float | None = None,
         groups: int = 1,
-    ) -> GradRepetition:
+        duration: float | None = None,
+    ) -> GradRepetition | None:
         """Return the heaviest repetition of ``sequence`` (:meth:`GradShape.heaviest`), ``groups`` groups of ``copies`` a period.
 
-        ``period`` is the copies' duration where omitted.
+        A repetition that lasts up to one block raster more than its share of
+        the period, the rounding of the delay closing it, is costed over its
+        share where no gradient plays in that excess.
+
+        Parameters
+        ----------
+        sequence : pypulseqpp.Sequence
+            A designed sequence holding the repetition.
+        name : str
+            The subsequence: ``"main"`` for the main sequence, whose period is
+            the protocol's TR.
+        period : float, default=None
+            The period in seconds; the copies' duration where omitted.
+        copies, groups : int, default=1
+            The repetitions one group plays and the groups one period plays.
+        duration : float, default=None
+            The repetition's shortest duration in seconds, where ``sequence``
+            plays it longer and no gradient plays past it.
+
+        Returns
+        -------
+        GradRepetition or None
+            ``None``, logged, where ``sequence`` cannot be segmented or the
+            period cannot hold the copies: :meth:`GradLayout.of` leaves it
+            out, and the check of the stored design costs its heating.
         """
-        shape = _heaviest(sequence)
-        if period is None:
-            period = groups * copies * shape.duration
-        return cls(name, shape, period, copies, groups)
+        from . import _costs
+
+        try:
+            shape = _heaviest(sequence)
+            if duration is not None:
+                shape = _shortened(shape, duration)
+            if period is None:
+                period = groups * copies * shape.duration
+            share = period / (groups * copies)
+            excess = shape.duration - share
+            if 0 < excess <= sequence.system.block_duration_raster * (1 + 1e-9) and (
+                shape.time.size == 0 or shape.time[-1] <= share
+            ):
+                shape = GradShape(shape.time, shape.gradient, share)
+            _costs.note_subsequence(sequence, name, share)
+            return cls(name, shape, period, copies, groups)
+        except ValueError as error:
+            _log.info("no gradient period is stated for %s: %s", name, error)
+            return None
+
+
+def _shortened(shape: GradShape, duration: float) -> GradShape:
+    """Return ``shape`` ending at ``duration``, the corners past it dropped.
+
+    Raises
+    ------
+    ValueError
+        If a gradient plays past ``duration``.
+    """
+    kept = shape.time <= duration * (1 + 1e-9)
+    if np.any(shape.gradient[~kept]) or (
+        kept.any() and np.any(shape.gradient[kept][-1])
+    ):
+        raise ValueError(
+            f"a gradient plays past the repetition's shortest duration, {duration!r} s"
+        )
+    return GradShape(shape.time[kept], shape.gradient[kept], duration)
 
 
 @dataclass(frozen=True)

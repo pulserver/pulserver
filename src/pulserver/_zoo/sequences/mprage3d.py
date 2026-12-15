@@ -17,7 +17,9 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -26,13 +28,11 @@ from pulserver.design import (
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
-    extremes,
-    grad_repetition,
-    heaviest_views,
+    edge_arguments,
+    heaviest_encoding,
     pixel_bandwidth,
-    rf_layout,
 )
-from pulserver.tools._evaluation import first_readout, waved
+from pulserver.tools._evaluation import waved
 from pulserver.tools._user import OPTIONS
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
@@ -176,10 +176,10 @@ class Mprage3D(SequencePlugin):
         # are bounded by shots of the centre and edge lines at the centre and
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
-        edges = mprage3d(system, **(args | one | extremes(args, "y", "z")))
+        edges = mprage3d(system, **(args | one | edge_arguments(args, "y", "z")))
         # The gradient layout states the heaviest shot of the scan: the
         # shot's encodes rescaled to the views of the heaviest train.
-        heaviest = heaviest_views(
+        heaviest = heaviest_encoding(
             shot,
             lambda: _trains(args, length),
             args["n_y"],
@@ -191,12 +191,12 @@ class Mprage3D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, shot)),
             (args["n_dummy"] + references + trains) * shot.definitions["TR"][0],
-            rf_layout=rf_layout(shot),
+            rf_layout=RfLayout.of(shot),
             grad_layout=GradLayout.of(
-                [grad_repetition(heaviest, "main", shot.definitions["TR"][0])]
+                [GradRepetition.of(heaviest, "main", shot.definitions["TR"][0])]
             ),
             sequence=edges,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
+            pixel_bandwidth=pixel_bandwidth(shot),
         )
 
     def generate(self, system, protocol):

@@ -9,7 +9,9 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -19,12 +21,10 @@ from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
     dummies,
-    extremes,
-    grad_repetition,
+    edge_arguments,
     pixel_bandwidth,
-    rf_layout,
 )
-from pulserver.tools._evaluation import axis_views, first_readout, packets
+from pulserver.tools._evaluation import axis_views, packets
 from pulserver.tools._user import OPTIONS
 
 #: Monopolar echo train, each echo rewound; bipolar, with even echoes read
@@ -113,7 +113,7 @@ class GreMultiecho2D(SequencePlugin):
         lines = axis_views(
             args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
         )
-        one = {"n_dummy": 0, "n_slices": 1, "tr": None} | extremes(args, "y")
+        one = {"n_dummy": 0, "n_slices": 1, "tr": None} | edge_arguments(args, "y")
         shot = gre_multiecho2d(system, **(args | one))
         duration = shot.definitions["TR"][0]
         raster = system.block_duration_raster
@@ -130,12 +130,12 @@ class GreMultiecho2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
             (dummies(args, tr) + lines) * sum(cycles),
-            rf_layout=rf_layout(shot, copies=per_tr, period=tr),
+            rf_layout=RfLayout.of(shot, copies=per_tr, period=tr),
             grad_layout=GradLayout.of(
-                [grad_repetition(shot, "main", tr, copies=per_tr)]
+                [GradRepetition.of(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
+            pixel_bandwidth=pixel_bandwidth(shot),
         )
 
     def generate(self, system, protocol):

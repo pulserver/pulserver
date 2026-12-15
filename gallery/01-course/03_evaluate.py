@@ -45,7 +45,9 @@ from pypulseqpp.sequences import steady_state_dummies
 from pulserver.design import (
     AveragesParam,
     FloatParam,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     TimeParam,
 )
@@ -220,7 +222,6 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 # The plugin of lesson 2 is unchanged but for ``evaluate()``, and the noise
 # scan's size, now named once for both hooks.
 from pulserver.design import Evaluation, GradLayout
-from pulserver.tools import grad_repetition, rf_layout
 
 NOISE = {"n_readouts": 32, "n_samples": 256, "dwell": DWELL}
 
@@ -263,9 +264,9 @@ class Gre2D(SequencePlugin):
         return Evaluation(  # the reply to the console
             protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
             duration,  # scan time on the console
-            rf_layout=rf_layout(one_tr),  # SAR, peak B1
+            rf_layout=RfLayout.of(one_tr),  # SAR, peak B1
             grad_layout=GradLayout.of(  # gradient heating
-                [grad_repetition(one_tr, "main", tr)]
+                [GradRepetition.of(one_tr, "main", tr)]
             ),
             sequence=one_tr,  # PNS and slew, checked before generate()
         )
@@ -560,7 +561,7 @@ plt.show()
 #    args = protocol.arguments, design one TR with gre2d itself, line 0 (the
 #    largest phase encode) and no dummies. Return the TE and TR achieved, the
 #    scan time counted as the noise scan plus (dummies + lines) x TR,
-#    rf_layout(one_tr), a GradLayout of one grad_repetition at
+#    RfLayout.of(one_tr), a GradLayout of one GradRepetition.of(one_tr) at
 #    the TR, and that TR as the sequence. Test that
 #    evaluate and generate give the same TR and scan time for three
 #    protocols, and time validate against design from 32 to 512 lines.

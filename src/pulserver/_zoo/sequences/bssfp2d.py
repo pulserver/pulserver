@@ -20,7 +20,9 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -30,13 +32,11 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
-    extremes,
-    grad_repetition,
+    edge_arguments,
     pixel_bandwidth,
-    rf_layout,
 )
 from pulserver.tools._bands import band_clear_design
-from pulserver.tools._evaluation import axis_views, edge, first_readout
+from pulserver.tools._evaluation import _edge, axis_views
 from pulserver.tools._user import OPTIONS, OWN
 
 #: ECG gating is retrospective: each segment cycled over ``RETROSPECTIVE_WINDOW``
@@ -165,7 +165,7 @@ class Bssfp2D(SequencePlugin):
         # centre and edge lines of one frame plays those repetitions of one
         # slice; ``once`` is the train of one line.
         args = protocol.arguments
-        one = {"n_dummy": 0} | extremes(args, "y")
+        one = {"n_dummy": 0} | edge_arguments(args, "y")
         lines = axis_views(
             args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
         )
@@ -215,11 +215,11 @@ class Bssfp2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, line)),
             args["n_slices"] * train,
-            rf_layout=rf_layout(line, start=once - tr),
-            grad_layout=GradLayout.of([grad_repetition(line, "main", tr)]),
+            rf_layout=RfLayout.of(line, start=once - tr),
+            grad_layout=GradLayout.of([GradRepetition.of(line, "main", tr)]),
             sequence=line,
             frame_time=frame_time,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(line)),
+            pixel_bandwidth=pixel_bandwidth(line),
         )
 
 
@@ -229,9 +229,9 @@ _ONE_TRAIN = {"n_slices": 1, "n_phases": 1, "ordering": "sequential"}
 
 
 def _designed_lines(args) -> list[int]:
-    """Return the lines the evaluation designs: the centre and edge lines of :func:`~pulserver.tools.extremes`."""
+    """Return the lines the evaluation designs: the centre and edge lines of :func:`~pulserver.tools.edge_arguments`."""
     calibrating, imaging = pp.make_cartesian_axis_sampling(
-        args["n_y"], edge(args["n_y"]), 0, partial_fourier=1.0
+        args["n_y"], _edge(args["n_y"]), 0, partial_fourier=1.0
     )
     return [*calibrating, *imaging]
 
@@ -359,6 +359,6 @@ def _gated(system, protocol) -> dict:
     if _gating(protocol) == "none":
         return arguments_
     args = protocol.arguments
-    one = {"n_dummy": 0} | extremes(args, "y")
+    one = {"n_dummy": 0} | edge_arguments(args, "y")
     line = band_clear_design(bssfp2d, system, arguments_ | one | _ONE_TRAIN)
     return arguments_ | _segmented(args, line.definitions["TR"][0], protocol)

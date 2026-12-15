@@ -15,6 +15,7 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -33,14 +34,17 @@ from pulserver.tools import (
     achieved,
     dummies,
     echo_train_layout,
-    extremes,
-    grad_repetition,
-    heaviest_views,
-    one_train,
+    edge_arguments,
+    heaviest_encoding,
     pixel_bandwidth,
 )
-from pulserver.tools._evaluation import first_readout, waved
-from pulserver.tools._fse import bounding_train, check_centre_first, solved_train
+from pulserver.tools._evaluation import waved
+from pulserver.tools._fse import (
+    bounding_train,
+    check_centre_first,
+    one_train,
+    solved_train,
+)
 from pulserver.tools._user import OPTIONS, OWN
 
 #: Order of the views in the trains: ``"radial"``, angular wedges read
@@ -222,7 +226,7 @@ class Fse3D(SequencePlugin):
         centre = {"ry": args["n_y"], "rz": args["n_z"], "n_acs_y": 0, "n_acs_z": 0}
         # The angles depend on no TR: one solve serves every TR asked for.
         solved = args | one | centre | {"busse_optimize": False, "tr": None}
-        one |= extremes(args, "y", "z") | bounding_train(
+        one |= edge_arguments(args, "y", "z") | bounding_train(
             args, args["busse_maximum_angle_deg"]
         )
         train, representative = one_train(fse3d, system, args | one, args)
@@ -244,7 +248,7 @@ class Fse3D(SequencePlugin):
         found = solved_train(fse3d, system, solved)
         # The gradient layout states the heaviest train of the scan: the
         # train's encodes rescaled to the views of the heaviest one.
-        heaviest = heaviest_views(
+        heaviest = heaviest_encoding(
             train,
             lambda: _trains(args, found.centre_echo),
             args["n_y"],
@@ -269,9 +273,9 @@ class Fse3D(SequencePlugin):
             rf_layout=echo_train_layout(
                 train, [args["etl"]], [tr], rms_deg=[found.rms_deg]
             ),
-            grad_layout=GradLayout.of([grad_repetition(heaviest, "main", tr)]),
+            grad_layout=GradLayout.of([GradRepetition.of(heaviest, "main", tr)]),
             echo_spacing=train.definitions["EchoSpacing"][0],
-            pixel_bandwidth=pixel_bandwidth(*first_readout(train)),
+            pixel_bandwidth=pixel_bandwidth(train),
         )
 
     def generate(self, system, protocol):

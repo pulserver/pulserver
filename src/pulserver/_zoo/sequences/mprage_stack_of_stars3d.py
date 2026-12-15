@@ -12,14 +12,19 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import achieved, grad_repetition, pixel_bandwidth, rf_layout
-from pulserver.tools._evaluation import axis_views, edge, first_readout
+from pulserver.tools import (
+    achieved,
+    pixel_bandwidth,
+)
+from pulserver.tools._evaluation import _edge, axis_views
 
 #: Every partition plays the same in-plane readouts, so that the
 #: reconstruction can Fourier transform along the partitions first.
@@ -100,7 +105,7 @@ class MprageStackOfStars3D(SequencePlugin):
         )
         one = {
             "n_dummy": 0,
-            "rz": edge(args["n_z"]),
+            "rz": _edge(args["n_z"]),
             "n_acs_z": 0,
             "partial_fourier_z": 1.0,
             "tr": None,
@@ -120,10 +125,10 @@ class MprageStackOfStars3D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: repetition}),
             (args["n_dummy"] + partitions) * repetition,
-            rf_layout=rf_layout(shot, period=repetition),
-            grad_layout=GradLayout.of([grad_repetition(shot, "main", repetition)]),
+            rf_layout=RfLayout.of(shot, period=repetition),
+            grad_layout=GradLayout.of([GradRepetition.of(shot, "main", repetition)]),
             sequence=shot,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
+            pixel_bandwidth=pixel_bandwidth(shot),
         )
 
     def generate(self, system, protocol):

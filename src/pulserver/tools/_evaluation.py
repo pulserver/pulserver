@@ -13,14 +13,10 @@ import pypulseqpp as pp
 from pypulseqpp import sequences
 
 from ..design import (
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     StatedParam,
-    _costs,
-    _grad,
 )
-from ..design._grad import GradShape
 from ..design._plugin import design_period
 from ..host import _memo
 from ..protocol import ImagingMode, UIParam
@@ -29,7 +25,7 @@ from ..protocol._keys import ProtocolKey
 _log = logging.getLogger("pulserver.design")
 
 
-def edge(n: int) -> int:
+def _edge(n: int) -> int:
     """Return the undersampling at which a lattice of ``n`` lines plays its centre line and its first.
 
     The first line is the edge of k-space, where the phase encode is
@@ -40,7 +36,7 @@ def edge(n: int) -> int:
     return max(1, n // 2)
 
 
-def extremes(args: dict[str, Any], *axes: str) -> dict[str, Any]:
+def edge_arguments(args: dict[str, Any], *axes: str) -> dict[str, Any]:
     """Return the arguments that play, on each phase-encoding axis of ``axes``, the centre line and the edge of k-space.
 
     The views a sequence function then designs are few, and hold the
@@ -61,7 +57,7 @@ def extremes(args: dict[str, Any], *axes: str) -> dict[str, Any]:
     one: dict[str, Any] = {}
     for axis in axes:
         one |= {
-            f"r{axis}": edge(args[f"n_{axis}"]),
+            f"r{axis}": _edge(args[f"n_{axis}"]),
             f"n_acs_{axis}": 0,
             f"partial_fourier_{axis}": 1.0,
         }
@@ -155,8 +151,9 @@ _ACHIEVED: dict[ProtocolKey, Callable[[pp.Sequence], float]] = {
 }
 
 
-def pixel_bandwidth(samples: int, dwell: float) -> float:
-    """Return the nominal pixel bandwidth (Hz), the inverse ADC window duration."""
+def pixel_bandwidth(main: pp.Sequence) -> float:
+    """Return the pixel bandwidth in Hz of ``main``: the inverse of the window of its first ADC event outside a navigator."""
+    samples, dwell = first_readout(main)
     return 1.0 / (samples * dwell)
 
 
@@ -186,54 +183,6 @@ def achieved(plugin: SequencePlugin, main: pp.Sequence) -> dict[ProtocolKey, flo
     return values
 
 
-def rf_layout(
-    main: pp.Sequence,
-    *,
-    start: float = 0.0,
-    copies: int = 1,
-    period: float | None = None,
-    banded: bool = False,
-) -> RfLayout:
-    """Return the RF of the TR of ``main`` that begins ``start`` seconds into it.
-
-    The TR holds the pulses whose centre lies within the ``TR`` definition of
-    ``main`` from ``start``, ``copies`` times over, in play order, and its
-    period is that definition unless ``period`` is given. The definitions are
-    those the TR plays, numbered by first play in it; when ``banded``, those
-    of the saturation pulses after the others, so a saturation band or a fat
-    saturation placed or removed leaves the numbers of the others as the
-    listing, made with every one placed, states them.
-    """
-    tr = main.definitions["TR"][0]
-    tables = main.libraries()
-    rf = tables.blocks[:, 0]
-    pulses = np.flatnonzero(rf)
-    starts = np.cumsum(tables.block_durations) - tables.block_durations
-    centres = (
-        starts[pulses] + tables.rf[rf[pulses] - 1, 5] + tables.rf[rf[pulses] - 1, 4]
-    )
-    in_tr = pulses[(centres >= start) & (centres < start + tr)]
-    if in_tr.size == pulses.size:
-        instances = main.rf_instances()
-    else:
-        one_tr = pp.Sequence(main.system)
-        for index in in_tr:
-            one_tr.add_block(main.get_block(int(index) + 1))
-        instances = one_tr.rf_instances()
-    definitions = instances.definitions
-    order = sorted(
-        range(len(definitions)),
-        key=lambda d: (banded and definitions[d].use == "saturation", d),
-    )
-    number = np.argsort(order)
-    instances = pp.RfInstances(
-        tuple(definitions[d] for d in order),
-        np.tile(number[instances.definition], copies),
-        np.tile(instances.amplitude, copies),
-    )
-    return RfLayout(instances, tr if period is None else period)
-
-
 def rf_power(layout: RfLayout) -> float:
     """Return the mean RF power of a layout over its period, in Hz².
 
@@ -256,82 +205,43 @@ def rf_power(layout: RfLayout) -> float:
     return float(np.sum(played) / layout.period)
 
 
-def grad_repetition(
-    sequence: pp.Sequence,
-    name: str,
-    period: float | None = None,
-    *,
-    copies: int = 1,
-    groups: int = 1,
-    duration: float | None = None,
-) -> GradRepetition | None:
-    """Return the heaviest repetition of ``sequence`` (``GradShape.heaviest``), ``groups`` groups of ``copies`` a ``period``.
-
-    ``period`` is the copies' duration where omitted. ``duration`` states
-    the repetition at that duration, its shortest, where ``sequence`` plays
-    it longer and no gradient plays past it. A repetition that lasts up to
-    one block raster more than its share of the period, the rounding of the
-    delay closing it, is costed over its share where no gradient plays in
-    that excess. ``None`` where ``sequence`` cannot be segmented or the
-    period cannot hold the copies: the layout then leaves it out, and the
-    check of the stored design costs its heating.
-    """
-    try:
-        shape = _grad._heaviest(sequence)
-        if duration is not None:
-            shape = _shortened(shape, duration)
-        if period is None:
-            period = groups * copies * shape.duration
-        share = period / (groups * copies)
-        excess = shape.duration - share
-        if 0 < excess <= sequence.system.block_duration_raster * (1 + 1e-9) and (
-            shape.time.size == 0 or shape.time[-1] <= share
-        ):
-            shape = GradShape(shape.time, shape.gradient, share)
-        _costs.note_subsequence(sequence, name, share)
-        return GradRepetition(name, shape, period, copies, groups)
-    except ValueError as error:
-        _log.info("no gradient period is stated for %s: %s", name, error)
-        return None
-
-
-def heaviest_views(
-    train: pp.Sequence,
-    trains: Callable[[], list[list[tuple[int, int] | None]]],
+def heaviest_encoding(
+    repetition: pp.Sequence,
+    views: Callable[[], list[list[tuple[int, int] | None]]],
     n_y: int,
     n_z: int,
     encodes: tuple[int, ...],
     units_from: tuple[pp.Sequence, ...] = (),
     key: str | None = None,
 ) -> pp.Sequence:
-    """Return a copy of ``train`` with its phase encodes rescaled to those of the heaviest of ``trains``.
+    """Return a copy of ``repetition`` with its phase encodes rescaled to those of the heaviest train of ``views``.
 
-    ``train`` is one train of the scan as its sequence function designs it,
+    ``repetition`` is one train of the scan as its sequence function designs it,
     the ``k``-th ADC block reading the ``k``-th echo of a train. A view
     ``(line, partition)`` encodes ``ky = (line - n_y // 2) / (n_y / 2)`` and
     ``kz`` alike; ``None`` encodes the centre. The y and z gradients of the
     blocks at ``encodes``, offsets from each ADC block, are read as that
     echo's encodes: an event is one where events of its shape at that offset
-    play in the echoes read on ``train`` and ``units_from`` (designs of the
+    play in the echoes read on ``repetition`` and ``units_from`` (designs of the
     same sequence function whose echoes carry their views as ``LIN`` and
     ``PAR``), most of them at one amplitude per unit encode, and it plays
     that amplitude or none. An event of a shape read only on the other side
     of the ADC, the rewinder of the last echo, takes that unit negated. Every other gradient is kept as designed. The heaviest train is
     the one of most phase-encoding gradient energy: each axis' unit encode
-    energy times the sum of its squared encodes. ``trains`` returns the views
+    energy times the sum of its squared encodes. ``views`` returns the views
     of every train of the scan; under a warm design server the heaviest is
     kept for the calls after this one under ``key``, which names what the
     trains depend on, and the unit energies (:mod:`pulserver.host._memo`).
-    The rescaled train is a new sequence, of the timing and RF of ``train``,
+    The rescaled train is a new sequence, of the timing and RF of ``repetition``,
     which is left as designed.
 
     Raises
     ------
     ValueError
-        If a train holds more views than ``train`` has echoes.
+        If a train holds more views than ``repetition`` has echoes.
     """
     read: dict[tuple, list[tuple[Any, float]]] = {}
-    for designed in (train, *units_from):
+    for designed in (repetition, *units_from):
         for _k, _adc, offset, axis, event, scale in _encode_events(
             designed, n_y, n_z, encodes
         ):
@@ -353,10 +263,10 @@ def heaviest_views(
     if found_memo:
         heaviest = [None if view is None else tuple(view) for view in kept]
     else:
-        heaviest = _heaviest(trains(), n_y, n_z, energy["gy"], energy["gz"])
+        heaviest = _heaviest(views(), n_y, n_z, energy["gy"], energy["gz"])
         if memo is not None:
             _memo.write(_HEAVIEST, memo, heaviest)
-    adcs = _adc_blocks(train)
+    adcs = _adc_blocks(repetition)
     if len(heaviest) > len(adcs):
         raise ValueError(
             f"a train of {len(heaviest)} views is longer than the {len(adcs)} echoes designed"
@@ -364,7 +274,9 @@ def heaviest_views(
     targets = [_view_encode(view, n_y, n_z) for view in heaviest]
     targets += [(0.0, 0.0)] * (len(adcs) - len(heaviest))
     replaced: dict[int, dict[str, Any]] = {}
-    for k, adc, offset, axis, event, scale in _encode_events(train, n_y, n_z, encodes):
+    for k, adc, offset, axis, event, scale in _encode_events(
+        repetition, n_y, n_z, encodes
+    ):
         unit = _unit_at(units, offset, axis, _shape_key(event))
         if unit is None or not (
             event.amplitude == 0.0 or _same(event.amplitude, unit.amplitude * scale)
@@ -372,14 +284,14 @@ def heaviest_views(
             continue
         target = targets[k][0 if axis == "gy" else 1]
         replaced.setdefault(adc + offset, {})[axis] = pp.scale_grad(unit, target)
-    heaviest_train = pp.Sequence(train.system)
-    for index in range(1, train.libraries().blocks.shape[0] + 1):
-        block = train.get_block(index)
+    heaviest_train = pp.Sequence(repetition.system)
+    for index in range(1, repetition.libraries().blocks.shape[0] + 1):
+        block = repetition.get_block(index)
         if index in replaced:
             heaviest_train.add_block(*_block_events(block, replaced[index]))
         else:
             heaviest_train.add_block(block)
-    heaviest_train.copy_definitions(train)
+    heaviest_train.copy_definitions(repetition)
     return heaviest_train
 
 
@@ -498,24 +410,6 @@ def _block_events(block, replaced: dict[str, Any]) -> list[Any]:
     events += list(block.label or [])
     events.append(pp.make_delay(block.block_duration))
     return events
-
-
-def _shortened(shape: GradShape, duration: float) -> GradShape:
-    """Return ``shape`` ending at ``duration``, the corners past it dropped.
-
-    Raises
-    ------
-    ValueError
-        If a gradient plays past ``duration``.
-    """
-    kept = shape.time <= duration * (1 + 1e-9)
-    if np.any(shape.gradient[~kept]) or (
-        kept.any() and np.any(shape.gradient[kept][-1])
-    ):
-        raise ValueError(
-            f"a gradient plays past the repetition's shortest duration, {duration!r} s"
-        )
-    return GradShape(shape.time[kept], shape.gradient[kept], duration)
 
 
 def count_excitations(sequence: pp.Sequence) -> int:

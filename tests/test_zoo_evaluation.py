@@ -22,7 +22,9 @@ from pulserver.host import call
 from pulserver.host._limits import design_system
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.protocol._wire import parse_rf_definitions, parse_rf_layout
-from pulserver.tools import achieved, rf_layout
+from pulserver.tools import (
+    achieved,
+)
 from pulserver.tools._evaluation import FIELD_PAIR, axis_views, first_readout
 from pulserver.tools._fse import bounding_train
 from pulserver.tools._saturation import band_arguments
@@ -738,7 +740,7 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
     balanced = name.startswith("bssfp")
     start = main.duration()[0] - main.definitions["TR"][0] if balanced else 0
     banded = UIParam.EXSAT_MASK in plugin.protocol or UIParam.FAT_SAT in plugin.protocol
-    expected = rf_layout(main, start=start, banded=banded)
+    expected = RfLayout.of(main, start=start, banded=banded)
     amplitude = expected.instances.amplitude.copy()
     if name in PRESCRIBED:
         expected, amplitude = _solved(plugin, protocol, PRESCRIBED[name])
@@ -781,7 +783,7 @@ def test_an_inversion_train_evaluation_counts_the_shots_and_excitations_of_an_un
     evaluation = plugin.evaluate(SYSTEM, protocol)
 
     main = _main(plugin, protocol)
-    expected = rf_layout(main)
+    expected = RfLayout.of(main)
     rounding = SYSTEM.block_duration_raster * _excitations(main)
     assert abs(evaluation.duration - main.duration()[0]) <= rounding + 1e-9
     assert evaluation.protocol.to_wire() == (

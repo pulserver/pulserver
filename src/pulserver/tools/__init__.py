@@ -3,24 +3,17 @@
 from ._evaluation import (
     achieved,
     dummies,
-    extremes,
-    grad_repetition,
-    heaviest_views,
+    edge_arguments,
+    heaviest_encoding,
     pixel_bandwidth,
-    repetitions_of,
-    rf_layout,
 )
-from ._fse import echo_train_layout, one_train
+from ._fse import echo_train_layout
 
 __all__ = [
     "achieved",
     "dummies",
     "echo_train_layout",
-    "extremes",
-    "grad_repetition",
-    "heaviest_views",
-    "one_train",
+    "edge_arguments",
+    "heaviest_encoding",
     "pixel_bandwidth",
-    "repetitions_of",
-    "rf_layout",
 ]

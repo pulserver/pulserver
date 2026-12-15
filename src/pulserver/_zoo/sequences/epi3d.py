@@ -35,7 +35,9 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -43,7 +45,9 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.protocol._wire import DesignPeriod
-from pulserver.tools import dummies, grad_repetition, pixel_bandwidth, rf_layout
+from pulserver.tools import (
+    dummies,
+)
 from pulserver.tools._evaluation import (
     bandwidth_note,
     count_excitations,
@@ -245,7 +249,7 @@ class Epi3D(SequencePlugin):
             duration += repeats * period
         # A TR plays the shots of a volume, each closed by its own wait,
         # stated at the shortest shot.
-        grad = [grad_repetition(edge, "main", tr, groups=volume)]
+        grad = [GradRepetition.of(edge, "main", tr, groups=volume)]
         # The field pair, forward and reversed, each images the whole slab
         # once after its dummies, fully sampled at its own matrix and shots,
         # at its shortest echo time and TR unless prescribed; its shots, as
@@ -279,7 +283,7 @@ class Epi3D(SequencePlugin):
                 ),
             )
             grad.append(
-                grad_repetition(
+                GradRepetition.of(
                     _edge_shot(system, pair_epi, raster),
                     "field_pair",
                     count * each,
@@ -289,14 +293,14 @@ class Epi3D(SequencePlugin):
         if repeats and calibration is not None:
             # The calibration as it plays, each shot one repetition, stated
             # at its shortest.
-            stated = grad_repetition(
+            stated = GradRepetition.of(
                 calibration, "calibration", period, duration=period
             )
             if stated is None:
                 # Its shots are not each one repetition, as where a reversed
                 # shot leaves line 0 unsampled: one shot built from its
                 # modules at the edge of k-space bounds them.
-                stated = grad_repetition(calibrating(), "calibration", period)
+                stated = GradRepetition.of(calibrating(), "calibration", period)
             grad.append(stated)
         values = {
             UIParam.TE: epi.echo_time,
@@ -312,12 +316,10 @@ class Epi3D(SequencePlugin):
                 int(epi.adc.num_samples),
                 float(epi.adc.dwell),
             ),
-            rf_layout=rf_layout(excitation, copies=volume),
+            rf_layout=RfLayout.of(excitation, copies=volume),
             grad_layout=GradLayout.of(grad),
             echo_spacing=epi.esp,
-            pixel_bandwidth=pixel_bandwidth(
-                int(epi.adc.num_samples), float(epi.adc.dwell)
-            ),
+            pixel_bandwidth=1.0 / (int(epi.adc.num_samples) * float(epi.adc.dwell)),
             frame_time=tr if args["n_frames"] > 1 else None,
             periods=periods,
         )
@@ -373,7 +375,7 @@ def _spin_echo_pair(
     duration = played * sum(cycles)
     grad = None
     if -(-one.num_blocks // one.repetition()[0]) == count_excitations(one):
-        grad = grad_repetition(
+        grad = GradRepetition.of(
             one, "field_pair", shots * max(cycles), copies=max(sizes), groups=shots
         )
     if own is None:

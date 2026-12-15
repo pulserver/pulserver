@@ -9,7 +9,9 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -19,11 +21,9 @@ from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
     dummies,
-    grad_repetition,
     pixel_bandwidth,
-    rf_layout,
 )
-from pulserver.tools._evaluation import first_readout, packets, turned
+from pulserver.tools._evaluation import packets, turned
 from pulserver.tools._user import OPTIONS, OWN
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
@@ -105,12 +105,12 @@ class GreSpiral2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
             (dummies(args, tr) + interleaves) * sum(cycles),
-            rf_layout=rf_layout(shot, copies=per_tr, period=tr),
+            rf_layout=RfLayout.of(shot, copies=per_tr, period=tr),
             grad_layout=GradLayout.of(
-                [grad_repetition(shot, "main", tr, copies=per_tr)]
+                [GradRepetition.of(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
+            pixel_bandwidth=pixel_bandwidth(shot),
         )
 
     def generate(self, system, protocol):

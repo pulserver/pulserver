@@ -17,7 +17,9 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -33,9 +35,7 @@ from pulserver.protocol._wire import DesignPeriod
 from pulserver.tools import (
     achieved,
     dummies,
-    grad_repetition,
     pixel_bandwidth,
-    rf_layout,
 )
 from pulserver.tools._evaluation import (
     FIELD_PAIR,
@@ -219,7 +219,7 @@ class Epi2D(SequencePlugin):
         stacks = _stack_prescans(args, named, stem, raster)
         # The fat saturation is numbered after the excitation, so the
         # excitation keeps the number the listing, made with it on, gives it.
-        layout = rf_layout(volume, copies=max(sizes), period=tr, banded=True)
+        layout = RfLayout.of(volume, copies=max(sizes), period=tr, banded=True)
         values = achieved(self, volume) | {UIParam.TR: tr}
         # A TR plays a cycle per shot of a slice, each the shots of a packet
         # and the wait that closes it.
@@ -229,7 +229,7 @@ class Epi2D(SequencePlugin):
         shots = [
             None
             if left
-            else grad_repetition(
+            else GradRepetition.of(
                 volume,
                 "main",
                 tr,
@@ -250,7 +250,7 @@ class Epi2D(SequencePlugin):
             grad_layout=GradLayout.of(shots),
             sequence=volume,
             echo_spacing=volume.definitions["EchoSpacing"][0],
-            pixel_bandwidth=pixel_bandwidth(*first_readout(volume)),
+            pixel_bandwidth=pixel_bandwidth(volume),
             frame_time=tr if n_frames > 1 else None,
             periods=_pair_period(prescans, stacks),
         )
@@ -384,7 +384,7 @@ def _prescan_repetitions(args, calibration, stacks):
         shots = count_excitations(calibration)
         if -(-calibration.num_blocks // calibration.repetition()[0]) == shots:
             period = calibration.duration()[0] / shots
-            stated.append(grad_repetition(calibration, "calibration", period))
+            stated.append(GradRepetition.of(calibration, "calibration", period))
     for stack in stacks:
         if stack.name != "field_forward":
             continue
@@ -392,7 +392,7 @@ def _prescan_repetitions(args, calibration, stacks):
         if -(-short.num_blocks // short.repetition()[0]) != count_excitations(short):
             continue
         stated.append(
-            grad_repetition(
+            GradRepetition.of(
                 short,
                 "field_pair",
                 args["n_shots"] * max(stack.cycles),

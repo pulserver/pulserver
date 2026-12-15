@@ -10,7 +10,9 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     GradLayout,
+    GradRepetition,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -20,13 +22,10 @@ from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIPa
 from pulserver.tools import (
     achieved,
     dummies,
-    extremes,
-    grad_repetition,
+    edge_arguments,
     pixel_bandwidth,
-    repetitions_of,
-    rf_layout,
 )
-from pulserver.tools._evaluation import first_readout, waved
+from pulserver.tools._evaluation import repetitions_of, waved
 from pulserver.tools._user import OPTIONS
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
@@ -141,19 +140,19 @@ class Gre3D(SequencePlugin):
             elliptical=args["elliptical_sampling"],
         )
         views = (calibrating if waved(args) else 0) + calibrating + imaging
-        one = {"n_dummy": 0} | extremes(args, "y", "z")
+        one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
         main = gre3d(system, **(args | one))
         _, tr = repetitions_of(main)
         values = achieved(self, main)
         return Evaluation(
             protocol.replace(values),
             (dummies(args, tr) + views) * tr,
-            rf_layout=rf_layout(main),
+            rf_layout=RfLayout.of(main),
             grad_layout=GradLayout.of(
-                [grad_repetition(main, "main", values[UIParam.TR])]
+                [GradRepetition.of(main, "main", values[UIParam.TR])]
             ),
             sequence=main,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(main)),
+            pixel_bandwidth=pixel_bandwidth(main),
         )
 
     def generate(self, system, protocol):
