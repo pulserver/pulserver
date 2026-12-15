@@ -365,3 +365,21 @@ def test_a_proxy_marked_off_states_what_its_design_plays_within_the_tolerance(
     ratios = _measured(key, tuple(sorted(changes.items())))
 
     assert not _off(ratios, quantity)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "fse3d-default",
+        "fse3d-changed",
+        "mprage3d-default",
+        "mprage3d-changed",
+    ],
+)
+def test_a_train_evaluation_states_the_gradient_energy_of_the_heaviest_train_designed(
+    case,
+):
+    key, changes = _changes(case)
+    ratios = _measured(key, tuple(sorted(changes.items())))
+
+    assert ratios["grad_energy:main"] == pytest.approx(1.0, rel=1e-3)

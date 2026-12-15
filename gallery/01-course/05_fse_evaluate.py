@@ -92,6 +92,7 @@ ax.set_ylim(0, 180)
 plt.show()
 # sphinx_gallery_end_ignore
 
+
 # %%
 # That is one TR, and it takes seconds: far over the few tens of
 # milliseconds an edit may take. Lesson 3's recipe, design one TR, does not
@@ -109,8 +110,10 @@ plt.show()
 #      - Depends on
 #    * - TR, scan time, echo spacing
 #      - the durations of the pulses and gradients, not the angles
-#    * - gradient heating, nerve stimulation
-#      - the gradients, largest at the edges of k-space, not the angles
+#    * - nerve stimulation, slew rate
+#      - the largest single gradients, at the edges of k-space
+#    * - gradient heating
+#      - the gradient energy of a train, which depends on its views
 #    * - SAR, peak B1
 #      - the RF energy of a train, and its largest angle
 #    * - effective TE
@@ -122,12 +125,23 @@ plt.show()
 #    as many pulses as the Busse train, of the same shape and duration, and
 #    the same gradients, so it lasts as long and plays the same gradients.
 #    Designed at the centre and edge views only, its gradients are the
-#    largest of the scan.
+#    largest of the scan: they bound nerve stimulation and slew rate.
 # 2. **Effective TE and RF energy: the solve, without the fit.** The
 #    inverse EPG solve alone is fast. It gives the contrast-equivalent TE and
 #    the angles, whose root mean square gives the energy of a train. The fit
 #    only refines the shape of the signal, and keeps the train's RF energy
 #    within the solve's, so the solve's energy bounds what the scan plays.
+# 3. **Gradient heating: the heaviest train.** Heating follows the gradient
+#    energy over a whole train, not its largest gradient. Every train plays
+#    the same events; only the phase-encode amplitudes differ, set by the
+#    views it reads. So a copy of the train of point 1 has its phase
+#    encodes rescaled to the views of the scan's heaviest train,
+#    the one of most phase-encode energy. The views come from the same
+#    pypulseqpp sampling and ordering functions the scan is dealt with, so
+#    no train of the scan is heavier, and nothing is added to ``fse3d``.
+#    pulserver's tests check, for the shipped ``fse3d`` and ``mprage3d``
+#    plugins, that the stated train carries the gradient energy of the
+#    heaviest train of the generated scan.
 #
 # The scan time is counted from the views, as in lesson 3: whole trains,
 # plus dummies.
@@ -137,13 +151,38 @@ plt.show()
 #
 # The plugin exposes the parameters an operator expects of a 3D FSE: TE (the
 # effective TE), TR, echo train length, the matrix and the partitions, and the
-# Busse maximum angle as the flip angle. The two approximations are two
-# calls of the same function with different arguments.
+# Busse maximum angle as the flip angle. The approximations are calls of the
+# same function with different arguments.
 #
-# Two tools of :mod:`pulserver.tools` keep it short: ``extremes``, the
+# Three tools of :mod:`pulserver.tools` keep it short: ``extremes``, the
 # arguments that design only the centre and edge views of the phase- and
-# partition-encoding axes, and ``echo_train_layout``, the RF layout of an echo
-# train with its refocusing pulses at a given RMS angle.
+# partition-encoding axes; ``echo_train_layout``, the RF layout of an echo
+# train with its refocusing pulses at a given RMS angle; and
+# ``heaviest_views``, which rescales the phase encodes of a designed train to
+# the views of the heaviest train of the scan.
+#
+# The views of every train come from pypulseqpp's own sampling and ordering
+# functions, the ones ``fse3d`` deals the scan with: the Cartesian sampling
+# of the plane, then the view order of each train around the Busse centre
+# echo, after the startup echoes, which encode nothing.
+def train_views(args, centre_echo):
+    n_y, n_z = args["n_y"], args["n_z"]
+    calibrating, imaging = pp.make_cartesian_plane_sampling(
+        (n_y, n_z),
+        (SAMPLING["ry"], SAMPLING["rz"]),
+        (SAMPLING["n_acs_y"], SAMPLING["n_acs_z"]),
+        elliptical=True,
+        train_length=args["etl"],
+    )
+    sampled = sorted({*calibrating, *imaging})
+    offsets = np.asarray(sampled) - [n_y // 2, n_z // 2]
+    order = pp.make_pclo_order(
+        offsets / [n_y, n_z], args["etl"], center_echo=centre_echo, pad=True
+    )
+    startup = [None] * STARTUP_ECHOES
+    return [startup + [None if i is None else sampled[i] for i in t] for t in order]
+
+
 from pulserver.design import (
     Evaluation,
     FloatParam,
@@ -153,7 +192,12 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import TEPreset, UIParam
-from pulserver.tools import echo_train_layout, extremes, grad_repetition
+from pulserver.tools import (
+    echo_train_layout,
+    extremes,
+    grad_repetition,
+    heaviest_views,
+)
 
 
 class Fse3D(SequencePlugin):
@@ -179,20 +223,16 @@ class Fse3D(SequencePlugin):
         etl, n_y, n_z = args["etl"], args["n_y"], args["n_z"]
         one_train = {"n_dummy": 0, "busse_optimize": False}
 
-        # 1. Timing and gradients: a constant train at the maximum angle, as
+        # 1. Timing, PNS and slew: a constant train at the maximum angle, as
         #    many pulses as the Busse train, at the centre and edge views.
-        bound = busse(
-            system,
-            **args
-            | one_train
-            | extremes(args, "y", "z")
-            | {
-                "flip_modulation": "constant",
-                "refocusing_angle_deg": args["busse_maximum_angle_deg"],
-                "etl": etl + STARTUP_ECHOES,
-                "busse_effective_te": None,
-            },
-        )
+        constant = {
+            "flip_modulation": "constant",
+            "refocusing_angle_deg": args["busse_maximum_angle_deg"],
+            "etl": etl + STARTUP_ECHOES,
+            "busse_effective_te": None,
+        }
+        bounding = args | one_train | extremes(args, "y", "z") | constant
+        bound = busse(system, **bounding)
         tr = bound.definitions["TR"][0]
 
         # 2. Effective TE and RF energy: the Busse solve, without the fit, on
@@ -201,6 +241,20 @@ class Fse3D(SequencePlugin):
         solved = busse(system, **args | one_train | centre)
         te = solved.definitions["EffectiveEchoTime"][0]
         rms = np.sqrt(np.mean(np.square(solved.definitions["RefocusingFlipAngles"])))
+
+        # 3. Gradient heating: a copy of that train, its phase encodes
+        #    rescaled to the views of the scan's heaviest train.
+        centre_echo = int(solved.definitions["BusseCentreEcho"][0])
+        heaviest = heaviest_views(
+            bound,
+            lambda: train_views(args, centre_echo),
+            n_y,
+            n_z,
+            encodes=(-1, 1, 2),  # blocks around each echo that hold its encodes
+            # What the views depend on: a warm design server works the
+            # heaviest train out once per key and keeps it.
+            key=repr((n_y, n_z, etl, centre_echo, STARTUP_ECHOES, SAMPLING)),
+        )
 
         # Scan time: whole trains of views, plus dummies.
         calibrating, imaging = pp.count_cartesian_plane_sampling(
@@ -218,7 +272,7 @@ class Fse3D(SequencePlugin):
             (dummies + trains) * tr,  # scan time on the console
             rf_layout=echo_train_layout(bound, [etl], [tr], rms_deg=[rms]),  # SAR
             grad_layout=GradLayout.of(  # gradient heating
-                [grad_repetition(bound, "train", tr, control=UIParam.TR)]
+                [grad_repetition(heaviest, "main", tr)]
             ),
             sequence=bound,  # PNS and slew, checked before generate()
             echo_spacing=bound.definitions["EchoSpacing"][0],
@@ -248,9 +302,12 @@ print(
 )
 
 # %%
-# Tens of milliseconds instead of seconds, for a protocol whose scan lasts
-# more than half an hour: two short designs and some arithmetic, where the
-# fitted train took seconds and the scan would take far longer.
+# A fraction of the fitted train's time, for a protocol whose scan lasts
+# more than half an hour: two short designs and some arithmetic. The
+# largest share of a first call is dealing every train's views to find the
+# heaviest; the scanner's warm design server keeps that train for the edits
+# after it, as long as matrix, train length and sampling stay the same, so a
+# TE or TR edit pays only the designs.
 #
 # Optional values for the console report
 # --------------------------------------
@@ -371,9 +428,12 @@ plt.show()
 #    Minimum preset), TR, the Busse maximum angle as FLIP, ETL, ny and the
 #    partitions. In evaluate(), never fit: design a constant train at the
 #    Busse maximum angle with etl + startup echoes, at the centre and edge
-#    views (pulserver.tools.extremes), for TR, echo spacing, gradient layout
-#    and the representative sequence; take the effective TE and the RMS
-#    refocusing angle from the unfitted solve on the centre view; count the
+#    views (pulserver.tools.extremes), for TR, echo spacing and the
+#    representative sequence; rescale the phase encodes of a copy of it to
+#    the heaviest train of the scan (pulserver.tools.heaviest_views, views
+#    from make_cartesian_plane_sampling and make_pclo_order) for the
+#    gradient layout; take the effective TE and the RMS refocusing angle
+#    from the unfitted solve on the centre view; count the
 #    scan time from count_cartesian_plane_sampling. Check TR and scan time
 #    against generate() exactly, the effective TE to a fraction of a
 #    millisecond, and that the scan's RMS angle does not exceed the preview's.

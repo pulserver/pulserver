@@ -227,7 +227,7 @@ def test_a_headless_scan_without_a_reconstruction_uses_the_shipped_pair_of_its_p
     ("options", "reason"),
     [
         (["--recon", "127.0.0.1:9"], "must name its reconstruction"),
-        (["--reconstruction", "nufft"], "--reconstruction needs --recon"),
+        (["--reconstruction", "pics_noncart"], "--reconstruction needs --recon"),
     ],
 )
 def test_a_scan_that_does_not_say_how_it_is_reconstructed_is_refused_before_it_starts(

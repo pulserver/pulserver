@@ -12,8 +12,7 @@ grammar is implemented in {mod}`pulserver.protocol` for the host and in
 The RF a protocol plays depends on the protocol. An evaluation may state it as
 an {class}`~pulserver.design.RfLayout`, from which a scanner estimates the RF of
 a prescription without designing it: the RF definitions of a sequence, the RF
-instances of one TR in play order, and for each instance the protocol entry its
-amplitude follows.
+instances of one TR in play order.
 
 A definition is one RF pulse: a complex waveform at unit peak magnitude, its
 timing and its use. Instances of a definition differ in amplitude and in
@@ -22,13 +21,6 @@ of an instance is relative to the first instance of its definition with a
 nonzero amplitude, so a refocusing train with a flip angle schedule is one
 definition with one instance per pulse, and RF spoiling, which steps the phase
 offset, adds no definition ({meth}`pypulseqpp.Sequence.rf_instances`).
-
-A control of an instance is the flip angle, or a float user entry, of the
-plugin's protocol. It states that the amplitude of the instance is proportional
-to the entry: a scanner that plays a protocol with another value of the entry
-multiplies the amplitude by the ratio of that value to the value in the
-evaluated protocol, which is positive. An instance without a control is played
-at the amplitude it was evaluated at.
 
 A validation states the amplitude of an instance over the `peak_hz` the listing
 states for its definition, not over the first instance of the definition in the
@@ -85,11 +77,11 @@ the cycles of a TR for a multi-shot 2D EPI. A scanner costs one group over
 cost does not exceed it: a stream one group long, whatever the volume. The cost is not linear in the dead time, so a scanner
 finds the least period that fits by a search on the cost, not by scaling it.
 
-A period follows one of two controls. The protocol's TR: the period is the
-evaluated TR, and the least period that fits is a minimum TR the console
-shows, as the RF layout's is. None: the period is the design's own, such as
-that of an EPI calibration's shots or of its field pair, which nothing the
-console sets lengthens. Where a period does not fit, a scanner in server mode
+The name sets what a period follows. The repetition named `main`, the main
+sequence's: the period is the evaluated TR, and the least period that fits is
+a minimum TR the console shows, as the RF layout's is. Any other name: the
+period is the design's own, such as that of an EPI calibration's shots or of
+its field pair, which nothing the console sets lengthens. Where a period does not fit, a scanner in server mode
 can lower the gradient amplitude the plugin is designed under,
 `design_max_grad`, which the next `validate` and `generate` carry
 ({ref}`scanner-limits`); every file records the amplitude it was designed
@@ -192,13 +184,13 @@ and phase offsets of the event are playout parameters and are not applied.
 
 `[RfLayout]` follows the value block of a valid `validate` reply asked with
 `rf_layout`. The instances are run-length encoded in play order, one `run`
-line for consecutive instances of one definition, control and printed
+line for consecutive instances of one definition and printed
 amplitude, and carry no samples:
 
 ```text
 [RfLayout]
 period <s>
-run <index> <amplitude> <control|-> <count>
+run <index> <amplitude> <count>
 [RfLayout End]
 ```
 
@@ -210,8 +202,7 @@ at its default protocol as well. A run whose definition the listing does not
 state, or states with a peak of zero, carries its amplitude relative to the first
 instance of its definition with a nonzero amplitude in the evaluation of the
 request, as does every run where the evaluation at the default protocol is
-invalid. `control` is the wire name of the entry the amplitude is proportional
-to, or `-`. A reader skips the blocks it does not know.
+invalid. A reader skips the blocks it does not know.
 
 `[GradLayout]` follows the value block, and the `[RfLayout]` block where both
 are asked, of a valid `validate` reply asked with `grad_layout`, before the
@@ -225,7 +216,7 @@ shape <index> <points> <duration_us>
 <x> ...
 <y> ...
 <z> ...
-repetition <name> <control|-> <period_us> <shape> <amplitude_hz_per_m> <copies> <groups>
+repetition <name> <period_us> <shape> <amplitude_hz_per_m> <copies> <groups>
 [GradLayout End]
 ```
 
@@ -237,8 +228,7 @@ y and z at each corner over the shape's peak, its largest magnitude on any
 axis, linear between corners and zero after the last up to `duration_us`. A
 shape that plays no gradient is zero. Repetitions whose shapes print alike
 share one, so a copy at another amplitude adds no shape. A `repetition` line
-gives the name, letters, digits and underscores; the wire name of the protocol
-entry its period is, `TR`, or `-` for a period the design sets; the period in µs; the
+gives the name, letters, digits and underscores; the period in µs; the
 number of a shape stated before it; the amplitude in Hz/m, which
 `amplitude × shape` plays; the copies of a group and the groups of a period,
 each at least one. Times and amplitudes

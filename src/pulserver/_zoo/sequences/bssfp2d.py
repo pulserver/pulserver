@@ -18,6 +18,7 @@ from pulserver.design import (
     Description,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -34,6 +35,9 @@ from pulserver.tools import (
     band_clear_design,
     edge,
     extremes,
+    first_readout,
+    grad_repetition,
+    pixel_bandwidth,
     rf_layout,
 )
 
@@ -212,9 +216,11 @@ class Bssfp2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, line)),
             args["n_slices"] * train,
-            rf_layout=rf_layout(line, scaled=True, start=once - tr),
+            rf_layout=rf_layout(line, start=once - tr),
+            grad_layout=GradLayout.of([grad_repetition(line, "main", tr)]),
             sequence=line,
             frame_time=frame_time,
+            pixel_bandwidth=pixel_bandwidth(*first_readout(line)),
         )
 
 

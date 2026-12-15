@@ -247,7 +247,7 @@ class Epi3D(SequencePlugin):
             duration += repeats * period
         # A TR plays the shots of a volume, each closed by its own wait,
         # stated at the shortest shot.
-        grad = [grad_repetition(edge, "main", tr, groups=volume, control=UIParam.TR)]
+        grad = [grad_repetition(edge, "main", tr, groups=volume)]
         # The field pair, forward and reversed, each images the whole slab
         # once after its dummies, fully sampled at its own matrix and shots,
         # at its shortest echo time and TR unless prescribed; its shots, as
@@ -314,7 +314,7 @@ class Epi3D(SequencePlugin):
                 int(epi.adc.num_samples),
                 float(epi.adc.dwell),
             ),
-            rf_layout=rf_layout(excitation, scaled=True, copies=volume),
+            rf_layout=rf_layout(excitation, copies=volume),
             grad_layout=GradLayout.of(grad),
             echo_spacing=epi.esp,
             pixel_bandwidth=pixel_bandwidth(

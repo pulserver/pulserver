@@ -506,7 +506,7 @@ def _wave_echoes_problem(echoes=3):
 def test_wave_echoes_solved_together_reach_each_echo(prior):
     from bartorch.tools import nrmse
 
-    from pulserver.recon.handlers.pics import wave_echoes
+    from pulserver.recon.handlers.pics_wave import wave_echoes
 
     waves, maps, psf, shape, truth = _wave_echoes_problem()
     images = wave_echoes(waves, maps, psf, shape, 1e-4, 200, None, prior=prior)
@@ -516,7 +516,7 @@ def test_wave_echoes_solved_together_reach_each_echo(prior):
 
 
 def test_wave_echoes_refuse_an_unknown_prior():
-    from pulserver.recon.handlers.pics import wave_echoes
+    from pulserver.recon.handlers.pics_wave import wave_echoes
 
     waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=2)
     with pytest.raises(ValueError, match="'wavelet' or 'llr'"):
@@ -637,7 +637,7 @@ def test_a_wave_echo_keeps_only_its_sampled_readouts(monkeypatch):
 
 
 def test_wave_echoes_solved_on_their_readouts_match_the_grid_solve():
-    from pulserver.recon.handlers.pics import wave_echoes
+    from pulserver.recon.handlers.pics_wave import wave_echoes
 
     waves, maps, psf, shape, _ = _wave_echoes_problem()
     z, y = torch.nonzero(waves[0].abs().sum(dim=(0, -1)) > 0, as_tuple=True)
@@ -694,7 +694,7 @@ def test_a_wave_echo_solved_alone_releases_its_kspace_once_its_image_is_made(
 
 
 def test_identical_wave_echoes_solved_jointly_match_one_echo_solved_alone():
-    from pulserver.recon.handlers.pics import wave_echoes
+    from pulserver.recon.handlers.pics_wave import wave_echoes
 
     waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=1)
     alone = wave_echoes(waves.clone(), maps, psf, shape, 0.05, 50, None)
@@ -705,7 +705,7 @@ def test_identical_wave_echoes_solved_jointly_match_one_echo_solved_alone():
 
 
 def test_a_compact_wave_buffer_is_laid_on_the_volume_grid_as_a_dense_one():
-    from pulserver.recon.handlers.pics import _volume
+    from pulserver.recon.handlers.pics_wave import _volume
 
     waves, _, _, shape, _ = _wave_echoes_problem(echoes=1)
     kspace = waves[0].numpy()
@@ -723,7 +723,7 @@ def test_a_compact_wave_buffer_is_laid_on_the_volume_grid_as_a_dense_one():
 
 
 def test_a_compact_wave_echo_solved_alone_is_the_image_of_its_dense_grid():
-    from pulserver.recon.handlers.pics import PicsRecon
+    from pulserver.recon.handlers.pics_wave import PicsWaveRecon
 
     waves, maps, psf, shape, _ = _wave_echoes_problem(echoes=1)
     kspace = waves[0].numpy()
@@ -736,7 +736,7 @@ def test_a_compact_wave_echo_solved_alone_is_the_image_of_its_dense_grid():
         compact=True,
         readouts=lambda: (np.stack([z, y], -1), mask[z, y], kspace[:, z, y]),
     )
-    recon = PicsRecon()
+    recon = PicsWaveRecon()
     recon.wave_operands = lambda data: (shape, kspace.copy(), maps, psf)
     context = SimpleNamespace(device=None)
     images = [

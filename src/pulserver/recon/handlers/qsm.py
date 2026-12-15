@@ -22,13 +22,12 @@ from .pics import (
     MAGNITUDE_SERIES,
     REAL_SERIES,
     PicsRecon,
-    _sampled_readouts,
     averaged,
     compressed,
     partial_fourier_axes,
     pics_echoes,
-    wave_echoes,
 )
+from .pics_wave import WaveCaipi, _sampled_readouts, wave_echoes
 
 _log = logging.getLogger(__name__)
 
@@ -74,7 +73,7 @@ SYNTHSTRIP_WEIGHTS = "share/fastqsm/synthstrip.1.pt"
 SWI_TE_3T = 20e-3
 
 
-class QsmRecon(PicsRecon):
+class QsmRecon(WaveCaipi, PicsRecon):
     """Once the last echo of a volume is in, the maps of the anatomy the sequence states; the echoes themselves are not sent.
 
     The anatomy is the ``QsmAnatomy`` recon parameter of the header (0
@@ -114,7 +113,7 @@ class QsmRecon(PicsRecon):
     coefficients of the echoes kept or zeroed together). A wave-CAIPI volume
     takes the first echo's maps and point-spread function for every echo,
     and ``joint_prior`` couples the echoes
-    (:func:`~pulserver.recon.handlers.pics.wave_echoes`). Without it, and for
+    (:func:`~pulserver.recon.handlers.pics_wave.wave_echoes`). Without it, and for
     echoes that sample different lines or a Cartesian partial-Fourier axis,
     each echo is its own ``pics`` solve.
 
@@ -263,7 +262,7 @@ class QsmRecon(PicsRecon):
         and their ``(z, y)`` lines, and its k-space is released once they are
         taken. The operands are those of the first echo. Echoes that sample
         the same lines are solved together
-        (:func:`~pulserver.recon.handlers.pics.wave_echoes`), each echo alone
+        (:func:`~pulserver.recon.handlers.pics_wave.wave_echoes`), each echo alone
         over its own lines otherwise.
         """
         buffer = data.data

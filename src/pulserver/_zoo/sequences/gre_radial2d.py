@@ -17,9 +17,11 @@ from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import (
     achieved,
     dummies,
+    first_readout,
     grad_repetition,
     nyquist_spokes,
     packets,
+    pixel_bandwidth,
     rf_layout,
     turned,
 )
@@ -93,9 +95,10 @@ class GreRadial2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, shot) | {UIParam.TR: tr}),
             (dummies(args, tr) + spokes) * sum(cycles),
-            rf_layout=rf_layout(shot, scaled=True, copies=per_tr, period=tr),
+            rf_layout=rf_layout(shot, copies=per_tr, period=tr),
             grad_layout=GradLayout.of(
-                [grad_repetition(shot, "main", tr, copies=per_tr, control=UIParam.TR)]
+                [grad_repetition(shot, "main", tr, copies=per_tr)]
             ),
             sequence=shot,
+            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
         )

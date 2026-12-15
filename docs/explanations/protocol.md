@@ -47,7 +47,7 @@ writes such a plugin.
   Code: {class}`~pulserver.design.RfLayout`. Tests: *a gre layout is one excitation and lists one definition whatever the matrix*; *a validated amplitude times the listed peak is the peak the instance plays*; *the rf layout is sent only when asked* (`test_rf_layout.py`); *an epi layout plays the rf power of its calibration*; *the 2d epi states its excitation by the number the listing gives it* (`test_zoo_evaluation.py`).
 - **Replies, when asked, with the gradient layout a scanner costs the heating from.**
 
-  Code: {class}`~pulserver.design.GradLayout`, {func}`~pulserver.ir.heaviest_repetitions`. Tests: *the gradient layout is sent only when asked*; *a plugin stating no gradient layout replies as without the flag*; *the gradient layout round trips its corner points copies and periods*; *a period without a control is the one the design plays*; *an epi layout states the repetitions the stored design is costed on* (`test_grad_layout.py`); *the heaviest repetition of a designed chain starts the stretch from it* (`test_ir_gradient_stretch.py`).
+  Code: {class}`~pulserver.design.GradLayout`, {func}`~pulserver.ir.heaviest_repetitions`. Tests: *the gradient layout is sent only when asked*; *a plugin stating no gradient layout replies as without the flag*; *the gradient layout round trips its corner points copies and periods*; *a repetition other than main states the period the design plays*; *an epi layout states the repetitions the stored design is costed on* (`test_grad_layout.py`); *the heaviest repetition of a designed chain starts the stretch from it* (`test_ir_gradient_stretch.py`).
 - **Replies, when asked, whether the plugin's TR may be padded.**
 
   Code: {func}`~pulserver.protocol.format_tr_padding`, `pulserver.host._padding`. Tests: *the padding block is sent only when asked*; *a shipped plugin pads its tr only where a closing delay absorbs it*; *a plugin without a tr pads none* (`test_tr_padding.py`).
@@ -84,9 +84,9 @@ returned unchanged, and applied by the host when it builds the IR.
 
 ### RF layout
 
-An evaluation may also state the RF instances of one TR, each with the
-protocol entry its amplitude follows, so that the scanner estimates the RF of
-another prescription without a design call. Its size does not depend on the
+An evaluation may also state the RF instances of one TR, at the amplitudes
+its protocol plays, so that the scanner costs the RF of the prescription
+before the design. Its size does not depend on the
 matrix; {ref}`rf-layout` states its rules.
 
 ### Gradient layout

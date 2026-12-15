@@ -199,8 +199,8 @@ def noise_scan(system, n_readouts=32, n_samples=256, dwell=DWELL):
 # - ``rf_layout``, the RF of one TR, from which the scanner computes SAR and
 #   peak B1;
 # - ``grad_layout``, the gradients of one TR and the period they repeat at,
-#   from which the scanner computes gradient heating; ``control=UIParam.TR``
-#   marks that period as the operator's TR (see below);
+#   from which the scanner computes gradient heating; the repetition named
+#   ``"main"`` has the operator's TR as its period (see below);
 # - ``sequence``, the TR itself, on which pulserver checks nerve stimulation
 #   and slew rate before the scan is designed.
 #
@@ -256,9 +256,9 @@ class Gre2D(SequencePlugin):
         return Evaluation(  # the reply to the console
             protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
             duration,  # scan time on the console
-            rf_layout=rf_layout(one_tr, scaled=True),  # SAR, peak B1
+            rf_layout=rf_layout(one_tr),  # SAR, peak B1
             grad_layout=GradLayout.of(  # gradient heating
-                [grad_repetition(one_tr, "main", tr, control=UIParam.TR)]
+                [grad_repetition(one_tr, "main", tr)]
             ),
             sequence=one_tr,  # PNS and slew, checked before generate()
         )
@@ -310,7 +310,7 @@ print(f"RF layout: {n_pulses} pulse per TR of {rf.period * 1e3:.2f} ms")
 for repetition in validation.grad_layout.repetitions:
     print(
         f"gradient layout: '{repetition.name}', one TR every "
-        f"{repetition.period * 1e3:.2f} ms, period follows {repetition.control}"
+        f"{repetition.period * 1e3:.2f} ms"
     )
 
 # %%
@@ -318,18 +318,82 @@ for repetition in validation.grad_layout.repetitions:
 # gradient repetition, whose period is the TR. That is all a scanner needs to
 # cost the protocol, and it is why ``evaluate()`` never needs the scan.
 #
-# ``control=UIParam.TR`` on the gradient repetition tells the scanner what
-# to lengthen when the gradient heating does not fit in the period:
+# The name of a gradient repetition tells the scanner what to lengthen when
+# the gradient heating does not fit in the period:
 #
-# - with it, the period is the operator's TR. The scanner computes the TR at
-#   which the heating fits; with TR on *Minimum* it validates again at that
-#   TR, so the console shows the longer TR, as a product sequence does;
-# - without it, the period belongs to the subsequence, as for a prescan
+# - ``"main"``, the main sequence's repetition: the period is the operator's
+#   TR. The scanner computes the TR at which the heating fits; with TR on
+#   *Minimum* it validates again at that TR, so the console shows the longer
+#   TR, as a product sequence does;
+# - any other name: the period belongs to the subsequence, as for a prescan
 #   played at its own rate. No console TR lengthens it: at download the
 #   scanner lengthens the period the design states for that subsequence, or
 #   lowers the gradients.
 #
-# Here the only repetition is the imaging TR, so it carries the control.
+# Here the only repetition is the imaging TR, so it is ``"main"``.
+#
+# System limits: who does what
+# ----------------------------
+#
+# A product sequence fits its timing to the scanner's limits itself. Here
+# the work is split three ways. ``evaluate()`` computes no SAR, heating or
+# nerve response. It decides what the other two compute them on, and it
+# designs within the limits it is given.
+#
+# .. list-table::
+#    :header-rows: 1
+#    :widths: 18 30 26 26
+#
+#    * - Limit
+#      - ``evaluate()``
+#      - pulserver
+#      - scanner
+#    * - Gradient amplitude, slew rate, peak B1
+#      - designs within ``system``, which carries the derated limits
+#      - lowers the slew rate in ``system`` when the nerve check fails
+#      - derates the gradient amplitude and peak B1 in ``system``
+#    * - Nerve stimulation
+#      - ``sequence``: the repetition with the largest gradients
+#      - checks it, and calls ``evaluate()`` again at a lower slew rate
+#        until it passes; at predownload, checks the whole generated scan
+#        as it converts it
+#      - sends its nerve model
+#    * - Mechanical resonance
+#      - designs within ``system``, which carries the forbidden bands: the
+#        EPI and spectral-spatial modules move their echo or subpulse
+#        spacing out of them, and arbitrary-gradient readouts lower their
+#        amplitude where they fall in one; where the TR sets the frequency,
+#        as in bSSFP, :func:`~pulserver.tools.band_clear_design` steps a
+#        *Minimum* TR past a band
+#      - refuses the protocol when ``sequence``, repeated over two resonance
+#        windows, drives a band; at predownload, checks the whole generated
+#        scan as it converts it
+#      - sends its forbidden bands
+#    * - Gradient heating
+#      - ``grad_layout``: the heaviest repetition of each subsequence, at
+#        its period
+#      - checks that the ``"main"`` period is the TR
+#      - computes the TR the heating needs: on *Minimum* it validates again
+#        at that TR, otherwise it refuses; for another subsequence it
+#        lengthens its period or lowers the gradients at download
+#    * - SAR, RF amplifier
+#      - ``rf_layout``: the RF of one TR, at its period
+#      - passes it on
+#      - computes the TR the RF needs, and lengthens or refuses as for
+#        heating
+#    * - TE, TR, scan time
+#      - the values the design reaches; raises where it cannot
+#      - passes them on
+#      - shows them
+#
+# So the TR the operator sees can be longer than the one ``evaluate()``
+# designed: the scanner asks again at the longer TR, and ``evaluate()``
+# designs that one. No one lengthens a TR the operator typed to clear a
+# resonance band: that protocol is refused. What ``evaluate()`` must get
+# right is the choice of repetition. A repetition lighter than the
+# heaviest the scan plays lets the preview pass a protocol that the checks
+# at predownload refuse. Here line 0 bounds every TR; lesson 5 shows the
+# case where the heaviest echo train has to be built.
 #
 # ``evaluate()`` vs ``generate()``
 # --------------------------------
@@ -472,6 +536,9 @@ plt.show()
 # - Return what the protocol achieves, the scan time, and the RF and gradient
 #   layouts: the scanner previews SAR, peak B1, heating and nerve stimulation
 #   from them, like a product.
+# - ``evaluate()`` chooses the repetition the limits are computed on and
+#   designs within ``system``; pulserver and the scanner compute the limits
+#   and lengthen the TR or lower the slew rate.
 # - Build the TR from the same functions the scan uses, and test that
 #   ``evaluate()`` and ``generate()`` agree.
 #
@@ -486,7 +553,7 @@ plt.show()
 #    args = protocol.arguments, design one TR with gre2d itself, line 0 (the
 #    largest phase encode) and no dummies. Return the TE and TR achieved, the
 #    scan time counted as the noise scan plus (dummies + lines) x TR,
-#    rf_layout(one_tr, scaled=True), a GradLayout of one grad_repetition at
+#    rf_layout(one_tr), a GradLayout of one grad_repetition at
 #    the TR, and that TR as the sequence. Test that
 #    evaluate and generate give the same TR and scan time for three
 #    protocols, and time validate against design from 32 to 512 lines.

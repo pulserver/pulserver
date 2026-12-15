@@ -1,6 +1,5 @@
 """pypulseqpp's 3D MPRAGE on a stack of spirals bound to the scanner UI, its partitions counted by the number of slices."""
 
-import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage_stack_of_spirals3D_sequence import (
     mprage_stack_of_spirals3d,
@@ -11,8 +10,8 @@ from pulserver.design import (
     Description,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
-    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
@@ -24,6 +23,10 @@ from pulserver.tools import (
     OWN,
     achieved,
     axis_views,
+    edge,
+    first_readout,
+    grad_repetition,
+    pixel_bandwidth,
     rf_layout,
 )
 
@@ -101,35 +104,31 @@ class MprageStackOfSpirals3D(SequencePlugin):
 
     def evaluate(self, system, protocol):
         # A TR is one inversion shot: the inversion, the wait that puts the
-        # first excitation at the inversion time, the interleaves of one partition
-        # and the recovery to the TR. A shot of one interleaf is designed at the
-        # shortest TR, and the shot's duration follows from the spacing of its
-        # excitations, its ``EchoSpacing``. The layout plays the inversion and
-        # then the excitation once per interleaf of a shot.
+        # first excitation at the inversion time, the interleafs of one partition
+        # and the recovery to the TR. The shot of the centre partition is
+        # designed at the shortest TR; every partition's shot plays its
+        # timing, its RF and, but for the partition encode, its gradients.
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
         args["density"] = DENSITY
         if args["esp"] == 0:
             args["esp"] = None
-        excitations = len(range(0, args["n_shots"], args["ry"]))
         partitions = axis_views(
             args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
         )
         one = {
             "n_dummy": 0,
-            "ry": args["n_shots"],
-            "rz": args["n_z"],
+            "rz": edge(args["n_z"]),
             "n_acs_z": 0,
             "partial_fourier_z": 1.0,
             "tr": None,
         }
-        main = mprage_stack_of_spirals3d(system, **(args | one))
+        shot = mprage_stack_of_spirals3d(system, **(args | one))
         raster = system.block_duration_raster
         # The shot lasts until its last excitation has been played out, and
         # then the recovery of at least one raster.
-        body = main.definitions["TR"][0] - raster
-        body += (excitations - 1) * main.definitions["EchoSpacing"][0]
+        body = shot.definitions["TR"][0] - raster
         tr = body + raster if args["tr"] is None else args["tr"]
         if tr - body < raster - 1e-9:
             raise ValueError(
@@ -137,23 +136,13 @@ class MprageStackOfSpirals3D(SequencePlugin):
                 f"{(body + raster) * 1e3:.3f} ms one shot takes"
             )
         repetition = body + pp.round_to_raster(tr - body, raster)
-        layout = rf_layout(main, scaled=True, period=repetition)
-        instances = layout.instances
-        # The inversion, then the excitation once per interleaf.
-        played = np.r_[0, np.tile(np.arange(1, len(instances.definition)), excitations)]
         return Evaluation(
-            protocol.replace(achieved(self, main) | {UIParam.TR: repetition}),
+            protocol.replace(achieved(self, shot) | {UIParam.TR: repetition}),
             (args["n_dummy"] + partitions) * repetition,
-            rf_layout=RfLayout(
-                pp.RfInstances(
-                    instances.definitions,
-                    instances.definition[played],
-                    instances.amplitude[played],
-                ),
-                tuple(layout.control[i] for i in played),
-                repetition,
-            ),
-            sequence=main,
+            rf_layout=rf_layout(shot, period=repetition),
+            grad_layout=GradLayout.of([grad_repetition(shot, "main", repetition)]),
+            sequence=shot,
+            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
         )
 
     def generate(self, system, protocol):
