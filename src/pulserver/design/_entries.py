@@ -47,8 +47,8 @@ class TypeInFloat:
     range_incr : float, optional
         Step of the console value; ``None`` is 1, or 1 us at a time key.
     default : float, optional
-        Console value the protocol starts at; ``None`` starts it at the
-        sequence function's default.
+        Console value the protocol starts at; required where the entry binds
+        an argument, ``range_min`` where it binds none.
     description : str, optional
         Name the console shows beside a user entry (``UserKey``); required
         there and refused elsewhere.
@@ -104,9 +104,8 @@ class DropdownFloat:
     presets : mapping, default={}
         Preset to the time it requests; time keys only.
     default : float, TEPreset or TRPreset, optional
-        Console value or preset the protocol starts at; ``None`` starts it at
-        the sequence function's default, a preset requesting ``None`` where
-        that default is ``None``.
+        Console value or preset the protocol starts at; required where the
+        entry binds an argument.
 
     Examples
     --------
@@ -158,8 +157,8 @@ class TypeInInt:
     range_min, range_max, range_incr : int
         Limits and step.
     default : int, optional
-        Value the protocol starts at; ``None`` starts it at the sequence
-        function's default. Required with ``reload``.
+        Value the protocol starts at; required where the entry binds an
+        argument without ``automatic``, and with ``reload``.
     automatic : int, optional
         Value a console sends for the sequence function's own choice, which
         the function takes as ``None``: where its default is ``None``, the
@@ -208,8 +207,8 @@ class DropdownInt:
     options : tuple of int
         Dropdown values, at most five.
     default : int, optional
-        Value the protocol starts at; ``None`` starts it at the sequence
-        function's default.
+        Value the protocol starts at; required where the entry binds an
+        argument.
 
     Examples
     --------
@@ -245,8 +244,7 @@ class Dropdown:
     choices : type of StrEnum
         The enum whose members are the options.
     default : StrEnum, optional
-        Member the protocol starts at; ``None`` starts it at the sequence
-        function's default, which has to be a member or the value of one.
+        Member the protocol starts at, or its value; required.
 
     Examples
     --------
@@ -277,8 +275,8 @@ class Checkbox:
     argument : str, optional
         Name of the sequence function argument it binds; ``None`` binds none.
     default : bool, optional
-        Value the protocol starts at; ``None`` starts it at the sequence
-        function's default, or ``False`` where it binds none.
+        Value the protocol starts at; required where the entry binds an
+        argument, ``False`` where it binds none.
 
     Examples
     --------

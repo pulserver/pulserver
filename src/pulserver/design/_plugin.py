@@ -403,10 +403,9 @@ class SequencePlugin:
         return dict(self.protocol)
 
     def listing(self) -> dict[ProtocolKey, Parameter]:
-        """Return the protocol with its schema, at the sequence function's defaults.
+        """Return the protocol with its schema, at the entries' defaults.
 
-        An argument defaulting to ``None`` shows the preset that requests
-        ``None``. The ``PRESCRIPTION`` entries of ``pulserver.protocol``
+        The ``PRESCRIPTION`` entries of ``pulserver.protocol``
         follow the declared ones, not editable in the UI: the offset at zero
         (mm), the rotation at the identity.
 
