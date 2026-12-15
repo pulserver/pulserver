@@ -182,7 +182,6 @@ from pulserver.design import (
     DropdownFloat,
     Evaluation,
     GradLayout,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -285,9 +284,7 @@ class Fse3D(SequencePlugin):
             protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
             (dummies + trains) * tr,  # scan time on the console
             rf_layout=rf_layout,  # SAR
-            grad_layout=GradLayout.from_repetitions(  # gradient heating
-                [GradRepetition.from_sequence(heaviest, "main", tr)]
-            ),
+            grad_layout=GradLayout.from_sequence(heaviest, tr),  # gradient heating
             sequence=bound,  # PNS and slew, checked before generate()
             echo_spacing=bound.definitions["EchoSpacing"][0],
         )

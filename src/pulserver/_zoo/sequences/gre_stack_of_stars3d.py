@@ -16,7 +16,6 @@ from pulserver.design import (
     DropdownFloat,
     Evaluation,
     GradLayout,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -134,16 +133,13 @@ class GreStackOfStars3D(SequencePlugin):
         one.update(edge_arguments(args, "z"))
         one["ry"] = max(1, nyquist // _DIRECTIONS)
         main = gre_stack_of_stars3d(system, **one)
-        total = main.duration()[0]
-        tr = total / max(1, round(total / main.definitions["TR"][0]))
+        tr = main.definitions["TR"][0]
         values = achieved_values(self, main)
         return Evaluation(
             protocol.replace(values),
             (dummy_count(args, tr) + spokes * partitions) * tr,
             rf_layout=RfLayout.from_sequence(main),
-            grad_layout=GradLayout.from_repetitions(
-                [GradRepetition.from_sequence(main, "main", values[UIParam.TR])]
-            ),
+            grad_layout=GradLayout.from_sequence(main, tr),
             sequence=main,
             pixel_bandwidth=pixel_bandwidth(main),
         )

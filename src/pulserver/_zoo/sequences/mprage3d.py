@@ -20,7 +20,6 @@ from pulserver.design import (
     DropdownFloat,
     Evaluation,
     GradLayout,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -249,13 +248,7 @@ class Mprage3D(SequencePlugin):
             protocol.replace(achieved_values(self, shot)),
             (args["n_dummy"] + references + trains) * shot.definitions["TR"][0],
             rf_layout=RfLayout.from_sequence(shot),
-            grad_layout=GradLayout.from_repetitions(
-                [
-                    GradRepetition.from_sequence(
-                        heaviest, "main", shot.definitions["TR"][0]
-                    )
-                ]
-            ),
+            grad_layout=GradLayout.from_sequence(heaviest, shot.definitions["TR"][0]),
             sequence=edges,
             pixel_bandwidth=pixel_bandwidth(shot),
         )

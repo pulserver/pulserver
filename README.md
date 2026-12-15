@@ -59,7 +59,9 @@ class Gre(SequencePlugin):
     app = gre2d
     protocol = {
         # ms on the scanner UI, s for gre2d
-        UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=2.0, range_max=20.0),
+        UIParam.TE: TypeInFloat(
+            "te", unit="ms", scale=1e-3, range_min=2.0, range_max=20.0
+        ),
         UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1, range_max=90
         ),

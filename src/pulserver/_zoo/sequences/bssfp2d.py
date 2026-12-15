@@ -24,7 +24,6 @@ from pulserver.design import (
     DropdownFloat,
     Evaluation,
     GradLayout,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -244,9 +243,7 @@ class Bssfp2D(SequencePlugin):
             protocol.replace(achieved_values(self, line)),
             args["n_slices"] * train,
             rf_layout=RfLayout.from_sequence(line, start=once - tr),
-            grad_layout=GradLayout.from_repetitions(
-                [GradRepetition.from_sequence(line, "main", tr)]
-            ),
+            grad_layout=GradLayout.from_sequence(line, tr),
             sequence=line,
             frame_time=frame_time,
             pixel_bandwidth=pixel_bandwidth(line),

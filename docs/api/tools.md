@@ -25,7 +25,7 @@ uses it.
 
 The RF and gradient layouts of a designed repetition are
 {meth}`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>` and
-{meth}`GradRepetition.from_sequence <pulserver.design.GradRepetition.from_sequence>`.
+{meth}`GradLayout.from_sequence <pulserver.design.GradLayout.from_sequence>`.
 
 ## Saturation bands
 

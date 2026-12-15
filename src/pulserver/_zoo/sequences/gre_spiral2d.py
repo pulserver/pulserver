@@ -13,7 +13,6 @@ from pulserver.design import (
     DropdownFloat,
     Evaluation,
     GradLayout,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -144,9 +143,7 @@ class GreSpiral2D(SequencePlugin):
             protocol.replace(values),
             (dummy_count(args, tr) + interleaves) * sum(cycles),
             rf_layout=RfLayout.from_sequence(shot, copies=per_tr, period=tr),
-            grad_layout=GradLayout.from_repetitions(
-                [GradRepetition.from_sequence(shot, "main", tr, copies=per_tr)]
-            ),
+            grad_layout=GradLayout.from_sequence(shot, tr, copies=per_tr),
             sequence=shot,
             pixel_bandwidth=pixel_bandwidth(shot),
         )

@@ -14,7 +14,6 @@ from pulserver.design import (
     DropdownFloat,
     Evaluation,
     GradLayout,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -155,16 +154,13 @@ class Se3D(SequencePlugin):
         one["n_dummy"] = 0
         one.update(edge_arguments(args, "y", "z"))
         main = se3d(system, **one)
-        total = main.duration()[0]
-        tr = total / max(1, round(total / main.definitions["TR"][0]))
+        tr = main.definitions["TR"][0]
         values = achieved_values(self, main)
         return Evaluation(
             protocol.replace(values),
             (dummy_count(args, tr) + views) * tr,
             rf_layout=RfLayout.from_sequence(main),
-            grad_layout=GradLayout.from_repetitions(
-                [GradRepetition.from_sequence(main, "main", values[UIParam.TR])]
-            ),
+            grad_layout=GradLayout.from_sequence(main, tr),
             sequence=main,
             pixel_bandwidth=pixel_bandwidth(main),
         )

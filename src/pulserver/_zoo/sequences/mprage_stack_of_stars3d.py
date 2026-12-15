@@ -16,7 +16,6 @@ from pulserver.design import (
     DropdownFloat,
     Evaluation,
     GradLayout,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -161,9 +160,7 @@ class MprageStackOfStars3D(SequencePlugin):
             protocol.replace(values),
             (args["n_dummy"] + partitions) * repetition,
             rf_layout=RfLayout.from_sequence(shot, period=repetition),
-            grad_layout=GradLayout.from_repetitions(
-                [GradRepetition.from_sequence(shot, "main", repetition)]
-            ),
+            grad_layout=GradLayout.from_sequence(shot, repetition),
             sequence=shot,
             pixel_bandwidth=pixel_bandwidth(shot),
         )

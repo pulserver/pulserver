@@ -40,7 +40,6 @@ from pypulseqpp.sequences import steady_state_dummies
 
 from pulserver.design import (
     DropdownFloat,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -270,9 +269,7 @@ class Gre2D(SequencePlugin):
             protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
             duration,  # scan time on the console
             rf_layout=RfLayout.from_sequence(one_tr),  # SAR, peak B1
-            grad_layout=GradLayout.from_repetitions(  # gradient heating
-                [GradRepetition.from_sequence(one_tr, "main", tr)]
-            ),
+            grad_layout=GradLayout.from_sequence(one_tr, tr),  # gradient heating
             sequence=one_tr,  # PNS and slew, checked before generate()
         )
 
@@ -879,7 +876,6 @@ plt.show()
 #    args = protocol.arguments, design one TR with gre2d itself, line 0 (the
 #    largest phase encode) and no dummies. Return the TE and TR achieved, the
 #    scan time counted as the noise scan plus (dummies + lines) x TR,
-#    RfLayout.from_sequence(one_tr), a GradLayout of one GradRepetition.from_sequence(one_tr) at
-#    the TR, and that TR as the sequence. Test that
+#    RfLayout.from_sequence(one_tr), GradLayout.from_sequence(one_tr, tr), and that TR as the sequence. Test that
 #    evaluate and generate give the same TR and scan time for three
 #    protocols, and time validate against design from 32 to 512 lines.

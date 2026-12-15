@@ -22,7 +22,6 @@ from pulserver.design import (
     DropdownFloat,
     Evaluation,
     GradLayout,
-    GradRepetition,
     RfLayout,
     SequencePlugin,
     TypeInFloat,
@@ -327,9 +326,7 @@ class Fse3D(SequencePlugin):
             (dummy_count(args, tr) + references + trains) * tr,
             sequence=representative,
             rf_layout=_busse_layout(train, tr, found.rms_deg),
-            grad_layout=GradLayout.from_repetitions(
-                [GradRepetition.from_sequence(heaviest, "main", tr)]
-            ),
+            grad_layout=GradLayout.from_sequence(heaviest, tr),
             echo_spacing=train.definitions["EchoSpacing"][0],
             pixel_bandwidth=pixel_bandwidth(train),
         )

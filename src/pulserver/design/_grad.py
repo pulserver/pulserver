@@ -333,3 +333,53 @@ class GradLayout:
         """
         kept = tuple(r for r in repetitions if r is not None)
         return cls(kept) if kept else ()
+
+    @classmethod
+    def from_sequence(
+        cls,
+        sequence: pp.Sequence,
+        tr: float | None = None,
+        *,
+        copies: int = 1,
+        groups: int = 1,
+    ) -> GradLayout | tuple[()]:
+        """Return the layout of a protocol whose only costed subsequence is the main sequence.
+
+        Parameters
+        ----------
+        sequence : pypulseqpp.Sequence
+            A designed sequence holding the heaviest repetition of the main
+            sequence.
+        tr : float, default=None
+            The protocol's TR in seconds; the copies' duration where omitted.
+        copies, groups : int, default=1
+            The repetitions one group plays and the groups one TR plays.
+
+        Returns
+        -------
+        GradLayout or tuple
+            ``()`` where ``sequence`` cannot be segmented or the TR cannot hold
+            the copies, as :meth:`GradRepetition.from_sequence` states.
+
+        Examples
+        --------
+        >>> import math
+        >>> import pypulseqpp as pp
+        >>> system = pp.Opts()
+        >>> seq = pp.Sequence(system)
+        >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+        >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+        >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+        ...     _ = seq.add_block(block)
+        >>> seq.set_definition("TR", [10e-3])
+        >>> from pulserver.design import GradLayout
+        >>> GradLayout.from_sequence(seq, 10e-3).repetitions[0].name
+        'main'
+        """
+        return cls.from_repetitions(
+            [
+                GradRepetition.from_sequence(
+                    sequence, "main", tr, copies=copies, groups=groups
+                )
+            ]
+        )
