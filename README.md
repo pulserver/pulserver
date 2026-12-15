@@ -9,7 +9,7 @@
   <img src="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/pulserver-logo.svg" alt="pulserver" width="580">
 </picture></p>
 
-<p align="center"><b>pulserver is a Python framework for running Pulseq sequences and their reconstructions on clinical MR scanners as vendor-native sequences.</b></p>
+<p align="center"><b>pulserver is a Python framework for running [Pulseq](https://pulseq.github.io/) sequences and their reconstructions on clinical MR scanners as vendor-native sequences.</b></p>
 
 A built-in virtual scanner runs the same plugins in simulation, without hardware.
 
@@ -20,7 +20,7 @@ A built-in virtual scanner runs the same plugins in simulation, without hardware
 
 ## Main features
 
-- **Sequence plugins.** A Python function returning a pypulseqpp sequence; its arguments become UI parameters.
+- **Sequence plugins.** A Python function returning a [pypulseqpp](https://pulserver.github.io/pypulseqpp/stable/) sequence; its arguments become UI parameters.
 - **Reconstruction plugins.** A class that receives readouts sorted into k-space and returns images.
 - **Live protocol feedback.** TE, TR, scan time and refusals on every edit.
 - **Pre-playout checks.** Timing, gradient and slew limits, nerve stimulation, mechanical resonance, acoustic noise.
