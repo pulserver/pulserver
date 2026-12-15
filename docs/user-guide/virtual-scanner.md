@@ -52,8 +52,7 @@ received = virtual.send(
 {meth}`~pulserver.virtual.Phantom.tissue` samples the phantom as cubes of
 uniform magnetization, here 1 mm wide. Positions, semi-axes and spacing are in
 m; T1, T2 and T2′ in s. The spacing sets how closely cubes follow edges, not
-the image resolution; the cube count grows as $1/\Delta^2$ (or $1/\Delta^3$
-for a volume).
+the image resolution.
 
 {func}`~pulserver.virtual.simulate` returns one `(coils, samples)` array per
 readout, in play order, demodulated. It runs on CUDA when blochsim and
