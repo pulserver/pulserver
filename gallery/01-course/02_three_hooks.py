@@ -525,8 +525,52 @@ except ValueError as error:
 #
 # RF phases and frequencies keep Pulseq's units and sign convention
 # (:ref:`transmit-phase-convention`).
+
+# %%
+# Options and user entries
+# ------------------------
 #
+# A choice that sets what a sequence is, rather than a value tuned from scan to
+# scan, is an *option*: fat saturation on or off, a constant or an optimized
+# refocusing train. :func:`~pulserver.design.declare_option` declares one at
+# module level, before the plugin class, and returns the value the plugin is
+# loaded with. The design call loads the plugin at the option its request
+# holds, so an option reshapes the sequence function and the protocol; a
+# protocol entry cannot, because it only sets an argument.
 #
+# .. code-block:: pycon
+#
+#    >>> from pulserver.design import declare_option
+#    >>> declare_option("fat_sat", False, user=1, label="Fat saturation")
+#    False
+#    >>> declare_option("refocusing", "constant", ("constant", "optimized"), user=0, label="Refocusing")
+#    'constant'
+#
+# The console shows each option at a *user entry*. Entries are keyed by
+# :class:`~pulserver.protocol.UserKey` (the value, ``user0_value`` to
+# ``user45_value``) and :class:`~pulserver.protocol.UserNameKey` (its name):
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.protocol import UIParam, UserKey, UserNameKey
+#    >>> UserKey.USER3 is UIParam.user_value(3)
+#    True
+#    >>> f"{UserNameKey.USER3}"
+#    'user3_name'
+#
+# A sequence may also state a choice without binding an argument, such as
+# ``imaging_mode`` of a 3D sequence. :class:`~pulserver.design.StatedParam`
+# lists it among all the members of its enum, and the scanner reads it once at
+# its start. :class:`~pulserver.protocol.Excitation` is the enum of the
+# ``excitation`` choice:
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.protocol import Excitation
+#    >>> [f"{option}" for option in Excitation]
+#    ['slab', 'spsp', 'nonselective']
+
+# %%
 # Take-home
 # ---------
 #

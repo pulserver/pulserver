@@ -762,8 +762,54 @@ plt.show()
 #
 # A missing key raises ``KeyError``. Values are on the grid of the series that
 # measured them. A new map yields a new design.
+
+# %%
+# Prescan periods, saturation bands and slice packets
+# ---------------------------------------------------
 #
+# A prescan the console does not set, such as a field-map pair, repeats at a
+# period of its own. A plugin states it in its evaluation as a
+# :class:`~pulserver.design.DesignPeriod`. A scanner whose safety models find the
+# prescan over a limit asks a longer period back, which
+# :func:`~pulserver.design.design_period` reads from the limits:
 #
+# .. code-block:: pycon
+#
+#    >>> import pypulseqpp as pp
+#    >>> from pulserver.design import DesignPeriod, design_period
+#    >>> DesignPeriod("field_pair", (1, 2), 1.5)
+#    DesignPeriod(name='field_pair', subsequences=(1, 2), period=1.5)
+#    >>> design_period(pp.Opts(), "field_pair") is None
+#    True
+#
+# The console's saturation bands are protocol entries any sequence may offer.
+# :func:`~pulserver.tools.saturation_band_entries` returns them for a plugin's
+# ``protocol``, and :func:`~pulserver.tools.saturation_band_arguments` turns the
+# values into the ``sat<n>_*`` arguments of the sequence function:
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.tools import saturation_band_arguments, saturation_band_entries
+#    >>> entries = saturation_band_entries(2)
+#    >>> entries[UIParam.EXSAT_MASK].range_max
+#    3
+#    >>> console = {"exsat_mask": 1, "exsat1_loc": 0.06, "exsat1_thickness": 0.03}
+#    >>> console |= {"exsat1_normal_x": 0.0, "exsat1_normal_y": 0.0, "exsat1_normal_z": -1.0}
+#    >>> band = saturation_band_arguments(console, 1)
+#    >>> band["sat1_normal_z"], band["sat1_position"], band["sat1_thickness"]
+#    (1.0, 0.06, 0.03)
+#
+# A 2D scan plays its slices in packets. :func:`~pulserver.tools.slice_packets`
+# deals the slices round-robin into as many packets as a TR fits and returns
+# the TR each packet plays at:
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.tools import slice_packets
+#    >>> slice_packets(7, 50e-3, 12e-3, 10e-6)
+#    ([4, 3], [0.05, 0.05])
+
+# %%
 # Take-home
 # ---------
 #

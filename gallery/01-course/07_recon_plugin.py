@@ -315,8 +315,31 @@ plt.show()
 # shell above b = 0, the geometric mean of its directions (series
 # ``TRACE_SERIES``), and the ADC map of a log-linear fit (series ``ADC_SERIES``, in
 # ``ADC_UNIT`` mm²/s).
+
+# %%
+# Corrections
+# -----------
 #
+# The shipped reconstructions correct each image in three steps: a Fermi filter
+# of its k-space, gradient nonlinearity unwarping and receive-field intensity
+# correction. :class:`~pulserver.recon.Corrections` applies them to the images
+# of one stream; the header's recon parameters, or its arguments, turn a step
+# off, and ``applied()`` lists the history entries of the steps made:
 #
+# .. code-block:: pycon
+#
+#    >>> import numpy as np
+#    >>> from types import SimpleNamespace as NS
+#    >>> import pulserver.recon as recon
+#    >>> corrections = recon.Corrections(
+#    ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+#    ... )
+#    >>> corrections.filtered(np.ones((16, 16), dtype=np.complex64)).shape
+#    (16, 16)
+#    >>> corrections.applied()
+#    ['FERMI']
+
+# %%
 # Task statement
 # --------------
 #

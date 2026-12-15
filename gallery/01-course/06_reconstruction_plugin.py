@@ -647,8 +647,30 @@ plt.show()
 #
 # The phantom appears at the image centre, and the images carry the columns
 # of :math:`R` as read, phase and slice directions.
+
+# %%
+# Phantoms from BrainWeb and physiological field changes
+# ------------------------------------------------------
 #
+# :class:`~pulserver.virtual.BrainWeb` is a head phantom: BrainWeb's normal
+# brain, with in vivo relaxation times at the field strength, received by one
+# coil or several. The model is downloaded on first use. Pass it to the scan as
+# the phantom in place of the cubes above. A
+# :class:`~pulserver.virtual.PhysiologicalField` adds a field offset common to
+# the object, a sum of sinusoids of time such as respiration and the cardiac
+# cycle, so each shot's image moves along its phase encode as the field moves it:
 #
+# .. code-block:: pycon
+#
+#    >>> from pulserver.virtual import BrainWeb, PhysiologicalField
+#    >>> brain = BrainWeb(coils=2)
+#    >>> brain.coils, brain.susceptibility
+#    (2, True)
+#    >>> field = PhysiologicalField([1.5, 0.5], [4.0, 1.0], phases_rad=[0.0, 0.0])
+#    >>> round(float(field(1.0)), 3)
+#    1.5
+
+# %%
 # Task statement
 # --------------
 #

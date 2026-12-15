@@ -532,8 +532,33 @@ plt.show()
 # A later series receives the exam's maps where they apply; otherwise
 # :class:`~pulserver.recon.MissingCalibration` names each source and why it
 # failed, and the client shows it. ``required=False`` returns ``None``.
+
+# %%
+# Exam images, encoding spaces and labels
+# ---------------------------------------
 #
+# A calibration series stores an image under the exam as an
+# :class:`~pulserver.recon.ExamImage` (a B1 map, say) with the geometry it was
+# measured on. A later series reads it resampled onto its own grid with
+# ``context.b1_map.resample_to_unit(context, data)``, from the two geometries
+# alone and without registration.
 #
+# :class:`~pulserver.mrd.EncodingSpace` describes the buffer layout of one
+# encoding space of the MRD header, and
+# :func:`~pulserver.mrd.acquisition_label` reads one label of an acquisition by
+# its MRD field name, the way a gadget does:
+#
+# .. code-block:: pycon
+#
+#    >>> import pulserver.mrd as mrd
+#    >>> space = mrd.EncodingSpace(
+#    ...     index=0, coils=4, readout=64, phase_encodes=32, partitions=1,
+#    ...     loops=("slice",), loop_sizes=(2,), recon_matrix=(32, 32),
+#    ... )
+#    >>> space.shape
+#    (4, 2, 32, 64)
+
+# %%
 # Take-home
 # ---------
 #
