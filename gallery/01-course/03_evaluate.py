@@ -355,7 +355,8 @@ for repetition in validation.grad_layout.repetitions:
 #    * - Nerve stimulation
 #      - ``sequence``: the repetition with the largest gradients
 #      - checks it, and calls ``evaluate()`` again at a lower slew rate
-#        until it passes; checks the generated scan again when it converts it
+#        until it passes; at predownload, checks the whole generated scan
+#        as it converts it
 #      - sends its nerve model
 #    * - Mechanical resonance
 #      - designs within ``system``, which carries the forbidden bands: the
@@ -365,8 +366,8 @@ for repetition in validation.grad_layout.repetitions:
 #        as in bSSFP, :func:`~pulserver.tools.band_clear_design` steps a
 #        *Minimum* TR past a band
 #      - refuses the protocol when ``sequence``, repeated over two resonance
-#        windows, drives a band; checks the generated scan again when it
-#        converts it
+#        windows, drives a band; at predownload, checks the whole generated
+#        scan as it converts it
 #      - sends its forbidden bands
 #    * - Gradient heating
 #      - ``grad_layout``: the heaviest repetition of each subsequence, at
@@ -389,10 +390,10 @@ for repetition in validation.grad_layout.repetitions:
 # designed: the scanner asks again at the longer TR, and ``evaluate()``
 # designs that one. No one lengthens a TR the operator typed to clear a
 # resonance band: that protocol is refused. What ``evaluate()`` must get
-# right is the choice of repetition. A repetition lighter than the heaviest the scan plays lets
-# the preview pass a protocol the final checks refuse. Here
-# line 0 bounds every TR; lesson 5 shows the case where the heaviest echo
-# train has to be built.
+# right is the choice of repetition. A repetition lighter than the
+# heaviest the scan plays lets the preview pass a protocol that the checks
+# at predownload refuse. Here line 0 bounds every TR; lesson 5 shows the
+# case where the heaviest echo train has to be built.
 #
 # ``evaluate()`` vs ``generate()``
 # --------------------------------
