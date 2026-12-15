@@ -4,19 +4,20 @@
 [![Virtual scanner: try it](https://img.shields.io/badge/virtual%20scanner-try%20it-ffbd28)](https://pulserver.github.io/MaRGE/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ffbd28.svg)](https://github.com/pulserver/pulserver/blob/main/LICENSE)
 
+<!-- docs-start -->
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/pulserver-logo-dark.svg">
   <img src="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/pulserver-logo.svg" alt="pulserver" width="580">
 </picture></p>
 
-<p align="center"><b>pulserver is a Python framework for running [Pulseq](https://pulseq.github.io/) sequences and their reconstructions on clinical MR scanners as vendor-native sequences.</b></p>
+<p align="center"><b>pulserver is a Python framework for running <a href="https://pulseq.github.io/">Pulseq</a> sequences and their reconstructions on clinical MR scanners as vendor-native sequences.</b></p>
 
 A built-in virtual scanner runs the same plugins in simulation, without hardware.
 
 - **Documentation:** <https://pulserver.github.io/pulserver/stable/>
-- **Source code:** <https://github.com/pulserver/pulserver>
-- **Bug reports:** <https://github.com/pulserver/pulserver/issues>
-- **Try it out:** <https://pulserver.github.io/MaRGE/>
+- **Source code:** <a href="https://github.com/pulserver/pulserver"><img src="https://cdn.simpleicons.org/github/808080" alt="" height="14"> pulserver/pulserver</a>
+- **Bug reports:** <a href="https://github.com/pulserver/pulserver/issues"><img src="https://cdn.simpleicons.org/github/808080" alt="" height="14"> pulserver/pulserver#issues</a>
+- **Try it out:** [Course, lesson 1](https://pulserver.github.io/pulserver/stable/generated/gallery/01-course/01_protocol_to_image.html)
 
 ## Main features
 
