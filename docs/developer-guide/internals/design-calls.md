@@ -202,7 +202,7 @@ header and before its first acquisition ISMRMRD waveforms that describe the
 sequence chain for a signal simulation, so that every MRD writer keeps them
 with the series. Per file of the chain there is a header (`waveform_id` 1024)
 and an event list (1025), and per RF definition one waveform (1026), in the
-word layout {func}`pulserver.proxy._seqdesc.waveforms` documents. The
+word layout `pulserver.proxy._seqdesc.waveforms` documents. The
 description is not relayed back to the client.
 
 - The event list holds one row per block of one repetition: RF at the pulse

@@ -30,7 +30,7 @@ reuse and the design of record are described in
 
 | Representation | Written by | Read by |
 | --- | --- | --- |
-| Protocol block (`[Protocol]` … `[Protocol End]`) | Design calls and interpreter | Both; the grammar is in {mod}`pulserver.protocol` and `pulseg_protocol.h` |
+| Protocol block (`[Protocol]` … `[Protocol End]`) | Design calls and interpreter | Both; the grammar is in {doc}`pulserver.protocol <../../api/protocol>` and `pulseg_protocol.h` |
 | Pulseq files, binary form | pypulseqpp, in a design call | The IR conversion and the reconstruction proxy |
 | IR cache (`.pseg`) | {func}`pulserver.ir.convert` | The interpreter, through the C library in `src/c/` |
 | MRD stream | Reconstruction client; the proxy, when forwarding | The proxy and its workers |

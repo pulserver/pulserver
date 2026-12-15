@@ -256,7 +256,7 @@ def recon(self, context, branch, data):
 `what` logs the computation once at `INFO` with its time.
 
 `apps.pics` computes where the maps are. An encoding built with
-`device=context.device`, such as {func}`bartorch.linop.CartesianSense`, runs on
+`device=context.device`, such as `bartorch.linop.CartesianSense`, runs on
 the GPU and streams k-space, maps and solver vectors from the host one coil at
 a time. Non-Cartesian `apps.pics` computes where the trajectory is.
 
@@ -329,7 +329,7 @@ The shipped reconstructions read `QsmAnatomy` (`qsm`), `KSpaceFilter`,
 `GradientUnwarp`, `IntensityCorrection` and `IntensityCorrectionLevels`
 ({ref}`shipped-reconstructions`).
 
-## Diffusion tables
+## Diffusion tables in the reconstruction
 
 {func}`pulserver.mrd.diffusion_table` returns the design's table from the
 header: per volume, the b-value in s/mm² and the unit direction along the
@@ -350,11 +350,6 @@ the patient frame) and `DiffusionDirectionality`, which dcm2niix turns into
 shell above b = 0, the geometric mean of its directions (series
 `TRACE_SERIES`), and the ADC map of a log-linear fit (series `ADC_SERIES`, in
 `ADC_UNIT` mm²/s).
-
-## Logging
-
-Log with `logging.getLogger(__name__)`. Under the proxy, output goes to
-`--logfile`, stamped with time, process ID, level and logger.
 
 (offline-reconstruction)=
 ## Offline reconstruction

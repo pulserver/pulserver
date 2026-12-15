@@ -4,7 +4,7 @@ Evaluation tools on a 3D gradient echo
 ==========================================
 
 This tour writes the ``evaluate()`` of a 3D gradient echo with
-:mod:`pulserver.tools` and the layouts of :mod:`pulserver.design`, and checks
+:doc:`pulserver.tools </api/tools>` and the layouts of :doc:`pulserver.design </api/design>`, and checks
 each value against the whole scan.
 
 **Prerequisites:** lessons 2 and 3 of the :doc:`course </examples/course>`.

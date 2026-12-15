@@ -18,7 +18,7 @@ Lesson 2 of the {doc}`Course <../examples/course>` writes one.
 
 - **Lists the protocol a plugin declares: times in integer microseconds, presets as negative codes.**
 
-  Code: `pulserver design list`, {mod}`pulserver.protocol`. Tests: *every listed line matches the interpreter grammar* (`test_wire.py`); *a time is listed in integer microseconds* (`test_resolution.py`).
+  Code: `pulserver design list`, {doc}`pulserver.protocol <../api/protocol>`. Tests: *every listed line matches the interpreter grammar* (`test_wire.py`); *a time is listed in integer microseconds* (`test_resolution.py`).
 - **Fills omitted entries with their initial values.**
 
   Code: {meth}`~pulserver.design.SequencePlugin.validate`. Test: *an entry's default is the protocol's initial value in place of the app's* (`test_resolution.py`).
@@ -36,7 +36,7 @@ Lesson 2 of the {doc}`Course <../examples/course>` writes one.
   Code: {meth}`~pulserver.design.Protocol.from_wire`, {meth}`~pulserver.design.Protocol.to_wire`. Tests: *a protocol holds the values in the units of the application arguments*; *a protocol converts back to the wire values it was made from* (`test_protocol.py`).
 - **Passes the prescription (offset and rotation) through unchanged.**
 
-  Code: {mod}`pulserver.protocol`. Tests: *the prescription travels through resolution unchanged*; *a sequence plugin may not bind a prescription entry* (`test_resolution.py`).
+  Code: {doc}`pulserver.protocol <../api/protocol>`. Tests: *the prescription travels through resolution unchanged*; *a sequence plugin may not bind a prescription entry* (`test_resolution.py`).
 - **Averages repeat the main sequence, not its prescans.**
 
   Code: {class}`~pulserver.design.SequencePlugin`. Tests: *a plugin lists averages only when it declares them*; *the averages repeat the main sequence and not its prescans* (`test_sequence_plugin.py`).

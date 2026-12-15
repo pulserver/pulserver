@@ -155,17 +155,8 @@ A per-channel image of a small-angle excitation has the phase of $s^+_c$ plus
 the receive phase and a constant. A shim fitted to such maps under the model
 $\sum_c w_c\, s^+_c$ is written as $\overline{w_c}$.
 
-### Differences from PulSeg 2.1-alpha
-
-| Aspect | PulSeg 2.1-alpha | pulserver |
-| --- | --- | --- |
-| Segment boundaries | `TRID` labels (§4.2) | The {class}`~pulserver.ir.Grouping` within the repetition, and `PACK_START`/`PACK_END` |
-| `TRID` | Identifies an instance's virtual segment | Carried per block; places no boundary |
-| Periodicity | Not in the model | From pypulseqpp; encodes the stream |
-| Multishot gradient variants | Shot variants chosen by `gradient_shot_index` | Each block instance names the shape its arbitrary gradient plays |
-
 ## Examples
 
 - {doc}`../generated/gallery/01-course/04_scanner_representation`: `gre2d`
   converted.
-- {doc}`../developer-guide/internals/ir-cache`: passes, waves, playout, cache file.
+- {doc}`../developer-guide/internals/ir-cache`: passes, waves, playout, cache file, and how the model differs from PulSeg 2.1-alpha.

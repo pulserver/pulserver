@@ -3,7 +3,7 @@
 The text blocks in which the design calls and the interpreter exchange
 protocols and the RF and gradient descriptions of a protocol
 ({doc}`../../explanations/protocol`). The
-grammar is implemented in {mod}`pulserver.protocol` for the host and in
+grammar is implemented in {doc}`pulserver.protocol <../../api/protocol>` for the host and in
 `pulseg_protocol.h` for the interpreter.
 
 (rf-layout)=
@@ -95,7 +95,7 @@ repetitions that print alike sent once.
 ## Keys and values
 
 The keys of a protocol are members of the key enums of
-{mod}`pulserver.protocol`, of which `ProtocolKey` is
+{doc}`pulserver.protocol <../../api/protocol>`, of which `ProtocolKey` is
 the union. A key is a `str` that equals and hashes as its wire name, so a plain
 string indexes a mapping of keys, and a scanner sequence stores a plain string
 in `protocol` as the member it names. A {class}`~pulserver.design.Protocol`
@@ -109,7 +109,7 @@ entry's UI unit and, for a choice, the index of the chosen option.
 {meth}`~pulserver.design.Protocol.from_wire` and
 {meth}`~pulserver.design.Protocol.to_wire` are the only conversions between
 the two, and the formatting and parsing functions of
-{mod}`pulserver.protocol` are the only conversions between keys and values and
+{doc}`pulserver.protocol <../../api/protocol>` are the only conversions between keys and values and
 the text of a block. A value block that names no option of a choice is refused
 when it is parsed, and a request that names none is invalid when it is given
 to {meth}`~pulserver.design.SequencePlugin.validate` as a mapping.

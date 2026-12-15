@@ -109,6 +109,15 @@ sphinx_gallery_conf = {
 # `-W`, so the note it emits would otherwise fail it.
 suppress_warnings = ["config.cache"]
 
+# Parameter types written as prose or defaults in numpy docstrings
+# ("default=None", "array_like", "optional") and types of other projects
+# whose inventory is not mapped are not link targets.
+nitpick_ignore_regex = [
+    (r"py:class", r"default=.*"),
+    (r"py:class", r"(optional|array_like|mapping|callable|ndarray|np\.ndarray|Path|torch\.Tensor|0\.0|1\.0)"),
+    (r"py:class", r"(ismrmrd|torch)\..*"),
+]
+
 
 class _InventoryOutageFilter(logging.Filter):
     """Drop the warning intersphinx logs when it cannot fetch an inventory.

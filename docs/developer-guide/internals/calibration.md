@@ -182,7 +182,7 @@ The fields are compared in this order, and the first that differs is reported.
 Maps of the exam, measured by another series, are returned to a unit with the
 same `coils`, `noise`, `frame_of_reference` and `table_position`. On another
 position, orientation, grid or extent they are resliced onto the unit's grid
-by {func}`bartorch.tools.reslice`, which takes the transform between the grids
+by `bartorch.tools.reslice`, which takes the transform between the grids
 from the two geometries, without registration, and interpolates the real and
 imaginary parts linearly. A unit whose grid reaches outside the calibration
 volume is refused, as is one whose geometry or that of the maps does not state

@@ -26,10 +26,10 @@ recon plugin receives what a product reconstruction receives. Lesson 6 of the
   Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *a slice closes once per echo*; *only the last readout of a chain ends the measurement* (`test_enrich.py`).
 - **Describes each encoding space: full-echo readout, 2D slices as slices, navigators apart.**
 
-  Code: {mod}`pulserver.proxy`. Tests: *the header describes each encoding space*; *the encoded readout is the full echo with its oversampling* (`test_enrich.py`).
+  Code: {doc}`pulserver.proxy <../api/proxy>`. Tests: *the header describes each encoding space*; *the encoded readout is the full echo with its oversampling* (`test_enrich.py`).
 - **Centres the encoding limits on the sequence's k-space centre.**
 
-  Code: {mod}`pulserver.proxy`. Tests: *the limits centre is the centre line the sequence defines*; *the limits centre is the middle of the lines when the sequence defines none* (`test_enrich.py`).
+  Code: {doc}`pulserver.proxy <../api/proxy>`. Tests: *the limits centre is the centre line the sequence defines*; *the limits centre is the middle of the lines when the sequence defines none* (`test_enrich.py`).
 - **Sets each readout's echo sample to the design's k-space centre.**
 
   Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *the echo index is the design centre sample*; *reversed lines meet the echo at the mirrored sample* (`test_mrd_sequence.py`).
@@ -41,16 +41,16 @@ recon plugin receives what a product reconstruction receives. Lesson 6 of the
   Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *k integrated a run at a time is k integrated from the first block*; *a spin echo train keeps the k its refocusing pulses reverse* (`test_mrd_sequence.py`).
 - **Applies the field-of-view phase the scanner's offsets cannot.**
 
-  Code: {mod}`pulserver.proxy`. Tests: *a curving readout carries the phase its receiver cannot apply*; *a steady readout needs no curve* (`test_enrich.py`).
+  Code: {doc}`pulserver.proxy <../api/proxy>`. Tests: *a curving readout carries the phase its receiver cannot apply*; *a steady readout needs no curve* (`test_enrich.py`).
 - **Centres the reconstruction grid on the field of view.**
 
   Code: `SequenceTable.grid_offset_m`. Tests: *the reconstruction grid is centred half a voxel from an fft one* (`test_enrich.py`); *a point off the centre reconstructs where it was acquired* (`test_proxy.py`).
 - **Writes TR, TE, TI and flip angles into the header, measuring those the sequence does not define.**
 
-  Code: {mod}`pulserver.mrd`. Tests: *te and tr a sequence does not define are the ones pypulseqpp measures*; *the header lists every flip angle the sequence plays* (`test_mrd_sequence.py`, `test_enrich.py`).
+  Code: {doc}`pulserver.mrd <../api/mrd>`. Tests: *te and tr a sequence does not define are the ones pypulseqpp measures*; *the header lists every flip angle the sequence plays* (`test_mrd_sequence.py`, `test_enrich.py`).
 - **Refuses a stream that does not match the design.**
 
-  Code: {mod}`pulserver.proxy`. Tests: *a gap in the scan counters stops the series unreconstructed* (`test_proxy.py`); *an acquisition shorter than its row is refused* (`test_enrich.py`).
+  Code: {doc}`pulserver.proxy <../api/proxy>`. Tests: *a gap in the scan counters stops the series unreconstructed* (`test_proxy.py`); *an acquisition shorter than its row is refused* (`test_enrich.py`).
 
 :::
 

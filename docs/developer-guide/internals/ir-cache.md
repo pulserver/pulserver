@@ -545,6 +545,15 @@ pulse. The span is costed over its own duration.
 | No longer than the window | The whole subsequence |
 | Otherwise | Of the window-long spans starting at a play or ending at the subsequence's end, the one of most energy, the earliest on a tie; plays are costed by count, so unlike a gradient stretch it is not widened to whole segment instances |
 
+## Differences from PulSeg 2.1-alpha
+
+| Aspect | PulSeg 2.1-alpha | pulserver |
+| --- | --- | --- |
+| Segment boundaries | `TRID` labels (§4.2) | The {class}`~pulserver.ir.Grouping` within the repetition, and `PACK_START`/`PACK_END` |
+| `TRID` | Identifies an instance's virtual segment | Carried per block; places no boundary |
+| Periodicity | Not in the model | From pypulseqpp; encodes the stream |
+| Multishot gradient variants | Shot variants chosen by `gradient_shot_index` | Each block instance names the shape its arbitrary gradient plays |
+
 ## Cache file
 
 The cache has the name of the first sequence file with its extension replaced,

@@ -111,7 +111,7 @@ evaluation ({ref}`evaluating-a-protocol`).
 RF phases and frequencies keep Pulseq's units and sign convention
 ({ref}`transmit-phase-convention`).
 
-## Protocol resolution
+## Listing and validating a protocol
 
 {meth}`~pulserver.design.SequencePlugin.listing` is the protocol with its
 schema, as `list` replies it:
@@ -381,7 +381,7 @@ or stating an entry its options hide, is refused. Options are part of the
 design's identity. The shipped plugins' options are in {doc}`../api/zoo`.
 
 
-## Diffusion tables
+## Diffusion tables in the sequence
 
 A diffusion sequence plays a table of b-values and directions from a file.
 The console sends the table number (`UIParam.DIFFUSION_TABLE`), the largest
@@ -422,12 +422,6 @@ class Dwi(SequencePlugin):
 ```
 
 Directions are in the logical gradient frame and turn with the prescription.
-
-## Logging
-
-Log with `logging.getLogger(__name__)`. Under a warm server, a call's output
-goes to the request's `log` file, or the server's standard error
-({doc}`running`).
 
 ## See also
 

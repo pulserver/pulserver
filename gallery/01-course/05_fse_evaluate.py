@@ -122,26 +122,20 @@ plt.show()
 # Only the last two need the angles, and neither needs the fit:
 #
 # 1. **Timing and gradients: a constant train at the maximum angle.** It has
-#    as many pulses as the Busse train, of the same shape and duration, and
-#    the same gradients, so it lasts as long and plays the same gradients.
-#    Designed at the centre and edge views only, its gradients are the
+#    as many pulses as the Busse train, of the same shape and duration, so it
+#    lasts as long and plays the same gradients. Designed at the centre and edge views only, its gradients are the
 #    largest of the scan: they bound nerve stimulation and slew rate.
 # 2. **Effective TE and RF energy: the solve, without the fit.** The
-#    inverse EPG solve alone is fast. It gives the contrast-equivalent TE and
-#    the angles, whose root mean square gives the energy of a train. The fit
-#    only refines the shape of the signal, and keeps the train's RF energy
-#    within the solve's, so the solve's energy bounds what the scan plays.
+#    inverse EPG solve alone gives the contrast-equivalent TE and the angles,
+#    whose root mean square is the RF energy of a train. The fit only refines
+#    the signal's shape within that energy.
 # 3. **Gradient heating: the heaviest train.** Heating follows the gradient
-#    energy over a whole train, not its largest gradient. Every train plays
-#    the same events; only the phase-encode amplitudes differ, set by the
-#    views it reads. So a copy of the train of point 1 has its phase
-#    encodes rescaled to the views of the scan's heaviest train,
-#    the one of most phase-encode energy. The views come from the same
-#    pypulseqpp sampling and ordering functions the scan is dealt with, so
-#    no train of the scan is heavier, and nothing is added to ``fse3d``.
+#    energy of a whole train. A copy of the train of point 1 has its phase
+#    encodes rescaled to the views of the scan's heaviest train, taken from
+#    the pypulseqpp sampling and ordering functions the scan is dealt with.
 #    pulserver's tests check, for the shipped ``fse3d`` and ``mprage3d``
-#    plugins, that the stated train carries the gradient energy of the
-#    heaviest train of the generated scan.
+#    plugins, that this train carries the gradient energy of the heaviest
+#    train of the generated scan.
 #
 # The scan time is counted from the views, as in lesson 3: whole trains,
 # plus dummies.
@@ -154,7 +148,7 @@ plt.show()
 # Busse maximum angle as the flip angle. The approximations are calls of the
 # same function with different arguments.
 #
-# Two tools of :mod:`pulserver.tools` keep it short: ``edge_arguments``, the
+# Two tools of :doc:`pulserver.tools </api/tools>` keep it short: ``edge_arguments``, the
 # arguments that design only the centre and edge views of the phase- and
 # partition-encoding axes; and ``heaviest_encoding``, which rescales the phase
 # encodes of a designed train to the views of the heaviest train of the scan.

@@ -89,9 +89,9 @@ undersampled = record(2)
 # The plugin of lesson 6, with two changes:
 #
 # - :class:`~pulserver.recon.RemoveReadoutOversampling` crops each readout
-#   to 64 samples (:func:`bartorch.remove_readout_oversampling`).
-# - ``recon`` applies :func:`bartorch.ifft`, combines coils with
-#   :func:`bartorch.rss`, and returns a :class:`~pulserver.recon.ReconResult`.
+#   to 64 samples (``bartorch.remove_readout_oversampling``).
+# - ``recon`` applies ``bartorch.ifft``, combines coils with
+#   ``bartorch.rss``, and returns a :class:`~pulserver.recon.ReconResult`.
 #
 # You return pixels only; pulserver writes geometry, numbering and DICOM.
 import bartorch
@@ -133,7 +133,7 @@ fft_undersampled = reconstruct(FFT(), undersampled)
 #
 # With half the lines missing, the FFT image folds. ``pics`` fills them in
 # from coil sensitivities and a sparsity prior: coil maps by
-# :func:`bartorch.apps.nlinv_maps`, then a wavelet-regularized solve. bartorch
+# ``bartorch.apps.nlinv_maps``, then a wavelet-regularized solve. bartorch
 # takes coils, z, y, x, so a 2D slice gets ``[:, None]``. Subclassing ``FFT``
 # keeps its gadget and trigger:
 from bartorch import apps, priors

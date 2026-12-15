@@ -19,7 +19,7 @@ runs one acquisition through both on the virtual scanner.
 
 - **Answers design calls, one process per call or through a warm server.**
 
-  Code: `pulserver design`, {mod}`pulserver.host`. Tests: *a forwarded call replies as the call answered in its own process*; *a crashing plugin fails only its call* (`test_design_server.py`).
+  Code: `pulserver design`, {doc}`pulserver.host <../api/host>`. Tests: *a forwarded call replies as the call answered in its own process*; *a crashing plugin fails only its call* (`test_design_server.py`).
 - **A warm server reuses earlier replies, slew rates and pulses.**
 
   Code: `pulserver.host._memo`. Tests: *a kept validation is replied without evaluating again*; *generate starts at the slew rate another call validated* (`test_design_memo.py`).
@@ -34,7 +34,7 @@ runs one acquisition through both on the virtual scanner.
   Code: {func}`~pulserver.host.design_id`. Tests: *a design identifier is three integers a float32 holds exactly*; *a design identifier holding another identity is refused* (`test_design_service.py`).
 - **Writes a design whole, once, and never modifies it.**
 
-  Code: {mod}`pulserver.host`. Tests: *a design being written is invisible until it is whole*; *two processes designing one protocol at once store it once* (`test_design_service.py`).
+  Code: {doc}`pulserver.host <../api/host>`. Tests: *a design being written is invisible until it is whole*; *two processes designing one protocol at once store it once* (`test_design_service.py`).
 - **Keeps one design per scan and prunes whole scans, least recently used first.**
 
   Code: {class}`~pulserver.host.DesignStore`, {func}`~pulserver.host.prune`. Tests: *a design committed to a scan replaces the scan's previous design*; *pruning removes the scans unused for longest first* (`test_design_service.py`).
@@ -46,7 +46,7 @@ runs one acquisition through both on the virtual scanner.
   Code: `DesignCache`. Tests: *the least recently read design is read again when next named*; *a series naming no stored design is refused* (`test_proxy.py`).
 - **Logs each call and reconstruction, with the output of spawned processes.**
 
-  Code: {mod}`pulserver.host`. Tests: *a call naming a log file appends its outcome there* (`test_design_server.py`); *a logfile collects log output warnings and spawned children* (`test_logs.py`).
+  Code: {doc}`pulserver.host <../api/host>`. Tests: *a call naming a log file appends its outcome there* (`test_design_server.py`); *a logfile collects log output warnings and spawned children* (`test_logs.py`).
 
 :::
 
@@ -79,9 +79,9 @@ The two services and their design store.
 
 ### Design identity
 
-Only the store persists. Any change to the plugin, a package file or
-version, or the VOP file makes a new design. The identifier is the first 18
-hexadecimal digits of the identity, in three float32 fields.
+Only the store persists. Any change to the plugin, a package version or the
+VOP file makes a new design, so an identifier always names the design that was
+checked and played.
 
 ### Design store
 

@@ -227,10 +227,10 @@ dataset.close()
 #
 # 1. :class:`~pulserver.recon.Prewhiten` consumes the noise readouts and
 #    computes :math:`W` with :math:`W \Psi W^H = I` for the noise
-#    covariance :math:`\Psi` (:func:`bartorch.tools.whiten`), then applies it
+#    covariance :math:`\Psi` (``bartorch.tools.whiten``), then applies it
 #    to every readout.
 # 2. :class:`~pulserver.recon.CompressChannels` projects onto 8 virtual
-#    channels (:func:`bartorch.tools.cc`), with a basis from the readouts up
+#    channels (``bartorch.tools.cc``), with a basis from the readouts up
 #    to the k-space centre.
 # 3. :class:`~pulserver.recon.RemoveReadoutOversampling` crops to 128
 #    samples.
@@ -262,7 +262,7 @@ class Watch(recon.Gadget):
 # The recon plugin
 # ----------------
 #
-# ``recon`` estimates coil maps (:func:`bartorch.apps.nlinv_maps`) on the 8
+# ``recon`` estimates coil maps (``bartorch.apps.nlinv_maps``) on the 8
 # virtual channels and solves with ``pics``.
 import time
 
