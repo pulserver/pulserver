@@ -65,7 +65,7 @@ One repetition of three segments played N times.
 One repetition of three segments played N times.
 ```
 
-### Segmentation
+## Segmentation
 
 A {class}`~pulserver.ir.Grouping` places the boundaries within the repetition:
 

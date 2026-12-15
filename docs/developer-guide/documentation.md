@@ -10,7 +10,7 @@ this guide governs documentation type and register.
 | Type | Question | Register |
 | --- | --- | --- |
 | API reference | What exactly does this object do? | Terse and exhaustive: semantics, types, units, defaults, returns, with small object-centred examples |
-| Explanation | Why does this concept work this way? | Brief; equations, figures and tables introduced and interpreted |
+| Explanation | Why does this concept work this way? | Teaches from zero; equations, figures and tables introduced and interpreted |
 | User guide | How do I accomplish this task? | Prerequisites, a reliable procedure, non-obvious choices |
 | Gallery: Course | Which workflow teaches the core? | Sequential lessons with learning objectives and a task statement; the only place addressing the reader as "you" |
 | Gallery: Tours | What does a representative workflow show? | Concise methodological prose; objective and prerequisites; no previous/next links |
@@ -118,29 +118,16 @@ links.
 
 ## Explanation
 
-An explanation starts from the concept, introduces standard terminology
-instead of avoiding it, and states mechanisms, consequences and trade-offs
-explicitly. Layout, in order:
+An explanation teaches one concept from zero, in as much depth as the derivation needs; it is the one type that may be long. The layout follows the mri-nufft explanations. The index page is a bare toctree. A page, in order:
 
-1. **Title**, the field's name for the subject.
-2. **TL;DR**, at most three one-line bullets stating what the page establishes
-   (omitted when the page has one `##` section; landing, API and example pages
-   have none).
-3. **Opening**, two to four sentences giving the mental model.
-4. **Background**, for a reader new to the topic: the problem, the terms and
-   the physics or workflow the page relies on, in as much depth as a newcomer
-   needs. Explanations teach; they are the one type that may be long.
-5. **Capabilities**, one bold line per capability, each with a toggle naming
-   its code and the tests that hold it, in the words of the test names.
-6. **Division of responsibility**, what another layer owns: the scanner,
-   pypulseqpp, bartorch.
-7. **Method**, one figure and a few short subsections, ending with a link to
-   the page's counterpart under `internals/`.
-8. **Examples**, links to the lessons, Tours and pages that run it.
+1. **Title** naming the concept, as a textbook would: "Extended phase graphs", not "How EPG works".
+2. **Opening**, two to four sentences: the physical or numerical problem and what the page derives. Terms are defined before first use.
+3. **Sections in teaching order**: the physical picture, the definitions and notation, the model with its equations, a worked example small enough to follow by hand, extensions and limits, and the package's conventions (axes, units, signs, ranges). Every heading names a concept.
+4. **Equations** in `$$` blocks, each followed by `where:` and a bullet list defining every symbol with its unit.
+5. **Figures**, one per idea, as a light and a dark pair, with a caption that states what to see.
+6. **One `note` box** with the cross-references to the API objects and **one `tip` box** with the gallery example. Nothing else links outward from the body.
 
-Long rules, formulas, tables and derivations go to `internals/`. No fact is
-stated twice on a page, and a plot replaces the prose it would repeat. The
-explanations form one flat list.
+Third person, present tense; no "you", no signpost sentences. A derivation lives on one page only: the gallery shows use, the API states the contract, the explanation states the reason. A page that grows a second concept is split. Implementation, file layouts, tolerances and test inventories go to `internals/`; the code and tests behind each explained behaviour are in `internals/test-coverage.md`, and `tests/test_docs.py` checks that every test it cites exists.
 
 ## Prose
 
@@ -226,8 +213,8 @@ successful build shows only that the pages render.
   parameters not under study held fixed?
 - Course and Tours: does a Course lesson state its objectives and follow the
   previous one; does a Tour state its objective and prerequisites?
-- Explanation: does it follow the layout, and does every toggle name real code
-  and tests?
+- Explanation: does it follow the layout, define every symbol and carry a
+  worked example?
 - Is anything personified, narrated, promotional or worded to be noticed?
 - Would removing a sentence lose scientific, API or procedural information?
 

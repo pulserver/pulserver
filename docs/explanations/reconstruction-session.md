@@ -6,7 +6,7 @@ For every series the scanner's reconstruction client opens a connection, sends a
 
 A series is one connection in Gadgetron's MRD streaming protocol. The client sends `CONFIG`, `HEADER`, the `ACQUISITION` messages, optional `WAVEFORM` messages, then `CLOSE`. The proxy replies with `IMAGE` or `DICOM_WITHNAME` messages and `TEXT`, then `CLOSE`. A refusal is one `TEXT` message beginning `pulserver:`, which the console shows. A stream that ends without `CLOSE` is an unfinished scan, such as one stopped after its last readout, and gets nothing back.
 
-The configuration names the reconstruction plugin by name or file path, so any plugin can reconstruct any design. The header names the stored design (scan pipeline).
+The configuration names the reconstruction plugin by name or file path, so any plugin can reconstruct any design. The header names the stored design ({doc}`architecture`).
 
 ```{figure} ../_static/session.svg
 :figclass: only-light
