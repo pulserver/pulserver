@@ -48,10 +48,14 @@ div.highlight-text .copybtn {
 
 /* Body text is justified, with hyphenation to keep the word spacing even.
    Table cells and admonition titles stay left-aligned. */
-.bd-article p,
-.bd-article li {
+.bd-article p {
   text-align: justify;
   hyphens: auto;
+}
+.bd-article li,
+.bd-article li p {
+  text-align: left;
+  hyphens: manual;
 }
 .bd-article td p,
 .bd-article th p,
@@ -85,11 +89,15 @@ div.highlight-text .copybtn {
   cursor: pointer;
 }
 
-/* Body text is justified; headings, code, tables, equations and captions stay left-aligned. */
-.bd-article p,
-.bd-article li {
+/* Body paragraphs are justified; list items, headings, code, tables, equations and captions stay left-aligned. */
+.bd-article p {
   text-align: justify;
   hyphens: auto;
+}
+.bd-article li,
+.bd-article li p {
+  text-align: left;
+  hyphens: manual;
 }
 .bd-article table p,
 .bd-article table li,
