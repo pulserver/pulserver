@@ -1762,10 +1762,10 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
     """A host card blochsim carries no kernels for must never be asked to design a train."""
     import contextlib
 
-    from blochsim import _execution
+    from blochsim import sequence
 
     asked = []
-    real = _execution.execution
+    real = sequence.execution
 
     @contextlib.contextmanager
     def recording(target="auto", **kwargs):
@@ -1773,7 +1773,7 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
         with real(target, **kwargs):
             yield
 
-    monkeypatch.setattr(_execution, "execution", recording)
+    monkeypatch.setattr(sequence, "execution", recording)
     plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     plugin.generate(
         SYSTEM,

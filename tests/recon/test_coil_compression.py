@@ -733,16 +733,16 @@ def test_a_geometric_projection_of_each_readout_is_barts_geometric_ccapply():
     basis = geometric_basis_of(lines, 3)
     compression = tools.cc(
         torch.from_numpy(lines).reshape(lines.shape[0], 1, *lines.shape[1:]),
-        p=3,
-        M=True,
-        A=True,
-        G=True,
+        channels=3,
+        matrix=True,
+        all_data=True,
+        geometric=True,
     )
     bart = tools.ccapply(
         torch.from_numpy(lines).reshape(lines.shape[0], 1, *lines.shape[1:]),
         compression,
-        p=3,
-        G=True,
+        channels=3,
+        geometric=True,
     ).numpy()[:, 0]
     ours = np.stack(
         [projected_readout(lines[:, j], basis) for j in range(lines.shape[1])], 1

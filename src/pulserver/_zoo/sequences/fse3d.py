@@ -291,7 +291,7 @@ class Fse3D(SequencePlugin):
             # The fit runs on the CPU: the scanner host's card may be one
             # blochsim carries no kernels for, and a train the size of a
             # clinical protocol would cross blochsim's CUDA work threshold.
-            from blochsim._execution import execution
+            from blochsim.sequence import execution
 
             with execution("cpu"):
                 designed = fse3d(system, **args)

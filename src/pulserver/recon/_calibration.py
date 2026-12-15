@@ -842,8 +842,8 @@ def _projected(maps: np.ndarray, basis: Basis) -> np.ndarray:
     virtual = tools.ccapply(
         torch.from_numpy(np.ascontiguousarray(maps)).reshape(coils, -1, 1, 1),
         torch.from_numpy(basis.matrix).reshape(coils, coils, 1, 1, 1),
-        p=basis.n_virtual,
-        S=True,
+        channels=basis.n_virtual,
+        svd=True,
     )
     return virtual.cpu().numpy().reshape(basis.n_virtual, *maps.shape[1:])
 
@@ -863,10 +863,10 @@ def basis_of(samples: np.ndarray, n_virtual: int) -> Basis:
     samples = np.ascontiguousarray(samples, dtype=np.complex64)
     matrix = tools.cc(
         torch.from_numpy(samples).reshape(coils, -1, 1, 1),
-        p=n_virtual,
-        M=True,
-        A=True,
-        S=True,
+        channels=n_virtual,
+        matrix=True,
+        all_data=True,
+        svd=True,
     )
     matrix = matrix.cpu().numpy()[:, :, 0, 0, 0]
     return Basis(matrix, n_virtual, digest(matrix[:, :n_virtual], n_virtual))
@@ -907,7 +907,7 @@ def projected_readout(
         virtual = tools.ccapply_readout(
             torch.from_numpy(np.ascontiguousarray(data)),
             torch.from_numpy(basis.matrix),
-            p=basis.n_virtual,
+            channels=basis.n_virtual,
         )
         return virtual.numpy().astype(data.dtype, copy=False)
     matrix, reverse, on_grid = _grid_of(grid)
@@ -972,7 +972,7 @@ def projected_readouts(
             virtual = tools.ccapply_readout(
                 stacked.transpose(0, 1),
                 _on_device(basis.matrix, on),
-                p=basis.n_virtual,
+                channels=basis.n_virtual,
             ).transpose(0, 1)
         else:
             matrix, reverse, on_grid = _grid_of(grids[indices[0]])
@@ -1072,11 +1072,16 @@ def geometric_basis_of(lines: np.ndarray, n_virtual: int) -> Basis:
     calibration = torch.from_numpy(
         np.ascontiguousarray(lines, dtype=np.complex64)
     ).reshape(coils, 1, lines.shape[1], columns)
-    compression = tools.cc(calibration, p=n_virtual, M=True, A=True, G=True)
+    compression = tools.cc(
+        calibration, channels=n_virtual, matrix=True, all_data=True, geometric=True
+    )
     channels = np.zeros((coils, 1, coils, columns), dtype=np.complex64)
     channels[np.arange(coils), 0, np.arange(coils)] = 1.0
     applied = tools.ccapply(
-        torch.from_numpy(_to_kspace(channels)), compression, p=n_virtual, G=True
+        torch.from_numpy(_to_kspace(channels)),
+        compression,
+        channels=n_virtual,
+        geometric=True,
     )
     matrix = np.ascontiguousarray(
         _to_hybrid(applied.cpu().numpy())[:, 0].transpose(2, 0, 1)
