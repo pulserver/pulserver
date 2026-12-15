@@ -145,6 +145,9 @@ class GreMultiecho3D(SequencePlugin):
         ),
         UIParam.user_name(9): Description("CAIPI shift"),
         UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        # This plugin's own, above the two options at its first own entries.
+        UIParam.user_name(OWN + 2): Description("Echo CAIPI shift"),
+        UIParam.user_value(OWN + 2): IntParam("echo_shift", range_min=0, range_max=3),
     }
 
     if WAVE:

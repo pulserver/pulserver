@@ -55,7 +55,9 @@ def extremes(args: dict[str, Any], *axes: str) -> dict[str, Any]:
     elliptical sampling the views between the two axes are likewise not
     designed. The
     lattice is whole: no calibration region, partial Fourier or CAIPI shift
-    drops or moves a line of it.
+    drops or moves a line of it, and every echo reads the view's own
+    partition: the partition blip of an echo shift is smaller than the
+    flyback it plays under, so it leaves the repetition as it is.
     """
     one: dict[str, Any] = {}
     for axis in axes:
@@ -66,6 +68,8 @@ def extremes(args: dict[str, Any], *axes: str) -> dict[str, Any]:
         }
     if "caipi_shift" in args:
         one["caipi_shift"] = 0
+    if "echo_shift" in args:
+        one["echo_shift"] = 0
     if "sampling" in args:
         one["sampling"] = "lattice"
     return one

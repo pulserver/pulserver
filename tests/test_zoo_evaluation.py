@@ -292,6 +292,20 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             "undersampled",
             {"nslices": 12, "Ry": 2, "Rz": 2, "num_echoes": 3, "nx": 64, "ny": 48},
         ),
+        (
+            "gre_multiecho3d+WAVE",
+            "echo-shifted",
+            # Each echo's CAIPI lattice displaced by one partition.
+            {
+                "nslices": 12,
+                "Ry": 2,
+                "Rz": 3,
+                "num_echoes": 3,
+                "nx": 64,
+                "ny": 48,
+                "user14_value": 1,
+            },
+        ),
         ("gre_radial2d", "packets", {"nslices": 10, "TR": 40000, "nx": 64}),
         (
             "mprage3d",
