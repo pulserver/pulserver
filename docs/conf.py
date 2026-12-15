@@ -66,6 +66,8 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
     "pypulseqpp": ("https://pulserver.github.io/pypulseqpp/latest/", None),
+    "bartorch": ("https://pulserver.github.io/bartorch/latest/", None),
+    "blochsim": ("https://pulserver.github.io/blochsim/latest/", None),
 }
 
 
@@ -115,7 +117,8 @@ suppress_warnings = ["config.cache"]
 nitpick_ignore_regex = [
     (r"py:class", r"default=.*"),
     (r"py:class", r"(optional|array_like|mapping|callable|ndarray|np\.ndarray|Path|torch\.Tensor|0\.0|1\.0)"),
-    (r"py:class", r"(ismrmrd|torch)\..*"),
+    (r"py:class", r"(ismrmrd|torch|pydicom)\..*"),
+    (r"py:class", r"(StrEnum|enum\.StrEnum)"),
 ]
 
 
