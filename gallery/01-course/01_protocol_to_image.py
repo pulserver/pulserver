@@ -35,9 +35,11 @@ logging.disable(logging.WARNING)
 # scanner's calls, plays the sequence on a phantom, and reconstructs in this
 # process.
 #
-# The **system** is the hardware: field, gradient amplitude and slew rate, the
-# arguments of :class:`pypulseqpp.Opts` as the scanner sends them. The
-# **store** is the folder for finished designs.
+# The **system** is the hardware: field, gradient amplitude and slew rate, and
+# the RF, gradient, ADC and block rasters (2, 4, 2 and 4 µs on a GE scanner), the
+# arguments of :class:`pypulseqpp.Opts` as the scanner sends them
+# (:doc:`/user-guide/scanner-limits`). The **store** is the folder for finished
+# designs.
 import tempfile
 from pathlib import Path
 
@@ -47,10 +49,14 @@ from pulserver import virtual
 
 system = """[Limits]
 B0: 3.0
-max_grad: 40
+max_grad: 50
 grad_unit: mT/m
-max_slew: 150
+max_slew: 200
 slew_unit: T/m/s
+rf_raster_time: 2e-6
+grad_raster_time: 4e-6
+adc_raster_time: 2e-6
+block_duration_raster: 4e-6
 [Limits End]
 """
 store = Path(tempfile.mkdtemp())
