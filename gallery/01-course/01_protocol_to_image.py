@@ -26,6 +26,7 @@ import matplotlib.pyplot as plt
 # part of the lesson.
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
+
 # %%
 # The virtual scanner
 # -------------------

@@ -205,6 +205,118 @@ plt.show()
 # The shipped ``pics`` of lesson 1 adds prewhitening, partial Fourier,
 # asymmetric echoes and exam-wide coil maps.
 #
+
+# %%
+# Non-Cartesian data
+# ------------------
+#
+#
+# A buffer holds the trajectory beside the k-space: k along the logical x, y
+# and z axes, in 1/m. :meth:`~pulserver.recon.ReconBuffer.grid_trajectory`
+# returns it in the grid units ``bartorch.linop.NUFFT`` takes, coils as a batch
+# axis:
+#
+# .. code-block:: python
+#
+#    import torch
+#
+#    from bartorch.linop import NUFFT
+#
+#    buffer = data.data
+#    nufft = NUFFT(
+#        torch.from_numpy(buffer.grid_trajectory()),
+#        image_shape=(buffer.coils, *buffer.image_shape),
+#    )
+#    coil_images = nufft.adjoint(torch.from_numpy(buffer.kspace))
+#
+#
+# Partitions of a stack of spokes or spirals are placed by
+# ``kspace_encode_step_2`` and carry no kz. Partition ``p`` of ``n`` is kz encode
+# ``p - n // 2``. With that kz the stack is one 3D encoding that
+# ``bartorch.linop.NoncartesianSense`` solves at once when the partitions share
+# the in-plane trajectory, as ``pics_noncart`` does.
+#
+
+# %%
+# DICOM output
+# ------------
+#
+#
+# ``dicom=True`` stores pixels as 16-bit integers under one rescale per series,
+# set with ``RescaleSlope`` and ``RescaleIntercept`` (:ref:`dicom-pixel-values`):
+#
+# .. code-block:: python
+#
+#    return recon.ReconResult(
+#        image,
+#        dicom=True,
+#        attributes={"RescaleSlope": 1e-4, "RescaleIntercept": 0.0},
+#    )
+#
+#
+# A plot reaches the scanner as an RGB secondary capture, a ``(y, x, 3)`` array
+# of 0 to 255, drawn from a matplotlib figure by ``figure_rgb``:
+#
+# .. code-block:: python
+#
+#    return recon.ReconResult(
+#        recon.figure_rgb(figure),
+#        image_type="rgb",
+#        series_index=10,
+#        dicom=True,
+#        attributes={"SeriesDescription": "T1 fit"},
+#    )
+#
+#
+
+# %%
+# Recon parameters
+# ----------------
+#
+#
+# A sequence passes values to its reconstruction with
+# :func:`pulserver.design.set_recon_parameters`. The proxy copies each into the MRD
+# header as a user parameter string of the same name:
+#
+# .. code-block:: python
+#
+#    from pulserver import mrd
+#
+#    anatomy = int(float(mrd.user_parameter(context.header, "QsmAnatomy", 0)))
+#
+#
+# The shipped reconstructions read ``QsmAnatomy`` (``qsm``), ``KSpaceFilter``,
+# ``GradientUnwarp``, ``IntensityCorrection`` and ``IntensityCorrectionLevels``
+# (:ref:`shipped-reconstructions`).
+#
+
+# %%
+# Diffusion tables in the reconstruction
+# --------------------------------------
+#
+#
+# :func:`pulserver.mrd.diffusion_table` returns the design's table from the
+# header: per volume, the b-value in s/mm² and the unit direction along the
+# logical readout, phase and slice axes (zero at b = 0). Row ``i`` is
+# ``repetition`` ``i``:
+#
+# .. code-block:: python
+#
+#    from pulserver import mrd
+#
+#    b, g = mrd.diffusion_table(context.header)
+#
+#
+# DICOM results state ``DiffusionBValue``, ``DiffusionGradientOrientation`` (in
+# the patient frame) and ``DiffusionDirectionality``, which dcm2niix turns into
+# ``.bval`` and ``.bvec`` and MRtrix reads directly.
+#
+# ``epi_2d`` and ``epi_3d`` also send, per slice, a trace-weighted image of each
+# shell above b = 0, the geometric mean of its directions (series
+# ``TRACE_SERIES``), and the ADC map of a log-linear fit (series ``ADC_SERIES``, in
+# ``ADC_UNIT`` mm²/s).
+#
+#
 # Task statement
 # --------------
 #

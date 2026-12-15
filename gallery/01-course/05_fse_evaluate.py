@@ -34,6 +34,7 @@ import matplotlib.pyplot as plt
 
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
+
 # %%
 # The sequence
 # ------------
@@ -403,6 +404,7 @@ plt.show()
 # The fit lowers the angles and keeps their energy within the solve's, so the
 # SAR the scanner previews is never below what plays. The largest angle is the maximum the operator typed in both.
 #
+
 # %%
 # Exercise
 # --------
@@ -411,6 +413,92 @@ plt.show()
 # it again at the views of a full train (drop ``edge_arguments``) and compare the
 # largest gradient of the two with ``seq.waveforms()``. Which one bounds the
 # scan's nerve stimulation, and why is the cheaper one enough?
+#
+
+# %%
+# .. _plugin-options:
+#
+# Options
+# -------
+#
+#
+# An option sets what a sequence is, not a value tuned per scan. It is a
+# module constant declared with :func:`~pulserver.design.declare_option` before the
+# class, so it can shape the protocol. It travels as a user entry:
+# ``user<n>_value`` holds the index of the choice (0 or 1 for a flag),
+# ``user<n>_name`` its name and choice codes. The plugin is loaded at the options
+# of each request, and the console lists it again when an option changes. An
+# option shows or hides user entries; it never changes their meaning.
+#
+# .. code-block:: python
+#
+#    from pulserver.design import Description, FloatParam, SequencePlugin, UIParam, declare_option
+#
+#    VARIABLE_DENSITY = declare_option("variable_density", False, user=42, label="Variable density")
+#
+#
+#    class Spiral(SequencePlugin):
+#        app = spiral
+#        protocol = {...}
+#        if VARIABLE_DENSITY:
+#            protocol |= {
+#                UIParam.user_name(12): Description("Periphery undersampling"),
+#                UIParam.user_value(12): FloatParam("undersampling", range_min=1.0),
+#            }
+#
+#
+# A non-flag option has at most five choices. A request with an invalid index,
+# or stating an entry its options hide, is refused. Options are part of the
+# design's identity.
+#
+#
+
+# %%
+# Diffusion tables in the sequence
+# --------------------------------
+#
+#
+# A diffusion sequence plays a table of b-values and directions from a file.
+# The console sends the table number (``UIParam.DIFFUSION_TABLE``), the largest
+# b-value (``UIParam.DIFFUSION_BVALUES``) and the number of directions
+# (``UIParam.DIFFUSION_DIRECTIONS``). The sequence function maps the number to a
+# path with site constants and records it with
+# :func:`pypulseqpp.io.set_diffusion_table`; the proxy reads the same file for
+# the reconstruction (:ref:`offline-reconstruction`).
+#
+# .. code-block:: python
+#
+#    import os
+#
+#    import pypulseqpp as pp
+#    from pulserver.design import FloatParam, IntParam, SequencePlugin, UIParam
+#
+#    TENSOR_DIRECTORY = "/data/diffusion"
+#    TENSOR_PREFIX = "tensor"
+#    TENSOR_SUFFIX = ".dat"
+#
+#
+#    def dwi(system, table=1, b_value=1000.0, directions=30):
+#        seq = pp.Sequence(system)
+#        name = f"{TENSOR_PREFIX}{table}{TENSOR_SUFFIX}"
+#        path = os.path.join(TENSOR_DIRECTORY, name)
+#        b, g = pp.io.set_diffusion_table(seq, path, b_value, directions)
+#        for volume, (b_volume, direction) in enumerate(zip(b, g)):
+#            ...  # one volume, its REP label set to `volume`
+#        return seq
+#
+#
+#    class Dwi(SequencePlugin):
+#        app = dwi
+#        protocol = {
+#            UIParam.DIFFUSION_TABLE: IntParam("table", range_min=1),
+#            UIParam.DIFFUSION_BVALUES: FloatParam("b_value", unit="s/mm²"),
+#            UIParam.DIFFUSION_DIRECTIONS: IntParam("directions", range_min=1),
+#        }
+#
+#
+# Directions are in the logical gradient frame and turn with the prescription.
+#
 #
 # Take-home
 # ---------

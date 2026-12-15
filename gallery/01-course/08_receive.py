@@ -204,6 +204,7 @@ readouts = virtual.simulate(store / scan / design / "sequence.seq", tissue, nois
 series = work / "series.h5"
 virtual.write_series(series, scan, design, readouts)
 # sphinx_gallery_end_ignore
+
 # %%
 # Simulated series
 # ----------------
@@ -383,6 +384,154 @@ plt.show()
 #
 # Move ``RemoveReadoutOversampling`` to the front. What changes, and why
 # keep it last?
+#
+
+# %%
+# Readout gadgets
+# ---------------
+#
+#
+# Two gadgets bring readouts to the reconstruction matrix, in this order.
+# :class:`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial echo to be
+# symmetric about ``center_sample`` and marks the zeros discarded.
+# :class:`~pulserver.recon.RemoveReadoutOversampling` crops to the readout field
+# of view. A gadget states the echo it returns through ``center_sample``,
+# ``discard_pre`` and ``discard_post`` of its (copied) acquisition:
+#
+# .. code-block:: pycon
+#
+#    >>> import ismrmrd
+#    >>> acquisition = ismrmrd.Acquisition()
+#    >>> acquisition.resize(5, 2)
+#    >>> acquisition.center_sample = 1
+#    >>> full = recon.ZeroFillAsymmetricEcho()(acquisition, np.ones((2, 5), dtype=np.complex64))
+#    >>> full.shape[-1], acquisition.discard_pre, acquisition.center_sample
+#    (8, 3, 4)
+#
+#
+#
+
+# %%
+# Coil sensitivities, noise and compression
+# -----------------------------------------
+#
+#
+# :func:`~pulserver.recon.coil_maps` returns a unit's coil sensitivities, a
+# complex torch tensor ``(coils, [z,] y, x)`` on the host, estimated from
+# ``data.ref`` by the function passed, or taken from the stream or the exam
+# (:doc:`/developer-guide/internals/calibration`).
+# :class:`~pulserver.recon.Prewhiten` is a gadget,
+# :class:`~pulserver.recon.CoilCompression` a step called from ``recon``, and
+# :class:`~pulserver.recon.CompressChannels` a gadget that compresses readouts
+# on arrival. All compute with bartorch.
+#
+# .. code-block:: python
+#
+#    # recon/gre.py
+#    import torch
+#
+#    from bartorch import apps, priors
+#    from pulserver import mrd, recon
+#
+#
+#    class Pics(recon.ReconPlugin):
+#        def __init__(self):
+#            super().__init__(
+#                gadgets=[
+#                    recon.Prewhiten(),
+#                    recon.ZeroFillAsymmetricEcho(),
+#                    recon.RemoveReadoutOversampling(),
+#                ],
+#                triggers={"imaging": mrd.AcquisitionFlag.LAST_IN_SLICE},
+#            )
+#            self.compression = recon.CoilCompression(6)
+#
+#        def recon(self, context, branch, data):
+#            data = self.compression(context, data)
+#            maps = recon.coil_maps(context, data, estimate=apps.nlinv_maps)
+#            if data.data is None:  # a unit of calibration readouts only
+#                return None
+#            kspace = torch.from_numpy(data.data.kspace)
+#            image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+#            return recon.ReconResult(image.abs().numpy())
+#
+#
+#    PLUGIN = Pics()
+#
+#
+# ``Prewhiten`` whitens every readout with the stream's noise readouts, or the
+# exam's noise covariance. Without either it passes readouts unchanged and warns
+# once; ``Prewhiten(required=True)`` raises.
+#
+# ``CoilCompression(n)`` keeps ``n`` virtual channels, with one basis per slice
+# location from its first unit's calibration (or imaging) k-space;
+# ``by_slice=False`` keeps one basis per stream. Compress before requesting maps.
+#
+# ``CompressChannels(n)`` goes after ``Prewhiten`` and before ``ZeroFillAsymmetricEcho``. Its
+# basis comes from:
+#
+# - the leading calibration readouts of the first contrast, held until the first
+#   imaging readout;
+# - otherwise, for Cartesian scans, the readouts up to the k-space centre line;
+# - otherwise, with ``leading=m``, the first ``m`` readouts. Without it a
+#   non-Cartesian scan passes unchanged, for a ``CoilCompression`` step.
+#
+# Navigator and phase-reference readouts are projected with their neighbours.
+# ``batch=b`` projects up to ``b`` readouts at once on ``context.device``.
+#
+
+# %%
+# Per-series memoization
+# ----------------------
+#
+#
+# :meth:`~pulserver.recon.ReconContext.memoized` computes a value once per
+# stream and key, such as a slice's coil maps, a density compensation or an
+# encoding's largest eigenvalue. The key names what the value depends on:
+#
+# .. code-block:: python
+#
+#    def recon(self, context, branch, data):
+#        location = (data.counters.get("slice", 0), data.counters.get("set", 0))
+#        maps = context.memoized(
+#            ("maps", *location), lambda: estimate(data), what="coil maps"
+#        )
+#
+#
+# ``what`` logs the computation once at ``INFO`` with its time.
+#
+# ``apps.pics`` computes where the maps are. An encoding built with
+# ``device=context.device``, such as ``bartorch.linop.CartesianSense``, runs on the
+# GPU with the data kept on the host.
+#
+# A calibration unit (``data.data`` is ``None``) stores maps for its slice. A
+# calibration series leaves maps to the exam through
+# ``context.coil_sensitivities``; a noise series leaves its whitening with
+# :meth:`~pulserver.recon.Prewhiten.publish`:
+#
+# .. code-block:: python
+#
+#    class Calibration(recon.ReconPlugin):
+#        def recon(self, context, branch, data):
+#            recon.coil_maps(context, data, estimate=apps.nlinv_maps)
+#            context.coil_sensitivities = context.coil_maps[data.counters["slice"]]
+#
+#
+#    class Noise(recon.ReconPlugin):
+#        def __init__(self):
+#            super().__init__(gadgets=[recon.Prewhiten()])
+#
+#        def recon(self, context, branch, data):
+#            return None
+#
+#        def finish(self, context):
+#            self.gadget(recon.Prewhiten).publish()
+#
+#
+# A later series receives the exam's maps where they apply; otherwise
+# :class:`~pulserver.recon.MissingCalibration` names each source and why it
+# failed, and the client shows it. ``required=False`` returns ``None``.
+#
 #
 # Take-home
 # ---------

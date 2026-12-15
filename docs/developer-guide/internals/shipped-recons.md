@@ -1,9 +1,9 @@
 # Shipped reconstructions
 
 The ten reconstruction plugins pulserver ships, and the corrections each applies
-to its images. The table of the plugins, with the console's pairing, is in
-{doc}`../../api/zoo`; the user-facing switches are in
-{doc}`../../user-guide/reconstruction-plugins`.
+to its images. The table of the plugins, with the console's pairing, and the
+user-facing switches are in
+{doc}`../../api/zoo`.
 
 Every shipped plugin returns the values of its transform or solve, unscaled but
 for the corrections below. Each whitens its readouts with
@@ -42,7 +42,7 @@ DICOM history entry `N4`; recon parameter `IntensityCorrection`; plugin argument
 
 
 The recon parameters and plugin arguments that turn a step off are in
-{doc}`../../user-guide/reconstruction-plugins`;
+{doc}`../../api/zoo`;
 `IntensityCorrectionLevels` is four where absent.
 
 When a series starts, the log states which steps are on and why any is off, such

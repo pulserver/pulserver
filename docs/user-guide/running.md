@@ -123,6 +123,7 @@ A design that cannot be pushed replies
 interpreter gets no identifier the intake lacks. Repeating the call pushes it
 without designing again.
 
+(warm-design-server)=
 ### Warm design server
 
 ```bash
@@ -298,6 +299,28 @@ printed. The two leads are stated, not fitted.
 Plugins log with `logging.getLogger(__name__)`. Under a warm server a call's
 output goes to the request's `log` file or the server's standard error; under
 the proxy, to `--logfile`, stamped with time, process ID, level and logger.
+
+(site-packages)=
+## Site packages
+
+Install a local wheel into the site library:
+
+```bash
+pulserver site --root /path/to/site/lib install ./my_qsm-1.2-py3-none-any.whl
+```
+
+`PULSERVER_SITE_PACKAGES` names the library; `pulserver site path` prints it.
+It takes precedence over the managed packages for plugins, reconstruction
+workers and replay. Restart the services after a change.
+
+Check a plugin's requirements on each computer that runs it:
+
+```bash
+pulserver site check --plugin /path/to/recon50.py
+```
+
+Requirement declarations, wheel checks and provenance:
+{doc}`../developer-guide/internals/site-packages`.
 
 ## See also
 

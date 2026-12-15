@@ -19,6 +19,7 @@ Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`.
 
 # sphinx_gallery_start_ignore
 # sphinx_gallery_end_ignore
+
 # %%
 # The whole scan
 # --------------

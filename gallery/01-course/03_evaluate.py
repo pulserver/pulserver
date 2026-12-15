@@ -26,6 +26,7 @@ import matplotlib.pyplot as plt
 # validate logs a refused request with its traceback; the page prints the reply.
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
+
 # %%
 # The plugin from lesson 2
 # ------------------------
@@ -491,6 +492,277 @@ plt.show()
 # .. raw:: html
 #
 #    </details>
+#
+
+# %%
+# Listing and validating a protocol
+# ---------------------------------
+#
+#
+# :meth:`~pulserver.design.SequencePlugin.listing` is the protocol with its
+# schema, as ``list`` replies it:
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.protocol import format_listing
+#    >>> print(format_listing(Gre2D().listing()), end="")
+#    [Protocol]
+#    TE: int|dropdown|8000|1000|80000|10|us|-2
+#    TR: int|dropdown|250000|1000|5000000|1|us|-1
+#    fov: float|typein|220.0|50.0|500.0|1.0|mm
+#    nx: int|typein|128|32|512|2|
+#    nex: float|typein|1.0|1.0|16.0|1.0|
+#    swap_phase_freq: bool|true
+#    fov_offset_x: float|off|0.0|-1000.0|1000.0|0.1|mm
+#    fov_offset_y: float|off|0.0|-1000.0|1000.0|0.1|mm
+#    fov_offset_z: float|off|0.0|-1000.0|1000.0|0.1|mm
+#    fov_rotation_11: float|off|1.0|-1.0|1.0|1e-06|
+#    fov_rotation_12: float|off|0.0|-1.0|1.0|1e-06|
+#    fov_rotation_13: float|off|0.0|-1.0|1.0|1e-06|
+#    fov_rotation_21: float|off|0.0|-1.0|1.0|1e-06|
+#    fov_rotation_22: float|off|1.0|-1.0|1.0|1e-06|
+#    fov_rotation_23: float|off|0.0|-1.0|1.0|1e-06|
+#    fov_rotation_31: float|off|0.0|-1.0|1.0|1e-06|
+#    fov_rotation_32: float|off|0.0|-1.0|1.0|1e-06|
+#    fov_rotation_33: float|off|1.0|-1.0|1.0|1e-06|
+#    [Protocol End]
+#
+#
+#
+# The last twelve entries are the prescription, filled by the interpreter: the
+# field-of-view offset in mm and the logical-to-physical rotation
+# (:doc:`/explanations/protocol`). A plugin cannot bind them.
+#
+# ``nex`` is the number of averages. With ``UIParam.NEX: AveragesParam()``
+# (:class:`~pulserver.design.AveragesParam`), the main sequence plays that many
+# times, numbered by ``AVG``, and the scan time counts each. A plugin that binds
+# ``nex`` to an argument, as ``PulseAcquire`` does, plays its averages itself.
+#
+# ``swap_phase_freq`` is the console's phase/frequency swap, listed by every
+# plugin. It enters the prescription rotation; the design stays in its logical
+# frame. A plugin binds no argument to it.
+#
+# :meth:`~pulserver.design.SequencePlugin.validate` evaluates a request and
+# returns the protocol the design plays; omitted entries keep their initial
+# values. The default evaluation accepts the request unchanged, preset included,
+# with no scan time:
+#
+# .. code-block:: pycon
+#
+#    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+#    >>> reply = Gre2D().validate(system, {"TE": TEPreset.MINIMUM, "nx": 96})
+#    >>> reply.valid, reply.duration, reply.info
+#    (True, None, '')
+#    >>> reply.values["TE"] is TEPreset.MINIMUM, reply.values["nx"]
+#    (True, 96)
+#
+#
+#
+# An evaluation that designs the sequence states the achieved values. The ``TE``
+# and ``TR`` definitions record them; :func:`pypulseqpp.sequences.chain_duration` sums a
+# chain's durations:
+#
+# .. code-block:: pycon
+#
+#    >>> from pypulseqpp import sequences
+#    >>> from pulserver.design import Evaluation
+#    >>> class Resolved(Gre2D):
+#    ...     def evaluate(self, system, protocol):
+#    ...         seq = self.app(system, **protocol.arguments)
+#    ...         achieved = {UIParam.TE: seq.definitions["TE"][0],
+#    ...                     UIParam.TR: seq.definitions["TR"][0]}
+#    ...         return Evaluation(protocol.replace(achieved), sequences.chain_duration(seq))
+#    >>> reply = Resolved().validate(system, {"TE": TEPreset.MINIMUM, "nx": 96})
+#    >>> reply.valid, round(reply.duration, 3), reply.info
+#    (True, 41.0, '')
+#    >>> {name: reply.values[name] for name in ("TE", "TR", "fov", "nx")}
+#    {'TE': 3080, 'TR': 250000, 'fov': 220.0, 'nx': 96}
+#
+#
+#
+# The preset resolves to the shortest echo time. Values are rounded to the
+# scanner's precision, so a resolved protocol resolves to itself. A rejected
+# protocol is invalid, with the error message as ``info``:
+#
+# .. code-block:: pycon
+#
+#    >>> reply = Resolved().validate(system, {"TE": 1000})
+#    >>> reply.valid, reply.info
+#    (False, 'the requested TE of 1.000 ms is shorter than the 3.400 ms this readout can achieve')
+#
+#
+#
+# ``duration`` is the scan time in seconds; ``0.0`` means unknown (``None`` in the
+# reply).
+#
+# :meth:`~pulserver.design.SequencePlugin.design` writes the design as signed
+# binary Pulseq, prescans first, starting at ``sequence.seq``, and returns the
+# paths. ``generate`` then converts and stores it
+# (:doc:`/explanations/architecture`).
+#
+
+# %%
+# .. _evaluating-a-protocol:
+#
+# Protocol evaluation
+# -------------------
+#
+#
+# :meth:`~pulserver.design.SequencePlugin.evaluate` takes the scanner limits
+# and the requested :class:`~pulserver.design.Protocol`, in SI arguments, and
+# returns an :class:`~pulserver.design.Evaluation`: the achieved protocol, the
+# scan time in seconds, a note, and optionally the RF layout
+# (:ref:`stating-the-rf-layout`) and display figures such as echo spacing, pixel
+# bandwidth and frame time (:ref:`display-block`). ``None`` accepts the protocol;
+# an exception rejects it:
+#
+# .. code-block:: pycon
+#
+#    >>> class Timed(PulseAcquire):
+#    ...     def evaluate(self, system, protocol):
+#    ...         if protocol[UIParam.TR] < 12e-3:
+#    ...             raise ValueError("the TR is shorter than the pulse and the readout")
+#    ...         scan_time = protocol[UIParam.NEX] * protocol[UIParam.TR]
+#    ...         return Evaluation(protocol, scan_time, "256 samples per average")
+#    >>> reply = Timed().validate(system, {"TR": 50000, "nex": 4})
+#    >>> reply.valid, reply.duration, reply.info
+#    (True, 0.2, '256 samples per average')
+#    >>> reply = Timed().validate(system, {"TR": 10000})
+#    >>> reply.valid, reply.info
+#    (False, 'the TR is shorter than the pulse and the readout')
+#
+#
+#
+# The default evaluation does not call the sequence function, so an
+# unrealizable protocol fails only at ``generate``. An ``evaluate`` that builds the
+# design rejects it while the operator edits.
+#
+# The console waits for every evaluation. ``evaluate`` therefore designs one
+# repetition, states the scan time and an RF upper bound, and leaves fits,
+# optimizations and the whole scan to ``generate``.
+#
+# ``ValueError`` and ``AssertionError`` (raised by pypulseqpp and PyPulseq for
+# unrealizable events or timing) reject the protocol with their message as
+# ``info``. Any other exception rejects it naming only its type, such as
+# ``TypeError in Timed.evaluate``, and is logged with its traceback. An undeclared
+# entry or an option a choice does not offer is rejected too.
+#
+# An evaluation may return a representative ``sequence``: the repetitions with the
+# largest gradients, such as the k-space edges. Nerve stimulation and slew rate
+# are checked on it, and the slew rate lowered as ``generate`` does
+# (:ref:`slew-rate-search`). With
+# :attr:`~pulserver.design.SequencePlugin.strict_limits` set, a design past a
+# limit is refused instead.
+#
+# :meth:`~pulserver.design.SequencePlugin.generate` calls the sequence function
+# by default; override it to build the sequence another way. Do not override
+# ``validate`` or ``design``.
+#
+
+# %%
+# .. _stating-the-rf-layout:
+#
+# RF layout
+# ---------
+#
+#
+# An evaluation may state the RF instances of one TR, from which the scanner
+# costs the RF before the design. :meth:`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>`
+# takes them from a one-TR sequence (:meth:`pypulseqpp.Sequence.rf_instances`).
+# ``period`` is the TR in seconds, the sequence duration by default:
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.design import RfLayout
+#    >>> class Costed(PulseAcquire):
+#    ...     def evaluate(self, system, protocol):
+#    ...         one_tr = pulse_acquire(system, **(protocol.arguments | {"averages": 1}))
+#    ...         layout = RfLayout.from_sequence(one_tr)
+#    ...         scan_time = protocol[UIParam.NEX] * protocol[UIParam.TR]
+#    ...         return Evaluation(protocol, scan_time, rf_layout=layout)
+#    >>> reply = Costed().validate(system, {"nex": 4})
+#    >>> reply.rf_layout.period
+#    0.1
+#    >>> reply.rf_layout.instances.definition.tolist()
+#    [0]
+#
+#
+#
+# For a sequence shorter than the TR, pass it: ``RfLayout.from_sequence(seq, period=tr)``.
+# The layout is optional; the scanner checks the stored design in any case.
+#
+
+# %%
+# .. _stating-the-gradient-layout:
+#
+# Gradient layout
+# ---------------
+#
+#
+# An evaluation may state its gradients, from which the scanner costs heating
+# before the design. A :class:`~pulserver.design.GradLayout` holds one
+# :class:`~pulserver.design.GradRepetition` per subsequence: the repetition of
+# most gradient energy, how often a period plays it, and the period. A period of
+# ``groups`` groups of ``copies`` repetitions closed by a wait, such as 3D EPI
+# shots, is costed per group.
+# :meth:`GradRepetition.from_sequence <pulserver.design.GradRepetition.from_sequence>` finds the
+# repetition in a designed sequence. The ``main`` repetition's period is the
+# evaluated TR; others use the design's own period:
+#
+# .. code-block:: pycon
+#
+#    >>> from pulserver.design import GradLayout, GradRepetition
+#    >>> class Heated(Gre2D):
+#    ...     def evaluate(self, system, protocol):
+#    ...         seq = self.app(system, **protocol.arguments)
+#    ...         tr = seq.definitions["TR"][0]
+#    ...         main = GradRepetition.from_sequence(seq, "main", period=tr)
+#    ...         return Evaluation(protocol.replace({UIParam.TR: tr}),
+#    ...                           sequences.chain_duration(seq), grad_layout=GradLayout((main,)))
+#    >>> reply = Heated().validate(system, {"nx": 96})
+#    >>> (main,) = reply.grad_layout.repetitions
+#    >>> main.name, round(main.period, 6), main.copies, main.groups
+#    ('main', 0.25, 1, 1)
+#
+#
+#
+# Over the heating limit, the scanner raises the minimum TR for ``main``, or
+# lowers ``design_max_grad`` for another repetition; the plugin needs no code for
+# it (:ref:`scanner-limits`). The layout is optional; the scanner checks the
+# stored design in any case.
+#
+
+# %%
+# .. _exam-cache:
+#
+# Exam cache
+# ----------
+#
+#
+# An ``evaluate`` or ``generate`` with an ``exam`` argument receives the exam cache
+# directory (``--exam``) and reads what the exam's reconstructions stored, such as
+# ``b0_map``, ``b1_map`` or ``coil_sensitivities``, with
+# :func:`~pulserver.design.load_exam`. Without an exam the argument is not
+# passed:
+#
+# .. code-block:: python
+#
+#    from pulserver.design import Evaluation, SequencePlugin, load_exam
+#
+#
+#    class Shimmed(SequencePlugin):
+#        app = pulse_acquire
+#
+#        def evaluate(self, system, protocol, exam=None):
+#            if exam is None:
+#                return Evaluation(protocol, 0.0, "no B0 map")
+#            b0_map = load_exam(exam)["b0_map"]
+#            return Evaluation(protocol, 0.0, f"B0 map {tuple(b0_map.shape)}")
+#
+#
+# A missing key raises ``KeyError``. Values are on the grid of the series that
+# measured them. A new map yields a new design.
+#
 #
 # Take-home
 # ---------

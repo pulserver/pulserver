@@ -32,6 +32,7 @@ import matplotlib.pyplot as plt
 # validate logs a refused request with its traceback; the page prints the reply.
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
+
 # %%
 # The sequence
 # ------------
@@ -400,6 +401,131 @@ except ValueError as error:
 #        protocol = {...}
 #
 #        def generate(self, system, protocol): ...
+#
+
+# %%
+# Protocol entries
+# ----------------
+#
+#
+# ``protocol`` maps scanner parameters (``ProtocolKey`` members;
+# :class:`~pulserver.protocol.UIParam` for the UI controls) to entries, each
+# naming the keyword argument it sets. A plain string is accepted; an unknown
+# name is refused when the class is defined.
+#
+# .. code-block:: pycon
+#
+#    >>> from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
+#    >>> from pulserver.design import (AveragesParam, FloatParam, IntParam, SequencePlugin,
+#    ...                               TEPreset, TimeParam, TRPreset, UIParam)
+#    >>> class Gre2D(SequencePlugin):
+#    ...     app = gre2d
+#    ...     protocol = {
+#    ...         UIParam.TE: TimeParam("te", range_min=1000, range_max=80000, range_incr=10,
+#    ...                         presets={TEPreset.MINIMUM: None}),
+#    ...         UIParam.TR: TimeParam("tr", range_min=1000, range_max=5_000_000,
+#    ...                         presets={TRPreset.MINIMUM: None}),
+#    ...         UIParam.FOV: FloatParam("fov_x", unit="mm", scale=1e-3,
+#    ...                           range_min=50.0, range_max=500.0),
+#    ...         UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
+#    ...         UIParam.NEX: AveragesParam(),
+#    ...     }
+#
+#
+#
+# .. list-table::
+#    :header-rows: 1
+#
+#    * - Entry
+#      - UI
+#      - Argument
+#    * - :class:`~pulserver.design.TimeParam`
+#      - integer µs, with presets
+#      - s
+#    * - :class:`~pulserver.design.FloatParam`
+#      - the argument divided by ``scale``, in ``unit``
+#      - as the sequence function takes it
+#    * - :class:`~pulserver.design.IntParam`
+#      - integer
+#      - integer
+#    * - :class:`~pulserver.design.BoolParam`
+#      - checkbox
+#      - boolean
+#    * - :class:`~pulserver.design.ChoiceParam`
+#      - dropdown
+#      - the chosen member of a ``StrEnum``
+#    * - :class:`~pulserver.design.ConfigParam`
+#      - not shown
+#      - none; a value declared to the interpreter
+#    * - :class:`~pulserver.design.Description`
+#      - read-only text
+#      - none
+#    * - ``OptionParam``
+#      - integer, the index of the option's choice (:ref:`plugin-options`)
+#      - none; :func:`~pulserver.design.declare_option` declares it
+#
+#
+# The four string-list parameters take
+# :class:`~pulserver.protocol.SequenceType`,
+# :class:`~pulserver.protocol.ImagingMode`,
+# :class:`~pulserver.protocol.PreparationType` and
+# :class:`~pulserver.protocol.TriggerType` as ``choices``:
+# ``ChoiceParam("mode", ImagingMode)``. The argument receives the member, a ``str``.
+#
+# A preset is a negative value sent in place of a time.
+# ``{TEPreset.MINIMUM: None}`` passes ``None``: the shortest echo time. An entry's
+# ``default``, in UI units, replaces the function's default as the initial value;
+# ``default=TEPreset.MINIMUM`` gives an initial protocol that weaker gradients can
+# play.
+#
+# The plugin names no reconstruction; the reconstruction client does
+# (:ref:`offline-reconstruction`).
+#
+
+# %%
+# .. _sequence-functions:
+#
+# Sequence functions
+# ------------------
+#
+#
+# A sequence function takes the scanner limits, a :class:`pypulseqpp.Opts`,
+# and one keyword argument per ``protocol`` entry, and returns a
+# :class:`pypulseqpp.Sequence`, or a list of them: prescans first, main sequence
+# last, chained by ``NextSequence``. Initial values are the signature's defaults,
+# so a :func:`functools.partial` works too. The function is called by
+# :meth:`~pulserver.design.SequencePlugin.generate`, not by the default
+# evaluation (:ref:`evaluating-a-protocol`).
+#
+# .. code-block:: pycon
+#
+#    >>> import numpy as np
+#    >>> import pypulseqpp as pp
+#    >>> def pulse_acquire(system, flip=90.0, tr=100e-3, averages=8):
+#    ...     seq = pp.Sequence(system)
+#    ...     rf = pp.make_block_pulse(np.deg2rad(flip), duration=1e-3, system=system)
+#    ...     adc = pp.make_adc(256, duration=10e-3, system=system)
+#    ...     for _ in range(averages):
+#    ...         seq.add_block(rf)
+#    ...         seq.add_block(adc)
+#    ...         seq.add_block(pp.make_delay(tr - 11e-3))
+#    ...     return seq
+#    >>> class PulseAcquire(SequencePlugin):
+#    ...     app = pulse_acquire
+#    ...     protocol = {
+#    ...         UIParam.FLIP: FloatParam("flip", unit="deg", range_min=1.0, range_max=180.0),
+#    ...         UIParam.TR: TimeParam("tr", range_min=20000, range_max=5_000_000),
+#    ...         UIParam.NEX: IntParam("averages", range_min=1, range_max=64),
+#    ...     }
+#    >>> listing = PulseAcquire().listing()
+#    >>> {key.value: listing[key].value for key in PulseAcquire.protocol}
+#    {'flip': 90.0, 'TR': 100000, 'nex': 8, 'swap_phase_freq': True}
+#
+#
+#
+# RF phases and frequencies keep Pulseq's units and sign convention
+# (:ref:`transmit-phase-convention`).
+#
 #
 # Take-home
 # ---------

@@ -87,7 +87,7 @@ field-of-view offset and rotation leave a band where it was placed.
 
 Choices that set what a sequence is, rather than a value tuned from scan to
 scan, are options declared with {func}`~pulserver.design.declare_option`
-({doc}`../user-guide/scanner-sequences`). The shipped plugins declare their
+({ref}`plugin-options`). The shipped plugins declare their
 shared options at `user36` to `user44`, each at the same user entry in every
 plugin. An option one plugin alone has takes one of its own entries, from
 `user12`; `user45` reaches no console entry on a GE scanner.
@@ -201,3 +201,37 @@ next trigger. No timing re-acquires a rejected beat.
 ../generated/plugins/recon/pics_wave
 ../generated/plugins/recon/qsm
 ```
+
+## Reconstruction corrections
+
+A client names one, such
+as `pics_noncart`, with no file.
+
+Each corrects every image in three steps, in this order. A recon parameter of
+0, `off`, `false` or `no` turns a step off; any other number, `on`, `true` or
+`yes` turns it on; otherwise the plugin argument decides (default on).
+
+| Correction | Recon parameter | Argument |
+| --- | --- | --- |
+| Fermi filter | `KSpaceFilter` | `kspace_filter` |
+| Gradient nonlinearity | `GradientUnwarp` | `gradient_unwarp` |
+| Receive-field (N4) intensity correction | `IntensityCorrection` | `intensity_correction` |
+
+`IntensityCorrectionLevels` sets the receive-field fitting levels. For vial
+phantoms whose intensity ratios matter, use 2, or `IntensityCorrection` 0:
+
+```python
+from pulserver.design import set_recon_parameters
+
+set_recon_parameters(seq, IntensityCorrectionLevels=2)
+```
+
+A site turns a step off with the plugin argument:
+
+```python
+from pulserver.recon.handlers.pics import PicsRecon
+
+PLUGIN = PicsRecon(intensity_correction=False)
+```
+
+Methods: {doc}`../developer-guide/internals/shipped-recons`.

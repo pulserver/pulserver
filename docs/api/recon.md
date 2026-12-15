@@ -13,7 +13,7 @@ of the reconstruction proxy, over an ISMRMRD HDF5 file
 ({meth}`ReconPlugin.reconstruct_file`) and over an assembled
 {class}`~pulserver.mrd.AcquisitionBucket` (calling the instance). The plugin
 reconstructs one unit of readouts at a time, as {class}`ReconData`. Writing one
-is described in {doc}`../user-guide/reconstruction-plugins`. The image a
+is described in {ref}`the course <offline-reconstruction>`. The image a
 {class}`ReconResult` becomes takes its geometry from its unit and its values
 from its array, as {doc}`../explanations/reconstruction` states. Coil
 sensitivity maps, noise prewhitening and coil compression are the subject of

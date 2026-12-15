@@ -136,5 +136,5 @@ failed ({doc}`../developer-guide/internals/calibration`).
 ## Examples
 
 - {doc}`../generated/gallery/01-course/07_recon_plugin`: a plugin over the units of `gre2d`.
-- {doc}`../user-guide/reconstruction-plugins`: writing a plugin, with prewhitening, compression and maps.
+- {ref}`Course, lesson 6 <offline-reconstruction>`: writing a reconstruction plugin.
 - {doc}`../api/recon`: the plugin interface.

@@ -124,6 +124,6 @@ so a resolved protocol sent back gives the same design ({doc}`architecture`).
 ## Examples
 
 * {doc}`../generated/gallery/01-course/02_three_hooks` and {doc}`../generated/gallery/01-course/03_evaluate`: a plugin and its `evaluate`.
-* {doc}`../user-guide/scanner-sequences`: writing a sequence plugin.
+* {ref}`Course, lesson 2 <sequence-functions>`: writing a sequence plugin.
 * {doc}`../api/design`, {doc}`../api/protocol`: the interface and the entries.
 * {doc}`/generated/gallery/02-tours/01_evaluation_tools`: the evaluation tools on a 3D gradient echo.

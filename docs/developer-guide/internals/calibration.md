@@ -225,10 +225,10 @@ basis in force when they are estimated. The whitening, the compression basis
 and the estimate are bartorch's (`tools.whiten`, `tools.cc` and `tools.ccapply`,
 and the estimate the plugin names, such as `apps.nlinv_maps`); the interfaces
 above hold their results, compare them and route them between units and series.
-{doc}`../../user-guide/reconstruction-plugins` shows the calls.
+The course lessons on reconstruction plugins show the calls.
 
 ## See also
 
-* {doc}`../../user-guide/reconstruction-plugins` — requesting maps, prewhitening and compressing in a plugin.
+* {ref}`offline-reconstruction` — requesting maps, prewhitening and compressing in a plugin.
 * {doc}`../../explanations/reconstruction` — units, the exam cache and workers.
 * {doc}`../../api/recon` — the interfaces named above.
