@@ -119,8 +119,8 @@ def test_a_scanner_sequence_refuses_a_name_the_interpreter_does_not_know():
 def test_a_scanner_sequence_stores_its_entries_under_key_members():
     class Keyed(SequencePlugin):
         protocol = {
-            UIParam.NX: TypeInInt("n_x"),
-            UserKey.USER0: TypeInInt("n_y", description="Lines"),
+            UIParam.NX: TypeInInt("n_x", default=128),
+            UserKey.USER0: TypeInInt("n_y", default=128, description="Lines"),
         }
 
     # swap_phase_freq, which every plugin lists, follows the declared entries.
@@ -131,12 +131,12 @@ def test_a_scanner_sequence_stores_its_entries_under_key_members():
 def test_a_plain_string_naming_an_entry_is_stored_as_its_member():
     class Plain(SequencePlugin):
         protocol = {
-            "nx": TypeInInt("n_x"),
-            "user0_value": TypeInInt("n_y", description="Lines"),
+            "nx": TypeInInt("n_x", default=128),
+            "user0_value": TypeInInt("n_y", default=128, description="Lines"),
         }
 
     assert [type(key) for key in Plain.protocol] == [IntKey, UserKey, BoolKey]
-    assert Plain.protocol[IntKey.NX] == TypeInInt("n_x")
+    assert Plain.protocol[IntKey.NX] == TypeInInt("n_x", default=128)
 
 
 @pytest.fixture(scope="module")
