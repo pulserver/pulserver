@@ -16,21 +16,24 @@ from pypulseqpp.sequences.sequence.mprage3D_sequence import (
 )
 
 from pulserver.design import (
-    AveragesParam,
-    ChoiceParam,
-    Description,
+    Dropdown,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    declare_option,
+    TypeInFloat,
+    TypeInInt,
 )
-from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import (
+    Excitation,
+    ImagingMode,
+    TEPreset,
+    TRPreset,
+    UIParam,
+    UserKey,
+)
 from pulserver.tools import (
     achieved_values,
     edge_arguments,
@@ -38,56 +41,57 @@ from pulserver.tools import (
     pixel_bandwidth,
 )
 
-#: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
-#: during each readout, the calibration region acquired first without them;
-#: adds their amplitude and cycles as user entries.
-WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
-
-#: Order of the views in the trains: ``"radial"``, angular wedges of the
-#: CAIPIRINHA lattice read centre-out, or ``"shuffling"``, Poisson-disc views
-#: in random order for a time-resolved reconstruction.
-ORDERING = declare_option(
-    "ordering",
-    "radial",
-    choices=tuple(choice.value for choice in Ordering),
-    user=39,
-    label="View order",
-)
+#: Order of the views in the trains, by the value of the ``ordering`` option:
+#: ``"radial"``, angular wedges of the CAIPIRINHA lattice read centre-out, or
+#: ``"shuffling"``, Poisson-disc views in random order for a time-resolved
+#: reconstruction.
+ORDERINGS = tuple(choice.value for choice in Ordering)
 
 
 class Mprage3D(SequencePlugin):
     app = mprage3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
-        ),
-        UIParam.FLIP: FloatParam(
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+        UIParam.TE: DropdownFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=100_000,
-            range_max=20_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=100.0,
+            range_max=20000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.PREP_TIME: TimeParam("ti", range_min=50_000, range_max=5_000_000),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.PREP_TIME: TypeInFloat(
+            "ti",
+            unit="ms",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=5000.0,
+        ),
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.PHASE_FOV: FloatParam(
+        UIParam.PHASE_FOV: TypeInFloat(
             "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_z", range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             default=1.0,
             unit="mm",
@@ -96,43 +100,82 @@ class Mprage3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans"),
-        UIParam.user_value(0): IntParam("n_dummy", range_max=4096),
-        UIParam.user_name(1): Description("Partial echo"),
-        UIParam.user_value(1): FloatParam(
-            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UserKey.USER0: TypeInInt("n_dummy", range_max=4096, description="Dummy scans"),
+        UserKey.USER1: TypeInFloat(
+            "partial_fourier_x",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial echo",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: TypeInFloat(
+            "partial_fourier_y",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER3: TypeInFloat(
+            "partial_fourier_z",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER4: TypeInInt(
+            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
         ),
-        UIParam.user_name(7): Description("Line spacing (inner TR), 0 the shortest"),
-        UIParam.user_value(7): FloatParam(
-            "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
+        UserKey.USER5: TypeInInt(
+            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
         ),
-        UIParam.user_name(9): Description("CAIPI shift"),
-        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
-        UIParam.NEX: AveragesParam(),
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UserKey.USER7: TypeInFloat(
+            "esp",
+            default=0.0,
+            unit="ms",
+            scale=0.001,
+            range_max=100.0,
+            range_incr=0.01,
+            description="Line spacing (inner TR), 0 the shortest",
+        ),
+        UserKey.USER9: TypeInInt(
+            "caipi_shift", range_min=0, range_max=3, description="CAIPI shift"
+        ),
+        # Wave-CAIPI plays sinusoidal gradients on the phase- and
+        # partition-encoding axes during each readout, the calibration region
+        # acquired first without them; it adds their amplitude and cycles as
+        # user entries.
+        UserKey.USER37: TypeInInt(
+            "wave",
+            range_min=0,
+            range_max=1,
+            default=0,
+            reload=True,
+            description="Wave-CAIPI: 0 off, 1 on",
+        ),
+        UserKey.USER39: TypeInInt(
+            "ordering",
+            range_min=0,
+            range_max=len(ORDERINGS) - 1,
+            default=0,
+            reload=True,
+            description="View order: 0 radial, 1 shuffling",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
-    if WAVE:
-        protocol |= {
-            UIParam.user_name(10): Description("Wave amplitude"),
-            UIParam.user_value(10): FloatParam(
+    def protocol_entries(self, options):
+        entries = dict(self.protocol)
+        if options["wave"]:
+            entries[UserKey.USER10] = TypeInFloat(
                 "wave_amplitude",
                 unit="mT/m",
                 scale=0.001,
@@ -140,12 +183,16 @@ class Mprage3D(SequencePlugin):
                 range_max=40.0,
                 range_incr=0.1,
                 default=6.0,
-            ),
-            UIParam.user_name(11): Description("Wave cycles"),
-            UIParam.user_value(11): IntParam(
-                "wave_cycles", range_min=1, range_max=32, default=8
-            ),
-        }
+                description="Wave amplitude",
+            )
+            entries[UserKey.USER11] = TypeInInt(
+                "wave_cycles",
+                range_min=1,
+                range_max=32,
+                default=8,
+                description="Wave cycles",
+            )
+        return entries
 
     def evaluate(self, system, protocol):
         # A TR is one inversion shot: the inversion, then a train of one
@@ -156,7 +203,7 @@ class Mprage3D(SequencePlugin):
         # partition's lattice without calibration fills exactly one train.
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        args["ordering"] = ORDERING
+        args["ordering"] = ORDERINGS[self.options["ordering"]]
         if args["esp"] == 0:
             args["esp"] = None
         length = math.ceil(args["n_y"] / args["ry"])
@@ -171,21 +218,22 @@ class Mprage3D(SequencePlugin):
             train_length=length,
         )
         trains = math.ceil((calibrating + imaging) / length)
-        references = math.ceil(calibrating / length) if WAVE else 0
-        one = {
-            "n_dummy": 0,
-            "ordering": "radial",
-            "rz": args["n_z"],
-            "n_acs_y": 0,
-            "n_acs_z": 0,
-            "caipi_shift": 0,
-        }
-        shot = mprage3d(system, **(args | one))
+        references = math.ceil(calibrating / length) if self.options["wave"] else 0
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["ordering"] = "radial"
+        one["rz"] = args["n_z"]
+        one["n_acs_y"] = 0
+        one["n_acs_z"] = 0
+        one["caipi_shift"] = 0
+        shot = mprage3d(system, **one)
         # The shot plays every line of the centre partition. Its gradients
         # are bounded by shots of the centre and edge lines at the centre and
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
-        edges = mprage3d(system, **(args | one | edge_arguments(args, "y", "z")))
+        edge_args = dict(one)
+        edge_args.update(edge_arguments(args, "y", "z"))
+        edges = mprage3d(system, **edge_args)
         # The gradient layout states the heaviest shot of the scan: the
         # shot's encodes rescaled to the views of the heaviest train.
         heaviest = heaviest_encoding(
@@ -215,7 +263,7 @@ class Mprage3D(SequencePlugin):
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        args["ordering"] = ORDERING
+        args["ordering"] = ORDERINGS[self.options["ordering"]]
         if args["esp"] == 0:
             args["esp"] = None
         return mprage3d(system, **args)

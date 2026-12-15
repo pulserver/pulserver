@@ -211,49 +211,52 @@ plt.show()
 #
 # - a **key**, a scanner UI parameter from the fixed set
 #   :class:`~pulserver.protocol.UIParam`, such as ``UIParam.FLIP``, to
-# - a **value** stating the argument it sets, its unit and range:
-#   :class:`~pulserver.design.FloatParam`, :class:`~pulserver.design.IntParam`,
-#   :class:`~pulserver.design.TimeParam` and a few more.
+# - a **value**, named by the console widget it is, stating the argument it
+#   sets, its unit and range: :class:`~pulserver.design.TypeInFloat`,
+#   :class:`~pulserver.design.DropdownFloat`,
+#   :class:`~pulserver.design.TypeInInt` and a few more.
 #
-# A ``TimeParam`` is seconds in your function and integer microseconds on the
-# wire, so ``range_min=1000`` is 1 ms. A ``FloatParam`` takes ``unit`` and
-# ``scale``: ``unit="mm", scale=1e-3`` for mm on the scanner, m in your
-# function.
+# ``unit`` and ``scale`` convert the console value to your argument:
+# ``unit="mm", scale=1e-3`` for mm on the scanner, m in your function;
+# ``unit="ms", scale=1e-3`` for a time in ms on the scanner, s in your function.
 #
 # A *preset* adds a menu choice. ``TEPreset.MINIMUM`` shows *Minimum* and
 # passes ``None``.
-from pulserver.design import (
-    AveragesParam,
-    FloatParam,
-    IntParam,
-    SequencePlugin,
-    TimeParam,
-)
+from pulserver.design import DropdownFloat, SequencePlugin, TypeInFloat, TypeInInt
 from pulserver.protocol import TEPreset, TRPreset, UIParam, format_listing
 
 
 class Gre2D(SequencePlugin):
     app = gre2d
     protocol = {
-        UIParam.FLIP: FloatParam("flip_deg", unit="deg", range_min=1.0, range_max=90.0),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80_000, presets={TEPreset.MINIMUM: None}
+        UIParam.FLIP: TypeInFloat(
+            "flip_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TE: DropdownFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
+        ),
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=1000,
-            range_max=5_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NY: IntParam("n_lines", range_min=32, range_max=512, range_incr=2),
-        UIParam.NX: IntParam("n_readout", range_min=32, range_max=512, range_incr=2),
-        UIParam.FOV: FloatParam(
+        UIParam.NY: TypeInInt("n_lines", range_min=32, range_max=512, range_incr=2),
+        UIParam.NX: TypeInInt("n_readout", range_min=32, range_max=512, range_incr=2),
+        UIParam.FOV: TypeInFloat(
             "fov", unit="mm", scale=1e-3, range_min=100.0, range_max=400.0
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=10e3, range_max=500e3
         ),
-        UIParam.NEX: AveragesParam(),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
 
@@ -270,9 +273,8 @@ ui(Gre2D())
 
 # %%
 # The scanner receives one line per parameter: type, value, range, step and
-# unit; values are your function's defaults. ``nex`` is an
-# :class:`~pulserver.design.AveragesParam`: pulserver plays the main sequence
-# that many times. Arguments left out of ``protocol`` keep their defaults.
+# unit; values are your function's defaults; times travel in integer µs. ``nex``
+# binds no argument: pulserver plays the main sequence that many times. Arguments left out of ``protocol`` keep their defaults.
 #
 # Hook 2: ``generate()``
 # ----------------------
@@ -367,11 +369,10 @@ except ValueError as error:
 # .. code-block:: python
 #
 #    class GreThickness(Gre2D):
-#        protocol = Gre2D.protocol | {
-#            UIParam.SLICE_THICKNESS: FloatParam(
-#                "slice_thickness", unit="mm", scale=1e-3, range_min=3, range_max=20
-#            ),
-#        }
+#        protocol = dict(Gre2D.protocol)
+#        protocol[UIParam.SLICE_THICKNESS] = TypeInFloat(
+#            "slice_thickness", unit="mm", scale=1e-3, range_min=3, range_max=20
+#        )
 #
 # .. raw:: html
 #
@@ -388,7 +389,7 @@ except ValueError as error:
 #    # sequences/my_gre.py
 #    import pypulseqpp as pp
 #
-#    from pulserver.design import FloatParam, IntParam, SequencePlugin, TimeParam
+#    from pulserver.design import DropdownFloat, SequencePlugin, TypeInFloat, TypeInInt
 #    from pulserver.protocol import TEPreset, TRPreset, UIParam
 #
 #    def receive_dwell(system, bandwidth_hz): ...
@@ -416,19 +417,20 @@ except ValueError as error:
 # .. code-block:: pycon
 #
 #    >>> from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
-#    >>> from pulserver.design import (AveragesParam, FloatParam, IntParam, SequencePlugin,
-#    ...                               TEPreset, TimeParam, TRPreset, UIParam)
+#    >>> from pulserver.design import DropdownFloat, SequencePlugin, TypeInFloat, TypeInInt
+#    >>> from pulserver.protocol import TEPreset, TRPreset, UIParam
 #    >>> class Gre2D(SequencePlugin):
 #    ...     app = gre2d
 #    ...     protocol = {
-#    ...         UIParam.TE: TimeParam("te", range_min=1000, range_max=80000, range_incr=10,
-#    ...                         presets={TEPreset.MINIMUM: None}),
-#    ...         UIParam.TR: TimeParam("tr", range_min=1000, range_max=5_000_000,
-#    ...                         presets={TRPreset.MINIMUM: None}),
-#    ...         UIParam.FOV: FloatParam("fov_x", unit="mm", scale=1e-3,
-#    ...                           range_min=50.0, range_max=500.0),
-#    ...         UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-#    ...         UIParam.NEX: AveragesParam(),
+#    ...         UIParam.TE: DropdownFloat("te", unit="ms", scale=1e-3, range_min=1.0,
+#    ...                                   range_max=80.0, range_incr=0.01,
+#    ...                                   presets={TEPreset.MINIMUM: None}),
+#    ...         UIParam.TR: DropdownFloat("tr", unit="ms", scale=1e-3, range_min=1.0,
+#    ...                                   range_max=5000.0, presets={TRPreset.MINIMUM: None}),
+#    ...         UIParam.FOV: TypeInFloat("fov_x", unit="mm", scale=1e-3,
+#    ...                                  range_min=50.0, range_max=500.0),
+#    ...         UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+#    ...         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
 #    ...     }
 #
 #
@@ -437,40 +439,44 @@ except ValueError as error:
 #    :header-rows: 1
 #
 #    * - Entry
-#      - UI
+#      - Console
 #      - Argument
-#    * - :class:`~pulserver.design.TimeParam`
-#      - integer µs, with presets
-#      - s
-#    * - :class:`~pulserver.design.FloatParam`
-#      - the argument divided by ``scale``, in ``unit``
+#    * - :class:`~pulserver.design.TypeInFloat`
+#      - typed number, the argument divided by ``scale``, in ``unit``
 #      - as the sequence function takes it
-#    * - :class:`~pulserver.design.IntParam`
+#    * - :class:`~pulserver.design.DropdownFloat`
+#      - menu of up to five numbers, and presets at a time key
+#      - as the sequence function takes it
+#    * - :class:`~pulserver.design.TypeInInt`
+#      - typed integer
 #      - integer
+#    * - :class:`~pulserver.design.DropdownInt`
+#      - menu of up to five integers
 #      - integer
-#    * - :class:`~pulserver.design.BoolParam`
+#    * - :class:`~pulserver.design.Dropdown`
+#      - menu of the members of a ``StrEnum``
+#      - the chosen member
+#    * - :class:`~pulserver.design.Checkbox`
 #      - checkbox
 #      - boolean
-#    * - :class:`~pulserver.design.ChoiceParam`
-#      - dropdown
-#      - the chosen member of a ``StrEnum``
-#    * - :class:`~pulserver.design.ConfigParam`
+#    * - a ``StrEnum`` member, such as ``ImagingMode.THREE_D``
+#      - fixed choice
+#      - none; any other value is refused
+#    * - an ``int``, at a ``ConfigKey``
 #      - not shown
-#      - none; a value declared to the interpreter
-#    * - :class:`~pulserver.design.Description`
-#      - read-only text
-#      - none
-#    * - ``OptionParam``
-#      - integer, the index of the option's choice (:ref:`plugin-options`)
-#      - none; :func:`~pulserver.design.declare_option` declares it
+#      - none; a value the interpreter reads once
 #
+# The time keys (``TE``, ``TE2``, ``TR``, ``Trecovery``, ``prep_time``) travel
+# as integer µs whatever the entry's unit. An entry without an argument binds
+# nothing: ``UIParam.NEX: TypeInInt(range_min=1, range_max=16)`` is the
+# number of averages pulserver plays.
 #
 # The four string-list parameters take
 # :class:`~pulserver.protocol.SequenceType`,
 # :class:`~pulserver.protocol.ImagingMode`,
 # :class:`~pulserver.protocol.PreparationType` and
 # :class:`~pulserver.protocol.TriggerType` as ``choices``:
-# ``ChoiceParam("mode", ImagingMode)``. The argument receives the member, a ``str``.
+# ``Dropdown("mode", ImagingMode)``. The argument receives the member, a ``str``.
 #
 # A preset is a negative value sent in place of a time.
 # ``{TEPreset.MINIMUM: None}`` passes ``None``: the shortest echo time. An entry's
@@ -513,9 +519,9 @@ except ValueError as error:
 #    >>> class PulseAcquire(SequencePlugin):
 #    ...     app = pulse_acquire
 #    ...     protocol = {
-#    ...         UIParam.FLIP: FloatParam("flip", unit="deg", range_min=1.0, range_max=180.0),
-#    ...         UIParam.TR: TimeParam("tr", range_min=20000, range_max=5_000_000),
-#    ...         UIParam.NEX: IntParam("averages", range_min=1, range_max=64),
+#    ...         UIParam.FLIP: TypeInFloat("flip", unit="deg", range_min=1.0, range_max=180.0),
+#    ...         UIParam.TR: TypeInFloat("tr", unit="ms", scale=1e-3, range_min=20.0, range_max=5000.0),
+#    ...         UIParam.NEX: TypeInInt("averages", range_min=1, range_max=64),
 #    ...     }
 #    >>> listing = PulseAcquire().listing()
 #    >>> {key.value: listing[key].value for key in PulseAcquire.protocol}
@@ -530,36 +536,46 @@ except ValueError as error:
 # Options and user entries
 # ------------------------
 #
+# The console's *user entries*, ``UserKey.USER0`` to ``UserKey.USER45``, take
+# the plugin's own controls. A user entry is a ``TypeInFloat`` or ``TypeInInt``
+# with a ``description``, the name the console shows beside it:
+#
+# .. code-block:: python
+#
+#    UserKey.USER0: TypeInInt(
+#        "n_dummy", range_min=-1, range_max=4096, automatic=-1,
+#        description="Dummy scans, -1 until steady state",
+#    ),
+#
 # A choice that sets what a sequence is, rather than a value tuned from scan to
-# scan, is an *option*: fat saturation on or off, a constant or an optimized
-# refocusing train. :func:`~pulserver.design.declare_option` declares one at
-# module level, before the plugin class, and returns the value the plugin is
-# loaded with. The design call loads the plugin at the option its request
-# holds, so an option reshapes the sequence function and the protocol; a
-# protocol entry cannot, because it only sets an argument.
+# scan, is an *option*: a user entry with ``reload=True``. The design call loads
+# the plugin at the option its request holds, so an option can change which
+# entries the plugin lists; a plain entry only sets an argument. The hooks read
+# it from ``self.options``, and ``protocol_entries()`` returns the entries the
+# plugin lists with it:
 #
-# .. code-block:: pycon
+# .. code-block:: python
 #
-#    >>> from pulserver.design import declare_option
-#    >>> declare_option("fat_sat", False, user=1, label="Fat saturation")
-#    False
-#    >>> declare_option("refocusing", "constant", ("constant", "optimized"), user=0, label="Refocusing")
-#    'constant'
+#    class Gre3D(SequencePlugin):
+#        protocol = {
+#            ...,
+#            UserKey.USER37: TypeInInt(
+#                "wave", range_min=0, range_max=1, default=0, reload=True,
+#                description="Wave-CAIPI: 0 off, 1 on",
+#            ),
+#        }
 #
-# The console shows each option at a *user entry*. Entries are keyed by
-# :class:`~pulserver.protocol.UserKey` (the value, ``user0_value`` to
-# ``user45_value``) and :class:`~pulserver.protocol.UserNameKey` (its name):
-#
-# .. code-block:: pycon
-#
-#    >>> from pulserver.protocol import UIParam, UserKey, UserNameKey
-#    >>> UserKey.USER3 is UIParam.user_value(3)
-#    True
-#    >>> f"{UserNameKey.USER3}"
-#    'user3_name'
+#        def protocol_entries(self, options):
+#            entries = dict(self.protocol)
+#            if options["wave"]:
+#                entries[UserKey.USER10] = TypeInFloat(
+#                    "wave_amplitude", unit="mT/m", scale=1e-3, default=6.0,
+#                    description="Wave amplitude",
+#                )
+#            return entries
 #
 # A sequence may also state a choice without binding an argument, such as
-# ``imaging_mode`` of a 3D sequence. :class:`~pulserver.design.StatedParam`
+# ``imaging_mode`` of a 3D sequence: ``UIParam.IMAGING_MODE: ImagingMode.THREE_D``
 # lists it among all the members of its enum, and the scanner reads it once at
 # its start. :class:`~pulserver.protocol.Excitation` is the enum of the
 # ``excitation`` choice:

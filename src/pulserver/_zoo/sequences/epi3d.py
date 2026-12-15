@@ -36,49 +36,37 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
 )
 
 from pulserver.design import (
-    AveragesParam,
-    ChoiceParam,
-    Description,
     DesignPeriod,
+    Dropdown,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    declare_option,
+    TypeInFloat,
+    TypeInInt,
     design_period,
 )
-from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import (
+    Excitation,
+    ImagingMode,
+    TEPreset,
+    TRPreset,
+    UIParam,
+    UserKey,
+)
 from pulserver.tools import (
     dummy_count,
     slice_packets,
 )
 
-#: The calibration every scan opens with: ``"fleet"``, the default,
-#: segmented EPI with the imaging train's echo spacing, a partition's shots in
-#: rapid succession, in each phase-encode polarity, so the coil sensitivities
-#: are distorted as the images are; or ``"gre"``, a gradient echo per view,
-#: undistorted. This plugin's own, at its first own user entry.
-CALIBRATION = declare_option(
-    "calibration",
-    "fleet",
-    choices=tuple(choice.value for choice in Calibration),
-    user=12,
-    label="Calibration",
-)
-#: The odd/even phase correction: on, the default, ``NAVIGATOR_LINES``
-#: navigator lines at the start of every shot, which also give each shot of a
-#: segmented slab its own phase and lengthen the minimum TE; off, a blip-free
-#: reference train in the last dummy shot, the imaging train's own with every
-#: phase and partition encode at zero, which the reconstruction fits echo by
-#: echo.
-NAVIGATOR = declare_option("navigator", True, user=36, label="Navigator")
-#: Navigator lines every shot reads.
-_NAVIGATOR_LINES = NAVIGATOR_LINES if NAVIGATOR else 0
+#: The calibration every scan opens with, by the value of the ``calibration``
+#: option: ``"fleet"``, the default, segmented EPI with the imaging train's echo
+#: spacing, a partition's shots in rapid succession, in each phase-encode
+#: polarity, so the coil sensitivities are distorted as the images are; or
+#: ``"gre"``, a gradient echo per view, undistorted.
+CALIBRATIONS = tuple(choice.value for choice in Calibration)
 
 
 class Epi3D(SequencePlugin):
@@ -86,41 +74,43 @@ class Epi3D(SequencePlugin):
     # spacing of the readout field of view, so it can be resampled onto a grid.
     app = epi3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
         # Water alone by default: fat, shifted many pixels along the phase
         # encode, stays out of the image without a fat saturation pulse.
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SPSP
-        ),
-        UIParam.FLIP: FloatParam(
+        UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SPSP),
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: TimeParam(
+        UIParam.TE: DropdownFloat(
             "te",
-            range_min=1000,
-            range_max=200000,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=200.0,
             presets={TEPreset.MINIMUM: None},
             default=TEPreset.MINIMUM,
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=10000,
-            range_max=60_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=10.0,
+            range_max=60000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=2e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.PHASE_FOV: FloatParam(
+        UIParam.PHASE_FOV: TypeInFloat(
             "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=128),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_z", range_min=4, range_max=128),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             default=3.0,
             unit="mm",
@@ -129,56 +119,93 @@ class Epi3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.NUM_FRAMES: IntParam("n_frames", range_min=1, range_max=1000),
-        UIParam.NUM_SHOTS: IntParam("n_shots", range_min=1, range_max=16),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(13): Description(
-            "Slab oversampling, 0 to the slab profile's stopband"
-        ),
-        UIParam.user_value(13): FloatParam(
+        UIParam.NUM_FRAMES: TypeInInt("n_frames", range_min=1, range_max=1000),
+        UIParam.NUM_SHOTS: TypeInInt("n_shots", range_min=1, range_max=16),
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UserKey.USER13: TypeInFloat(
             "slab_oversampling",
             default=0.0,
             range_min=0.0,
             range_max=4.0,
             range_incr=0.01,
+            description="Slab oversampling, 0 to the slab profile's stopband",
         ),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: TypeInFloat(
+            "partial_fourier_y",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER3: TypeInFloat(
+            "partial_fourier_z",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
+        UserKey.USER4: TypeInInt(
+            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
+        ),
+        UserKey.USER5: TypeInInt(
+            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
+        ),
+        UserKey.USER6: TypeInFloat(
             "readout_oversampling",
             default=2.0,
             range_min=1.0,
             range_max=4.0,
             range_incr=0.1,
+            description="Readout oversampling",
         ),
-        UIParam.user_name(35): Description("TTL output per volume: 0 off, 1 on"),
-        UIParam.user_value(35): IntParam(
-            "volume_output", range_min=0, range_max=1, default=0
+        UserKey.USER35: TypeInInt(
+            "volume_output",
+            range_min=0,
+            range_max=1,
+            default=0,
+            description="TTL output per volume: 0 off, 1 on",
         ),
-        UIParam.NEX: AveragesParam(),
+        UserKey.USER12: TypeInInt(
+            "calibration",
+            range_min=0,
+            range_max=len(CALIBRATIONS) - 1,
+            default=CALIBRATIONS.index("fleet"),
+            reload=True,
+            description="Calibration: 0 fleet, 1 gre",
+        ),
+        # The odd/even phase correction: on, navigator lines at the start of
+        # every shot, which also give each shot of a segmented slab its own
+        # phase and lengthen the minimum TE; off, a blip-free reference train
+        # in the last dummy shot, the imaging train's own with every phase and
+        # partition encode at zero, which the reconstruction fits echo by echo.
+        UserKey.USER36: TypeInInt(
+            "navigator",
+            range_min=0,
+            range_max=1,
+            default=1,
+            reload=True,
+            description="Navigator: 0 off, 1 on",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):
         args = protocol.arguments
-        args["calibration"] = CALIBRATION
-        args["phase_reference"] = not NAVIGATOR
-        args["navigator_lines"] = _NAVIGATOR_LINES
+        args["calibration"] = CALIBRATIONS[self.options["calibration"]]
+        if self.options["navigator"]:
+            args["phase_reference"] = False
+            args["navigator_lines"] = NAVIGATOR_LINES
+        else:
+            args["phase_reference"] = True
+            args["navigator_lines"] = 0
         args = _stretched_pair(system, args)
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         if args["slab_oversampling"] == 0:
@@ -192,9 +219,13 @@ class Epi3D(SequencePlugin):
         # shots the scan plays, prescans included, are counted from the
         # function's own rules; no sequence of the chain is designed.
         args = protocol.arguments
-        args["calibration"] = CALIBRATION
-        args["phase_reference"] = not NAVIGATOR
-        args["navigator_lines"] = _NAVIGATOR_LINES
+        args["calibration"] = CALIBRATIONS[self.options["calibration"]]
+        if self.options["navigator"]:
+            args["phase_reference"] = False
+            args["navigator_lines"] = NAVIGATOR_LINES
+        else:
+            args["phase_reference"] = True
+            args["navigator_lines"] = 0
         args = _stretched_pair(system, args)
         # The function excites the prescribed slab and encodes a margin of
         # partitions beyond it, by default up to the excitation's stopband.
@@ -248,7 +279,7 @@ class Epi3D(SequencePlugin):
         excitation.add_block(exc.rf, *_selection(exc))
         excitation.set_definition(key="TR", value=tr)
         calibration, calibrating, period, repeats = _calibration(system, args, exc, epi)
-        if not (CALIBRATION == "fleet" and repeats):
+        if not (args["calibration"] == "fleet" and repeats):
             duration += (dummy + volume) * shot
         if repeats:
             duration += repeats * period
@@ -264,7 +295,9 @@ class Epi3D(SequencePlugin):
         # states it.
         periods = ()
         own_tr = protocol.arguments.get("field_pair_tr")
-        first_file = 2 if CALIBRATION == "gre" and calibration is not None else 1
+        first_file = (
+            2 if args["calibration"] == "gre" and calibration is not None else 1
+        )
         files = (first_file, first_file + 1)
         if args.get("field_pair", True) and args.get("field_pair_spin_echo", True):
             each, pair_tr, pair_grad = _spin_echo_pair(
@@ -376,9 +409,8 @@ def _spin_echo_pair(
     sizes, cycles = slice_packets(n_slices, cycle, shot, raster)
     dummy = args.get("field_pair_dummies")
     settling = {"n_dummy": args["n_dummy"] if dummy is None else dummy}
-    played = (
-        dummy_count(settling | {"flip_angle_deg": 90.0}, cycle or max(cycles)) + shots
-    )
+    settling["flip_angle_deg"] = 90.0
+    played = dummy_count(settling, cycle or max(cycles)) + shots
     duration = played * sum(cycles)
     grad = None
     if _repetitions(one) == _excitations(one):
@@ -447,7 +479,7 @@ def _train(system: pp.Opts, args: dict, exc, partial_y: float, partial_z: float,
         order=np.column_stack((steps, offsets)),
         te=te,
         te_line=(n_y // 2 - start) // ry / n_shots,
-        navigator_lines=_NAVIGATOR_LINES,
+        navigator_lines=args["navigator_lines"],
         echo_shifts=n_shots,
         fov=(args["fov_x"], args["fov_y"], args["fov_z"]),
         matrix=(args["n_x"], n_y, n_z),
@@ -489,7 +521,7 @@ def _dummy_shots(args: dict, shot: float, frames: int, volume: int) -> int:
         excitations = dummy_count(args, shot)
         n_dummy = math.ceil(excitations / volume) if frames > 1 else excitations
     played = n_dummy * (volume if frames > 1 else 1)
-    if not NAVIGATOR:
+    if args["phase_reference"]:
         # The reference plays in the last dummy shot, so there is one.
         played = max(played, 1)
     return played
@@ -534,7 +566,7 @@ def _calibration(system: pp.Opts, args: dict, exc, epi):
     acs_shots = args["n_shots"] * args["ry"]
     low = n_z // 2 - args["n_acs_z"] // 2
     partitions = list(range(max(low, 0), min(low + args["n_acs_z"], n_z)))
-    if CALIBRATION == "fleet":
+    if args["calibration"] == "fleet":
         lines = fleet_lines(n_y, args["n_acs_y"], acs_shots)
     else:
         low = n_y // 2 - args["n_acs_y"] // 2
@@ -542,7 +574,7 @@ def _calibration(system: pp.Opts, args: dict, exc, epi):
     selection = _selection(exc)
 
     def calibrating() -> pp.Sequence:
-        if CALIBRATION == "fleet":
+        if args["calibration"] == "fleet":
             acs = fleet_train(
                 system,
                 exc.rf,
@@ -550,7 +582,7 @@ def _calibration(system: pp.Opts, args: dict, exc, epi):
                 epi,
                 lines,
                 acs_shots,
-                navigator_lines=_NAVIGATOR_LINES,
+                navigator_lines=args["navigator_lines"],
                 **common,
             )
             return _edge_shot(system, acs, raster)
@@ -575,7 +607,7 @@ def _calibration(system: pp.Opts, args: dict, exc, epi):
     weak_gz = getattr(weak, "gz", None)
     seq = pp.Sequence(system)
     extremes = sorted({partitions[0], partitions[-1]})
-    if CALIBRATION == "fleet":
+    if args["calibration"] == "fleet":
         acs = fleet_train(
             system,
             weak.rf,
@@ -583,12 +615,12 @@ def _calibration(system: pp.Opts, args: dict, exc, epi):
             epi,
             lines,
             acs_shots,
-            navigator_lines=_NAVIGATOR_LINES,
+            navigator_lines=args["navigator_lines"],
             **common,
         )
         starts = list(lines[:acs_shots])
         for dummy in range(FLEET_DUMMY_SHOTS):
-            reference = not NAVIGATOR and dummy == FLEET_DUMMY_SHOTS - 1
+            reference = args["phase_reference"] and dummy == FLEET_DUMMY_SHOTS - 1
             _shot(seq, acs, args, starts[0], n_z // 2, 0, raster, reference=reference)
         for partition in extremes:
             for shot, line in enumerate(starts):

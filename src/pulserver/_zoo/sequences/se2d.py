@@ -11,19 +11,16 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se2D_sequence import se2d
 
 from pulserver.design import (
-    AveragesParam,
-    Description,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
+    TypeInFloat,
+    TypeInInt,
 )
-from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
     achieved_values,
     dummy_count,
@@ -42,33 +39,37 @@ BANDS = 6
 class Se2D(SequencePlugin):
     app = se2d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
-        UIParam.TE: TimeParam(
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
+        UIParam.TE: DropdownFloat(
             "te",
-            range_min=2000,
-            range_max=200000,
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=200.0,
             presets={TEPreset.MINIMUM: None},
             default=TEPreset.MINIMUM,
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=10000,
-            range_max=10_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=10.0,
+            range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.PHASE_FOV: FloatParam(
+        UIParam.PHASE_FOV: TypeInFloat(
             "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_slices", range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: FloatParam(
+        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_slices", range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: TypeInFloat(
             "slice_spacing",
             unit="mm",
             scale=1e-3,
@@ -76,33 +77,46 @@ class Se2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(1): Description("Partial echo"),
-        UIParam.user_value(1): FloatParam(
-            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER1: TypeInFloat(
+            "partial_fourier_x",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial echo",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: TypeInFloat(
+            "partial_fourier_y",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER4: TypeInInt(
+            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
         ),
-        UIParam.NEX: AveragesParam(),
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     if BANDS:
-        protocol |= saturation_band_entries(BANDS)
+        protocol.update(saturation_band_entries(BANDS))
 
     def evaluate(self, system, protocol):
         # A shot plays one slice, and the shots of a packet fill one TR. One slice is
@@ -120,8 +134,12 @@ class Se2D(SequencePlugin):
             partial_fourier=args["partial_fourier_y"],
         )
         lines = len(calibrating) + len(imaging)
-        one = {"n_dummy": 0, "n_slices": 1, "tr": None} | edge_arguments(args, "y")
-        shot = se2d(system, **(args | one))
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["n_slices"] = 1
+        one["tr"] = None
+        one.update(edge_arguments(args, "y"))
+        shot = se2d(system, **one)
         duration = shot.definitions["TR"][0]
         raster = system.block_duration_raster
         if (
@@ -134,8 +152,10 @@ class Se2D(SequencePlugin):
             )
         sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
+        values = achieved_values(self, shot)
+        values[UIParam.TR] = tr
         return Evaluation(
-            protocol.replace(achieved_values(self, shot) | {UIParam.TR: tr}),
+            protocol.replace(values),
             (dummy_count(args, tr) + lines) * sum(cycles),
             rf_layout=RfLayout.from_sequence(
                 shot, copies=per_tr, period=tr, banded=bool(BANDS)

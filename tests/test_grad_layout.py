@@ -10,12 +10,12 @@ from _host import LIMITS, PLUGINS, value_block
 
 from pulserver import _plugins, ir
 from pulserver.design import (
+    DropdownFloat,
     Evaluation,
     GradLayout,
     GradRepetition,
     Protocol,
     SequencePlugin,
-    TimeParam,
     load_sequence_plugin,
 )
 from pulserver.design._grad import GradShape
@@ -209,8 +209,13 @@ class _Stated(SequencePlugin):
 
     app = staticmethod(lambda system, tr=None: pp.Sequence(system))
     protocol = {
-        UIParam.TR: TimeParam(
-            "tr", range_min=1000, range_max=100000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: DropdownFloat(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=100.0,
+            presets={TRPreset.MINIMUM: None},
         )
     }
     stated = ()

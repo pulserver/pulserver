@@ -6,14 +6,13 @@ from pathlib import Path
 import pypulseqpp as pp
 import pytest
 
-from pulserver.design import IntParam, Protocol, SequencePlugin, load_sequence_plugin
+from pulserver.design import Protocol, SequencePlugin, TypeInInt, load_sequence_plugin
 from pulserver.protocol import (
     ConfigKey,
     ImagingMode,
     TEPreset,
     UIParam,
     UserKey,
-    UserNameKey,
     format_listing,
 )
 from pulserver.protocol._keys import (
@@ -23,6 +22,7 @@ from pulserver.protocol._keys import (
     FloatKey,
     IntKey,
     ProtocolKey,
+    UserNameKey,
 )
 from pulserver.protocol._schema import Kind, Parameter
 
@@ -66,12 +66,10 @@ def test_the_user_entries_are_the_interpreter_tables():
     assert {key.value for key in UserNameKey} == table["DESCRIPTION"]
 
 
-def test_a_user_entry_key_is_the_member_of_its_enum_that_the_function_returns():
+def test_user_entry_n_is_user_n_value_named_by_user_n_name():
     for n in range(NUM_USER_ENTRIES):
-        assert UIParam.user_value(n) is UserKey[f"USER{n}"]
-        assert UIParam.user_value(n) == f"user{n}_value"
-        assert UIParam.user_name(n) is UserNameKey[f"USER{n}"]
-        assert UIParam.user_name(n) == f"user{n}_name"
+        assert UserKey[f"USER{n}"] == f"user{n}_value"
+        assert UserNameKey[f"USER{n}"] == f"user{n}_name"
 
 
 def test_every_key_enum_is_a_protocol_key():
@@ -82,8 +80,6 @@ def test_every_key_enum_is_a_protocol_key():
 
 def test_ui_param_carries_every_typed_key():
     accessors = {
-        "user_value",
-        "user_name",
         "exsat_normal",
         "exsat_loc",
         "exsat_thickness",
@@ -113,24 +109,18 @@ def test_a_saturation_band_outside_the_six_is_refused(n):
         UIParam.exsat_loc(n)
 
 
-@pytest.mark.parametrize("n", [-1, NUM_USER_ENTRIES])
-def test_a_user_entry_outside_the_table_is_refused(n):
-    with pytest.raises(ValueError, match="numbered"):
-        UIParam.user_value(n)
-
-
 def test_a_scanner_sequence_refuses_a_name_the_interpreter_does_not_know():
     with pytest.raises(ValueError, match=r"\['Nx'\]"):
 
         class Misspelled(SequencePlugin):
-            protocol = {"Nx": IntParam("n_x")}
+            protocol = {"Nx": TypeInInt("n_x")}
 
 
 def test_a_scanner_sequence_stores_its_entries_under_key_members():
     class Keyed(SequencePlugin):
         protocol = {
-            UIParam.NX: IntParam("n_x"),
-            UIParam.user_value(0): IntParam("n_y"),
+            UIParam.NX: TypeInInt("n_x"),
+            UserKey.USER0: TypeInInt("n_y", description="Lines"),
         }
 
     # swap_phase_freq, which every plugin lists, follows the declared entries.
@@ -140,10 +130,13 @@ def test_a_scanner_sequence_stores_its_entries_under_key_members():
 
 def test_a_plain_string_naming_an_entry_is_stored_as_its_member():
     class Plain(SequencePlugin):
-        protocol = {"nx": IntParam("n_x"), "user0_name": IntParam("n_y")}
+        protocol = {
+            "nx": TypeInInt("n_x"),
+            "user0_value": TypeInInt("n_y", description="Lines"),
+        }
 
-    assert [type(key) for key in Plain.protocol] == [IntKey, UserNameKey, BoolKey]
-    assert Plain.protocol[IntKey.NX] == IntParam("n_x")
+    assert [type(key) for key in Plain.protocol] == [IntKey, UserKey, BoolKey]
+    assert Plain.protocol[IntKey.NX] == TypeInInt("n_x")
 
 
 @pytest.fixture(scope="module")

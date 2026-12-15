@@ -10,21 +10,24 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.se3D_sequence import se3d
 
 from pulserver.design import (
-    AveragesParam,
-    ChoiceParam,
-    Description,
+    Dropdown,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    declare_option,
+    TypeInFloat,
+    TypeInInt,
 )
-from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import (
+    Excitation,
+    ImagingMode,
+    TEPreset,
+    TRPreset,
+    UIParam,
+    UserKey,
+)
 from pulserver.tools import (
     achieved_values,
     dummy_count,
@@ -32,43 +35,42 @@ from pulserver.tools import (
     pixel_bandwidth,
 )
 
-#: Sample only the phase encodes inside the ky-kz ellipse.
-ELLIPTICAL = declare_option("elliptical", True, user=40, label="Elliptical sampling")
-
 
 class Se3D(SequencePlugin):
     app = se3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
-        ),
-        UIParam.TE: TimeParam(
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.TE: DropdownFloat(
             "te",
-            range_min=2000,
-            range_max=200000,
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=200.0,
             presets={TEPreset.MINIMUM: None},
             default=TEPreset.MINIMUM,
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=10000,
-            range_max=10_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=10.0,
+            range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.PHASE_FOV: FloatParam(
+        UIParam.PHASE_FOV: TypeInFloat(
             "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_z", range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             default=2.0,
             unit="mm",
@@ -77,35 +79,60 @@ class Se3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(1): Description("Partial echo"),
-        UIParam.user_value(1): FloatParam(
-            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER1: TypeInFloat(
+            "partial_fourier_x",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial echo",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: TypeInFloat(
+            "partial_fourier_y",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER3: TypeInFloat(
+            "partial_fourier_z",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER4: TypeInInt(
+            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
         ),
-        UIParam.user_name(9): Description("CAIPI shift"),
-        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
-        UIParam.NEX: AveragesParam(),
+        UserKey.USER5: TypeInInt(
+            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
+        ),
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UserKey.USER9: TypeInInt(
+            "caipi_shift", range_min=0, range_max=3, description="CAIPI shift"
+        ),
+        UserKey.USER40: TypeInInt(
+            "elliptical_sampling",
+            range_min=0,
+            range_max=1,
+            default=1,
+            description="Elliptical sampling: 0 off, 1 on",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
@@ -115,7 +142,6 @@ class Se3D(SequencePlugin):
         # them under the wave.
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        args["elliptical_sampling"] = ELLIPTICAL
         calibrating, imaging = pp.count_cartesian_plane_sampling(
             (args["n_y"], args["n_z"]),
             (args["ry"], args["rz"]),
@@ -125,8 +151,10 @@ class Se3D(SequencePlugin):
             elliptical=args["elliptical_sampling"],
         )
         views = calibrating + imaging
-        one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
-        main = se3d(system, **(args | one))
+        one = dict(args)
+        one["n_dummy"] = 0
+        one.update(edge_arguments(args, "y", "z"))
+        main = se3d(system, **one)
         total = main.duration()[0]
         tr = total / max(1, round(total / main.definitions["TR"][0]))
         values = achieved_values(self, main)
@@ -144,5 +172,4 @@ class Se3D(SequencePlugin):
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        args["elliptical_sampling"] = ELLIPTICAL
         return se3d(system, **args)

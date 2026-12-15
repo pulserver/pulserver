@@ -76,9 +76,10 @@ def test_a_user_entry_means_the_same_in_every_combination_of_options(name):
     """An option shows or hides a user entry, and never gives one another meaning."""
     entries = shipped_options(name).values()
     meanings = {}
-    for combination in itertools.product(*(entry.choices for entry in entries)):
+    choices = [range(entry.range_min, entry.range_max + 1) for entry in entries]
+    for combination in itertools.product(*choices):
         options = {
-            entry.name: choice
+            entry.argument: choice
             for entry, choice in zip(entries, combination, strict=True)
         }
         if needs_blochsim(options):
@@ -86,9 +87,7 @@ def test_a_user_entry_means_the_same_in_every_combination_of_options(name):
         plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
         for key, entry in plugin.protocol.items():
             if key.value.startswith("user"):
-                meaning = getattr(entry, "argument", None) or getattr(
-                    entry, "name", None
-                )
+                meaning = getattr(entry, "argument", None)
                 if meaning is not None:
                     meanings.setdefault(key, set()).add(meaning)
 

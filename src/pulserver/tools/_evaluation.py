@@ -11,11 +11,7 @@ import numpy as np
 import pypulseqpp as pp
 from pypulseqpp import sequences
 
-from ..design import (
-    RfLayout,
-    SequencePlugin,
-    StatedParam,
-)
+from ..design import RfLayout, SequencePlugin
 from ..host import _memo
 from ..protocol import ImagingMode, UIParam
 from ..protocol._keys import ProtocolKey
@@ -173,7 +169,7 @@ def achieved_values(
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import SequencePlugin, TimeParam
+    >>> from pulserver.design import SequencePlugin, TypeInFloat
     >>> from pulserver.protocol import UIParam
     >>> from pulserver.tools import achieved_values
     >>> system = pp.Opts()
@@ -185,7 +181,7 @@ def achieved_values(
     ...     return main
     >>> class Plugin(SequencePlugin):
     ...     app = app
-    ...     protocol = {UIParam.TE: TimeParam("te"), UIParam.TR: TimeParam("tr")}
+    ...     protocol = {UIParam.TE: TypeInFloat("te"), UIParam.TR: TypeInFloat("tr")}
     >>> values = achieved_values(Plugin(), main)
     >>> values[UIParam.TE], values[UIParam.TR]
     (0.005, 0.02)
@@ -195,8 +191,7 @@ def achieved_values(
     }
     if UIParam.SLICE_THICKNESS in plugin.protocol:
         definitions = main.definitions
-        mode = plugin.protocol.get(UIParam.IMAGING_MODE)
-        if isinstance(mode, StatedParam) and mode.value == ImagingMode.THREE_D:
+        if plugin.protocol.get(UIParam.IMAGING_MODE) == ImagingMode.THREE_D:
             values[UIParam.SLICE_THICKNESS] = (
                 definitions["FOV"][2] / definitions["Matrix"][2]
             )

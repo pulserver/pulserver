@@ -5,10 +5,10 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver.design import (
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     SequencePlugin,
-    TimeParam,
+    TypeInFloat,
     load_sequence_plugin,
 )
 from pulserver.protocol import TEPreset, TRPreset, UIParam
@@ -94,10 +94,21 @@ def test_an_infeasible_protocol_is_invalid_with_the_design_error_as_info(tiny, g
 
 class Defaulted(Stated):
     protocol = {
-        UIParam.TE: TimeParam(
-            "te", range_max=80000, presets={TEPreset.MINIMUM: None}, default=4000
+        UIParam.TE: DropdownFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
+            default=4.0,
         ),
-        UIParam.TR: TimeParam("tr", range_max=5_000_000, default=20000),
+        UIParam.TR: TypeInFloat(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_max=5000.0,
+            default=20.0,
+        ),
     }
 
 
@@ -111,7 +122,11 @@ def test_an_entry_s_default_is_the_protocol_s_initial_value_in_place_of_the_app_
 
 def test_a_time_entry_defaults_to_a_preset_it_offers_and_no_other():
     def bound(**entry):
-        entries = {UIParam.TE: TimeParam("te", default=TEPreset.MINIMUM, **entry)}
+        entries = {
+            UIParam.TE: DropdownFloat(
+                "te", default=TEPreset.MINIMUM, **entry, unit="ms", scale=1e-3
+            )
+        }
         return type("Bound", (Stated,), {"protocol": entries})()
 
     offered = bound(presets={TEPreset.MINIMUM: None})
@@ -221,7 +236,7 @@ def test_a_sequence_plugin_may_not_bind_a_prescription_entry(tiny):
             (SequencePlugin,),
             {
                 "app": type(tiny).app,
-                "protocol": {FloatKey.FOV_OFFSET_X: FloatParam("te")},
+                "protocol": {FloatKey.FOV_OFFSET_X: TypeInFloat("te")},
             },
         )
 
@@ -239,4 +254,4 @@ def test_an_entry_the_interpreter_does_not_know_is_refused_with_the_names_it_res
 
         class Lowercase(SequencePlugin):
             app = stated
-            protocol = {"te": TimeParam("te")}
+            protocol = {"te": TypeInFloat("te", unit="ms", scale=1e-3)}

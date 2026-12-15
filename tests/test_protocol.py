@@ -8,10 +8,10 @@ import pytest
 from _host import LIMITS, PLUGINS, value_block
 
 from pulserver.design import (
-    ChoiceParam,
+    Dropdown,
+    DropdownFloat,
     Protocol,
     SequencePlugin,
-    TimeParam,
     load_sequence_plugin,
 )
 from pulserver.host import DesignStore, answer_design_call
@@ -296,16 +296,16 @@ def test_a_choice_is_a_member_of_its_enum_until_the_wire(typed):
 
 
 def test_a_choice_default_is_a_member_of_the_choices_when_the_listing_is_built(typed):
-    explicit = ChoiceParam("mode", ImagingMode, default=ImagingMode.THREE_D)
+    explicit = Dropdown("mode", ImagingMode, default=ImagingMode.THREE_D)
     listing = _bound(typed, {UIParam.IMAGING_MODE: explicit}).listing()
     assert listing[UIParam.IMAGING_MODE].value is ImagingMode.THREE_D
 
-    foreign = ChoiceParam("mode", ImagingMode, default="4d")
+    foreign = Dropdown("mode", ImagingMode, default="4d")
     with pytest.raises(ValueError, match="imaging_mode: '4d' is not one of 2d, 3d"):
         _bound(typed, {UIParam.IMAGING_MODE: foreign}).listing()
 
     # The application's own default is "2d".
-    unnamed = ChoiceParam("mode", SequenceType)
+    unnamed = Dropdown("mode", SequenceType)
     with pytest.raises(ValueError, match="'2d' is not one of spin_echo, gradient_echo"):
         _bound(typed, {UIParam.IMAGING_MODE: unnamed}).listing()
 
@@ -331,7 +331,7 @@ def test_a_requested_choice_that_names_no_member_is_refused(typed, text):
 
 def test_a_choice_param_lists_its_enum_members_and_passes_the_chosen_one(typed):
     Mode = StrEnum("Mode", {"TWO_D": "2d", "THREE_D": "3d"})
-    entry = ChoiceParam("mode", Mode, default=Mode.THREE_D)
+    entry = Dropdown("mode", Mode, default=Mode.THREE_D)
 
     listed = _bound(typed, {UIParam.IMAGING_MODE: entry})
     mode = listed.listing()[UIParam.IMAGING_MODE]
@@ -390,7 +390,17 @@ def test_the_prescription_entries_keep_the_units_of_the_wire_and_bind_no_argumen
 
 def test_a_callable_preset_is_a_function_of_the_scanner_limits(typed):
     shortest = {TEPreset.MINIMUM: lambda system: 250 * system.grad_raster_time}
-    raster = _bound(typed, {UIParam.TE: TimeParam("te", presets=shortest)})
+    raster = _bound(
+        typed,
+        {
+            UIParam.TE: DropdownFloat(
+                "te",
+                unit="ms",
+                scale=1e-3,
+                presets=shortest,
+            )
+        },
+    )
     protocol = Protocol.from_wire(
         raster.protocol, {UIParam.TE: TEPreset.MINIMUM}, SYSTEM
     )

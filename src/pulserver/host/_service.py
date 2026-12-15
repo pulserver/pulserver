@@ -37,9 +37,8 @@ from .. import __version__, _plugins, ir
 from .._accelerators import require
 from .._plugins import PluginPath
 from ..design import SequencePlugin, load_sequence_plugin
-from ..design._entries import OptionParam
-from ..design._options import OptionError
-from ..design._plugin import requested_options
+from ..design._entries import is_option
+from ..design._plugin import OptionError, requested_options
 from ..ir._calibration import receive_calibration_sequence
 from ..ir._checks import (
     _RASTERS,
@@ -138,7 +137,7 @@ def _variant(plugins: PluginPath, plugin: str, block: str = "") -> _Variant:
     entries = {
         key: parameter
         for key, parameter in default.listing().items()
-        if isinstance(default.protocol.get(key), OptionParam)
+        if is_option(default.protocol.get(key))
     }
     try:
         values = parse_values(block, entries, unlisted="skip")
@@ -146,11 +145,6 @@ def _variant(plugins: PluginPath, plugin: str, block: str = "") -> _Variant:
     except ValueError as error:
         raise CallError(str(error)) from None
     changed = {n: v for n, v in options.items() if v != default.options[n]}
-    # An option's default may follow another option's value: hold each stated
-    # option against the defaults of the variant the changed ones select.
-    if changed:
-        chosen = _plugin(_Variant(path, tuple(sorted(changed.items())), content))
-        changed |= {n: v for n, v in options.items() if v != chosen.options[n]}
     return _Variant(path, tuple(sorted(changed.items())), content)
 
 
@@ -938,7 +932,7 @@ def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
     >>> from pulserver import host
     >>> source = '''
     ... import pypulseqpp as pp
-    ... from pulserver.design import Evaluation, IntParam, SequencePlugin
+    ... from pulserver.design import Evaluation, SequencePlugin, TypeInInt
     ... from pulserver.protocol import UIParam
     ...
     ... def delay(system=None, *, n_repetitions=4):
@@ -949,7 +943,7 @@ def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
     ...
     ... class Delay(SequencePlugin):
     ...     app = delay
-    ...     protocol = {UIParam.NX: IntParam("n_repetitions", range_min=1, range_max=64)}
+    ...     protocol = {UIParam.NX: TypeInInt("n_repetitions", range_min=1, range_max=64)}
     ...
     ...     def evaluate(self, system, protocol):
     ...         return Evaluation(protocol, 1e-3 * protocol.arguments["n_repetitions"])

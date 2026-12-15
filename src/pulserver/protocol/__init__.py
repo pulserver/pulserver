@@ -9,7 +9,6 @@ from ._keys import (
     TriggerType,
     UIParam,
     UserKey,
-    UserNameKey,
 )
 from ._schema import TEPreset, TRPreset
 from ._wire import (
@@ -32,7 +31,6 @@ __all__ = [
     "TriggerType",
     "UIParam",
     "UserKey",
-    "UserNameKey",
     "format_listing",
     "format_validation",
     "format_values",

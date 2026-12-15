@@ -39,13 +39,12 @@ import pypulseqpp as pp
 from pypulseqpp.sequences import steady_state_dummies
 
 from pulserver.design import (
-    AveragesParam,
-    FloatParam,
+    DropdownFloat,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    TimeParam,
+    TypeInFloat,
+    TypeInInt,
 )
 from pulserver.protocol import TEPreset, TRPreset, UIParam
 
@@ -215,25 +214,34 @@ NOISE = {"n_readouts": 32, "n_samples": 256}
 class Gre2D(SequencePlugin):
     app = gre2d
     protocol = {
-        UIParam.FLIP: FloatParam("flip_deg", unit="deg", range_min=1.0, range_max=90.0),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80_000, presets={TEPreset.MINIMUM: None}
+        UIParam.FLIP: TypeInFloat(
+            "flip_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TE: DropdownFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
+        ),
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=1000,
-            range_max=5_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NY: IntParam("n_lines", range_min=32, range_max=512, range_incr=2),
-        UIParam.NX: IntParam("n_readout", range_min=32, range_max=512, range_incr=2),
-        UIParam.FOV: FloatParam(
+        UIParam.NY: TypeInInt("n_lines", range_min=32, range_max=512, range_incr=2),
+        UIParam.NX: TypeInInt("n_readout", range_min=32, range_max=512, range_incr=2),
+        UIParam.FOV: TypeInFloat(
             "fov", unit="mm", scale=1e-3, range_min=100.0, range_max=400.0
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=10e3, range_max=500e3
         ),
-        UIParam.NEX: AveragesParam(),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):
@@ -475,7 +483,7 @@ plt.show()
 #
 #    class Gre2DNx(Gre2D):
 #        protocol = Gre2D.protocol | {
-#            UIParam.NX: IntParam("n_readout", range_min=64, range_max=256, range_incr=2),
+#            UIParam.NX: TypeInInt("n_readout", range_min=64, range_max=256, range_incr=2),
 #        }
 #
 #    plugin = Gre2DNx()
@@ -533,8 +541,8 @@ plt.show()
 # field-of-view offset in mm and the logical-to-physical rotation
 # (:doc:`/explanations/protocol`). A plugin cannot bind them.
 #
-# ``nex`` is the number of averages. With ``UIParam.NEX: AveragesParam()``
-# (:class:`~pulserver.design.AveragesParam`), the main sequence plays that many
+# ``nex`` is the number of averages. With ``UIParam.NEX: TypeInInt(range_min=1,
+# range_max=16)``, an entry that binds no argument, the main sequence plays that many
 # times, numbered by ``AVG``, and the scan time counts each. A plugin that binds
 # ``nex`` to an argument, as ``PulseAcquire`` does, plays its averages itself.
 #
@@ -778,7 +786,7 @@ plt.show()
 #
 # .. code-block:: pycon
 #
-#    >>> from pulserver.design import SequencePlugin, TimeParam
+#    >>> from pulserver.design import SequencePlugin, TypeInFloat
 #    >>> from pulserver.tools import achieved_values
 #    >>> system = pp.Opts()
 #    >>> main = pp.Sequence(system)
@@ -787,7 +795,7 @@ plt.show()
 #    >>> _ = main.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
 #    >>> class Plugin(SequencePlugin):
 #    ...     app = staticmethod(lambda system: main)
-#    ...     protocol = {UIParam.TE: TimeParam("te"), UIParam.TR: TimeParam("tr")}
+#    ...     protocol = {UIParam.TE: TypeInFloat("te"), UIParam.TR: TypeInFloat("tr")}
 #    >>> values = achieved_values(Plugin(), main)
 #    >>> values[UIParam.TE], values[UIParam.TR]
 #    (0.005, 0.02)

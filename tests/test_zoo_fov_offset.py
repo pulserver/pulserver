@@ -19,7 +19,6 @@ import pypulseqpp as pp
 import pytest
 from _host import (
     LIMITS,
-    OPTION_CHANGES,
     OPTION_VARIANTS,
     SMALL,
     SMALLER,
@@ -41,7 +40,7 @@ VARIANTS = (
     + [(name, None, changes) for name, changes in SLICES.items()]
     + [
         pytest.param(
-            (name, variant, OPTION_CHANGES.get(variant, {})),
+            (name, variant, {}),
             marks=pytest.mark.skipif(needs_blochsim(options), reason="needs blochsim"),
         )
         for variant, (name, options) in OPTION_VARIANTS.items()

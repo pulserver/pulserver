@@ -5,6 +5,7 @@ prephaser; then, per echo, the refocusing pulse at its flip in the train, the
 phase and partition encodes, the readout and the encode rewinders.
 """
 
+import dataclasses
 import json
 import math
 from typing import NamedTuple
@@ -17,20 +18,15 @@ from pypulseqpp.sequences.sequence.fse3D_sequence import (
 )
 
 from pulserver.design import (
-    AveragesParam,
-    ChoiceParam,
-    ConfigParam,
-    Description,
+    Dropdown,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    declare_option,
+    TypeInFloat,
+    TypeInInt,
 )
 from pulserver.protocol import (
     ConfigKey,
@@ -39,6 +35,7 @@ from pulserver.protocol import (
     TEPreset,
     TRPreset,
     UIParam,
+    UserKey,
 )
 from pulserver.tools import (
     achieved_values,
@@ -49,58 +46,52 @@ from pulserver.tools import (
     pixel_bandwidth,
 )
 
-#: Order of the views in the trains: ``"radial"``, angular wedges read
-#: centre-out at the TE echo; ``"shuffling"``, Poisson-disc views in random
-#: order for a time-resolved reconstruction; or ``"busse_radial"``, Busse's
-#: radial order, the centre of k-space at the first acquired echo of every
-#: train, as a CUBE-like scan plays it. Indices are released: a new choice
-#: goes last.
+#: Order of the views in the trains, by the value of the ``ordering`` option:
+#: ``"radial"``, angular wedges read centre-out at the TE echo; ``"shuffling"``,
+#: Poisson-disc views in random order for a time-resolved reconstruction; or
+#: ``"busse_radial"``, Busse's radial order, the centre of k-space at the first
+#: acquired echo of every train, as a CUBE-like scan plays it. Indices are
+#: released: a new choice goes last.
 ORDERINGS = ("radial", "shuffling", "busse_radial")
-ORDERING = declare_option(
-    "ordering", "radial", choices=ORDERINGS, user=39, label="View order"
-)
-
-#: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
-#: during each readout, the calibration region acquired first without them;
-#: adds their amplitude and cycles as user entries.
-WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
 
 
 class Fse3D(SequencePlugin):
     app = fse3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
         # Costed under the SAR burst limits, as a product 3D FSE asks to be.
-        ConfigKey.ENABLE_SAR_BURST_MODE: ConfigParam(1),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
-        ),
-        UIParam.TE: TimeParam(
+        ConfigKey.ENABLE_SAR_BURST_MODE: 1,
+        UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.TE: DropdownFloat(
             "busse_effective_te",
-            range_min=2000,
-            range_max=500000,
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=500.0,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=10000,
-            range_max=10_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=10.0,
+            range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.ETL: IntParam("etl", range_min=1, range_max=256),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.ETL: TypeInInt("etl", range_min=1, range_max=256),
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.PHASE_FOV: FloatParam(
+        UIParam.PHASE_FOV: TypeInFloat(
             "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_z", range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             default=160 / 240,
             unit="mm",
@@ -109,83 +100,131 @@ class Fse3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(1): Description("Partial echo"),
-        UIParam.user_value(1): FloatParam(
-            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER1: TypeInFloat(
+            "partial_fourier_x",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial echo",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: TypeInFloat(
+            "partial_fourier_y",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER3: TypeInFloat(
+            "partial_fourier_z",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER4: TypeInInt(
+            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
         ),
-        UIParam.user_name(7): Description("Echo spacing, 0 the shortest"),
-        UIParam.user_value(7): FloatParam(
-            "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
+        UserKey.USER5: TypeInInt(
+            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
         ),
-        UIParam.user_name(9): Description("CAIPI shift"),
-        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
-        UIParam.NEX: AveragesParam(),
-    }
-    protocol |= {
-        UIParam.FLIP: FloatParam(
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UserKey.USER7: TypeInFloat(
+            "esp",
+            default=0.0,
+            unit="ms",
+            scale=0.001,
+            range_max=100.0,
+            range_incr=0.01,
+            description="Echo spacing, 0 the shortest",
+        ),
+        UserKey.USER9: TypeInInt(
+            "caipi_shift", range_min=0, range_max=3, description="CAIPI shift"
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UserKey.USER39: TypeInInt(
+            "ordering",
+            range_min=0,
+            range_max=len(ORDERINGS) - 1,
+            default=0,
+            reload=True,
+            description="View order: 0 radial, 1 shuffling, 2 busse radial",
+        ),
+        # Wave-CAIPI plays sinusoidal gradients on the phase- and
+        # partition-encoding axes during each readout, the calibration region
+        # acquired first without them; it adds their amplitude and cycles as
+        # user entries.
+        UserKey.USER37: TypeInInt(
+            "wave",
+            range_min=0,
+            range_max=1,
+            default=0,
+            reload=True,
+            description="Wave-CAIPI: 0 off, 1 on",
+        ),
+        UIParam.FLIP: TypeInFloat(
             "busse_maximum_angle_deg",
             unit="deg",
             range_min=60.0,
             range_max=179.0,
             default=120.0,
         ),
-        UIParam.user_name(14): Description("Busse minimum flip"),
-        UIParam.user_value(14): FloatParam(
-            "busse_minimum_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+        UserKey.USER14: TypeInFloat(
+            "busse_minimum_angle_deg",
+            unit="deg",
+            range_min=1.0,
+            range_max=90.0,
+            description="Busse minimum flip",
         ),
-        UIParam.user_name(15): Description("Busse centre flip"),
-        UIParam.user_value(15): FloatParam(
-            "busse_centre_angle_deg", unit="deg", range_min=2.0, range_max=178.0
+        UserKey.USER15: TypeInFloat(
+            "busse_centre_angle_deg",
+            unit="deg",
+            range_min=2.0,
+            range_max=178.0,
+            description="Busse centre flip",
         ),
-        UIParam.user_name(16): Description("Busse startup echoes"),
-        UIParam.user_value(16): IntParam(
-            "busse_startup_echoes", range_min=0, range_max=32
+        UserKey.USER16: TypeInInt(
+            "busse_startup_echoes",
+            range_min=0,
+            range_max=32,
+            description="Busse startup echoes",
         ),
-        UIParam.user_name(17): Description("Busse centre acquired echo, -1 midpoint"),
-        UIParam.user_value(17): IntParam(
+        UserKey.USER17: TypeInInt(
             "busse_centre_echo",
             range_min=-1,
             range_max=255,
             automatic=-1,
-            # The busse radial order acquires the centre at the first echo.
-            default=0 if ORDERING == "busse_radial" else None,
+            description="Busse centre acquired echo, -1 midpoint",
         ),
-    }
-    # User entry 18 is left free so that stored protocols keep their
-    # indices.
-    protocol |= {
-        UIParam.user_name(19): Description("Read-axis crusher cycles"),
-        UIParam.user_value(19): FloatParam(
-            "crusher_cycles", range_min=0.0, range_max=8.0, default=0.5
+        # User entry 18 is left free so that stored protocols keep their
+        # indices.
+        UserKey.USER19: TypeInFloat(
+            "crusher_cycles",
+            range_min=0.0,
+            range_max=8.0,
+            default=0.5,
+            description="Read-axis crusher cycles",
         ),
     }
 
-    if WAVE:
-        protocol |= {
-            UIParam.user_name(10): Description("Wave amplitude"),
-            UIParam.user_value(10): FloatParam(
+    def protocol_entries(self, options):
+        entries = dict(self.protocol)
+        if options["wave"]:
+            entries[UserKey.USER10] = TypeInFloat(
                 "wave_amplitude",
                 unit="mT/m",
                 scale=0.001,
@@ -193,17 +232,21 @@ class Fse3D(SequencePlugin):
                 range_max=40.0,
                 range_incr=0.1,
                 default=6.0,
-            ),
-            UIParam.user_name(11): Description("Wave cycles"),
-            UIParam.user_value(11): IntParam(
-                "wave_cycles", range_min=1, range_max=32, default=8
-            ),
-        }
-
-    # Busse's maximum angle is bound to FLIP; the constant train's angle is
-    # not a choice.
-    protocol.pop(UIParam.user_name(8), None)
-    protocol.pop(UIParam.user_value(8), None)
+                description="Wave amplitude",
+            )
+            entries[UserKey.USER11] = TypeInInt(
+                "wave_cycles",
+                range_min=1,
+                range_max=32,
+                default=8,
+                description="Wave cycles",
+            )
+        # The busse radial order acquires the centre at the first echo.
+        if ORDERINGS[options["ordering"]] == "busse_radial":
+            entries[UserKey.USER17] = dataclasses.replace(
+                entries[UserKey.USER17], default=0
+            )
+        return entries
 
     def evaluate(self, system, protocol):
         # A TR is one echo train. The design of the centre and edge views
@@ -221,8 +264,9 @@ class Fse3D(SequencePlugin):
             args["esp"] = None
         args["te"] = None
         args["flip_modulation"] = "busse"
-        args["busse_optimize"] = ORDERING != "shuffling"
-        args["ordering"] = ORDERING
+        ordering = ORDERINGS[self.options["ordering"]]
+        args["busse_optimize"] = ordering != "shuffling"
+        args["ordering"] = ordering
         _check_centre_first(args)
         radial = {"n_dummy": 0, "ordering": "radial"}
         centre = {"ry": args["n_y"], "rz": args["n_z"], "n_acs_y": 0, "n_acs_z": 0}
@@ -253,7 +297,7 @@ class Fse3D(SequencePlugin):
         # The views fill whole trains; dummies and, under the wave, the
         # wave-free trains of the calibration region play the same train.
         trains = math.ceil((calibrating + imaging) / args["etl"])
-        references = math.ceil(calibrating / args["etl"]) if WAVE else 0
+        references = math.ceil(calibrating / args["etl"]) if self.options["wave"] else 0
         found = _solved_train(fse3d, system, solved)
         sampling = [args[name] for name in _SAMPLING]
         heaviest_key = repr(
@@ -276,7 +320,8 @@ class Fse3D(SequencePlugin):
             units_from=(representative,),
             key=heaviest_key,
         )
-        values = achieved_values(self, train) | {UIParam.TE: found.te}
+        values = achieved_values(self, train)
+        values[UIParam.TE] = found.te
         return Evaluation(
             protocol.replace(values),
             (dummy_count(args, tr) + references + trains) * tr,
@@ -296,8 +341,9 @@ class Fse3D(SequencePlugin):
             args["esp"] = None
         args["te"] = None
         args["flip_modulation"] = "busse"
-        args["busse_optimize"] = ORDERING != "shuffling"
-        args["ordering"] = ORDERING
+        ordering = ORDERINGS[self.options["ordering"]]
+        args["busse_optimize"] = ordering != "shuffling"
+        args["ordering"] = ordering
         # The refocusing train is Busse's: prescribed pseudo-steady-state
         # angles from its minimum, centre and maximum angle, fitted with
         # blochsim for a narrow point-spread function. A shuffled scan
@@ -417,7 +463,9 @@ def _one_train(app, system, designed, args):
     trains = app(system, **designed)
     if round(trains.duration()[0] / trains.definitions["TR"][0]) == 1:
         return trains, trains
-    centre = dict(designed) | {"ry": args["n_y"], "rz": args["n_z"]}
+    centre = dict(designed)
+    centre["ry"] = args["n_y"]
+    centre["rz"] = args["n_z"]
     return app(system, **centre), trains
 
 

@@ -3,7 +3,13 @@
 import numpy as np
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, FloatParam, IntParam, RfLayout, SequencePlugin
+from pulserver.design import (
+    Evaluation,
+    RfLayout,
+    SequencePlugin,
+    TypeInFloat,
+    TypeInInt,
+)
 from pulserver.protocol import UIParam, UserKey
 
 
@@ -28,11 +34,15 @@ def echo_train(system, flip=90.0, refocusing=150.0, echoes=8):
 class RfTrain(SequencePlugin):
     app = echo_train
     protocol = {
-        UIParam.FLIP: FloatParam("flip", unit="deg", range_min=0.0, range_max=180.0),
-        UserKey.USER0: FloatParam(
-            "refocusing", unit="deg", range_min=0.0, range_max=180.0
+        UIParam.FLIP: TypeInFloat("flip", unit="deg", range_min=0.0, range_max=180.0),
+        UserKey.USER0: TypeInFloat(
+            "refocusing",
+            unit="deg",
+            range_min=0.0,
+            range_max=180.0,
+            description="Refocusing angle",
         ),
-        UIParam.ETL: IntParam("echoes", range_min=1, range_max=64),
+        UIParam.ETL: TypeInInt("echoes", range_min=1, range_max=64),
     }
 
     def evaluate(self, system, protocol):

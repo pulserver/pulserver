@@ -10,20 +10,16 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_spiral2D_sequence import gre_spiral2d
 
 from pulserver.design import (
-    AveragesParam,
-    Description,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    declare_option,
+    TypeInFloat,
+    TypeInInt,
 )
-from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
     achieved_values,
     dummy_count,
@@ -37,37 +33,39 @@ from pulserver.tools import (
 _DIRECTIONS = 8
 
 
-#: Variable-density spirals: adds how much sparser the periphery is sampled
-#: than the centre as a user entry.
-VARIABLE_DENSITY = declare_option(
-    "variable_density", False, user=42, label="Variable density"
-)
-DENSITY = "variable" if VARIABLE_DENSITY else "constant"
-
-
 class GreSpiral2D(SequencePlugin):
     app = gre_spiral2d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
-        UIParam.FLIP: FloatParam(
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+        UIParam.TE: DropdownFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=5000, range_max=5_000_000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: DropdownFloat(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_min=5.0,
+            range_max=5000.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n", range_min=32, range_max=512, range_incr=2),
-        UIParam.NUM_SHOTS: IntParam("n_shots", range_min=1, range_max=128),
-        UIParam.NSLICES: IntParam("n_slices", range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: FloatParam(
+        UIParam.NX: TypeInInt("n", range_min=32, range_max=512, range_incr=2),
+        UIParam.NUM_SHOTS: TypeInInt("n_shots", range_min=1, range_max=128),
+        UIParam.NSLICES: TypeInInt("n_slices", range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: TypeInFloat(
             "slice_spacing",
             unit="mm",
             scale=1e-3,
@@ -75,23 +73,41 @@ class GreSpiral2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
         ),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.NEX: AveragesParam(),
+        # Variable-density spirals add how much sparser the periphery is
+        # sampled than the centre as a user entry.
+        UserKey.USER42: TypeInInt(
+            "variable_density",
+            range_min=0,
+            range_max=1,
+            default=0,
+            reload=True,
+            description="Variable density: 0 off, 1 on",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
-    if VARIABLE_DENSITY:
-        protocol |= {
-            UIParam.user_name(12): Description("Periphery undersampling"),
-            UIParam.user_value(12): FloatParam(
-                "periphery_undersampling", range_min=1.0, range_max=8.0, range_incr=0.1
-            ),
-        }
+
+    def protocol_entries(self, options):
+        entries = dict(self.protocol)
+        if options["variable_density"]:
+            entries[UserKey.USER12] = TypeInFloat(
+                "periphery_undersampling",
+                range_min=1.0,
+                range_max=8.0,
+                range_incr=0.1,
+                description="Periphery undersampling",
+            )
+        return entries
 
     def evaluate(self, system, protocol):
         # A shot plays one slice, and the shots of a packet fill one TR. One slice is
@@ -99,15 +115,17 @@ class GreSpiral2D(SequencePlugin):
         # the values it achieves and the largest encode the scan plays. The scan time
         # follows from the interleaves and from the packets the slices are dealt into.
         args = protocol.arguments
-        args["density"] = DENSITY
+        if self.options["variable_density"]:
+            args["density"] = "variable"
+        else:
+            args["density"] = "constant"
         interleaves = len(range(0, args["n_shots"], args["ry"]))
-        one = {
-            "n_dummy": 0,
-            "n_slices": 1,
-            "tr": None,
-            "ry": max(1, args["n_shots"] // _DIRECTIONS),
-        }
-        shot = gre_spiral2d(system, **(args | one))
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["n_slices"] = 1
+        one["tr"] = None
+        one["ry"] = max(1, args["n_shots"] // _DIRECTIONS)
+        shot = gre_spiral2d(system, **one)
         duration = shot.definitions["TR"][0]
         raster = system.block_duration_raster
         if (
@@ -120,8 +138,10 @@ class GreSpiral2D(SequencePlugin):
             )
         sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
+        values = achieved_values(self, shot)
+        values[UIParam.TR] = tr
         return Evaluation(
-            protocol.replace(achieved_values(self, shot) | {UIParam.TR: tr}),
+            protocol.replace(values),
             (dummy_count(args, tr) + interleaves) * sum(cycles),
             rf_layout=RfLayout.from_sequence(shot, copies=per_tr, period=tr),
             grad_layout=GradLayout.from_repetitions(
@@ -133,5 +153,8 @@ class GreSpiral2D(SequencePlugin):
 
     def generate(self, system, protocol):
         args = protocol.arguments
-        args["density"] = DENSITY
+        if self.options["variable_density"]:
+            args["density"] = "variable"
+        else:
+            args["density"] = "constant"
         return gre_spiral2d(system, **args)

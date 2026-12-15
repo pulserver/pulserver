@@ -4,7 +4,7 @@ import os
 import time
 from pathlib import Path
 
-from pulserver.design import SequencePlugin, TimeParam
+from pulserver.design import SequencePlugin, TypeInFloat
 from pulserver.protocol import UIParam
 
 
@@ -15,7 +15,15 @@ def stall(system=None, *, te: float = 8e-3):
 
 class Stall(SequencePlugin):
     app = stall
-    protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+    protocol = {
+        UIParam.TE: TypeInFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+        )
+    }
 
     def evaluate(self, system, protocol):
         self.app(system, **protocol.arguments)

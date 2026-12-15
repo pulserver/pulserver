@@ -86,8 +86,8 @@ field-of-view offset and rotation leave a band where it was placed.
 ### Options
 
 Choices that set what a sequence is, rather than a value tuned from scan to
-scan, are options declared with {func}`~pulserver.design.declare_option`
-({ref}`plugin-options`). The shipped plugins declare their
+scan, are options: user entries declared with `reload=True`
+({ref}`plugin-options`), each holding the index of its choice. The shipped plugins declare their
 shared options at `user36` to `user44`, each at the same user entry in every
 plugin. An option one plugin alone has takes one of its own entries, from
 `user12`; `user45` reaches no console entry on a GE scanner.

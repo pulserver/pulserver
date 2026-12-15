@@ -32,10 +32,9 @@ protocol stay members until a wire block formats them.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.protocol.UIParam` | Collects the keys of every UI control, and returns the keys of the user entries and of the six explicit saturation bands, `exsat1` to `exsat6`. |
+| {obj}`~pulserver.protocol.UIParam` | Collects the keys of every UI control, and returns the keys of the six explicit saturation bands, `exsat1` to `exsat6`. |
 | {obj}`~pulserver.protocol.ConfigKey` | Keys the sequence declares to the interpreter rather than shows. |
 | {obj}`~pulserver.protocol.UserKey` | Keys of the float user entries, `user0_value` to `user45_value`. |
-| {obj}`~pulserver.protocol.UserNameKey` | Keys of the descriptions naming the user entries, `user0_name` to `user45_name`. |
 | {obj}`~pulserver.protocol.SequenceType` | Options of `sequence_type`. |
 | {obj}`~pulserver.protocol.ImagingMode` | Options of `imaging_mode`. |
 | {obj}`~pulserver.protocol.PreparationType` | Options of `preparation_type`. |

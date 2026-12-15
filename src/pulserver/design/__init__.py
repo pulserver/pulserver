@@ -5,19 +5,15 @@
 from ..protocol import TEPreset, TRPreset, UIParam
 from ..protocol._wire import DesignPeriod
 from ._entries import (
-    AveragesParam,
-    BoolParam,
-    ChoiceParam,
-    ConfigParam,
-    Description,
-    FloatParam,
-    IntParam,
+    Checkbox,
+    Dropdown,
+    DropdownFloat,
+    DropdownInt,
     Protocol,
-    StatedParam,
-    TimeParam,
+    TypeInFloat,
+    TypeInInt,
 )
 from ._grad import GradLayout, GradRepetition
-from ._options import declare_option
 from ._plugin import (
     Evaluation,
     SequencePlugin,
@@ -29,23 +25,19 @@ from ._recon_parameters import set_recon_parameters
 from ._rf import RfLayout
 
 __all__ = [
-    "AveragesParam",
-    "BoolParam",
-    "ChoiceParam",
-    "ConfigParam",
-    "Description",
+    "Checkbox",
     "DesignPeriod",
+    "Dropdown",
+    "DropdownFloat",
+    "DropdownInt",
     "Evaluation",
-    "FloatParam",
     "GradLayout",
     "GradRepetition",
-    "IntParam",
     "Protocol",
     "RfLayout",
     "SequencePlugin",
-    "StatedParam",
-    "TimeParam",
-    "declare_option",
+    "TypeInFloat",
+    "TypeInInt",
     "design_period",
     "load_exam",
     "load_sequence_plugin",

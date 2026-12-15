@@ -12,19 +12,16 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_radial2D_sequence import gre_radial2d
 
 from pulserver.design import (
-    AveragesParam,
-    Description,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
+    TypeInFloat,
+    TypeInInt,
 )
-from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
     achieved_values,
     dummy_count,
@@ -41,25 +38,35 @@ _DIRECTIONS = 8
 class GreRadial2D(SequencePlugin):
     app = gre_radial2d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
-        UIParam.FLIP: FloatParam(
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+        UIParam.TE: DropdownFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=2000, range_max=5_000_000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: DropdownFloat(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=5000.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_slices", range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: FloatParam(
+        UIParam.NX: TypeInInt("n", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_slices", range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: TypeInFloat(
             "slice_spacing",
             unit="mm",
             scale=1e-3,
@@ -67,19 +74,25 @@ class GreRadial2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
         ),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
         ),
-        UIParam.NEX: AveragesParam(),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
@@ -90,13 +103,12 @@ class GreRadial2D(SequencePlugin):
         args = protocol.arguments
         nyquist = math.ceil(math.pi / 2 * args["n"])
         spokes = len(range(0, nyquist, args["ry"]))
-        one = {
-            "n_dummy": 0,
-            "n_slices": 1,
-            "tr": None,
-            "ry": max(1, nyquist // _DIRECTIONS),
-        }
-        shot = gre_radial2d(system, **(args | one))
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["n_slices"] = 1
+        one["tr"] = None
+        one["ry"] = max(1, nyquist // _DIRECTIONS)
+        shot = gre_radial2d(system, **one)
         duration = shot.definitions["TR"][0]
         raster = system.block_duration_raster
         if (
@@ -109,8 +121,10 @@ class GreRadial2D(SequencePlugin):
             )
         sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
+        values = achieved_values(self, shot)
+        values[UIParam.TR] = tr
         return Evaluation(
-            protocol.replace(achieved_values(self, shot) | {UIParam.TR: tr}),
+            protocol.replace(values),
             (dummy_count(args, tr) + spokes) * sum(cycles),
             rf_layout=RfLayout.from_sequence(shot, copies=per_tr, period=tr),
             grad_layout=GradLayout.from_repetitions(

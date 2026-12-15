@@ -179,14 +179,14 @@ def train_views(args, centre_echo):
 
 
 from pulserver.design import (
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    TimeParam,
+    TypeInFloat,
+    TypeInInt,
 )
 from pulserver.protocol import TEPreset, UIParam
 from pulserver.tools import edge_arguments, heaviest_encoding
@@ -195,19 +195,27 @@ from pulserver.tools import edge_arguments, heaviest_encoding
 class Fse3D(SequencePlugin):
     app = busse
     protocol = {
-        UIParam.TE: TimeParam(
+        UIParam.TE: DropdownFloat(
             "busse_effective_te",
-            range_min=2000,
-            range_max=500_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=500.0,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam("tr", range_min=10_000, range_max=10_000_000),
-        UIParam.FLIP: FloatParam(
+        UIParam.TR: TypeInFloat(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_min=10.0,
+            range_max=10000.0,
+        ),
+        UIParam.FLIP: TypeInFloat(
             "busse_maximum_angle_deg", unit="deg", range_min=60, range_max=179
         ),
-        UIParam.ETL: IntParam("etl", range_min=8, range_max=256),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=8, range_max=256),
+        UIParam.ETL: TypeInInt("etl", range_min=8, range_max=256),
+        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_z", range_min=8, range_max=256),
     }
 
     def evaluate(self, system, protocol):
@@ -422,32 +430,39 @@ plt.show()
 # -------
 #
 #
-# An option sets what a sequence is, not a value tuned per scan. It is a
-# module constant declared with :func:`~pulserver.design.declare_option` before the
-# class, so it can shape the protocol. It travels as a user entry:
-# ``user<n>_value`` holds the index of the choice (0 or 1 for a flag),
-# ``user<n>_name`` its name and choice codes. The plugin is loaded at the options
-# of each request, and the console lists it again when an option changes. An
-# option shows or hides user entries; it never changes their meaning.
+# An option sets what a sequence is, not a value tuned per scan. It is a user
+# entry declared with ``reload=True``, holding the index of the choice (0 or 1
+# for a flag) and naming the codes in its ``description``. The plugin is loaded
+# at the options of each request, and the console lists it again when an option
+# changes. The hooks read it from ``self.options``; ``protocol_entries()``
+# shows or hides the user entries it brings, never changing their meaning.
 #
 # .. code-block:: python
 #
-#    from pulserver.design import Description, FloatParam, SequencePlugin, UIParam, declare_option
-#
-#    VARIABLE_DENSITY = declare_option("variable_density", False, user=42, label="Variable density")
+#    from pulserver.design import SequencePlugin, TypeInFloat, TypeInInt
+#    from pulserver.protocol import UserKey
 #
 #
 #    class Spiral(SequencePlugin):
 #        app = spiral
-#        protocol = {...}
-#        if VARIABLE_DENSITY:
-#            protocol |= {
-#                UIParam.user_name(12): Description("Periphery undersampling"),
-#                UIParam.user_value(12): FloatParam("undersampling", range_min=1.0),
-#            }
+#        protocol = {
+#            ...,
+#            UserKey.USER42: TypeInInt(
+#                "variable_density", range_min=0, range_max=1, default=0, reload=True,
+#                description="Variable density: 0 off, 1 on",
+#            ),
+#        }
+#
+#        def protocol_entries(self, options):
+#            entries = dict(self.protocol)
+#            if options["variable_density"]:
+#                entries[UserKey.USER12] = TypeInFloat(
+#                    "undersampling", range_min=1.0, description="Periphery undersampling"
+#                )
+#            return entries
 #
 #
-# A non-flag option has at most five choices. A request with an invalid index,
+# A request with an option out of its range,
 # or stating an entry its options hide, is refused. Options are part of the
 # design's identity.
 #
@@ -471,7 +486,7 @@ plt.show()
 #    import os
 #
 #    import pypulseqpp as pp
-#    from pulserver.design import FloatParam, IntParam, SequencePlugin, UIParam
+#    from pulserver.design import SequencePlugin, TypeInFloat, TypeInInt, UIParam
 #
 #    TENSOR_DIRECTORY = "/data/diffusion"
 #    TENSOR_PREFIX = "tensor"
@@ -491,9 +506,9 @@ plt.show()
 #    class Dwi(SequencePlugin):
 #        app = dwi
 #        protocol = {
-#            UIParam.DIFFUSION_TABLE: IntParam("table", range_min=1),
-#            UIParam.DIFFUSION_BVALUES: FloatParam("b_value", unit="s/mm²"),
-#            UIParam.DIFFUSION_DIRECTIONS: IntParam("directions", range_min=1),
+#            UIParam.DIFFUSION_TABLE: TypeInInt("table", range_min=1),
+#            UIParam.DIFFUSION_BVALUES: TypeInFloat("b_value", unit="s/mm²"),
+#            UIParam.DIFFUSION_DIRECTIONS: TypeInInt("directions", range_min=1),
 #        }
 #
 #
@@ -505,15 +520,13 @@ plt.show()
 #
 # Some settings go to the interpreter without a console widget: it reads them
 # once while setting the scan up and never sends them back. They are
-# :class:`~pulserver.protocol.ConfigKey` entries with a
-# :class:`~pulserver.design.ConfigParam` value. A 3D FSE asks for SAR burst
-# limits this way:
+# :class:`~pulserver.protocol.ConfigKey` entries whose value is the ``int``
+# itself. A 3D FSE asks for SAR burst limits this way:
 #
 # .. code-block:: pycon
 #
-#    >>> from pulserver.design import ConfigParam
 #    >>> from pulserver.protocol import ConfigKey
-#    >>> entries = {ConfigKey.ENABLE_SAR_BURST_MODE: ConfigParam(1)}
+#    >>> entries = {ConfigKey.ENABLE_SAR_BURST_MODE: 1}
 #    >>> f"{ConfigKey.ENABLE_SAR_BURST_MODE}"
 #    'enable_sar_burst_mode'
 

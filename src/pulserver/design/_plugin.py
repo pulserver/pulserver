@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import difflib
 import functools
 import importlib.util
@@ -18,7 +19,7 @@ import numpy as np
 import pypulseqpp as pp
 
 from ..protocol import UIParam
-from ..protocol._keys import WIRE_NAMES, ProtocolKey
+from ..protocol._keys import WIRE_NAMES, ProtocolKey, UserKey, UserNameKey
 from ..protocol._prescription import (
     FOV_OFFSET,
     FOV_ROTATION,
@@ -29,17 +30,17 @@ from ..protocol._schema import InputMode, Kind, Parameter
 from ..protocol._wire import DesignPeriod, Display, Validation
 from . import _costs
 from ._entries import (
-    AveragesParam,
-    Description,
+    Checkbox,
     Entry,
-    FrequencyDirectionParam,
-    OptionParam,
     Protocol,
-    _choice,
+    TypeInFloat,
+    TypeInInt,
+    _is_averages,
+    _option,
     _parameter,
+    is_option,
 )
 from ._grad import MAIN, GradLayout
-from ._options import Declared, OptionValue, declared_options, loading_options
 from ._rf import RfLayout
 
 _log = logging.getLogger("pulserver.design")
@@ -143,9 +144,9 @@ class Evaluation:
 
     Examples
     --------
-    >>> from pulserver.design import Evaluation, Protocol, TimeParam
+    >>> from pulserver.design import Evaluation, Protocol, TypeInFloat
     >>> from pulserver.protocol import UIParam
-    >>> protocol = Protocol({UIParam.TE: TimeParam("te")}, {UIParam.TE: 0.008})
+    >>> protocol = Protocol({UIParam.TE: TypeInFloat("te")}, {UIParam.TE: 0.008})
     >>> Evaluation(protocol, duration=12.5, info="shortest TE").duration
     12.5
     """
@@ -195,43 +196,39 @@ def _keyed_entries(name: str, entries: Mapping[str, Entry]) -> dict[ProtocolKey,
     return keyed
 
 
-def _option_entries(
-    name: str, keyed: Mapping[ProtocolKey, Entry], options: Mapping[str, Declared]
-) -> dict[ProtocolKey, Entry]:
-    """Return the name and value entries of each option, at its user entry.
+class OptionError(ValueError):
+    """An option a plugin is loaded with that it does not declare, or a value it does not take."""
+
+
+def _check_entries(name: str, keyed: Mapping[ProtocolKey, Entry]) -> None:
+    """Check the user entries and options of a protocol.
 
     Raises
     ------
     ValueError
-        If ``keyed`` holds another entry at the user entry of an option.
+        If a user entry is not a type-in entry with a ``description``, another
+        entry has one, or an option is not a user entry stating its default.
     """
-    listed: dict[ProtocolKey, Entry] = {}
-    for option in options.values():
-        entries = {
-            UIParam.user_name(option.user): Description(_option_label(option)),
-            UIParam.user_value(option.user): OptionParam(
-                option.name, option.choices, option.value
-            ),
-        }
-        for key, entry in entries.items():
-            if keyed.get(key, entry) != entry:
+    for key, entry in keyed.items():
+        description = getattr(entry, "description", None)
+        if isinstance(key, UserKey):
+            if not isinstance(entry, TypeInFloat | TypeInInt) or not description:
                 raise ValueError(
-                    f"{name} declares {key}, which holds the option {option.name}"
+                    f"{name}: {key} is a user entry, a TypeInFloat or TypeInInt "
+                    "with a description"
                 )
-        listed |= entries
-    return listed
+        elif description is not None:
+            raise ValueError(
+                f"{name}: {key} is not a user entry and has no description"
+            )
+        if is_option(entry) and (not isinstance(key, UserKey) or entry.default is None):
+            raise ValueError(
+                f"{name}: the option {entry.argument} is a user entry stating its default"
+            )
 
 
-def _option_label(option: Declared) -> str:
-    """Return the console name of an option: its label and the code of each choice, as ``Refocusing: 0 constant, 1 optimized``."""
-    if option.choices == (False, True):
-        codes = ["0 off", "1 on"]
-    else:
-        codes = [
-            f"{index} {str(choice).replace('_', ' ')}"
-            for index, choice in enumerate(option.choices)
-        ]
-    return f"{option.label}: {', '.join(codes)}"
+def _name_key(key: UserKey) -> UserNameKey:
+    return UserNameKey[key.name]
 
 
 class SequencePlugin:
@@ -270,10 +267,14 @@ class SequencePlugin:
         entry is stored as its member. Empty by default. An entry that states
         its ``default`` may bind a name the app does not take; it is then read
         by the plugin's own :meth:`~pulserver.design.SequencePlugin.evaluate` and :meth:`~pulserver.design.SequencePlugin.generate`, which do
-        not pass it to the app. The options the plugin module declares with
-        :func:`~pulserver.design.declare_option` are added, each an
-        ``OptionParam`` at its user entry, named in the user entry's
-        name.
+        not pass it to the app. A user entry (``UserKey``) is a
+        :class:`~pulserver.design.TypeInFloat` or
+        :class:`~pulserver.design.TypeInInt` with a ``description``, which
+        the console shows as its name. A :class:`~pulserver.design.TypeInInt`
+        with ``reload`` is an option: :meth:`protocol_entries` receives its
+        value and returns the entries the plugin lists with it.
+    options : dict
+        The value of each option the plugin was loaded with, by name.
     strict_limits : bool
         Whether a design that exceeds a limit is refused as designed. By
         default, ``False``, the design service lowers the slew rate a design
@@ -287,15 +288,15 @@ class SequencePlugin:
     ValueError
         When a subclass is defined with a ``protocol`` key the interpreter does
         not know, which its parser would drop, with one of the prescription
-        entries, which pulserver applies itself, or with an entry at the user
-        entry of an option.
+        entries, which pulserver applies itself, or with a user entry that is
+        not a type-in entry with a description.
     TypeError
         When a subclass is defined with a class as ``app``.
 
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import Evaluation, SequencePlugin, TimeParam
+    >>> from pulserver.design import Evaluation, SequencePlugin, TypeInFloat
     >>> from pulserver.protocol import UIParam
     >>> def app(system, te=8e-3):
     ...     seq = pp.Sequence(system)
@@ -303,7 +304,7 @@ class SequencePlugin:
     ...     return seq
     >>> class Plugin(SequencePlugin):
     ...     app = app
-    ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+    ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
     ...
     ...     def evaluate(self, system, protocol):
     ...         return Evaluation(protocol, self.app(system, **protocol.arguments).duration()[0])
@@ -327,27 +328,84 @@ class SequencePlugin:
             )
         if inspect.isfunction(app) or isinstance(app, functools.partial):
             cls.app = staticmethod(app)
-        module = sys.modules.get(cls.__module__)
-        options = declared_options(vars(module)) if module else {}
-        if "protocol" in declared:
-            entries = declared["protocol"]
-        elif options:
-            entries = cls.protocol
-        else:
+        if "protocol" not in declared:
             return
-        keyed = _keyed_entries(cls.__name__, entries)
-        keyed |= _option_entries(cls.__name__, keyed, options)
-        keyed.setdefault(UIParam.SWAP_PHASE_FREQ, FrequencyDirectionParam())
+        keyed = _keyed_entries(cls.__name__, declared["protocol"])
+        _check_entries(cls.__name__, keyed)
+        keyed.setdefault(UIParam.SWAP_PHASE_FREQ, Checkbox(default=True))
         cls.protocol = keyed
 
-    @property
-    def options(self) -> dict[str, OptionValue]:
-        """The plugin's options, by name, at the values it was loaded with."""
-        return {
-            entry.name: entry.value
-            for entry in self.protocol.values()
-            if isinstance(entry, OptionParam)
+    def __init__(self, options: Mapping[str, Any] | None = None) -> None:
+        declared = {
+            entry.argument: (key, entry)
+            for key, entry in type(self).protocol.items()
+            if is_option(entry)
         }
+        given = dict(options or {})
+        unknown = sorted(set(given) - set(declared))
+        if unknown:
+            raise OptionError(
+                f"{type(self).__name__} declares no option {', '.join(unknown)}"
+            )
+        self.options: dict[str, int] = {}
+        for name, (key, entry) in declared.items():
+            try:
+                self.options[name] = _option(key, entry, given.get(name, entry.default))
+            except ValueError as error:
+                raise OptionError(str(error)) from None
+        entries = self.protocol_entries(dict(self.options))
+        keyed = _keyed_entries(type(self).__name__, entries)
+        _check_entries(type(self).__name__, keyed)
+        swap = type(self).protocol.get(UIParam.SWAP_PHASE_FREQ)
+        if swap is not None:
+            keyed.setdefault(UIParam.SWAP_PHASE_FREQ, swap)
+        for name, (key, entry) in declared.items():
+            if not is_option(keyed.get(key)):
+                raise ValueError(
+                    f"{type(self).__name__}.protocol_entries drops the option {name}"
+                )
+            keyed[key] = dataclasses.replace(entry, default=self.options[name])
+        self.protocol = keyed
+
+    def protocol_entries(self, options: dict[str, int]) -> dict[ProtocolKey, Entry]:  # noqa: ARG002 -- the signature of the hook a subclass overrides
+        """Return the entries the plugin lists with the given options.
+
+        The hook a subclass overrides when an option adds, removes or changes
+        entries. The default returns :attr:`protocol`. The entries it returns
+        keep every option of :attr:`protocol`.
+
+        Parameters
+        ----------
+        options : dict
+            The value of each option, by name.
+
+        Returns
+        -------
+        dict
+            Entry by protocol key.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, TypeInInt
+        >>> from pulserver.protocol import UserKey
+        >>> def app(system, n_extra=0):
+        ...     return pp.Sequence(system)
+        >>> class Plugin(SequencePlugin):
+        ...     app = app
+        ...     protocol = {
+        ...         UserKey.USER40: TypeInInt("extra", range_max=1, default=0, reload=True, description="Extra delays (0 off, 1 on)"),
+        ...     }
+        ...
+        ...     def protocol_entries(self, options):
+        ...         entries = dict(self.protocol)
+        ...         if options["extra"]:
+        ...             entries[UserKey.USER12] = TypeInInt("n_extra", range_max=8, description="Extra delays")
+        ...         return entries
+        >>> UserKey.USER12 in Plugin().protocol, UserKey.USER12 in Plugin({"extra": 1}).protocol
+        (False, True)
+        """
+        return dict(self.protocol)
 
     def listing(self) -> dict[ProtocolKey, Parameter]:
         """Return the protocol with its schema, at the sequence function's defaults.
@@ -366,7 +424,7 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.design import SequencePlugin, TypeInFloat
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
@@ -374,17 +432,18 @@ class SequencePlugin:
         ...     return seq
         >>> class Plugin(SequencePlugin):
         ...     app = app
-        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         >>> plugin, system = Plugin(), pp.Opts()
         >>> listing = plugin.listing()
         >>> listing[UIParam.TE].value, listing[UIParam.TE].unit
         (8000, 'us')
         """
         defaults = self._defaults()
-        listing = {
-            key: _parameter(key, entry, defaults)
-            for key, entry in self.protocol.items()
-        }
+        listing = {}
+        for key, entry in self.protocol.items():
+            if isinstance(key, UserKey):
+                listing[_name_key(key)] = Parameter(Kind.DESCRIPTION, entry.description)
+            listing[key] = _parameter(key, entry, defaults)
         for key in FOV_OFFSET:
             listing[key] = Parameter(
                 Kind.FLOAT,
@@ -433,7 +492,7 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.design import SequencePlugin, TypeInFloat
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
@@ -441,7 +500,7 @@ class SequencePlugin:
         ...     return seq
         >>> class Plugin(SequencePlugin):
         ...     app = app
-        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         >>> plugin, system = Plugin(), pp.Opts()
         >>> from pulserver.design import Protocol
         >>> protocol = Protocol.from_wire(plugin.protocol, {UIParam.TE: 5000}, system)
@@ -474,7 +533,7 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.design import SequencePlugin, TypeInFloat
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
@@ -482,7 +541,7 @@ class SequencePlugin:
         ...     return seq
         >>> class Plugin(SequencePlugin):
         ...     app = app
-        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         >>> plugin, system = Plugin(), pp.Opts()
         >>> from pulserver.design import Protocol
         >>> protocol = Protocol.from_wire(plugin.protocol, {UIParam.TE: 5000}, system)
@@ -550,7 +609,7 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.design import SequencePlugin, TypeInFloat
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
@@ -558,7 +617,7 @@ class SequencePlugin:
         ...     return seq
         >>> class Plugin(SequencePlugin):
         ...     app = app
-        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         >>> plugin, system = Plugin(), pp.Opts()
         >>> reply = plugin.validate(system, {UIParam.TE: 5000})
         >>> reply.valid, reply.values[UIParam.TE]
@@ -622,7 +681,7 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TimeParam
+        >>> from pulserver.design import SequencePlugin, TypeInFloat
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
@@ -630,7 +689,7 @@ class SequencePlugin:
         ...     return seq
         >>> class Plugin(SequencePlugin):
         ...     app = app
-        ...     protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
+        ...     protocol = {UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         >>> plugin, system = Plugin(), pp.Opts()
         >>> import os, tempfile
         >>> with tempfile.TemporaryDirectory() as directory:
@@ -747,7 +806,7 @@ class SequencePlugin:
 
 def requested_options(
     protocol: Mapping[ProtocolKey, Entry], values: Mapping[ProtocolKey, Any]
-) -> dict[str, OptionValue]:
+) -> dict[str, int]:
     """Return the options wire values state at the option entries of ``protocol``, by name.
 
     An option entry ``values`` does not hold is left out. ``protocol`` is
@@ -757,12 +816,12 @@ def requested_options(
     Raises
     ------
     ValueError
-        If a value is not the index of one of the option's choices.
+        If a value is not a whole number within the option's range.
     """
     found = {}
     for key, entry in protocol.items():
-        if isinstance(entry, OptionParam) and key in values:
-            found[entry.name] = _choice(key, entry, values[key])
+        if is_option(entry) and key in values:
+            found[entry.argument] = _option(key, entry, values[key])
     return found
 
 
@@ -894,11 +953,11 @@ def _stated_grad_layout(
 
 
 def _averages(entries: Mapping[ProtocolKey, Entry], protocol: Protocol) -> int:
-    """Return how many times the design plays its main sequence: the averages of an :class:`AveragesParam`, else 1.
+    """Return how many times the design plays its main sequence: NEX where it binds no argument, else 1.
 
     A plugin that binds NEX to an argument of its own plays its averages itself.
     """
-    if not isinstance(entries.get(UIParam.NEX), AveragesParam):
+    if not _is_averages(UIParam.NEX, entries.get(UIParam.NEX)):
         return 1
     return int(protocol[UIParam.NEX])
 
@@ -947,16 +1006,15 @@ def load_sequence_plugin(
     """Import a plugin file and instantiate the one SequencePlugin it defines.
 
     The module is registered as ``pulserver_plugin_<file stem>``; loading
-    another file with the same stem replaces it. ``options`` are the values the
-    plugin's :func:`~pulserver.design.declare_option` calls return in place of their
-    defaults, by option name; the module is executed again for each load, so
-    each combination of options is a plugin of its own.
+    another file with the same stem replaces it. The plugin is instantiated at
+    ``options``, its option values by name (``SequencePlugin.options``),
+    the defaults of its options for those left out.
 
     Parameters
     ----------
     path : Path
         The plugin file.
-    options : Mapping[str, Any], default=None
+    options : Mapping[str, int], default=None
         Option values by name.
 
     Returns
@@ -1000,8 +1058,7 @@ def load_sequence_plugin(
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
-    with loading_options(options or {}):
-        spec.loader.exec_module(module)
+    spec.loader.exec_module(module)
     found = [
         obj
         for obj in vars(module).values()
@@ -1013,4 +1070,4 @@ def load_sequence_plugin(
         raise ValueError(
             f"{path} defines {len(found)} SequencePlugin subclasses; a plugin defines one"
         )
-    return found[0]()
+    return found[0](options)

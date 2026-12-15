@@ -52,23 +52,26 @@ Python 3.10 to 3.14; the services need Linux.
 ```python
 # sequences/gre.py
 from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
-from pulserver.design import Evaluation, FloatParam, SequencePlugin, TimeParam, UIParam
+from pulserver.design import Evaluation, SequencePlugin, TypeInFloat, UIParam
 
 
 class Gre(SequencePlugin):
     app = gre2d
     protocol = {
-        # ms on the scanner UI, µs on the wire, s for gre2d
-        UIParam.TE: TimeParam("te", range_min=2000, range_max=20000),
-        UIParam.FLIP: FloatParam(
+        # ms on the scanner UI, s for gre2d
+        UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=2.0, range_max=20.0),
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1, range_max=90
         ),
     }
 
     def evaluate(self, system, protocol):
-        arguments = protocol.arguments  # SI units, as gre2d takes them
-        one_line = arguments | {"ry": 128, "n_acs_y": 0, "n_dummy": 0}  # one TR
-        seq = self.app(system, **one_line)
+        args = protocol.arguments  # SI units, as gre2d takes them
+        # One TR: a single phase-encoding line, no calibration lines or dummies.
+        args["ry"] = 128
+        args["n_acs_y"] = 0
+        args["n_dummy"] = 0
+        seq = gre2d(system, **args)
         return Evaluation(protocol.replace({UIParam.TE: seq.definitions["TE"][0]}))
 ```
 

@@ -29,14 +29,10 @@ control variable, are described in {doc}`../explanations/protocol`.
 
 ## Options
 
-A plugin's options are module constants that shape its sequence function and
-the protocol it declares. Each is a user entry holding the index of its value
-among its choices, and a design call loads the plugin at the options its
-request states ({ref}`plugin-options`).
-
-| Object | Description |
-| --- | --- |
-| {obj}`~pulserver.design.declare_option` | Declare an option at a user entry; the value the plugin is loaded with. |
+An option is a user entry declared with `reload=True`: a design call loads the
+plugin at the options its request states, and
+{meth}`~pulserver.design.SequencePlugin.protocol_entries` returns the entries
+the plugin lists with them ({ref}`plugin-options`).
 
 ## Recon parameters
 
@@ -71,14 +67,19 @@ and the period, the TR or the design's own
 
 ## UI entries
 
+Each entry is named by the console widget it is. A user entry (`UserKey`) is a
+type-in entry with a `description`, which the console shows as its name. At
+`TE`, `TE2`, `TR`, `Trecovery` and `prep_time` the wire carries integer
+microseconds and the argument is in seconds. A `StrEnum` member in place of an
+entry is a choice the sequence states, such as
+`UIParam.IMAGING_MODE: ImagingMode.THREE_D`; an `int` is a value the interpreter
+reads once and never shows, such as `ConfigKey.ENABLE_SAR_BURST_MODE: 1`.
+
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.design.TimeParam` | Time entry in integer microseconds, bound to an argument in seconds, with presets. |
-| {obj}`~pulserver.design.FloatParam` | Float entry, bound to an argument scaled from the UI unit. |
-| {obj}`~pulserver.design.IntParam` | Integer entry. |
-| {obj}`~pulserver.design.BoolParam` | Checkbox. |
-| {obj}`~pulserver.design.ChoiceParam` | Choice among the members of a `StrEnum`; the argument receives the member. |
-| {obj}`~pulserver.design.AveragesParam` | Number of signal averages, NEX, which every plugin lists unless it declares its own: the main sequence is played that many times in its block table. |
-| {obj}`~pulserver.design.StatedParam` | Choice the sequence states, bound to no argument, such as a 3D sequence's `imaging_mode`; any other value is refused. |
-| {obj}`~pulserver.design.ConfigParam` | Value declared to the interpreter; not shown or edited. |
-| {obj}`~pulserver.design.Description` | Read-only text row. |
+| {obj}`~pulserver.design.TypeInFloat` | Type-in number, bound to an argument scaled from the console unit. |
+| {obj}`~pulserver.design.DropdownFloat` | Number chosen from up to five values; at a time key, also from presets such as the minimum TE. |
+| {obj}`~pulserver.design.TypeInInt` | Type-in integer; at `NEX` with no argument, the number of signal averages; with `reload`, a plugin option. |
+| {obj}`~pulserver.design.DropdownInt` | Integer chosen from up to five values. |
+| {obj}`~pulserver.design.Dropdown` | Choice among the members of a `StrEnum`; the argument receives the member. |
+| {obj}`~pulserver.design.Checkbox` | Checkbox. |

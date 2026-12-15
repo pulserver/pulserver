@@ -20,22 +20,18 @@ from pypulseqpp.sequences.sequence.bssfp2D_sequence import (
 )
 
 from pulserver.design import (
-    AveragesParam,
-    ChoiceParam,
-    Description,
+    Dropdown,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    declare_option,
+    TypeInFloat,
+    TypeInInt,
     set_recon_parameters,
 )
-from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam
+from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam, UserKey
 from pulserver.tools import (
     achieved_values,
     design_clear_of_forbidden_bands,
@@ -43,29 +39,13 @@ from pulserver.tools import (
     pixel_bandwidth,
 )
 
-#: ECG gating is retrospective: each segment cycled over ``RETROSPECTIVE_WINDOW``
-#: heartbeats, binned into cardiac phases by the reconstruction from the
-#: recorded ECG.
-#: Prospective otherwise: each slice triggered once, on its first excitation,
-#: then every nominal heartbeat acquired once per cardiac phase, the slice one
-#: train with no rest in it; with a trigger window, every heartbeat waits for
-#: its own trigger.
-RETROSPECTIVE = declare_option(
-    "retrospective", False, user=44, label="Retrospective gating"
-)
-
-#: Phase-encode order of an ungated cine: every frame in k-space order, or
-#: every line of the grid in golden-ratio order, for real-time frames or a
-#: binning by the recorded physiological signal in the reconstruction; or
-#: interleaved, the scanner's real-time cine: the central phase resolution,
-#: every ``ry``-th line a frame, the frames together sampling every line.
-ORDERING = declare_option(
-    "ordering",
-    "sequential",
-    choices=tuple(choice.value for choice in Ordering),
-    user=39,
-    label="View order",
-)
+#: Phase-encode order of an ungated cine, by the value of the ``ordering`` option:
+#: every frame in k-space order, or every line of the grid in golden-ratio order,
+#: for real-time frames or a binning by the recorded physiological signal in the
+#: reconstruction; or interleaved, the scanner's real-time cine: the central phase
+#: resolution, every ``ry``-th line a frame, the frames together sampling every
+#: line.
+ORDERINGS = tuple(choice.value for choice in Ordering)
 
 #: Fraction of the phase encodes an ``interleaved`` real-time cine acquires:
 #: with ``ry`` 3 at TR 2.5 ms and 160 lines, frames of about 60 ms.
@@ -82,26 +62,31 @@ RESPIRATORY_WINDOW = 1.5
 class Bssfp2D(SequencePlugin):
     app = bssfp2d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
-        UIParam.FLIP: FloatParam(
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=2000, range_max=20000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: DropdownFloat(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=20.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.PHASE_FOV: FloatParam(
+        UIParam.PHASE_FOV: TypeInFloat(
             "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_slices", range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: FloatParam(
+        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_slices", range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: TypeInFloat(
             "slice_spacing",
             unit="mm",
             scale=1e-3,
@@ -109,7 +94,7 @@ class Bssfp2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             unit="mm",
             scale=1e-3,
@@ -117,56 +102,80 @@ class Bssfp2D(SequencePlugin):
             range_max=20.0,
             default=8.0,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.TRIGGER_TYPE: ChoiceParam(
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.TRIGGER_TYPE: Dropdown(
             "trigger_type", TriggerType, default=TriggerType.NONE
         ),
-        UIParam.NUM_FRAMES: IntParam("n_phases", range_min=1, range_max=100),
-        UIParam.TRIGGER_DELAY: FloatParam(
+        UIParam.NUM_FRAMES: TypeInInt("n_phases", range_min=1, range_max=100),
+        UIParam.TRIGGER_DELAY: TypeInFloat(
             "trigger_delay", unit="ms", scale=1e-3, range_min=0.0, range_max=2000.0
         ),
-        UIParam.TRIGGER_WINDOW: FloatParam(
+        UIParam.TRIGGER_WINDOW: TypeInFloat(
             "trigger_window", unit="ms", scale=1e-3, range_min=0.0, range_max=1000.0
         ),
-        UIParam.HEART_RATE: IntParam(
+        UIParam.HEART_RATE: TypeInInt(
             "heart_rate_bpm", unit="bpm", range_min=30, range_max=200, default=60
         ),
-        UIParam.user_name(12): Description(
-            "Phase resolution of interleaved real-time, %"
-        ),
-        UIParam.user_value(12): FloatParam(
+        UserKey.USER12: TypeInFloat(
             "phase_resolution",
             unit="%",
             scale=1e-2,
             range_min=25.0,
             range_max=100.0,
             default=REALTIME_PHASE_RESOLUTION * 100,
+            description="Phase resolution of interleaved real-time, %",
         ),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: TypeInFloat(
+            "partial_fourier_y",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER4: TypeInInt(
+            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
         ),
-        UIParam.NEX: AveragesParam(),
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UserKey.USER39: TypeInInt(
+            "ordering",
+            range_min=0,
+            range_max=len(ORDERINGS) - 1,
+            default=0,
+            reload=True,
+            description="View order: 0 sequential, 1 golden, 2 interleaved",
+        ),
+        UserKey.USER44: TypeInInt(
+            "retrospective",
+            range_min=0,
+            range_max=1,
+            default=0,
+            reload=True,
+            description="Retrospective gating: 0 off, 1 on",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):
         designed = design_clear_of_forbidden_bands(
-            bssfp2d, system, _gated(system, protocol)
+            bssfp2d, system, _gated(system, protocol, self.options)
         )
         args = protocol.arguments
         stated = {
-            "Gating": _gating(protocol),
-            "Ordering": _ordering(protocol),
+            "Gating": _gating(protocol, self.options),
+            "Ordering": _ordering(protocol, self.options),
             "CardiacPhases": int(args["n_phases"]),
         }
         for part in designed if isinstance(designed, list) else [designed]:
@@ -186,18 +195,18 @@ class Bssfp2D(SequencePlugin):
             partial_fourier=args["partial_fourier_y"],
         )
         lines = len(calibrating) + len(imaging)
-        if _ordering(protocol) == "golden":
+        if _ordering(protocol, self.options) == "golden":
             lines = len(_golden_lines(args))
         frames_lines = None
-        if _ordering(protocol) == "interleaved":
+        if _ordering(protocol, self.options) == "interleaved":
             frames_lines = _interleaved_lines(args)
             lines = max(frames_lines)
         line = design_clear_of_forbidden_bands(
-            bssfp2d, system, _one_line_arguments(args, protocol)
+            bssfp2d, system, _one_line_arguments(args, protocol, self.options)
         )
         tr = line.definitions["TR"][0]
         once = line.duration()[0] - (len(_designed_lines(args)) - 1) * tr
-        gating = _gating(protocol)
+        gating = _gating(protocol, self.options)
         n_dummy = _dummies(args, tr, gating)
         frames = args["n_phases"] if gating == "none" else 1
         played = sum(frames_lines) if frames_lines else frames * lines
@@ -206,7 +215,7 @@ class Bssfp2D(SequencePlugin):
         # cardiac phase plays the lines of a segment.
         frame_time = lines * tr if args["n_phases"] > 1 else None
         if gating != "none":
-            g = _segmented(args, tr, protocol)
+            g = _segmented(args, tr, protocol, self.options)
             frame_time = g["views_per_segment"] * tr
             segments = _segments(args, g["views_per_segment"])
             rr = _period(args, protocol)
@@ -249,9 +258,9 @@ class Bssfp2D(SequencePlugin):
 _ONE_TRAIN = {"n_slices": 1, "n_phases": 1, "ordering": "sequential"}
 
 
-def _one_line_arguments(args, protocol) -> dict:
+def _one_line_arguments(args, protocol, options) -> dict:
     """Return the app's arguments for the ungated train of one slice at the centre and edge lines."""
-    arguments_ = _ungated(protocol)
+    arguments_ = _ungated(protocol, options)
     arguments_["n_dummy"] = 0
     arguments_.update(edge_arguments(args, "y"))
     arguments_.update(_ONE_TRAIN)
@@ -266,19 +275,23 @@ def _designed_lines(args) -> list[int]:
     return [*calibrating, *imaging]
 
 
-def _gating(protocol) -> str:
+def _gating(protocol, options) -> str:
     """Return the ``gating`` of the app the trigger choice selects: a respiratory trigger is prospective."""
     trigger = protocol.arguments["trigger_type"]
     if trigger == TriggerType.RESPIRATORY:
         return "prospective"
     if trigger == TriggerType.ECG:
-        return "retrospective" if RETROSPECTIVE else "prospective"
+        if options["retrospective"]:
+            return "retrospective"
+        return "prospective"
     return "none"
 
 
-def _ordering(protocol) -> str:
-    """Return the ``ordering`` of the app: :data:`ORDERING` when ungated, else ``'sequential'``."""
-    return ORDERING if _gating(protocol) == "none" else "sequential"
+def _ordering(protocol, options) -> str:
+    """Return the ``ordering`` of the app: the ``ordering`` option when ungated, else ``'sequential'``."""
+    if _gating(protocol, options) == "none":
+        return ORDERINGS[options["ordering"]]
+    return "sequential"
 
 
 def _period(args, protocol) -> float:
@@ -329,16 +342,16 @@ def _dummies(args, tr: float, gating: str) -> int:
     return n
 
 
-def _ungated(protocol) -> dict:
+def _ungated(protocol, options) -> dict:
     """Return the app's arguments of an ungated design of ``protocol``, in its view order."""
     arguments_ = dict(protocol.arguments)
     del arguments_["trigger_type"]
     del arguments_["trigger_window"]
-    arguments_["ordering"] = _ordering(protocol)
+    arguments_["ordering"] = _ordering(protocol, options)
     return arguments_
 
 
-def _segmented(args, tr: float, protocol) -> dict:
+def _segmented(args, tr: float, protocol, options) -> dict:
     """Return the gating arguments: as many lines per segment as one cardiac phase of a heartbeat holds.
 
     Raises
@@ -347,7 +360,7 @@ def _segmented(args, tr: float, protocol) -> dict:
         If one line per cardiac phase does not fit the heartbeat.
     """
     rr = _period(args, protocol)
-    gating = _gating(protocol)
+    gating = _gating(protocol, options)
     window = _window(args, protocol) if gating == "prospective" else 0.0
     leading = _dummies(args, tr, gating) * tr if gating == "prospective" else 0.0
     free = rr - window - args["trigger_delay"] - leading
@@ -382,13 +395,14 @@ def _segments(args, views: int) -> list[int]:
     return [min(views, lines - i) for i in range(0, lines, views)]
 
 
-def _gated(system, protocol) -> dict:
+def _gated(system, protocol, options) -> dict:
     """Return the app's arguments of ``protocol``, gated as its trigger choice selects."""
-    arguments_ = _ungated(protocol)
-    if _gating(protocol) == "none":
+    arguments_ = _ungated(protocol, options)
+    if _gating(protocol, options) == "none":
         return arguments_
     args = protocol.arguments
     line = design_clear_of_forbidden_bands(
-        bssfp2d, system, _one_line_arguments(args, protocol)
+        bssfp2d, system, _one_line_arguments(args, protocol, options)
     )
-    return arguments_ | _segmented(args, line.definitions["TR"][0], protocol)
+    arguments_.update(_segmented(args, line.definitions["TR"][0], protocol, options))
+    return arguments_

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pulserver import _plugins
 from pulserver.design import load_sequence_plugin
-from pulserver.design._entries import OptionParam
+from pulserver.design._entries import is_option
 from pulserver.host import DesignStore, answer_design_call
 from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
@@ -76,46 +76,30 @@ def value_block(values):
 def shipped_options(name):
     """The option entries of the shipped plugin ``name`` at its defaults, by key."""
     plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
-    return {
-        key: entry
-        for key, entry in plugin.protocol.items()
-        if isinstance(entry, OptionParam)
-    }
+    return {key: entry for key, entry in plugin.protocol.items() if is_option(entry)}
 
 
-#: The options a choice designs only alongside, by plugin, option and choice:
-#: an ordering of trains that differ from shot to shot needs a transition, and
-#: a periphery whose trains are shorter than the centre's (``OPTION_CHANGES``).
-COMPANIONS = {
-    ("fse3d", "ordering", "buonincontri_golden"): {"refocusing": "dual_region"},
-}
-
-#: Each shipped plugin with every other choice of each of its options, one
-#: option at a time with the options it needs, by ``<plugin>/<option>=<choice>``.
+#: Each shipped plugin with every other value of each of its options, one option
+#: at a time, by ``<plugin>/<option>=<value>``.
 OPTION_VARIANTS = {
-    f"{name}/{entry.name}={choice}": (
+    f"{name}/{entry.argument}={choice}": (
         name,
-        {entry.name: choice} | COMPANIONS.get((name, entry.name, choice), {}),
+        {entry.argument: choice},
     )
     for name in sorted(path.stem for path in _plugins.SEQUENCES.glob("*.py"))
     for entry in shipped_options(name).values()
-    for choice in entry.choices
-    if choice != entry.value
+    for choice in range(entry.range_min, entry.range_max + 1, entry.range_incr)
+    if choice != entry.default
 }
 
-#: The wire values a variant of ``OPTION_VARIANTS`` designs at, by variant.
-OPTION_CHANGES = {
-    variant: {"user13_value": 20}
-    for variant, (name, options) in OPTION_VARIANTS.items()
-    if options.get("ordering") == "buonincontri_golden"
-}
+#: The ``ordering`` option's code of a shuffled train, in ``fse3d`` and ``mprage3d``.
+SHUFFLING = 1
 
 
 def needs_blochsim(options):
     """Whether a shipped plugin loaded with ``options`` designs its refocusing trains with blochsim, and blochsim is missing."""
     return (
-        options.get("refocusing", "constant") != "constant"
-        or (options.get("ordering") == "shuffling" and "refocusing" not in options)
+        options.get("ordering") == SHUFFLING
         or options.get("fit_controls", False)
         or options.get("pd_target", False)
     ) and importlib.util.find_spec("blochsim") is None

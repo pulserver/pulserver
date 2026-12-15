@@ -19,11 +19,10 @@ from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
 from pulserver._zoo.sequences.epi2d import _bandwidth_note
 from pulserver._zoo.sequences.fse3d import _bounding_train, _solved_train, _SolvedTrain
-from pulserver.design import Protocol, RfLayout, StatedParam, load_sequence_plugin
-from pulserver.design._options import declared_options
+from pulserver.design import Protocol, RfLayout, load_sequence_plugin
 from pulserver.host import answer_design_call
 from pulserver.host._limits import design_system
-from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.protocol._wire import parse_rf_definitions, parse_rf_layout
 from pulserver.tools import achieved_values, saturation_band_arguments
 from pulserver.tools._evaluation import first_readout
@@ -263,7 +262,7 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             },
         ),
         ("gre3d", "spsp", {"nslices": 16, "ny": 32, "excitation": "spsp"}),
-        ("gre3d+CARTESIAN", "cartesian", {"nslices": 16, "ny": 32}),
+        ("gre3d", "cartesian", {"nslices": 16, "ny": 32, "user40_value": 0}),
         (
             "fse3d+SHUFFLING",
             "shuffling",
@@ -406,28 +405,27 @@ LAST_TR_BLOCKS = {"zte3d": 2}
 
 #: Shipped sequences loaded with options, by the name the scans below use.
 TOGGLED = {
-    "bssfp2d+RETROSPECTIVE": ("bssfp2d", {"retrospective": True}),
-    "bssfp2d+GOLDEN": ("bssfp2d", {"ordering": "golden"}),
-    "bssfp2d+INTERLEAVED": ("bssfp2d", {"ordering": "interleaved"}),
-    "epi2d+NAVIGATOR": ("epi2d", {"navigator": True}),
-    "epi3d+REFERENCE": ("epi3d", {"navigator": False}),
-    "epi2d+GRE_CALIBRATION": ("epi2d", {"calibration": "gre"}),
-    "epi3d+GRE_CALIBRATION": ("epi3d", {"calibration": "gre"}),
-    "gre3d+WAVE": ("gre3d", {"wave": True}),
-    "gre_multiecho3d+WAVE": ("gre_multiecho3d", {"wave": True}),
-    "mprage3d+WAVE": ("mprage3d", {"wave": True}),
-    "fse3d+WAVE": ("fse3d", {"wave": True}),
-    "gre_spiral2d+VARIABLE_DENSITY": ("gre_spiral2d", {"variable_density": True}),
+    "bssfp2d+RETROSPECTIVE": ("bssfp2d", {"retrospective": 1}),
+    "bssfp2d+GOLDEN": ("bssfp2d", {"ordering": 1}),
+    "bssfp2d+INTERLEAVED": ("bssfp2d", {"ordering": 2}),
+    "epi2d+NAVIGATOR": ("epi2d", {"navigator": 1}),
+    "epi3d+REFERENCE": ("epi3d", {"navigator": 0}),
+    "epi2d+GRE_CALIBRATION": ("epi2d", {"calibration": 1}),
+    "epi3d+GRE_CALIBRATION": ("epi3d", {"calibration": 1}),
+    "gre3d+WAVE": ("gre3d", {"wave": 1}),
+    "gre_multiecho3d+WAVE": ("gre_multiecho3d", {"wave": 1}),
+    "mprage3d+WAVE": ("mprage3d", {"wave": 1}),
+    "fse3d+WAVE": ("fse3d", {"wave": 1}),
+    "gre_spiral2d+VARIABLE_DENSITY": ("gre_spiral2d", {"variable_density": 1}),
     "mprage_stack_of_spirals3d+VARIABLE_DENSITY": (
         "mprage_stack_of_spirals3d",
-        {"variable_density": True},
+        {"variable_density": 1},
     ),
-    "gre_multiecho2d+BIPOLAR": ("gre_multiecho2d", {"flyback": False}),
-    "gre_multiecho3d+BIPOLAR": ("gre_multiecho3d", {"flyback": False}),
-    "gre_multiecho3d+POISSON": ("gre_multiecho3d", {"sampling": "poisson"}),
-    "gre3d+CARTESIAN": ("gre3d", {"elliptical": False}),
-    "fse3d+SHUFFLING": ("fse3d", {"ordering": "shuffling"}),
-    "mprage3d+SHUFFLING": ("mprage3d", {"ordering": "shuffling"}),
+    "gre_multiecho2d+BIPOLAR": ("gre_multiecho2d", {"flyback": 0}),
+    "gre_multiecho3d+BIPOLAR": ("gre_multiecho3d", {"flyback": 0}),
+    "gre_multiecho3d+POISSON": ("gre_multiecho3d", {"sampling": 1}),
+    "fse3d+SHUFFLING": ("fse3d", {"ordering": 1}),
+    "mprage3d+SHUFFLING": ("mprage3d", {"ordering": 1}),
 }
 
 
@@ -1280,7 +1278,7 @@ def test_the_ttl_control_marks_every_volume_with_a_digital_output(
     _, off = outputs(0)
     main, on = outputs(1)
 
-    assert plugin.listing()[UIParam.user_value(35)].value == 0
+    assert plugin.listing()[UserKey.USER35].value == 0
     assert off == []
     assert len(on) == volumes
     assert on[0] < main.definitions["TR"][0]
@@ -1397,7 +1395,7 @@ def test_an_ecg_trigger_gates_the_cine_with_a_segment_per_nominal_heartbeat(
     protocol = _protocol(plugin, changes)
 
     evaluation = plugin.evaluate(SYSTEM, protocol)
-    gated = module._gated(SYSTEM, protocol)
+    gated = module._gated(SYSTEM, protocol, plugin.options)
     main = _main(plugin, protocol)
 
     assert gated["gating"] == gating
@@ -1454,7 +1452,7 @@ def test_a_respiratory_trigger_opens_every_segment_of_the_cine(zoo):
     protocol = _protocol(plugin, {"trigger_type": "physio1", "num_frames": 4})
 
     evaluation = plugin.evaluate(SYSTEM, protocol)
-    gated = module._gated(SYSTEM, protocol)
+    gated = module._gated(SYSTEM, protocol, plugin.options)
     main = _main(plugin, protocol)
     segments = module._segments(protocol.arguments, gated["views_per_segment"])
     triggered = [
@@ -1478,7 +1476,7 @@ def test_an_ecg_trigger_window_has_every_heartbeat_wait_for_its_trigger(zoo):
     protocol = _protocol(plugin, changes)
 
     evaluation = plugin.evaluate(SYSTEM, protocol)
-    gated = module._gated(SYSTEM, protocol)
+    gated = module._gated(SYSTEM, protocol, plugin.options)
     main = _main(plugin, protocol)
     segments = module._segments(protocol.arguments, gated["views_per_segment"])
     tr = main.definitions["TR"][0]
@@ -1558,14 +1556,11 @@ def test_every_shipped_sequence_states_its_imaging_mode_and_refuses_the_other(
 ):
     plugin = zoo[name]
     stated = plugin.protocol[UIParam.IMAGING_MODE]
-    other = next(mode for mode in ImagingMode if mode != stated.value)
+    other = next(mode for mode in ImagingMode if mode != stated)
 
-    assert isinstance(stated, StatedParam)
-    assert stated.value == (
-        ImagingMode.THREE_D if name.endswith("3d") else ImagingMode.TWO_D
-    )
+    assert stated == (ImagingMode.THREE_D if name.endswith("3d") else ImagingMode.TWO_D)
     assert "imaging_mode" not in _protocol(plugin).arguments
-    with pytest.raises(ValueError, match=f"imaging_mode is {stated.value}"):
+    with pytest.raises(ValueError, match=f"imaging_mode is {stated}"):
         _protocol(plugin, {UIParam.IMAGING_MODE: other})
 
 
@@ -1610,23 +1605,12 @@ def test_a_3d_sequence_achieves_the_thickness_of_one_location_whatever_their_num
         assert evaluation.protocol[UIParam.SLICE_THICKNESS] == pytest.approx(2e-3)
 
 
-def test_an_option_of_one_name_sits_at_one_user_cv_under_one_label_in_every_sequence(
-    zoo,
-):
-    placed = {}
-    for name in SHIPPED:
-        for declared in declared_options(_hook_names(zoo[name])).values():
-            placed.setdefault(declared.name, set()).add((declared.user, declared.label))
-    assert {name: at for name, at in placed.items() if len(at) > 1} == {}
-
-
 def test_a_shared_control_sits_at_the_same_user_cv_in_every_sequence(zoo):
     places = {}
     for name in SHIPPED:
         for index in range(OWN):
-            entry = zoo[name].protocol.get(UIParam.user_value(index))
+            entry = zoo[name].protocol.get(UserKey[f"USER{index}"])
             if entry is not None:
-                assert UIParam.user_name(index) in zoo[name].protocol, (name, index)
                 places.setdefault(entry.argument, set()).add(index)
 
     assert {
@@ -1654,13 +1638,13 @@ def test_a_dummy_scan_count_of_minus_one_plays_until_the_steady_state(zoo):
     plugin = zoo["gre2d"]
     protocol = _protocol(plugin, {"nx": 32, "ny": 32, "user0_value": -1})
 
-    assert plugin.listing()[UIParam.user_value(0)].value == -1
+    assert plugin.listing()[UserKey.USER0].value == -1
     assert protocol.arguments["n_dummy"] is None
-    assert protocol.to_wire()[UIParam.user_value(0)] == -1
+    assert protocol.to_wire()[UserKey.USER0] == -1
 
 
 def test_a_sequence_that_counts_its_own_dummies_offers_no_steady_state_choice(zoo):
-    entry = zoo["mprage3d"].protocol.get(UIParam.user_value(0))
+    entry = zoo["mprage3d"].protocol.get(UserKey.USER0)
 
     assert entry is None or entry.automatic is None
 
@@ -1717,9 +1701,9 @@ def test_the_sampling_option_sits_on_an_own_entry_the_console_reaches(zoo):
         protocol = zoo[name].protocol
 
         assert OWN < 45
-        assert type(protocol[UIParam.user_value(OWN)]).__name__ == "OptionParam"
-        assert protocol[UIParam.user_name(OWN)].text.startswith("View sampling")
-        assert UIParam.user_value(45) not in protocol
+        assert protocol[UserKey[f"USER{OWN}"]].reload
+        assert protocol[UserKey[f"USER{OWN}"]].description.startswith("View sampling")
+        assert UserKey.USER45 not in protocol
 
 
 def test_the_qsm_anatomy_option_sits_on_the_own_entry_after_the_sampling(zoo):
@@ -1730,8 +1714,8 @@ def test_the_qsm_anatomy_option_sits_on_the_own_entry_after_the_sampling(zoo):
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
         protocol = zoo[name].protocol
 
-        assert type(protocol[UIParam.user_value(OWN + 1)]).__name__ == "OptionParam"
-        assert protocol[UIParam.user_name(OWN + 1)].text.startswith("QSM anatomy")
+        assert protocol[UserKey[f"USER{OWN + 1}"]].reload
+        assert protocol[UserKey[f"USER{OWN + 1}"]].description.startswith("QSM anatomy")
 
 
 def test_the_main_sequence_states_the_qsm_anatomy_for_the_reconstruction(
@@ -1750,9 +1734,7 @@ def test_the_main_sequence_states_the_qsm_anatomy_for_the_reconstruction(
 
     assert designed[0].get_definition(RECON_PARAMETERS) in (None, "")
     assert designed[-1].get_definition(RECON_PARAMETERS) == "QsmAnatomy"
-    assert designed[-1].get_definition("QsmAnatomy") == [
-        names["QSM_ANATOMIES"].index(names["QSM_ANATOMY"])
-    ]
+    assert designed[-1].get_definition("QsmAnatomy") == [plugin.options["qsm_anatomy"]]
 
 
 @pytest.mark.skipif(
@@ -1815,16 +1797,14 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time():
         (17, "busse_centre_echo"),
         (19, "crusher_cycles"),
     ):
-        assert plugin.protocol[UIParam.user_value(index)].argument == argument
-    assert UIParam.user_value(18) not in plugin.protocol
+        assert plugin.protocol[UserKey[f"USER{index}"]].argument == argument
+    assert UserKey.USER18 not in plugin.protocol
     assert plugin.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
 
 
 @WITH_BLOCHSIM
 def test_a_shuffled_fse3d_plays_the_busse_train_at_its_prescribed_controls():
-    shuffled = load_sequence_plugin(
-        _plugins.SEQUENCES / "fse3d.py", {"ordering": "shuffling"}
-    )
+    shuffled = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py", {"ordering": 1})
     assert shuffled.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
     fitted = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     assert (
@@ -1904,7 +1884,7 @@ def test_a_centre_echo_the_busse_radial_order_cannot_play_is_refused_by_the_eval
 ):
     """The busse radial order acquires the centre of k-space at the first echo, whatever the console carries over."""
     plugin = load_sequence_plugin(
-        _plugins.SEQUENCES / f"{name}.py", options | {"ordering": "busse_radial"}
+        _plugins.SEQUENCES / f"{name}.py", options | {"ordering": 2}
     )
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
 
@@ -2019,15 +1999,9 @@ def test_busse_listing_and_evaluation_import_no_torch(tmp_path):
 
 @WITH_BLOCHSIM
 def test_fse_ordering_choices_keep_their_released_indices():
-    from pulserver.design._entries import OptionParam
+    from pulserver._zoo.sequences.fse3d import ORDERINGS
 
-    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
-    ordering = next(
-        entry
-        for entry in plugin.protocol.values()
-        if isinstance(entry, OptionParam) and entry.name == "ordering"
-    )
-    assert ordering.choices == ("radial", "shuffling", "busse_radial")
+    assert ORDERINGS == ("radial", "shuffling", "busse_radial")
 
 
 @WITH_BLOCHSIM

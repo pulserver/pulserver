@@ -32,7 +32,7 @@ import functools
 
 import pypulseqpp as pp
 
-from pulserver.design import IntParam, SequencePlugin
+from pulserver.design import TypeInInt, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -63,7 +63,7 @@ def lobes(system, nx=8, navigator=False):
 
 class Lobes(SequencePlugin):
     app = {wrap}
-    protocol = {{UIParam.NX: IntParam("nx", range_max=100)}}
+    protocol = {{UIParam.NX: TypeInInt("nx", range_max=100)}}
 '''
 
 

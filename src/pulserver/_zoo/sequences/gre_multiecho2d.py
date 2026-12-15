@@ -11,20 +11,16 @@ import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_multiecho2D_sequence import gre_multiecho2d
 
 from pulserver.design import (
-    AveragesParam,
-    Description,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    declare_option,
+    TypeInFloat,
+    TypeInInt,
 )
-from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
     achieved_values,
     dummy_count,
@@ -33,38 +29,44 @@ from pulserver.tools import (
     slice_packets,
 )
 
-#: Monopolar echo train, each echo rewound; bipolar, with even echoes read
-#: backwards, otherwise.
-FLYBACK = declare_option("flyback", True, user=41, label="Flyback")
-
 
 class GreMultiecho2D(SequencePlugin):
     app = gre_multiecho2d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
-        UIParam.FLIP: FloatParam(
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+        UIParam.TE: DropdownFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=5000, range_max=5_000_000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: DropdownFloat(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_min=5.0,
+            range_max=5000.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.NUM_ECHOES: IntParam("n_echoes", range_min=1, range_max=16),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.NUM_ECHOES: TypeInInt("n_echoes", range_min=1, range_max=16),
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.PHASE_FOV: FloatParam(
+        UIParam.PHASE_FOV: TypeInFloat(
             "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_slices", range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: FloatParam(
+        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: TypeInInt("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_slices", range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: TypeInFloat(
             "slice_spacing",
             unit="mm",
             scale=1e-3,
@@ -72,38 +74,61 @@ class GreMultiecho2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(1): Description("Partial echo"),
-        UIParam.user_value(1): FloatParam(
-            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER1: TypeInFloat(
+            "partial_fourier_x",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial echo",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: TypeInFloat(
+            "partial_fourier_y",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER4: TypeInInt(
+            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
         ),
-        UIParam.user_name(7): Description("Echo spacing, 0 the shortest"),
-        UIParam.user_value(7): FloatParam(
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UserKey.USER7: TypeInFloat(
             "echo_spacing",
             default=0.0,
             unit="ms",
             scale=0.001,
             range_max=100.0,
             range_incr=0.01,
+            description="Echo spacing, 0 the shortest",
         ),
-        UIParam.NEX: AveragesParam(),
+        # Monopolar echo train, each echo rewound; bipolar, with even echoes
+        # read backwards, otherwise.
+        UserKey.USER41: TypeInInt(
+            "flyback",
+            range_min=0,
+            range_max=1,
+            default=1,
+            reload=True,
+            description="Flyback: 0 off, 1 on",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
@@ -113,7 +138,7 @@ class GreMultiecho2D(SequencePlugin):
         # plays. The scan time follows from the lines and from the packets the slices
         # are dealt into.
         args = protocol.arguments
-        args["flyback"] = FLYBACK
+        args["flyback"] = bool(self.options["flyback"])
         if args["echo_spacing"] == 0:
             args["echo_spacing"] = None
         calibrating, imaging = pp.make_cartesian_axis_sampling(
@@ -123,8 +148,12 @@ class GreMultiecho2D(SequencePlugin):
             partial_fourier=args["partial_fourier_y"],
         )
         lines = len(calibrating) + len(imaging)
-        one = {"n_dummy": 0, "n_slices": 1, "tr": None} | edge_arguments(args, "y")
-        shot = gre_multiecho2d(system, **(args | one))
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["n_slices"] = 1
+        one["tr"] = None
+        one.update(edge_arguments(args, "y"))
+        shot = gre_multiecho2d(system, **one)
         duration = shot.definitions["TR"][0]
         raster = system.block_duration_raster
         if (
@@ -137,8 +166,10 @@ class GreMultiecho2D(SequencePlugin):
             )
         sizes, cycles = slice_packets(args["n_slices"], args["tr"], duration, raster)
         tr, per_tr = max(cycles), max(sizes)
+        values = achieved_values(self, shot)
+        values[UIParam.TR] = tr
         return Evaluation(
-            protocol.replace(achieved_values(self, shot) | {UIParam.TR: tr}),
+            protocol.replace(values),
             (dummy_count(args, tr) + lines) * sum(cycles),
             rf_layout=RfLayout.from_sequence(shot, copies=per_tr, period=tr),
             grad_layout=GradLayout.from_repetitions(
@@ -150,7 +181,7 @@ class GreMultiecho2D(SequencePlugin):
 
     def generate(self, system, protocol):
         args = protocol.arguments
-        args["flyback"] = FLYBACK
+        args["flyback"] = bool(self.options["flyback"])
         if args["echo_spacing"] == 0:
             args["echo_spacing"] = None
         return gre_multiecho2d(system, **args)

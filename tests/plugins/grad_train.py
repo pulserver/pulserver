@@ -3,12 +3,12 @@
 import pypulseqpp as pp
 
 from pulserver.design import (
+    DropdownFloat,
     Evaluation,
     GradLayout,
     GradRepetition,
-    IntParam,
     SequencePlugin,
-    TimeParam,
+    TypeInInt,
 )
 from pulserver.protocol import TRPreset, UIParam
 
@@ -43,13 +43,15 @@ def chain(system, tr=None, lines=4):
 class GradTrain(SequencePlugin):
     app = chain
     protocol = {
-        UIParam.TR: TimeParam(
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=1000,
-            range_max=1_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=1000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.ETL: IntParam("lines", range_min=1, range_max=64),
+        UIParam.ETL: TypeInInt("lines", range_min=1, range_max=64),
     }
 
     def evaluate(self, system, protocol):

@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pulserver
 from pulserver._zoo import ZOO_PAIRS
-from pulserver.design import StatedParam, load_sequence_plugin
-from pulserver.protocol import UserKey, UserNameKey
+from pulserver.design import load_sequence_plugin
+from pulserver.protocol import UserKey
+from pulserver.protocol._keys import StrEnum, UserNameKey
 
 ZOO = Path(pulserver.__file__).parent / "_zoo"
 SEQUENCES = ZOO / "sequences"
@@ -38,7 +39,7 @@ def _number(value, preset: bool = False) -> str:
 
 
 def _range(parameter, declared) -> str:
-    if isinstance(declared, StatedParam):
+    if isinstance(declared, StrEnum):
         return "fixed"
     bounded = parameter.range_max != float("inf")
     span = f"{_number(parameter.range_min)} to {_number(parameter.range_max)}"

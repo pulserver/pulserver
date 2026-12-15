@@ -12,20 +12,24 @@ from pypulseqpp.sequences.sequence.mprage_stack_of_stars3D_sequence import (
 )
 
 from pulserver.design import (
-    AveragesParam,
-    ChoiceParam,
-    Description,
+    Dropdown,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
     GradLayout,
     GradRepetition,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
+    TypeInFloat,
+    TypeInInt,
 )
-from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import (
+    Excitation,
+    ImagingMode,
+    TEPreset,
+    TRPreset,
+    UIParam,
+    UserKey,
+)
 from pulserver.tools import (
     achieved_values,
     edge_arguments,
@@ -40,32 +44,43 @@ PARTITION_ANGLE_SHIFT = "none"
 class MprageStackOfStars3D(SequencePlugin):
     app = mprage_stack_of_stars3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
-        ),
-        UIParam.FLIP: FloatParam(
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+        UIParam.TE: DropdownFloat(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: DropdownFloat(
             "tr",
-            range_min=100_000,
-            range_max=20_000_000,
+            unit="ms",
+            scale=1e-3,
+            range_min=100.0,
+            range_max=20000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.PREP_TIME: TimeParam("ti", range_min=50_000, range_max=5_000_000),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.PREP_TIME: TypeInFloat(
+            "ti",
+            unit="ms",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=5000.0,
+        ),
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: TypeInInt("n", range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: TypeInInt("n_z", range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
             default=1.0,
             unit="mm",
@@ -74,25 +89,36 @@ class MprageStackOfStars3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans"),
-        UIParam.user_value(0): IntParam("n_dummy", range_max=4096),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UIParam.RY: TypeInInt("ry", range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UserKey.USER0: TypeInInt("n_dummy", range_max=4096, description="Dummy scans"),
+        UserKey.USER3: TypeInFloat(
+            "partial_fourier_z",
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER5: TypeInInt(
+            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
         ),
-        UIParam.user_name(7): Description("Line spacing (inner TR), 0 the shortest"),
-        UIParam.user_value(7): FloatParam(
-            "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
         ),
-        UIParam.NEX: AveragesParam(),
+        UserKey.USER7: TypeInFloat(
+            "esp",
+            default=0.0,
+            unit="ms",
+            scale=0.001,
+            range_max=100.0,
+            range_incr=0.01,
+            description="Line spacing (inner TR), 0 the shortest",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
@@ -113,8 +139,11 @@ class MprageStackOfStars3D(SequencePlugin):
             partial_fourier=args["partial_fourier_z"],
         )
         partitions = len(calibrating) + len(imaging)
-        one = {"n_dummy": 0, "tr": None} | edge_arguments(args, "z")
-        shot = mprage_stack_of_stars3d(system, **(args | one))
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["tr"] = None
+        one.update(edge_arguments(args, "z"))
+        shot = mprage_stack_of_stars3d(system, **one)
         raster = system.block_duration_raster
         # The shot lasts until its last excitation has been played out, and
         # then the recovery of at least one raster.
@@ -126,8 +155,10 @@ class MprageStackOfStars3D(SequencePlugin):
                 f"{(body + raster) * 1e3:.3f} ms one shot takes"
             )
         repetition = body + pp.round_to_raster(tr - body, raster)
+        values = achieved_values(self, shot)
+        values[UIParam.TR] = repetition
         return Evaluation(
-            protocol.replace(achieved_values(self, shot) | {UIParam.TR: repetition}),
+            protocol.replace(values),
             (args["n_dummy"] + partitions) * repetition,
             rf_layout=RfLayout.from_sequence(shot, period=repetition),
             grad_layout=GradLayout.from_repetitions(

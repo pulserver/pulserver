@@ -29,9 +29,8 @@ NUM_USER_ENTRIES = 46
 class FloatKey(StrEnum):
     """Keys the interpreter declares as float.
 
-    Time keys (``TE``, ``TR``, ...) are nonetheless bound to
-    :class:`~pulserver.design.TimeParam` entries, which carry integer
-    microseconds. ``TA`` is read-only information.
+    Time keys (:data:`TIME_KEYS`) nonetheless carry integer microseconds.
+    ``TA`` is read-only information.
     """
 
     EXSAT1_NORMAL_X = "exsat1_normal_x"
@@ -156,8 +155,8 @@ class ConfigKey(StrEnum):
     """Keys the sequence declares to the interpreter rather than shows.
 
     The interpreter reads a configuration key once while setting the scan up;
-    it has no widget and is never sent back. Its entry is a
-    :class:`~pulserver.design.ConfigParam`.
+    it has no widget and is never sent back. Its entry is the value itself,
+    an ``int``.
 
     Examples
     --------
@@ -170,17 +169,15 @@ class ConfigKey(StrEnum):
 
 
 class UserKey(StrEnum):
-    """Keys of the float user entries, ``user0_value`` to ``user45_value``.
+    """Keys of the user entries, ``user0_value`` to ``user45_value``.
 
-    ``UserKey.USER3`` is ``UIParam.user_value(3)``. The entry is a
-    :class:`~pulserver.design.FloatParam`; the description naming it is bound
-    to the matching :class:`UserNameKey` member.
+    The entry is a :class:`~pulserver.design.TypeInFloat` or
+    :class:`~pulserver.design.TypeInInt`, whose ``description`` the listing
+    sends as ``user<n>_name``.
 
     Examples
     --------
-    >>> from pulserver.protocol import UIParam, UserKey
-    >>> UserKey.USER3 is UIParam.user_value(3)
-    True
+    >>> from pulserver.protocol import UserKey
     >>> f"{UserKey.USER3}"
     'user3_value'
     """
@@ -234,19 +231,7 @@ class UserKey(StrEnum):
 
 
 class UserNameKey(StrEnum):
-    """Keys of the descriptions naming the user entries, ``user0_name`` to ``user45_name``.
-
-    ``UserNameKey.USER3`` is ``UIParam.user_name(3)``. The entry is a
-    :class:`~pulserver.design.Description`.
-
-    Examples
-    --------
-    >>> from pulserver.protocol import UIParam, UserNameKey
-    >>> UserNameKey.USER3 is UIParam.user_name(3)
-    True
-    >>> f"{UserNameKey.USER3}"
-    'user3_name'
-    """
+    """Keys of the names of the user entries, ``user0_name`` to ``user45_name``, written from each entry's ``description``."""
 
     USER0 = "user0_name"
     USER1 = "user1_name"
@@ -296,6 +281,20 @@ class UserNameKey(StrEnum):
     USER45 = "user45_name"
 
 
+#: The echo, repetition, preparation and recovery times: integer microseconds on
+#: the wire, seconds in a :class:`~pulserver.design.Protocol`. Other times, such as
+#: the trigger delay, travel in the unit their entry states.
+TIME_KEYS = frozenset(
+    {
+        FloatKey.TE,
+        FloatKey.TE2,
+        FloatKey.TR,
+        FloatKey.TRECOVERY,
+        FloatKey.PREP_TIME,
+    }
+)
+
+
 #: A key of the protocol: the wire name of any entry the interpreter knows,
 #: as the member of the enum that groups it.
 ProtocolKey = FloatKey | IntKey | BoolKey | EnumKey | ConfigKey | UserKey | UserNameKey
@@ -308,11 +307,6 @@ NUM_EXSAT_BANDS = 6
 def _check_band(n: int) -> None:
     if not 1 <= n <= NUM_EXSAT_BANDS:
         raise ValueError(f"saturation bands are numbered 1 to {NUM_EXSAT_BANDS}")
-
-
-def _check_user_index(n: int) -> None:
-    if not 0 <= n < NUM_USER_ENTRIES:
-        raise ValueError(f"user entries are numbered 0 to {NUM_USER_ENTRIES - 1}")
 
 
 class UIParam:
@@ -329,10 +323,6 @@ class UIParam:
     True
     >>> f"{UIParam.PHASE_FOV}"
     'phase_fov'
-    >>> UIParam.user_value(3)
-    <UserKey.USER3: 'user3_value'>
-    >>> UIParam.user_name(3)
-    <UserNameKey.USER3: 'user3_name'>
     >>> UIParam.exsat_normal(2)
     (<FloatKey.EXSAT2_NORMAL_X: 'exsat2_normal_x'>, <FloatKey.EXSAT2_NORMAL_Y: 'exsat2_normal_y'>, <FloatKey.EXSAT2_NORMAL_Z: 'exsat2_normal_z'>)
     >>> UIParam.exsat_loc(2)
@@ -401,34 +391,6 @@ class UIParam:
     PREPARATION_TYPE = EnumKey.PREPARATION_TYPE
     TRIGGER_TYPE = EnumKey.TRIGGER_TYPE
     EXCITATION = EnumKey.EXCITATION
-
-    @staticmethod
-    def user_value(n: int) -> UserKey:
-        """Return the key of float user entry ``n``.
-
-        Parameters
-        ----------
-        n : int
-            Entry number, 0 to 45.
-
-        Returns
-        -------
-        UserKey
-            ``user<n>_value``.
-
-        Raises
-        ------
-        ValueError
-            If ``n`` is out of range.
-
-        Examples
-        --------
-        >>> from pulserver.protocol import UIParam
-        >>> UIParam.user_value(0)
-        <UserKey.USER0: 'user0_value'>
-        """
-        _check_user_index(n)
-        return UserKey[f"USER{n}"]
 
     @staticmethod
     def exsat_normal(n: int) -> tuple[FloatKey, FloatKey, FloatKey]:
@@ -513,34 +475,6 @@ class UIParam:
         """
         _check_band(n)
         return FloatKey[f"EXSAT{n}_THICKNESS"]
-
-    @staticmethod
-    def user_name(n: int) -> UserNameKey:
-        """Return the key of the description naming user entry ``n``.
-
-        Parameters
-        ----------
-        n : int
-            Entry number, 0 to 45.
-
-        Returns
-        -------
-        UserNameKey
-            ``user<n>_name``.
-
-        Raises
-        ------
-        ValueError
-            If ``n`` is out of range.
-
-        Examples
-        --------
-        >>> from pulserver.protocol import UIParam
-        >>> UIParam.user_name(0)
-        <UserNameKey.USER0: 'user0_name'>
-        """
-        _check_user_index(n)
-        return UserNameKey[f"USER{n}"]
 
 
 class SequenceType(StrEnum):

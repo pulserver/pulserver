@@ -11,9 +11,9 @@ from _host import LIMITS, PLUGINS, generate, value_block
 
 from pulserver.design import (
     Evaluation,
-    FloatParam,
     RfLayout,
     SequencePlugin,
+    TypeInFloat,
     load_sequence_plugin,
 )
 from pulserver.host import DesignStore, _service, answer_design_call
@@ -27,8 +27,10 @@ from pulserver.protocol._wire import (
 
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")
 ENTRIES = {
-    UIParam.FLIP: FloatParam("flip", unit="deg", range_max=180.0),
-    UserKey.USER0: FloatParam("refocusing", unit="deg", range_max=180.0),
+    UIParam.FLIP: TypeInFloat("flip", unit="deg", range_max=180.0),
+    UserKey.USER0: TypeInFloat(
+        "refocusing", unit="deg", range_max=180.0, description="Refocusing angle"
+    ),
 }
 
 
@@ -118,7 +120,7 @@ def _plugin(stated, entries=ENTRIES, change=None):
 STATED_PLUGIN = """\
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, FloatParam, RfLayout, SequencePlugin
+from pulserver.design import Evaluation, TypeInFloat, RfLayout, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -130,7 +132,7 @@ def app(system, flip=20.0):
 
 class Stated(SequencePlugin):
     app = app
-    protocol = {UIParam.FLIP: FloatParam("flip", unit="deg", range_max=180.0)}
+    protocol = {UIParam.FLIP: TypeInFloat("flip", unit="deg", range_max=180.0)}
 
     def evaluate(self, system, protocol):
         BODY

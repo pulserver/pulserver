@@ -35,7 +35,7 @@ import os
 
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, SequencePlugin, TimeParam
+from pulserver.design import DropdownFloat, Evaluation, SequencePlugin
 from pulserver.protocol import TEPreset, UIParam
 
 SHORTEST_TE = 2.5e-3
@@ -53,8 +53,8 @@ def counted(system, te: float | None = 8e-3):
 class Counted(SequencePlugin):
     app = counted
     protocol = {
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+        UIParam.TE: DropdownFloat(
+            "te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0, presets={TEPreset.MINIMUM: None}
         )
     }
 
@@ -68,7 +68,7 @@ EVALUATING = '''"""A function app; its evaluation rejects 80 lines, fails on 13 
 
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, IntParam, SequencePlugin
+from pulserver.design import Evaluation, TypeInInt, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -81,7 +81,7 @@ def delays(system, nx=8):
 
 class Evaluating(SequencePlugin):
     app = delays
-    protocol = {UIParam.NX: IntParam("nx", range_max=100)}
+    protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
 
     def evaluate(self, system, protocol):
         lines = protocol[UIParam.NX]
@@ -98,7 +98,7 @@ CHAINED = '''"""A function app returning a calibration and the scan: a chain of 
 
 import pypulseqpp as pp
 
-from pulserver.design import IntParam, SequencePlugin
+from pulserver.design import TypeInInt, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -112,7 +112,7 @@ def chain(system, nx=8):
 
 class Chained(SequencePlugin):
     app = chain
-    protocol = {UIParam.NX: IntParam("nx", range_max=100)}
+    protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
 '''
 
 HELPER = """import pypulseqpp as pp
@@ -131,7 +131,7 @@ import functools
 import importlib.util
 from pathlib import Path
 
-from pulserver.design import IntParam, SequencePlugin
+from pulserver.design import TypeInInt, SequencePlugin
 from pulserver.protocol import UIParam
 
 spec = importlib.util.spec_from_file_location(
@@ -143,7 +143,7 @@ spec.loader.exec_module(helper)
 
 class Partial(SequencePlugin):
     app = functools.partial(helper.delays, nx=4)
-    protocol = {UIParam.NX: IntParam("nx", range_max=100)}
+    protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
 '''
 
 
@@ -151,7 +151,7 @@ EXAM_READING = '''"""A function app whose evaluation and design read the B0 map 
 
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, IntParam, SequencePlugin, load_exam
+from pulserver.design import Evaluation, TypeInInt, SequencePlugin, load_exam
 from pulserver.protocol import UIParam
 
 
@@ -164,7 +164,7 @@ def delays(system, nx=8):
 
 class ExamReading(SequencePlugin):
     app = delays
-    protocol = {UIParam.NX: IntParam("nx", range_max=100)}
+    protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
 
     def evaluate(self, system, protocol, exam=None):
         note = "no exam" if exam is None else f"b0 {load_exam(exam)['b0_map']}"
@@ -183,7 +183,7 @@ STREAMED = '''"""A function app playing another gradient wave each TR, which a s
 import numpy as np
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, SequencePlugin, TimeParam
+from pulserver.design import DropdownFloat, Evaluation, SequencePlugin
 from pulserver.protocol import TRPreset, UIParam
 
 SHORTEST_TR = 2e-3
@@ -209,8 +209,8 @@ def streamed(system, tr: float | None = None):
 class Streamed(SequencePlugin):
     app = streamed
     protocol = {
-        UIParam.TR: TimeParam(
-            "tr", range_min=1000, range_max=100000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: DropdownFloat(
+            "tr", unit="ms", scale=1e-3, range_min=1.0, range_max=100.0, presets={TRPreset.MINIMUM: None}
         )
     }
 

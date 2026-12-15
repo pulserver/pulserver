@@ -10,12 +10,11 @@ import pytest
 
 from pulserver import _plugins
 from pulserver.design import (
-    AveragesParam,
     Evaluation,
-    IntParam,
     Protocol,
     SequencePlugin,
-    TimeParam,
+    TypeInFloat,
+    TypeInInt,
     load_sequence_plugin,
 )
 from pulserver.protocol import UIParam
@@ -23,10 +22,15 @@ from pulserver.protocol import UIParam
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")
 PLUGINS = Path(__file__).parent / "plugins"
 ENTRIES = {
-    UIParam.TE: TimeParam("te", range_max=80000),
-    UIParam.NX: IntParam("nx", range_max=100),
+    UIParam.TE: TypeInFloat(
+        "te",
+        unit="ms",
+        scale=1e-3,
+        range_max=80.0,
+    ),
+    UIParam.NX: TypeInInt("nx", range_max=100),
 }
-AVERAGED = ENTRIES | {UIParam.NEX: AveragesParam()}
+AVERAGED = ENTRIES | {UIParam.NEX: TypeInInt(range_min=1, range_max=16)}
 
 
 @pytest.fixture
@@ -351,8 +355,8 @@ def test_the_averages_play_the_main_sequence_again_numbered_by_avg(tmp_path):
         {
             "app": _prepared,
             "protocol": {
-                UIParam.NX: IntParam("nx", range_max=9),
-                UIParam.NEX: AveragesParam(),
+                UIParam.NX: TypeInInt("nx", range_max=9),
+                UIParam.NEX: TypeInInt(range_min=1, range_max=16),
             },
         },
     )()
@@ -392,8 +396,8 @@ def test_a_once_two_block_plays_once_after_the_last_average(tmp_path):
         {
             "app": _closed,
             "protocol": {
-                UIParam.NX: IntParam("nx", range_max=9),
-                UIParam.NEX: AveragesParam(),
+                UIParam.NX: TypeInInt("nx", range_max=9),
+                UIParam.NEX: TypeInInt(range_min=1, range_max=16),
             },
         },
     )()
@@ -424,8 +428,8 @@ def test_one_average_writes_the_main_sequence_as_designed(tmp_path):
         {
             "app": _prepared,
             "protocol": {
-                UIParam.NX: IntParam("nx", range_max=9),
-                UIParam.NEX: AveragesParam(),
+                UIParam.NX: TypeInInt("nx", range_max=9),
+                UIParam.NEX: TypeInInt(range_min=1, range_max=16),
             },
         },
     )()
@@ -447,8 +451,8 @@ def test_the_averages_repeat_the_main_sequence_and_not_its_prescans(tmp_path):
         {
             "app": chain,
             "protocol": {
-                UIParam.NX: IntParam("nx", range_max=9),
-                UIParam.NEX: AveragesParam(),
+                UIParam.NX: TypeInInt("nx", range_max=9),
+                UIParam.NEX: TypeInInt(range_min=1, range_max=16),
             },
         },
     )()
@@ -465,8 +469,8 @@ def test_the_scan_time_counts_every_average():
     class Timed(SequencePlugin):
         app = staticmethod(_prepared)
         protocol = {
-            UIParam.NX: IntParam("nx", range_max=9),
-            UIParam.NEX: AveragesParam(),
+            UIParam.NX: TypeInInt("nx", range_max=9),
+            UIParam.NEX: TypeInInt(range_min=1, range_max=16),
         }
 
         def evaluate(self, system, protocol):

@@ -30,7 +30,7 @@ PLUGIN = '''"""Bipolar lobes ramped at the design's slew rate."""
 
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, IntParam, SequencePlugin
+from pulserver.design import Evaluation, TypeInInt, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -48,7 +48,7 @@ def lobes(system, nx=8):
 
 class Lobes(SequencePlugin):
     app = lobes
-    protocol = {{UIParam.NX: IntParam("nx", range_max=100)}}
+    protocol = {{UIParam.NX: TypeInInt("nx", range_max=100)}}
     strict_limits = {strict}
 
     def evaluate(self, system, protocol):

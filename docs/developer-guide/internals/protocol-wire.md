@@ -101,7 +101,7 @@ string indexes a mapping of keys, and a scanner sequence stores a plain string
 in `protocol` as the member it names. A {class}`~pulserver.design.Protocol`
 maps each key to its value in the units of the sequence function's argument: seconds for a
 time, the argument's unit for a float, a member of the enum for a
-{class}`~pulserver.design.ChoiceParam`. The prescription entries bind no
+{class}`~pulserver.design.Dropdown`. The prescription entries bind no
 argument and keep the units of the wire.
 
 The wire carries the same protocol as integer microseconds, values in the
@@ -135,12 +135,12 @@ imaging_mode: stringlist|1|2d|3d
 A value block carries `name: value` lines only, a string list as the index of
 its chosen option.
 
-An option ({ref}`plugin-options`) is an integer user entry, the index of its
-choice. Its mode, `dropdown` with the indices as options (`0|1` for a flag),
-marks it as an option; an interpreter shows it as a number, like any user entry:
+An option ({ref}`plugin-options`) is a type-in integer user entry, the index of
+its choice, named by its description; an interpreter shows it like any user
+entry:
 
 ```text
-user36_value: int|dropdown|0|0|1|1||0|1
+user36_value: int|typein|0|0|1|1|
 user36_name: description|Navigator: 0 off, 1 on
 ```
 
