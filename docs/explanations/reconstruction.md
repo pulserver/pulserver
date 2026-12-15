@@ -12,7 +12,7 @@ A recon plugin is written as in Gadgetron: gadgets act on each readout as it
 arrives, and a reconstruction runs when the flag that ends its data arrives.
 What pulserver adds is the sorting, so that `recon` is handed k-space rather
 than a stream, and a context that carries calibration from one series of an
-exam to the next. Lessons 4 and 5 of the {doc}`Course <../examples/course>`
+exam to the next. Lessons 7 and 8 of the {doc}`Course <../examples/course>`
 write such a plugin.
 
 ## Capabilities
@@ -46,9 +46,9 @@ write such a plugin.
 - **Compresses coils as the readouts arrive, with one basis per stream, or as a unit closes, with one basis per slice location.**
 
   Code: {class}`~pulserver.recon.CompressChannels`, {class}`~pulserver.recon.CoilCompression`. Tests: *virtual channels are uncorrelated and carry the leading eigenvalues*; *compressed data and maps reconstruct the uncompressed image*; *calibration readouts are held then given on projected ahead of the first imaging readout*; *readouts projected in batches are those projected one by one in their order*; *the basis comes from the calibration readouts of the first contrast*; *a slice seen by channels the first slice does not see keeps its signal*; *a non-Cartesian stream with no calibration takes its basis from its leading readouts* (`test_coil_compression.py`); *channels beyond the virtual coils are compressed before the solve* (`test_pics_noncart.py`); *contrasts open together are buffered with the virtual channels and lose nothing* (`test_pics.py`).
-- **Finds coil maps in the unit, the stream or the exam, and refuses maps that differ in any recorded field.**
+- **Finds coil maps in the unit, the stream or the exam, and reslices exam maps onto the grid of a later series, refusing maps that differ in a recorded field.**
 
-  Code: {func}`~pulserver.recon.coil_maps`, `CoilSensitivities`. Tests: *a later unit without calibration readouts is given the maps of its slice*; *maps that differ in a field are refused naming it with both values*; *exam maps at another matrix are refused not resampled* (`test_calibration.py`).
+  Code: {func}`~pulserver.recon.coil_maps`, `CoilSensitivities`. Tests: *a later unit without calibration readouts is given the maps of its slice*; *maps that differ in a field are refused naming it with both values*; *exam maps are resliced onto a later series of another matrix and field of view* (`test_calibration.py`); *uncompressed exam maps are projected onto the basis a later series compresses by* (`test_coil_compression.py`).
 - **Shares an exam cache across the series of one exam.**
 
   Code: {class}`~pulserver.recon.ExamCache`. Test: *a value one cache stores is read by the next on its directory* (`test_app.py`).
@@ -59,7 +59,7 @@ write such a plugin.
 
   The receive field, fitted at four levels of N4's B-spline mesh, removes a head coil's centre-bright shading at 7 T and compresses the intensity ratios between separate compartments, such as a phantom's vials, towards one; a scan states `IntensityCorrectionLevels` 2 to keep them, or `IntensityCorrection` 0. The receive field is fitted to each slice of a 2D multi-slice series on its own and normalised to mean 1 inside that slice's object, so the shipped reconstructions do not keep intensity ratios between slices.
 
-  Code: {class}`~pulserver.recon.Corrections`, `fermi_filtered`, `gradient_unwarped`, `IntensityCorrection`. Tests: *each correction is made unless the header turns it off*; *the corrections run in order fermi then unwarp then n4 and each says so*; *a header stating no coil table is not unwarped and the log says why* (`test_pics.py`); *every shipped reconstruction makes the three corrections by default*; *a streams corrections build the unwarp of each geometry once* (`test_correct.py`); *the filtered image has the k space of the image times the fermi window* (`test_correct.py`); *a shaded uniform object is flattened and keeps its mean*; *separate compartments keep their intensity ratios at two fitting levels*; *later contrasts and repetitions of a slice share its first field* (`test_intensity_correction.py`); *the magnitude series is intensity corrected and the echoes the maps take are not* (`test_qsm.py`).
+  Code: {class}`~pulserver.recon.Corrections`, `fermi_filtered`, `gradient_unwarped`, `IntensityCorrection`. Tests: *each correction is made unless the header turns it off*; *the corrections run in order fermi then unwarp then n4 and each says so*; *a header stating no coil table is not unwarped and the log says why* (`test_pics.py`); *every shipped reconstruction makes the three corrections by default*; *a streams corrections build the unwarp of each geometry once* (`test_correct.py`); *the filtered image has the k space of the image times the fermi window* (`test_correct.py`); *a shaded uniform object is flattened and keeps its mean*; *separate compartments keep their intensity ratios at two fitting levels*; *later contrasts and repetitions of a slice share its first field* (`test_intensity_correction.py`); *the magnitudes the rss takes are intensity corrected and the complex echoes are not* (`test_qsm.py`).
 - **Computes the calibration of a series once and reuses it: coil maps, density compensation, the encoding's largest eigenvalue.**
 
   Code: {meth}`~pulserver.recon.ReconContext.memoized`. Tests: *a value is computed once for its key and reused after* (`test_memo.py`); *the maps density and eigenvalue of a slice are computed once for all its repetitions*; *each slice is fitted maps of its own and shares the density of its trajectory* (`test_pics_noncart.py`); *imaging with no calibration fits its own maps once for every repetition of a slice* (`test_calibration.py`).

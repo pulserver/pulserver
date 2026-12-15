@@ -223,11 +223,12 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# - Lesson 2 replaces the shipped ``gre2d`` plugin with your own: steps 1 and 2.
-# - Lesson 3 looks inside what ``generate`` produced: step 3.
-# - Lessons 4 and 5 follow the raw data into a reconstruction plugin you write:
+# - Lessons 2 and 3 replace the shipped ``gre2d`` plugin with your own:
+#   steps 1 and 2.
+# - Lesson 4 looks inside what ``generate`` produced and what the scanner
+#   plays: steps 3 and 4.
+# - Lessons 6 to 8 follow the raw data into a reconstruction plugin you write:
 #   steps 5 and 6.
-# - Lesson 6 puts your two plugins together on the virtual scanner: step 4.
 #
 # Specification
 # -------------

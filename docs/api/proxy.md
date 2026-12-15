@@ -25,8 +25,9 @@ pulserver recon --plugins DIR --port N [--slots N] [--spares 1] [--save-data DIR
 The MRD header of a series names the design it was played from; the proxy
 reads that design's sequence chain and fills in the header and every
 acquisition. The readouts arrive demodulated to the prescribed field-of-view
-centre by the playout, and are passed on as received. Routing, slots and the
-queue are described in {doc}`../explanations/reconstruction`, and the messages
+centre by the playout; the proxy multiplies each by the phase of the
+field-of-view offset and of the reconstruction grid. Routing, slots and the
+queue are described in {doc}`../explanations/reconstruction-session`, and the messages
 and fields of a series in {doc}`../user-guide/reconstruction-client`.
 
 ## Reconstruction of a series

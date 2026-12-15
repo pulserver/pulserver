@@ -10,7 +10,7 @@ needs is missing from that stream. pulserver fills it in from your sequence
 before your recon plugin sees a single readout.
 
 In this lesson you look at the data at each stage, and you write a recon
-plugin that reconstructs nothing yet: it only shows what arrives. Lesson 5
+plugin that reconstructs nothing yet: it only shows what arrives. Lesson 7
 turns it into a reconstruction.
 
 **Learning objectives**

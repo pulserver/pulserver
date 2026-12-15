@@ -13,7 +13,7 @@ sends says every readout is line 0 of slice 0. The sequence knows which line,
 slice, echo and navigator each readout is, and where each sample lies in
 k-space. The proxy writes that into the stream, which stays ISMRMRD v1, so your
 recon plugin receives what a Gadgetron reconstruction receives from a product
-sequence. Lesson 4 of the {doc}`Course <../examples/course>` prints the stream
+sequence. Lesson 6 of the {doc}`Course <../examples/course>` prints the stream
 before and after.
 
 ## Capabilities
@@ -52,7 +52,7 @@ before and after.
   Code: {mod}`pulserver.mrd`. Tests: *te and tr a sequence does not define are the ones pypulseqpp measures*; *the header lists every flip angle the sequence plays* (`test_mrd_sequence.py`, `test_enrich.py`).
 - **Refuses a stream that does not match the design.**
 
-  Code: {mod}`pulserver.proxy`. Tests: *a gap in the scan counters stops the series unreconstructed* (`test_proxy.py`); *an acquisition of the wrong length is refused*; *a slice counter beyond the slice positions is refused* (`test_enrich.py`).
+  Code: {mod}`pulserver.proxy`. Tests: *a gap in the scan counters stops the series unreconstructed* (`test_proxy.py`); *an acquisition shorter than its row is refused*; *a slice counter beyond the slice positions is refused* (`test_enrich.py`).
 
 :::
 

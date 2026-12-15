@@ -12,7 +12,7 @@ A scanner plays faster and loads less when it prepares each distinct piece of
 the sequence once and then only updates amplitudes, phases and rotations.
 pulserver finds those pieces in each file of a `NextSequence` chain, in the
 terms of PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)).
-Lesson 3 of the {doc}`Course <../examples/course>` converts `gre2d` and looks at
+Lesson 4 of the {doc}`Course <../examples/course>` converts `gre2d` and looks at
 its segments.
 
 ## Capabilities

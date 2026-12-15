@@ -123,3 +123,58 @@ def test_the_examples_page_lists_the_course_then_the_tours_in_order(heading, dir
     assert pages
     positions = [table.index(f"{{doc}}`{page}`") for page in pages]
     assert positions == sorted(positions)
+
+
+TESTS = Path(__file__).resolve().parent
+_CITED_TEST = re.compile(
+    r"\*(?P<name>[^*`]+)\*|\((?P<files>`[\w/]+\.py`(?:, `[\w/]+\.py`)*)\)"
+)
+
+
+def _cited_tests(page):
+    """Pairs of (test name, test files) from the Tests of a page's capabilities.
+
+    A name takes the files of the parenthesis that follows it; a name with
+    none is looked up in every test file.
+    """
+    pairs = []
+    for line in page.read_text().splitlines():
+        tests = re.search(r"\bTests?: (.*)", line)
+        if not tests:
+            continue
+        waiting = []
+        for token in _CITED_TEST.finditer(tests.group(1)):
+            if token["name"]:
+                waiting.append(token["name"])
+                continue
+            files = re.findall(r"`([\w/]+\.py)`", token["files"])
+            pairs += [(name, files) for name in waiting]
+            waiting = []
+        pairs += [(name, []) for name in waiting]
+    return pairs
+
+
+def _squash(text):
+    """The letters and digits of a title or test name, lower case."""
+    return re.sub(r"[\W_]+", "", text.lower())
+
+
+@pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
+def test_every_test_an_explanation_cites_exists(page):
+    defined = {
+        path: {
+            _squash(name)
+            for name in re.findall(r"^def (test_\w+)\(", path.read_text(), re.M)
+        }
+        for path in TESTS.rglob("*.py")
+    }
+    missing = []
+    for name, files in _cited_tests(page):
+        cited = {Path(file).name for file in files}
+        if not any(
+            _squash("test_" + name) in names
+            for path, names in defined.items()
+            if not cited or path.name in cited
+        ):
+            missing.append(f"{name} ({', '.join(files) or 'any test file'})")
+    assert not missing, f"{page.name} cites tests that do not exist: {missing}"

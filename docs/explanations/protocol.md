@@ -44,7 +44,7 @@ writes such a plugin.
   Code: {class}`~pulserver.design.SequencePlugin`. Tests: *a plugin lists averages only when it declares them*; *the averages repeat the main sequence and not its prescans*; *the scan time counts every average* (`test_sequence_plugin.py`).
 - **Replies, when asked, with the RF layout of one TR.**
 
-  Code: {class}`~pulserver.design.RfLayout`. Tests: *a gre layout is one excitation and lists one definition whatever the matrix*; *a validated amplitude times the listed peak is the peak the instance plays*; *the rf layout is sent only when asked* (`test_rf_layout.py`); *an epi layout plays the rf power of its calibration*; *the 2d epi states its excitation by the number the listing gives it* (`test_zoo_evaluation.py`).
+  Code: {class}`~pulserver.design.RfLayout`. Tests: *a gre layout is one excitation and lists one definition whatever the matrix*; *a validated amplitude times the listed peak is the peak the instance plays*; *the rf layout is sent only when asked* (`test_rf_layout.py`); *an epi layout states the main tr where a prescan plays more rf power*; *the 2d epi states its excitation by the number the listing gives it* (`test_zoo_evaluation.py`).
 - **Replies, when asked, with the gradient layout a scanner costs the heating from.**
 
   Code: {class}`~pulserver.design.GradLayout`, `heaviest_repetitions`. Tests: *the gradient layout is sent only when asked*; *a plugin stating no gradient layout replies as without the flag*; *the gradient layout round trips its corner points copies and periods*; *a repetition other than main states the period the design plays*; *an epi layout states the repetitions the stored design is costed on* (`test_grad_layout.py`); *the heaviest repetition of a designed chain starts the stretch from it* (`test_ir_gradient_stretch.py`).
@@ -59,7 +59,7 @@ writes such a plugin.
   Code: the shipped plugins, `src/pulserver/_zoo/sequences/`. Tests: *a zoo evaluation designs a few trs however large the prescription*; *an evaluation states the values and the scan time of the design* (`test_zoo_evaluation.py`).
 - **States the scan time, RF and gradient heating of the shipped plugins as their designs play them, a train whose angles are solved for at the RMS of its angles, one pulse at its largest.**
 
-  Code: the shipped plugins, `src/pulserver/_zoo/_evaluation.py`, `src/pulserver/_zoo/_fse.py`. Tests: *an evaluation states what its design plays within the tolerance*; *a proxy marked off states what its design plays within the tolerance*, expected to fail for each proxy known to be off (`test_zoo_proxy_accuracy.py`); *the periphery train an evaluation solves is the one its design plays* (`test_zoo_evaluation.py`).
+  Code: the shipped plugins, `src/pulserver/_zoo/_evaluation.py`, `src/pulserver/_zoo/_fse.py`. Tests: *an evaluation states what its design plays within the tolerance*; *a proxy marked off states what its design plays within the tolerance*, expected to fail for each proxy known to be off (`test_zoo_proxy_accuracy.py`).
 
 :::
 

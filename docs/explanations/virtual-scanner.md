@@ -12,7 +12,7 @@ Data sampled where the enrichment says k-space lies cannot test the
 enrichment, and a design compared with itself cannot test the IR. So the
 virtual scanner acquires a phantom along the trajectory the cache plays, under
 the pulses the cache plays, and sends the readouts as a scanner's client does.
-Lesson 6 of the {doc}`Course <../examples/course>` runs a sequence on it; a
+Lesson 1 of the {doc}`Course <../examples/course>` runs a sequence on it; a
 browser build of its console is at <https://pulserver.github.io/MaRGE/>.
 
 ## Capabilities

@@ -175,6 +175,8 @@ every other readout belongs to the first branch `triggers` declares.
 
 ```pycon
 >>> import numpy as np
+>>> import bartorch as bt
+>>> import torch
 >>> import pulserver.mrd as mrd
 >>> import pulserver.recon as recon
 >>> class DropNoise(recon.Gadget):
@@ -188,8 +190,9 @@ every other readout belongs to the first branch `triggers` declares.
 ...             triggers={"imaging": mrd.AcquisitionFlag.LAST_IN_SLICE},
 ...         )
 ...     def recon(self, context, branch, data):
-...         image = np.fft.fftshift(np.fft.ifft2(data.data.kspace))
-...         return recon.ReconResult(np.sqrt(np.sum(np.abs(image) ** 2, axis=0)))
+...         kspace = torch.from_numpy(data.data.kspace)
+...         image = bt.ifft(kspace, axes=(-2, -1))
+...         return recon.ReconResult(bt.rss(image, axes=0))
 >>> PLUGIN = RootSumOfSquares()
 
 ```
@@ -431,11 +434,14 @@ class Noise(recon.ReconPlugin):
         self.gadget(recon.Prewhiten).publish()
 ```
 
-The exam holds one set of maps. A later series is given them only where the
-coil labels, the whitening, the compression and the geometry equal its own;
-otherwise {class}`~pulserver.recon.MissingCalibration` is raised, naming the
-first field that differs with both values, and the failure text the client
-receives carries the message. `required=False` returns `None` instead of
+The exam holds one set of maps. A later series is given them where the coil
+labels, the whitening and the frame of reference equal its own; the
+table position and geometry may differ, since the maps are resliced onto the
+series' grid, and maps of uncompressed channels are
+projected onto its compression basis. Where they cannot serve it,
+{class}`~pulserver.recon.MissingCalibration` is raised, naming the first field
+that differs with both values, and the failure text the client receives
+carries the message. `required=False` returns `None` instead of
 raising.
 
 (dicom-pixel-values)=
@@ -601,7 +607,7 @@ the encoded space and the receiver channels:
 ...     labels={"kspace_encode_step_1": np.arange(4)},
 ... )
 >>> result = PLUGIN(bucket, recon.ReconContext.offline(header))
->>> result.data.shape
+>>> tuple(result.data.shape)
 (4, 8)
 
 ```
@@ -609,7 +615,7 @@ the encoded space and the receiver channels:
 (shipped-reconstructions)=
 ## Shipped reconstructions
 
-Seven shipped plugins are complete reconstructions, returning the values of their
+Ten shipped plugins are complete reconstructions, returning the values of their
 transform or solve, unscaled but for the corrections below. They are searched after every reconstruction
 plugin directory, so a client can name one, such as `pics_noncart`, without a file of
 its own, and a file of the same name in a `--plugins` directory replaces it.

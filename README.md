@@ -91,9 +91,11 @@ class Gre(SequencePlugin):
 - The whole scan is built only when the operator starts it, by calling your
   function with the final protocol.
 
-pulserver ships a plugin for each of pypulseqpp's 28 built-in sequences
-(Cartesian, radial, spiral, PROPELLER, EPI, FSE, MPRAGE, bSSFP, ZTE), so
-`--plugin gre2d` works without writing anything.
+pulserver ships 19 plugins (gradient echo, multi-echo gradient echo, spin
+echo, 3D FSE, MPRAGE, bSSFP and EPI; Cartesian, radial, spiral and stack of
+stars or spirals), so `--plugin gre2d` works without writing anything.
+Sequences beyond these, such as PROPELLER and ZTE, are plugins in
+[pulserver-contrib](https://github.com/pulserver/pulserver-contrib).
 
 ## The recon plugin
 
@@ -166,7 +168,7 @@ scanner's own routines.
 ## Learn more
 
 - [Course](https://pulserver.github.io/pulserver/stable/examples/course.html):
-  six lessons from a protocol to an image.
+  eight lessons from a protocol to an image.
 - [Documentation](https://pulserver.github.io/pulserver/stable/), for every
   option and API detail.
 
