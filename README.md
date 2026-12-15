@@ -9,14 +9,29 @@
   <img src="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/pulserver-logo.svg" alt="pulserver" width="580">
 </picture></p>
 
-pulserver runs a custom sequence on a clinical scanner like a product
-sequence: the operator edits it in the scanner UI, and images return to the
-console. Sequences are Pulseq, from pypulseqpp or any tool that writes a
-`.seq` file.
+<p align="center"><b>Custom Pulseq sequences and reconstructions on clinical MR scanners, run like product sequences.</b></p>
 
-Two Python plugins define a scan: one designs the sequence, one reconstructs
-it. pulserver answers the scanner UI, checks the sequence, converts it for the
-scanner, and routes the raw data to the reconstruction.
+pulserver answers the scanner UI, checks the sequence, converts it for the
+scanner, and routes the raw data to a reconstruction. Sequences are Pulseq,
+from pypulseqpp or any tool that writes a `.seq` file. Two Python plugins
+define a scan: one designs the sequence, one reconstructs it.
+
+- **Console parameters.** TE, TR, scan time and refusals update on every
+  edit, from one designed repetition.
+- **Checks before playout.** Timing, gradient and slew limits, nerve
+  stimulation, mechanical resonance and acoustic noise.
+- **Labelled raw data.** Readouts reach the reconstruction sorted into k-space,
+  with trajectory, as in Gadgetron.
+- **Virtual scanner.** The whole chain runs on a phantom without a scanner.
+
+## Installation
+
+```bash
+pip install pulserver
+```
+
+Python 3.10 to 3.14. Sequence design runs on Linux and Windows; the services
+need Linux ([installation](https://pulserver.github.io/pulserver/stable/user-guide/installation.html)).
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/architecture-dark.svg">
@@ -112,15 +127,6 @@ PLUGIN = Pics()
   `triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE}`.
 - The plugin returns a `ReconResult`; pulserver writes the image geometry.
 - The scanner names the recon independently of the sequence.
-
-## Installation
-
-```bash
-pip install pulserver
-```
-
-Python 3.10 to 3.14. Sequence design runs on Linux and Windows; the services
-need Linux ([installation](https://pulserver.github.io/pulserver/stable/user-guide/installation.html)).
 
 ## Try it without a scanner
 
