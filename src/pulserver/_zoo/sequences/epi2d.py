@@ -10,7 +10,6 @@ import dataclasses
 import math
 from typing import Any
 
-import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.epi2D_sequence import (
     NAVIGATOR_LINES,
@@ -34,6 +33,7 @@ from pulserver.design import (
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
     dummy_count,
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -316,7 +316,7 @@ class Epi2D(SequencePlugin):
             protocol.replace(values),
             scan_time,
             info=_bandwidth_note(
-                system, args["readout_bandwidth_hz"], *_first_readout(volume)
+                system, args["readout_bandwidth_hz"], *imaging_readout(volume)
             ),
             rf_layout=layout,
             grad_layout=GradLayout.from_repetitions(shots),
@@ -553,18 +553,6 @@ def _excitations(sequence):
         instances.definitions[number].use == "excitation"
         for number in instances.definition
     )
-
-
-def _first_readout(main):
-    """Return the samples and the dwell time in seconds of the first ADC event of ``main`` outside a navigator."""
-    tables = main.libraries()
-    played = tables.blocks[:, 4]
-    adcs = played[played > 0]
-    navigator = main.evaluate_labels(evolution="adc").get("NAV")
-    if navigator is not None:
-        adcs = adcs[np.asarray(navigator) == 0]
-    row = tables.adc[adcs[0] - 1]
-    return int(row[0]), float(row[1])
 
 
 def _stretched_pair(system, given):

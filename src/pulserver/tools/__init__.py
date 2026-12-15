@@ -4,6 +4,7 @@ from ._bands import design_clear_of_forbidden_bands
 from ._evaluation import (
     dummy_count,
     heaviest_encoding,
+    imaging_readout,
     pixel_bandwidth,
     readout_bandwidth,
 )
@@ -14,6 +15,7 @@ __all__ = [
     "design_clear_of_forbidden_bands",
     "dummy_count",
     "heaviest_encoding",
+    "imaging_readout",
     "memoized",
     "pixel_bandwidth",
     "readout_bandwidth",

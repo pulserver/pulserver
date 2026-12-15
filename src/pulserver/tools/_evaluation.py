@@ -17,8 +17,34 @@ from ..host import _memo
 _log = logging.getLogger("pulserver.design")
 
 
-def first_readout(main: pp.Sequence) -> tuple[int, float]:
-    """Return the samples and the dwell time in seconds of the first ADC event of ``main`` outside a navigator."""
+def imaging_readout(main: pp.Sequence) -> tuple[int, float]:
+    """Return the samples and the dwell time of the first ADC event of ``main`` outside a navigator.
+
+    Parameters
+    ----------
+    main : pypulseqpp.Sequence
+        The designed main sequence.
+
+    Returns
+    -------
+    n_samples : int
+        Samples of the readout.
+    dwell : float
+        Dwell time in seconds.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver.tools import imaging_readout
+    >>> system = pp.Opts()
+    >>> main = pp.Sequence(system)
+    >>> _ = main.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
+    >>> n_samples, dwell = imaging_readout(main)
+    >>> noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+    >>> n_samples, dwell
+    (128, 4e-06)
+    """
     tables = main.libraries()
     played = tables.blocks[:, 4]
     adcs = played[played > 0]
@@ -52,7 +78,7 @@ def pixel_bandwidth(main: pp.Sequence) -> float:
     >>> round(pixel_bandwidth(seq), 2)
     1953.12
     """
-    samples, dwell = first_readout(main)
+    samples, dwell = imaging_readout(main)
     return 1.0 / (samples * dwell)
 
 
@@ -79,7 +105,7 @@ def readout_bandwidth(main: pp.Sequence) -> float:
     >>> readout_bandwidth(seq)
     250000.0
     """
-    return 1.0 / first_readout(main)[1]
+    return 1.0 / imaging_readout(main)[1]
 
 
 def rf_power(layout: RfLayout) -> float:

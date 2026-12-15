@@ -16,6 +16,7 @@ imported by name where a plugin uses it.
 | {obj}`~pulserver.tools.dummy_count` | Return the dummy repetitions the sequence function plays before acquiring. |
 | {obj}`~pulserver.tools.pixel_bandwidth` | Return the nominal pixel bandwidth (Hz) of the first readout of a sequence. |
 | {obj}`~pulserver.tools.readout_bandwidth` | Return the receiver bandwidth in Hz of a sequence: the inverse of the dwell time of its first ADC event outside a navigator. |
+| {obj}`~pulserver.tools.imaging_readout` | Return the sample count and dwell time of the first imaging ADC event of a sequence, for the noise prescan. |
 | {obj}`~pulserver.tools.heaviest_encoding` | Return a copy of one designed train with its phase encodes rescaled to those of the scan's heaviest train, for its gradient layout. |
 | {obj}`~pulserver.tools.design_clear_of_forbidden_bands` | Design at the shortest TR, lengthened until the gradients drive none of the gradient coil's forbidden bands. |
 | {obj}`~pulserver.tools.memoized` | Return a value worked out once for every call of a warm design server. |

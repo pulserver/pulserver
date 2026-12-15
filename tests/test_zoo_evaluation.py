@@ -25,8 +25,11 @@ from pulserver.host import answer_design_call
 from pulserver.host._limits import design_system
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.protocol._wire import parse_rf_definitions, parse_rf_layout
-from pulserver.tools import readout_bandwidth, saturation_band_arguments
-from pulserver.tools._evaluation import first_readout
+from pulserver.tools import (
+    imaging_readout,
+    readout_bandwidth,
+    saturation_band_arguments,
+)
 
 #: The first user entry a shipped sequence's own controls take, after the shared ones.
 OWN = 12
@@ -1367,7 +1370,7 @@ def test_a_shipped_plugin_states_the_bandwidth_of_a_pixel_of_its_readout(zoo, na
     evaluation = plugin.evaluate(SYSTEM, protocol)
     main = _chain(plugin.generate(SYSTEM, protocol))[-1]
 
-    samples, dwell = first_readout(main)
+    samples, dwell = imaging_readout(main)
     assert evaluation.pixel_bandwidth == pytest.approx(1.0 / (dwell * samples))
 
 
