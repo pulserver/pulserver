@@ -388,16 +388,15 @@ _CRUSHERS = "crusher-corners"
 
 def _warm_design() -> None:
     import pypulseqpp as pp
-    from pypulseqpp import sequences
     from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
     from .. import ir
 
     system = pp.Opts()
     with tempfile.TemporaryDirectory(prefix="pulserver-warm-") as scratch:
-        first = sequences.write(
-            Path(scratch) / "sequence.seq", gre2d(system), offline=False
-        )[0]
+        first = pp.io.write(gre2d(system), Path(scratch) / "sequence.seq", binary=True)[
+            0
+        ]
         ir.check_limits(first, system)
         ir.convert(first, system)
 

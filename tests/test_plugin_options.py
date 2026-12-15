@@ -55,7 +55,7 @@ class Repeated(SequencePlugin):
 
     def evaluate(self, system, protocol):
         sequence = self.app(system, **protocol.arguments)
-        return Evaluation(protocol, sequences.duration(sequence))
+        return Evaluation(protocol, sequences.chain_duration(sequence))
 '''
 
 REPEATS = UIParam.user_value(40)

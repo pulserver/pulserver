@@ -23,7 +23,7 @@ from _virtual import (
     water_and_fat,
 )
 from pypulseqpp import sequences
-from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
+from pypulseqpp.sequences import FAT_SHIFT_PPM
 from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 from pypulseqpp.sequences.sequence.se2D_sequence import se2d
 
@@ -130,7 +130,7 @@ def _excited(acquired, ideal):
 def _fat_saturated_epi(path, system):
     """The main sequence of a 2D EPI that saturates fat before every shot, written to ``path`` and converted at ``system.B0``."""
     main = sequences.epi2D_sequence(n_x=32, n_y=16, n_dummy=0, fat_saturation=True)[-1]
-    sequences.write(path, main)
+    pp.io.write(main, path)
     ir.convert(path, system)
     design = pp.Sequence()
     design.read(str(path))
@@ -272,7 +272,7 @@ def test_an_object_posed_as_prescribed_is_acquired_as_at_the_isocentre(
     design, rotation, tmp_path
 ):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, design(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(design(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM, fov_offset=OFFSET)
     residual, gain = _residual(
         acquire(seq, posed(rotation), rotation=rotation),
@@ -306,14 +306,14 @@ def test_off_resonance_accrues_from_the_excitation_and_refocuses_at_the_echo(
     design, tmp_path
 ):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, design(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(design(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM)
     assert _precessed(seq) < 1e-4
 
 
 def test_fat_precesses_at_its_chemical_shift_at_the_field_of_the_magnet(tmp_path):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM)
     tissue = water_and_fat()
     acquired = acquire(seq, tissue, field_t=SYSTEM.B0)
@@ -326,7 +326,7 @@ def test_fat_precesses_at_its_chemical_shift_at_the_field_of_the_magnet(tmp_path
 
 def test_a_phantom_with_a_chemical_shift_is_scanned_at_a_field(tmp_path):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM)
     with pytest.raises(ValueError, match="field_t"):
         acquire(seq, water_and_fat())
@@ -465,7 +465,7 @@ def test_a_saturation_band_selected_in_space_is_refused(tmp_path):
 
 def test_an_object_off_the_prescription_is_not_acquired_centred(tmp_path):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM)
     residual, _ = _residual(acquire(seq, phantom(OFFSET)), _ideal(seq, phantom()))
     assert residual > 0.5
@@ -480,7 +480,7 @@ def test_an_object_turned_otherwise_than_prescribed_is_not_acquired_as_at_the_is
     rotation, turned, tmp_path
 ):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM, fov_offset=OFFSET)
     residual, _ = _residual(
         acquire(seq, phantom(rotation @ OFFSET, turned), rotation=rotation),

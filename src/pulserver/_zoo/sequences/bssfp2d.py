@@ -5,10 +5,11 @@ import math
 import pypulseqpp as pp
 from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.bssfp2D_sequence import (
-    ORDERINGS,
+    BALANCED_T2_S,
     PROSPECTIVE_DUMMIES,
     RETROSPECTIVE_WINDOW,
     STEADY_STATE_TOLERANCE,
+    Ordering,
     bssfp2d,
     prospective_starts,
 )
@@ -54,7 +55,11 @@ RETROSPECTIVE = declare_option(
 #: interleaved, the scanner's real-time cine: the central phase resolution,
 #: every ``ry``-th line a frame, the frames together sampling every line.
 ORDERING = declare_option(
-    "ordering", "sequential", choices=ORDERINGS, user=39, label="View order"
+    "ordering",
+    "sequential",
+    choices=tuple(choice.value for choice in Ordering),
+    user=39,
+    label="View order",
 )
 
 #: Fraction of the phase encodes an ``interleaved`` real-time cine acquires:
@@ -303,7 +308,7 @@ def _dummies(args, tr: float, gating: str) -> int:
     n = sequences.steady_state_dummies(
         tr,
         args["flip_angle_deg"],
-        t2_s=sequences.STEADY_STATE_T2_S,
+        t2_s=BALANCED_T2_S,
         tolerance=STEADY_STATE_TOLERANCE,
     )
     if gating == "retrospective":

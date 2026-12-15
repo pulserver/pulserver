@@ -296,7 +296,7 @@ def check_limits(
     >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> directory = tempfile.TemporaryDirectory()
-    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
     >>> ir.check_limits(path, system)
     []
     >>> ir.check_limits(path, pp.Opts(max_grad=1, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")) != []

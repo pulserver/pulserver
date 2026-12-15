@@ -40,5 +40,5 @@ class Tiny(SequencePlugin):
         sequence = self.app(system, **protocol.arguments)
         return Evaluation(
             protocol.replace({UIParam.TE: sequence.definitions["TE"][0]}),
-            sequences.duration(sequence),
+            sequences.chain_duration(sequence),
         )

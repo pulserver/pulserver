@@ -2,7 +2,7 @@
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.gre_multiecho3D_sequence import (
-    SAMPLINGS,
+    Sampling,
     gre_multiecho3d,
 )
 
@@ -48,7 +48,11 @@ FLYBACK = declare_option("flyback", True, user=41, label="Flyback")
 #: plugin's own, at its first own user entry: the shared options fill user36
 #: to user44, and user45 reaches no console entry on a GE scanner.
 SAMPLING = declare_option(
-    "sampling", "lattice", choices=SAMPLINGS, user=12, label="View sampling"
+    "sampling",
+    "lattice",
+    choices=tuple(choice.value for choice in Sampling),
+    user=12,
+    label="View sampling",
 )
 
 #: The object the ``qsm`` reconstruction maps, each with T2* and SWI:

@@ -158,7 +158,7 @@ def default_phantom(coils: int = 1) -> Any:
     fat vial has a T1 of 0.35 s and a T2 of 0.1 s. The values span the range of
     tissues and are not those of any one of them.
     """
-    from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
+    from pypulseqpp.sequences import FAT_SHIFT_PPM
 
     from . import Ellipse, Phantom
 

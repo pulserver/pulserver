@@ -460,7 +460,7 @@ class BrainWeb:
         region: Callable[[np.ndarray, np.ndarray], np.ndarray] | None,
     ) -> tuple[np.ndarray, ...]:
         """Return the centres, proton densities, T1, T2, frequencies, T2' and diffusion coefficients of the tissues of the cubes ``spacing`` wide."""
-        from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
+        from pypulseqpp.sequences import FAT_SHIFT_PPM
 
         if field_t is None:
             raise ValueError(

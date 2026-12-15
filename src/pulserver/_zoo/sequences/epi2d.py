@@ -6,8 +6,8 @@ from typing import Any
 import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.epi2D_sequence import (
-    CALIBRATIONS,
     NAVIGATOR_LINES,
+    Calibration,
     epi2d,
 )
 
@@ -47,7 +47,11 @@ from pulserver.tools import (
 #: sensitivities are distorted as the images are; or ``"gre"``, a gradient
 #: echo per line, undistorted. This plugin's own, at its first own user entry.
 CALIBRATION = declare_option(
-    "calibration", "fleet", choices=CALIBRATIONS, user=12, label="Calibration"
+    "calibration",
+    "fleet",
+    choices=tuple(choice.value for choice in Calibration),
+    user=12,
+    label="Calibration",
 )
 #: The odd/even phase correction: off, the default, a blip-free reference
 #: train in a dummy shot of each slice, the imaging train's own with every

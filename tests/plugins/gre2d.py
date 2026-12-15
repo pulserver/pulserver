@@ -50,4 +50,4 @@ class Gre2D(SequencePlugin):
             UIParam.TR: seq.definitions["TR"][0],
             UIParam.BANDWIDTH: 1.0 / seq.libraries().adc[0, 1],
         }
-        return Evaluation(protocol.replace(achieved), sequences.duration(seq))
+        return Evaluation(protocol.replace(achieved), sequences.chain_duration(seq))

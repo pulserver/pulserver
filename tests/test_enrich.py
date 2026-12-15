@@ -93,7 +93,7 @@ def enriched_encoding(table):
 
 def designed(tmp_path, result):
     path = tmp_path / "designed.seq"
-    sequences.write(path, result)
+    pp.io.write(result, path)
     return SequenceTable.read(path)
 
 

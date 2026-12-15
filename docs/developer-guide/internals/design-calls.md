@@ -15,7 +15,7 @@ energy of the pulse falls with its peak and its share of the TR grows.
 The adiabatic inversions, the fat inversion and the T2 preparation are
 lengthened at their adiabaticity up to `ADIABATIC_MAX_STRETCH` times their
 duration, then lowered in adiabaticity to no less than `ADIABATICITY_FLOOR` of
-it, both of `pypulseqpp.sequences.excitation._base`; below that the protocol
+it, both set by pypulseqpp's excitation modules; below that the protocol
 is invalid. The shortest TE and TR a plugin reports follow, and an echo
 spacing or TE given explicitly that a longer pulse no longer fits makes the
 protocol invalid. Spectral, spectral-spatial, two-dimensional, multiband,

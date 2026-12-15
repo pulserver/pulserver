@@ -5,7 +5,6 @@ import pypulseqpp as pp
 from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.epi3D_sequence import (
     CALIBRATION_FLIP_DEG,
-    CALIBRATIONS,
     FAT_SHIFT_PPM,
     FIELD_PAIR_FAT_SATURATION,
     FIELD_PAIR_VOXEL,
@@ -19,6 +18,7 @@ from pypulseqpp.sequences.sequence.epi3D_sequence import (
     SPSP_SPATIAL_TIME_BW_PRODUCT,
     SPSP_TIMING_THICKNESS,
     TIME_BW_PRODUCT,
+    Calibration,
     caipi_shift,
     epi3d,
     fleet_lines,
@@ -57,7 +57,11 @@ from pulserver.tools import (
 #: are distorted as the images are; or ``"gre"``, a gradient echo per view,
 #: undistorted. This plugin's own, at its first own user entry.
 CALIBRATION = declare_option(
-    "calibration", "fleet", choices=CALIBRATIONS, user=12, label="Calibration"
+    "calibration",
+    "fleet",
+    choices=tuple(choice.value for choice in Calibration),
+    user=12,
+    label="Calibration",
 )
 #: The odd/even phase correction: on, the default, ``NAVIGATOR_LINES``
 #: navigator lines at the start of every shot, which also give each shot of a

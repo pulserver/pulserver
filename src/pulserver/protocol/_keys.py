@@ -606,8 +606,8 @@ class TriggerType(StrEnum):
 class Excitation(StrEnum):
     """Options of ``excitation``.
 
-    The values are the excitations ``pypulseqpp.sequences.EXCITATIONS``
-    names: ``spsp`` excites water alone within the slab.
+    The values are those of ``pypulseqpp.sequences.Excitation``:
+    ``spsp`` excites water alone within the slab.
 
     Examples
     --------

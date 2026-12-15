@@ -7,7 +7,6 @@ from pathlib import Path
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from pypulseqpp import sequences
 
 from pulserver import ir
 from pulserver.ir._convert import played_time
@@ -47,7 +46,7 @@ def _written(path, blocks, repetitions=3):
     for _ in range(repetitions):
         for events in blocks:
             seq.add_block(*events)
-    return Path(sequences.write(path, [seq])[0])
+    return Path(pp.io.write([seq], path)[0])
 
 
 def _excitation():
@@ -235,7 +234,7 @@ def test_an_instance_whose_closing_delay_plays_shorter_than_its_outputs_busy_tim
         seq.add_block(*_readout())
         seq.add_block(*_output(TIMING.trigger_tail_us - 40))
         seq.add_block(pp.make_delay(closing))
-    path = Path(sequences.write(tmp_path / "closing.seq", [seq])[0])
+    path = Path(pp.io.write([seq], tmp_path / "closing.seq")[0])
 
     with pytest.raises(
         ValueError, match="past the end of its segment instance"

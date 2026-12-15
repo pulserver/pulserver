@@ -61,7 +61,7 @@ class Design:
     >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> with tempfile.TemporaryDirectory() as root:
-    ...     path = Path(sequences.write(Path(root) / "sequence.seq", seq)[0])
+    ...     path = Path(pp.io.write(seq, Path(root) / "sequence.seq")[0])
     ...     design = Design(Path(root), SequenceTable.read(path))
     ...     readouts = len(design.table)
     >>> readouts, design.prospective_motion

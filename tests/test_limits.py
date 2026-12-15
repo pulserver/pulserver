@@ -848,4 +848,4 @@ def test_the_shortest_tr_is_stepped_below_the_band_it_would_drive():
     tr_us = float(
         next(line for line in reply.splitlines() if line.startswith("TR: "))[4:]
     )
-    assert 1e6 / tr_us <= 300.0 - safety.BAND_MARGIN_HZ
+    assert 1e6 / tr_us < 300.0

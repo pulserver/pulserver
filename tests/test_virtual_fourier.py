@@ -14,7 +14,7 @@ from _analytic import trajectory
 from _virtual import OFFSET, ORIENTATIONS
 from bartorch import linop
 from pypulseqpp import sequences
-from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
+from pypulseqpp.sequences import FAT_SHIFT_PPM
 
 from pulserver import ir, virtual
 from pulserver.virtual import _fourier
@@ -240,7 +240,7 @@ def test_a_spectral_spatial_pulse_selects_by_frequency_and_by_position_along_its
     main = sequences.epi3D_sequence(
         n_x=32, n_y=16, n_z=8, fov_z=slab, n_dummy=0, excitation="spsp"
     )[-1]
-    sequences.write(path, main)
+    pp.io.write(main, path)
     ir.convert(path, SYSTEM)
     pulses = Timeline(path).pulses
     excitation = pulses.use == 1
@@ -1291,7 +1291,7 @@ def _multiband_epi(path):
     main = sequences.epi2D_sequence(
         n_x=32, n_y=16, n_slices=2, multiband=2, n_dummy=0, slice_spacing=8e-3
     )[-1]
-    sequences.write(path, main)
+    pp.io.write(main, path)
     ir.convert(path, SYSTEM)
     return path
 
@@ -1391,7 +1391,7 @@ def test_a_subject_moved_out_of_a_spectral_spatial_slab_is_no_longer_excited(
         field_pair=False,
     )[-1]
     path = tmp_path / "spsp.seq"
-    sequences.write(path, main)
+    pp.io.write(main, path)
     ir.convert(path, system)
     tissue = virtual.Phantom(
         [

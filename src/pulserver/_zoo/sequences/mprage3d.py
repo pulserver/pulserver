@@ -2,8 +2,8 @@
 
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.mprage3D_sequence import (
-    ORDERINGS,
     SHUFFLE_SEED,
+    Ordering,
     mprage3d,
 )
 from pypulseqpp.sequences.sequence.mprage3D_sequence import (
@@ -42,7 +42,11 @@ WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
 #: CAIPIRINHA lattice read centre-out, or ``"shuffling"``, Poisson-disc views
 #: in random order for a time-resolved reconstruction.
 ORDERING = declare_option(
-    "ordering", "radial", choices=ORDERINGS, user=39, label="View order"
+    "ordering",
+    "radial",
+    choices=tuple(choice.value for choice in Ordering),
+    user=39,
+    label="View order",
 )
 
 

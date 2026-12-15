@@ -11,7 +11,6 @@ import pytest
 from _analytic import trajectory
 from _virtual import ORIENTATIONS
 from _zoo import SMALL, designed
-from pypulseqpp import sequences
 
 from pulserver import ir
 from pulserver.virtual._export import export
@@ -80,7 +79,7 @@ def _fixture(name, tmp_path):
 def design(request, tmp_path_factory):
     name = request.param
     path = tmp_path_factory.mktemp(name) / "scan.seq"
-    sequences.write(path, designed(name))
+    pp.io.write(designed(name), path)
     return path
 
 

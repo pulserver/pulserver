@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
+from pypulseqpp.sequences import FAT_SHIFT_PPM
 
 from pulserver import virtual
 from pulserver.virtual import _brainweb, _command

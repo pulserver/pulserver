@@ -27,4 +27,4 @@ class Strong(SequencePlugin):
     protocol = {}
 
     def evaluate(self, system, protocol):
-        return Evaluation(protocol, sequences.duration(self.app(system)))
+        return Evaluation(protocol, sequences.chain_duration(self.app(system)))

@@ -171,7 +171,7 @@ with no scan time:
 ```
 
 An evaluation that designs the sequence states the achieved values. The `TE`
-and `TR` definitions record them; {func}`pypulseqpp.sequences.duration` sums a
+and `TR` definitions record them; {func}`pypulseqpp.sequences.chain_duration` sums a
 chain's durations:
 
 ```pycon
@@ -182,7 +182,7 @@ chain's durations:
 ...         seq = self.app(system, **protocol.arguments)
 ...         achieved = {UIParam.TE: seq.definitions["TE"][0],
 ...                     UIParam.TR: seq.definitions["TR"][0]}
-...         return Evaluation(protocol.replace(achieved), sequences.duration(seq))
+...         return Evaluation(protocol.replace(achieved), sequences.chain_duration(seq))
 >>> reply = Resolved().validate(system, {"TE": TEPreset.MINIMUM, "nx": 96})
 >>> reply.valid, round(reply.duration, 3), reply.info
 (True, 41.0, '')
@@ -336,7 +336,7 @@ evaluated TR; others use the design's own period:
 ...         tr = seq.definitions["TR"][0]
 ...         main = GradRepetition.from_sequence(seq, "main", period=tr)
 ...         return Evaluation(protocol.replace({UIParam.TR: tr}),
-...                           sequences.duration(seq), grad_layout=GradLayout((main,)))
+...                           sequences.chain_duration(seq), grad_layout=GradLayout((main,)))
 >>> reply = Heated().validate(system, {"nx": 96})
 >>> (main,) = reply.grad_layout.repetitions
 >>> main.name, round(main.period, 6), main.copies, main.groups

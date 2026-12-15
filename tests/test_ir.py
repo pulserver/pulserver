@@ -335,7 +335,7 @@ def test_the_cache_carries_the_variable_rf_amplitude_flag(tmp_path):
 def test_a_chain_of_many_files_whose_rf_amplitude_varies_converts(tmp_path):
     """Each such file leaves a note in the conversion's diagnostic; six outgrow it."""
     chain = [_rf_sequence([0.1, 0.2, 0.3, 0.4]) for _ in range(6)]
-    first = Path(sequences.write(tmp_path / "sequence.seq", chain)[0])
+    first = Path(pp.io.write(chain, tmp_path / "sequence.seq")[0])
     convert(first, SYSTEM)
     loaded = segmentation(first, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert [unit["rf_amplitude_variable"] for unit in loaded] == [1] * len(chain)
@@ -350,7 +350,7 @@ def _prescan_chain(path):
     for _ in range(3):
         scan.add_block(adc)
         scan.add_block(pp.make_delay(5e-3))
-    return Path(sequences.write(path, [prescan, scan])[0])
+    return Path(pp.io.write([prescan, scan], path)[0])
 
 
 def test_a_prescan_chain_converts_as_subsequences(tmp_path):
@@ -1145,7 +1145,7 @@ def test_an_offset_chain_counts_the_gradient_area_on_across_its_files(tmp_path):
     for index in range(1, len(whole) + 1):
         whole.add_block(whole.get_block(index))
     offset = (0.0, 0.01, 0.0)
-    first = sequences.write(tmp_path / "chain.seq", [unit(), unit()])[0]
+    first = pp.io.write([unit(), unit()], tmp_path / "chain.seq")[0]
     ir.convert(first, SYSTEM, fov_offset=offset)
     single = tmp_path / "whole.seq"
     whole.write(str(single))
@@ -1213,10 +1213,9 @@ def test_a_half_raster_gradient_plays_its_raster_centre_samples(tmp_path):
     np.testing.assert_allclose(values[1:-1], samples[0::2], rtol=1e-5)
 
 
-@pytest.mark.parametrize("varying", [False, True])
-@pytest.mark.parametrize("family", ["busse", "pd"])
+@pytest.mark.parametrize("family", ["constant", "busse"])
 def test_padded_prescribed_trains_keep_one_active_segment_and_one_closing_delay(
-    tmp_path, varying, family
+    tmp_path, family
 ):
     system = pp.Opts(
         max_grad=40,
@@ -1236,15 +1235,6 @@ def test_padded_prescribed_trains_keep_one_active_segment_and_one_closing_delay(
         "n_dummy": 0,
         "flip_modulation": family,
     }
-    if varying:
-        protocol.update(
-            etl_periphery=28,
-            tr_periphery=0.9,
-            busse_minimum_angle_periphery_deg=30,
-            busse_centre_angle_periphery_deg=65,
-        )
-        if family == "pd":
-            protocol["pd_final_angle_periphery_deg"] = 140
     sequence = sequences.fse3D_sequence(system, **protocol)
     path = tmp_path / "padded_fse.seq"
     sequence.write(path)

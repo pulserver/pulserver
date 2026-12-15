@@ -1,7 +1,7 @@
 """The prescriptions, phantoms and designed timing the virtual scanner is tested with."""
 
 import numpy as np
-from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
+from pypulseqpp.sequences import FAT_SHIFT_PPM
 from scipy.spatial.transform import Rotation
 
 from pulserver import virtual

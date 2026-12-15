@@ -1765,7 +1765,7 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
     from blochsim import sequence
 
     asked = []
-    real = sequence.execution
+    real = sequence.execution_device
 
     @contextlib.contextmanager
     def recording(target="auto", **kwargs):
@@ -1773,7 +1773,7 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
         with real(target, **kwargs):
             yield
 
-    monkeypatch.setattr(sequence, "execution", recording)
+    monkeypatch.setattr(sequence, "execution_device", recording)
     plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     plugin.generate(
         SYSTEM,

@@ -7,7 +7,6 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 from _zoo import SMALL, designed
-from pypulseqpp import sequences
 
 from pulserver import ir
 from pulserver.mrd._sequence import read_chain
@@ -66,7 +65,7 @@ def test_every_shipped_sequence_flags_only_the_excitations_pypulseqpp_finds_stea
     name, tmp_path
 ):
     path = tmp_path / "scan.seq"
-    sequences.write(path, designed(name))
+    pp.io.write(designed(name), path)
     _assert_flags_follow_pypulseqpp(path, name)
 
 

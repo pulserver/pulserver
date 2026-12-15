@@ -563,7 +563,7 @@ def chain_files(seq_path: Path | str) -> list[Path]:
     >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> directory = tempfile.TemporaryDirectory()
-    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
     >>> [file.name for file in ir.chain_files(path)]
     ['gre.seq']
     >>> directory.cleanup()
@@ -703,7 +703,7 @@ def convert(
     >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> directory = tempfile.TemporaryDirectory()
-    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
     >>> ir.convert(path, system).name
     'gre.pseg'
     >>> directory.cleanup()
@@ -859,7 +859,7 @@ def segmentation(
     >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> directory = tempfile.TemporaryDirectory()
-    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
     >>> found = ir.segmentation(path, system)
     >>> found["num_subsequences"], found["total_readouts"]
     (1, 8)
@@ -1058,7 +1058,7 @@ def played_blocks(
     >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
     >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
     >>> directory = tempfile.TemporaryDirectory()
-    >>> path = Path(sequences.write(Path(directory.name) / "gre.seq", seq)[0])
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
     >>> cache = ir.convert(path, system)
     >>> played = ir.played_blocks(path)
     >>> int(played["adc"].sum()), int(played["adc_samples"].max())
