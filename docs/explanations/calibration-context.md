@@ -1,6 +1,6 @@
 # Calibration context
 
-Coil sensitivities, the noise covariance and field maps usually come from a different series than the images, such as a fast calibration scan at the start of the exam. In the example exam, the calibration scan runs first; pulserver stores what it produces under the exam, and the gradient echo reuses it where the two series match.
+Coil sensitivities, the noise covariance and field maps usually come from a different series than the images, such as a fast calibration scan at the start of the exam. pulserver stores what a calibration scan produces under the exam, and a later series reuses it where the two series match.
 
 ## Reuse conditions
 

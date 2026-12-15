@@ -1,6 +1,6 @@
 # Explanations
 
-pulserver runs a Pulseq sequence on a clinical scanner as a product sequence runs. The console's protocol resolves to what the design achieves, and the design is checked against the scanner's limits and converted into what the scanner plays. The raw data it sends are completed from the stored design and reconstructed slice by slice, with calibration shared across the exam. The pages below follow one exam through these steps, a calibration scan and an oblique 2D gradient echo with TE set to *Minimum*, and end with the virtual scanner that runs it without hardware.
+pulserver runs a Pulseq sequence on a clinical scanner as a product sequence runs. The console's protocol resolves to what the design achieves, and the design is checked against the scanner's limits and converted into what the scanner plays. The raw data it sends are completed from the stored design and reconstructed slice by slice, with calibration shared across the exam. A virtual scanner runs the same exam without hardware, with the scanner replaced by a signal model.
 
 | Page | Question it answers |
 | --- | --- |

@@ -1,6 +1,6 @@
 # MRD enrichment
 
-A scanner sends raw data as a stream of readouts, each a block of complex samples per receiver channel with a header. The readouts of the example's gradient echo reach the reconstruction proxy without the line and slice they encode; the proxy completes the stream from the stored design, so that a reconstruction plugin receives what a product reconstruction receives, and carries the field-of-view offset into the data.
+A scanner sends raw data as a stream of readouts, each a block of complex samples per receiver channel with a header. The readouts of a Pulseq sequence reach the reconstruction proxy without the line and slice they encode; the proxy completes the stream from the stored design, so that a reconstruction plugin receives what a product reconstruction receives, and carries the field-of-view offset into the data.
 
 ## Counters and encoding spaces
 

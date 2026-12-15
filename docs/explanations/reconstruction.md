@@ -1,6 +1,6 @@
 # Reconstruction units
 
-An MR reconstruction processes data in two ways. Some steps act on a readout as it arrives: removing the readout oversampling, whitening the noise, compressing the receiver channels. Others need k-space gathered: a Fourier transform, a parallel-imaging solve, a coil-sensitivity estimate. A reconstruction plugin expresses both, and the example's gradient echo shows how its readouts become the images it returns.
+An MR reconstruction processes data in two ways. Some steps act on a readout as it arrives: removing the readout oversampling, whitening the noise, compressing the receiver channels. Others need k-space gathered: a Fourier transform, a parallel-imaging solve, a coil-sensitivity estimate. A reconstruction plugin expresses both, and returns images that carry the geometry of the acquisition.
 
 ## Gadgets and units
 

@@ -1,6 +1,6 @@
 # Safety checks
 
-A sequence that is valid Pulseq is not necessarily playable. The gradient echo of the example is now designed at the protocol it resolved to, and before it is stored it is checked against the scanner's limits, with its 45° oblique prescription. The checks compute estimates; passing them does not establish scanner or patient safety, and the scanner's own routines have the last say.
+A sequence that is valid Pulseq is not necessarily playable. A design is checked against the scanner's limits, under its oblique prescription, before it is stored. The checks compute estimates; passing them does not establish scanner or patient safety, and the scanner's own routines have the last say.
 
 ## Scanner limits
 

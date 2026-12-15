@@ -2,7 +2,7 @@
 
 An MR scan passes through three stages on different computers: the sequence is designed, the scanner plays it, and the digitized signals are reconstructed into images. pulserver runs a Pulseq sequence through these stages on a clinical scanner as if it were a product sequence: it answers the console while the operator edits the protocol, checks and converts the design into what the scanner plays, and completes and reconstructs the raw data.
 
-The pages of this section follow one exam that is not ideal: a calibration scan followed by a 2D spoiled gradient echo, `gre2d`, of 2 interleaved slices and a 64 x 64 matrix, with $T_E$ set to *Minimum* and the slices prescribed 45° oblique. Each page solves one problem the exam raises and ends with the problem its solution leaves open. This page lays out the stages, the two services that run them and the store that joins them.
+A typical exam is a calibration scan followed by a 2D spoiled gradient echo, `gre2d`, of 2 interleaved slices and a 64 x 64 matrix, with $T_E$ set to *Minimum* and the slices prescribed 45° oblique. The stages of such an exam run in two services, joined by a design store.
 
 ## Stages of a scan
 

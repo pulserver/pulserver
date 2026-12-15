@@ -1,6 +1,6 @@
 # Virtual scanner model
 
-Testing a sequence plugin and a reconstruction on a scanner takes scanner time. The virtual scanner stands in for the scanner's interpreter and reconstruction client, so the whole chain, from a protocol edit to an image, runs on a workstation. Played on the virtual scanner, the example exam runs unchanged; the scanner's part is replaced by a signal model, which acquires a phantom along the trajectory and under the pulses the IR cache plays.
+Testing a sequence plugin and a reconstruction on a scanner takes scanner time. The virtual scanner stands in for the scanner's interpreter and reconstruction client, so the whole chain, from a protocol edit to an image, runs on a workstation. On the virtual scanner an exam runs unchanged; the scanner's part is replaced by a signal model, which acquires a phantom along the trajectory and under the pulses the IR cache plays.
 
 ## Simulated scanner
 
