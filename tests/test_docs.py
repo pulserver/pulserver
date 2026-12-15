@@ -48,10 +48,12 @@ def test_the_sidebar_lists_the_six_sections_in_order():
 
 @pytest.mark.parametrize("page", GUIDE_PAGES, ids=lambda page: page.name)
 def test_every_user_guide_example_runs(page):
-    results = doctest.testfile(
-        str(page), module_relative=False, optionflags=doctest.ELLIPSIS
-    )
-    assert results.failed == 0
+    # A closing code fence ends an example's expected output.
+    text = re.sub(r"^```\s*$", "", page.read_text(encoding="utf-8"), flags=re.M)
+    test = doctest.DocTestParser().get_doctest(text, {}, page.stem, str(page), 0)
+    runner = doctest.DocTestRunner(optionflags=doctest.ELLIPSIS)
+    runner.run(test)
+    assert runner.summarize(verbose=False).failed == 0
 
 
 LESSONS = sorted((DOCS.parent / "gallery" / "01-course").glob("[0-9]*.py"))
