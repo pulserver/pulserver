@@ -243,6 +243,14 @@ plt.show()
 # spoiling schedule. Preparation does not grow with the scan
 # (:doc:`/explanations/scanner-representation`).
 #
+# Take-home
+# ---------
+#
+# - ``ir.check`` tests the design on the physical axes, against the
+#   scanner's limits; a refusal names the limit.
+# - ``ir.convert`` cuts the scan into segments the scanner prepares once.
+# - Between TRs, only amplitudes, phases, offsets and acquisition change.
+#
 # Task statement
 # --------------
 #

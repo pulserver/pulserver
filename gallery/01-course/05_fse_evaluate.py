@@ -123,8 +123,8 @@ plt.show()
 #
 # 1. **Timing and gradients: a constant train at the maximum angle.** It has
 #    as many pulses as the Busse train, of the same shape and duration, so it
-#    lasts as long and plays the same gradients. Designed at the centre and edge views only, its gradients are the
-#    largest of the scan: they bound nerve stimulation and slew rate.
+#    lasts as long and plays the same gradients. Designed at the centre and
+#    edge views only, its gradients are the largest of the scan: they bound nerve stimulation and slew rate.
 # 2. **Effective TE and RF energy: the solve, without the fit.** The
 #    inverse EPG solve alone gives the contrast-equivalent TE and the angles,
 #    whose root mean square is the RF energy of a train. The fit only refines
@@ -148,8 +148,8 @@ plt.show()
 # Busse maximum angle as the flip angle. The approximations are calls of the
 # same function with different arguments.
 #
-# Two tools of :doc:`pulserver.tools </api/tools>` keep it short: ``edge_arguments``, the
-# arguments that design only the centre and edge views of the phase- and
+# Two tools of :doc:`pulserver.tools </api/tools>` keep it short:
+# ``edge_arguments``, the arguments that design only the centre and edge views of the phase- and
 # partition-encoding axes; and ``heaviest_encoding``, which rescales the phase
 # encodes of a designed train to the views of the heaviest train of the scan.
 # The RF layout is ``RfLayout.of`` the bounding train, its refocusing pulses
@@ -400,8 +400,8 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The fit lowers the angles and keeps their energy within the solve's, so the SAR the scanner previews is never below what plays. The
-# largest angle is the maximum the operator typed in both.
+# The fit lowers the angles and keeps their energy within the solve's, so the
+# SAR the scanner previews is never below what plays. The largest angle is the maximum the operator typed in both.
 #
 # %%
 # Exercise
