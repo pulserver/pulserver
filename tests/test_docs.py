@@ -1,4 +1,4 @@
-"""Run the examples of the user guide, hold every public name to an API page, keep the sidebar in the family's order, explanations to their TL;DR and the examples page to its course and Tours."""
+"""Run the examples of the user guide and the course lessons, hold every public name to an API page, keep the sidebar in the family's order, explanations to their TL;DR and the examples page to its course and Tours."""
 
 import doctest
 import importlib
@@ -52,6 +52,42 @@ def test_every_user_guide_example_runs(page):
         str(page), module_relative=False, optionflags=doctest.ELLIPSIS
     )
     assert results.failed == 0
+
+
+LESSONS = sorted((DOCS.parent / "gallery" / "01-course").glob("[0-9]*.py"))
+
+
+def _lesson_examples(lesson):
+    """The ``pycon`` blocks of a lesson's text cells, as one doctest source."""
+    lines = [
+        line[2:] if line.startswith("# ") else line.lstrip("#")
+        for line in lesson.read_text().splitlines()
+        if line.startswith("#")
+    ]
+    blocks, current = [], None
+    for line in lines:
+        if line.strip() == ".. code-block:: pycon":
+            current = []
+            blocks.append(current)
+        elif current is not None and (line.startswith("   ") or not line.strip()):
+            current.append(line[3:])
+        else:
+            current = None
+    return "\n".join("\n".join(block) for block in blocks)
+
+
+def test_every_course_lesson_example_runs():
+    """The ``pycon`` blocks of the lessons run in order, sharing one namespace."""
+    runner = doctest.DocTestRunner(optionflags=doctest.ELLIPSIS)
+    namespace = {}
+    for lesson in LESSONS:
+        source = _lesson_examples(lesson)
+        test = doctest.DocTestParser().get_doctest(
+            source, namespace, lesson.name, str(lesson), 0
+        )
+        runner.run(test, clear_globs=False)
+        namespace.update(test.globs)
+    assert runner.summarize(verbose=False).failed == 0
 
 
 @pytest.mark.parametrize("name", SUBPACKAGES)

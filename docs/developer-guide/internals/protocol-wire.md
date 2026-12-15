@@ -324,4 +324,3 @@ falls back on what it computes itself: the bandwidth over the readout matrix
 for the pixel bandwidth, the scan time for the frame time. The pixel
 bandwidth is stated where the readout is oversampled, where that fallback
 would be too large by the oversampling factor.
-

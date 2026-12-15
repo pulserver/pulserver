@@ -603,4 +603,3 @@ playout are compiled into the interpreter, whose vendor toolchains accept ANSI
 C. They are therefore C89, in `src/c/`, and call nothing in `src/cpp/`. The
 test suite compiles `src/c/` as a scanner build does, 32-bit and vendor-tagged, and reads
 back a cache written on the host.
-

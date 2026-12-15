@@ -401,6 +401,7 @@ plt.show()
 # .. code-block:: pycon
 #
 #    >>> import ismrmrd
+#    >>> from pulserver import recon
 #    >>> acquisition = ismrmrd.Acquisition()
 #    >>> acquisition.resize(5, 2)
 #    >>> acquisition.center_sample = 1

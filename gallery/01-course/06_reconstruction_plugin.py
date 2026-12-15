@@ -532,7 +532,7 @@ plt.show()
 #
 # :meth:`~pulserver.virtual.Phantom.tissue` samples the phantom as cubes of
 # uniform magnetization, here 1 mm wide. Positions, semi-axes and spacing are in
-# m; T1, T2 and T2′ in s. The spacing sets how closely cubes follow edges, not
+# m; T1, T2 and T2* in s. The spacing sets how closely cubes follow edges, not
 # the image resolution.
 #
 # :func:`~pulserver.virtual.simulate` returns one ``(coils, samples)`` array per
