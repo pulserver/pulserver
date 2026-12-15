@@ -60,6 +60,13 @@ refused and nothing it produced is returned, even when every readout arrived.
 A header that the ISMRMRD schema does not accept, or that names no design the
 store holds for its scan, is refused before any acquisition is read.
 
+(viewer-message)=
+### Viewer message
+
+With `--viewer-port`, the proxy sends each image stored at `--dicom-receiver`
+to the viewer on the receiver's host as an `AVR1` message: the four bytes
+`AVR1`, three -1 and the file length as a big-endian int32, then the file.
+
 (dicom-attributes)=
 ### DICOM attributes
 

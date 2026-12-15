@@ -130,7 +130,7 @@ pulserver design serve --plugins DIR --socket PATH
 ```
 
 The server imports the engines and the plugins once, and answers each call in
-a forked child: a plugin that ends its process fails only its call, with
+its own process: a plugin that ends its process fails only its call, with
 `ERROR the design call ended with exit status N`. Calls run concurrently. It
 keeps replies, lowered slew rates and designed pulses until it stops
 ({doc}`../developer-guide/internals/design-calls`).
@@ -142,8 +142,6 @@ authenticated: its file permissions decide who may call.
 
 The server logs one line per call to standard error. A request whose JSON
 carries `log`, a file path, appends the call's full output there.
-`PULSERVER_MODULE_COSTS` set to anything but `0` logs the load of each module
-role.
 
 ## Reconstruction proxy
 
@@ -170,7 +168,7 @@ pulserver proxy --store DIR --port N --forward HOST:PORT [--forward-config NAME]
 | `--dicom` | Return images as DICOM |
 | `--dicom-receiver` | `HOST:PORT` of a DICOM store that receives images whose client has gone (C-STORE); needs `pulserver[dicom]` |
 | `--dicom-receiver-title` | AE title of the receiver; required with it |
-| `--viewer-port` | Port on the receiver's host of a viewer also sent each stored image as an `AVR1` message (four bytes `AVR1`, three -1 and the file length as big-endian int32, then the file) |
+| `--viewer-port` | Port on the receiver's host of a viewer also sent each stored image as an `AVR1` message ({ref}`viewer-message`) |
 | `--dicom-title` | AE title the proxy calls as; `PULSERVER` by default |
 | `--save-data` | Directory each enriched series is kept in |
 | `--idle-timeout` | Seconds without a client before closing, never during a reconstruction; unlimited by default |
@@ -293,8 +291,7 @@ sequence. The output states which ran.
 
 Gradients are compared in mT/m. Transmit channels are compared in phase and in
 magnitude shape, since the recording carries no peak B1; the fitted scale is
-printed. The two leads are stated, not fitted, so that an alignment cannot hide
-a disagreement. Nothing is left beside the sequence.
+printed. The two leads are stated, not fitted.
 
 ## Plugin logs
 
