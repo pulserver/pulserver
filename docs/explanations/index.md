@@ -1,6 +1,6 @@
 # Explanations
 
-The pages follow one exam: a calibration scan, then a 2D spoiled gradient echo of two interleaved slices with TE set to *Minimum*, prescribed 45° oblique.
+A pulserver exam runs a Pulseq sequence on a clinical scanner as a product sequence runs: the console's protocol resolves to what the design achieves, the design is checked against the scanner's limits and converted into the waveforms and stream the scanner plays, and the raw data it sends are completed from the stored design and reconstructed series by series, slice by slice, with calibration shared across the exam. The pages below follow one such exam, a calibration scan and an oblique 2D gradient echo with TE set to *Minimum*, through each of these steps in turn, and end with the virtual scanner that runs the same exam without hardware.
 
 | Page | Question it answers |
 | --- | --- |
