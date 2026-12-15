@@ -130,7 +130,9 @@ TLDR = "```{admonition} TL;DR\n:class: tldr\n"
 
 
 @pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
-def test_an_explanation_opens_with_a_tldr_and_has_no_capabilities_or_second_person(page):
+def test_an_explanation_opens_with_a_tldr_and_has_no_capabilities_or_second_person(
+    page,
+):
     text = page.read_text()
     title, rest = text.split("\n", 1)
     assert title.startswith("# ")
