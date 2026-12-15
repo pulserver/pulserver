@@ -10,11 +10,8 @@ Shipped plugins are searched last, so a file of the same name in a
 (shipped-sequences)=
 ## Sequences
 
-Each plugin binds a pypulseqpp sequence to the scanner protocol. The paired
-reconstruction is the one a console uses when the scan names none
-({doc}`../user-guide/virtual-scanner`); a scan can name another, and a scanner's
-reconstruction client names one in its config
-({doc}`../developer-guide/internals/reconstruction-client`).
+Each plugin binds a pypulseqpp sequence to the scanner protocol. A console
+uses the paired reconstruction when the scan names none.
 
 | Plugin | Sequence | Paired reconstruction |
 | --- | --- | --- |
@@ -37,9 +34,6 @@ reconstruction client names one in its config
 | [`mprage_stack_of_spirals3d`](../generated/plugins/sequences/mprage_stack_of_spirals3d.md) | MPRAGE on a stack of spirals | [`pics_noncart_train`](../generated/plugins/recon/pics_noncart_train.md) |
 | [`epi2d`](../generated/plugins/sequences/epi2d.md) | 2D and multiband gradient-echo EPI | [`epi_2d`](../generated/plugins/recon/epi_2d.md) |
 | [`epi3d`](../generated/plugins/sequences/epi3d.md) | 3D gradient-echo EPI | [`epi_3d`](../generated/plugins/recon/epi_3d.md) |
-
-How each plugin evaluates a protocol is described in
-{doc}`../developer-guide/internals/design-calls`.
 
 ### Protocol conventions
 
@@ -82,9 +76,8 @@ saturation bands are the console's own controls:
 | `gre2d`, `se2d` | `exsat_mask` | The explicit saturation bands placed, bit `n - 1` for band `n`; none by default |
 
 The saturation bands of `gre2d` and `se2d` are placed graphically, as a
-scanner's console places an explicit band, and each is played before every
-excitation while it is placed; a plugin offers as many bands as its module
-constant `BANDS`, 6, and refuses a mask placing more.
+console places an explicit band, and each is played before every excitation
+while it is placed. A plugin offers six bands and refuses a mask placing more.
 `exsat<n>_normal_x`, `_y` and `_z`, `exsat<n>_loc` and `exsat<n>_thickness`
 give each band's normal along the physical axes, the distance of its centre
 from the isocentre along that normal, and its thickness, in mm. The
@@ -99,21 +92,21 @@ shared options at `user36` to `user44`, each at the same user entry in every
 plugin. An option one plugin alone has takes one of its own entries, from
 `user12`; `user45` reaches no console entry on a GE scanner.
 
-| Plugin | Option | User entry | Choices | Entries added |
-| --- | --- | --- | --- | --- |
-| `fse3d` | `ordering` | `user39` | `"radial"`, angular wedges read centre-out at the TE echo; `"busse_radial"`, radius then polar angle with the k-space centre at the first acquired echo, as a CUBE-like scan reads it; or `"shuffling"`, Poisson-disc views in random order for a time-resolved reconstruction, its train at the prescribed controls | None |
-| `mprage3d` | `ordering` | `user39` | `"radial"`, each partition's lines centre-out, or `"shuffling"`: Poisson-disc lines in random order, for a time-resolved reconstruction | None |
-| `fse3d` | Busse controls | `user14`–`user17` | Minimum angle, centre angle, startup count, acquired centre echo (`-1`: midpoint) | `flip` gives the maximum angle |
-| `fse3d` | Crusher cycles | `user19` | Read-axis crusher area in cycles across one readout voxel, default 0.5 | None |
-| `gre3d`, `gre_multiecho3d`, `mprage3d`, `fse3d` | `wave` | `user37` | Wave-CAIPI; the calibration region is acquired first without the wave, and `pics` reconstructs the wave-encoded volume | `user10` and `user11`: wave amplitude and cycles |
-| `gre3d`, `se3d`, `gre_multiecho3d` | `elliptical` | `user40` | Only the phase encodes inside the ky-kz ellipse; on by default | None |
-| `gre_multiecho2d`, `gre_multiecho3d` | `flyback` | `user41` | Monopolar echoes, on by default; off reads even echoes reversed | None |
-| `gre_multiecho3d` | `qsm_anatomy` | `user13` | `"phantom"` (0, the default), `"brain"` (1) or `"body"` (2): the maps the `qsm` reconstruction makes, stated to it as the `QsmAnatomy` recon parameter | None |
-| `gre_multiecho3d` | `sampling` | `user12` | `"lattice"`, the CAIPIRINHA lattice, the default; or `"poisson"`: a variable-density Poisson-disc draw at the undersampling `ry * rz`, for the compressed-sensing `pics` solve | None |
-| `epi2d`, `epi3d` | `calibration` | `user12` | `"fleet"` (0, the default): the central `n_acs_y` lines read by `n_shots * ry` interleaved EPI shots with the imaging train's read lobe, blip, echo spacing and echo time, a slice's (`epi3d`: a partition's) shots in rapid succession at 10 degrees, once in each phase-encode polarity, so each polarity of the EPI is unfolded by coil sensitivities distorted as its image is (Polimeni et al., Magn Reson Med 2016); `"gre"` (1): a gradient echo per line, undistorted | None |
-| `bssfp2d` | `retrospective` | `user44` | ECG gating: off, prospective, each slice triggered once, or every heartbeat with a trigger window, and acquired once per cardiac phase; on, retrospective, each segment cycled over `RETROSPECTIVE_WINDOW` heartbeats and binned into cardiac phases by the reconstruction | None |
-| `bssfp2d` | `ordering` | `user39` | Ungated: `"sequential"`, every frame in k-space order, `"golden"`, every line once a frame in golden-ratio order, for real-time or binned frames, or `"interleaved"`, the scanner's real-time cine at reduced phase resolution, every `Ry`-th line a frame | None |
-| `gre_spiral2d`, `se_spiral2d`, `gre_stack_of_spirals3d`, `mprage_stack_of_spirals3d` | `variable_density` | `user42` | Variable-density spirals | `user12`: periphery undersampling |
+| Plugin | Option | User entry | Choices |
+| --- | --- | --- | --- |
+| `fse3d` | `ordering` | `user39` | `"radial"`, angular wedges read centre-out at the TE echo; `"busse_radial"`, radius then polar angle with the k-space centre at the first acquired echo, as a CUBE-like scan reads it; or `"shuffling"`, Poisson-disc views in random order for a time-resolved reconstruction, its train at the prescribed controls |
+| `mprage3d` | `ordering` | `user39` | `"radial"`, each partition's lines centre-out, or `"shuffling"`: Poisson-disc lines in random order, for a time-resolved reconstruction |
+| `fse3d` | Busse controls | `user14`–`user17` | Minimum angle, centre angle, startup count, acquired centre echo (`-1`: midpoint) |
+| `fse3d` | Crusher cycles | `user19` | Read-axis crusher area in cycles across one readout voxel, default 0.5 |
+| `gre3d`, `gre_multiecho3d`, `mprage3d`, `fse3d` | `wave` | `user37` | Wave-CAIPI; the calibration region is acquired first without the wave, and `pics` reconstructs the wave-encoded volume |
+| `gre3d`, `se3d`, `gre_multiecho3d` | `elliptical` | `user40` | Only the phase encodes inside the ky-kz ellipse; on by default |
+| `gre_multiecho2d`, `gre_multiecho3d` | `flyback` | `user41` | Monopolar echoes, on by default; off reads even echoes reversed |
+| `gre_multiecho3d` | `qsm_anatomy` | `user13` | `"phantom"` (0, the default), `"brain"` (1) or `"body"` (2): the maps the `qsm` reconstruction makes, stated to it as the `QsmAnatomy` recon parameter |
+| `gre_multiecho3d` | `sampling` | `user12` | `"lattice"`, the CAIPIRINHA lattice, the default; or `"poisson"`: a variable-density Poisson-disc draw at the undersampling `ry * rz`, for the compressed-sensing `pics` solve |
+| `epi2d`, `epi3d` | `calibration` | `user12` | `"fleet"` (0, the default): the central `n_acs_y` lines read by `n_shots * ry` interleaved EPI shots with the imaging train's read lobe, blip, echo spacing and echo time, a slice's (`epi3d`: a partition's) shots in rapid succession at 10 degrees, once in each phase-encode polarity, so each polarity of the EPI is unfolded by coil sensitivities distorted as its image is (Polimeni et al., Magn Reson Med 2016); `"gre"` (1): a gradient echo per line, undistorted |
+| `bssfp2d` | `retrospective` | `user44` | ECG gating: off, prospective, each slice triggered once, or every heartbeat with a trigger window, and acquired once per cardiac phase; on, retrospective, each segment cycled over `RETROSPECTIVE_WINDOW` heartbeats and binned into cardiac phases by the reconstruction |
+| `bssfp2d` | `ordering` | `user39` | Ungated: `"sequential"`, every frame in k-space order, `"golden"`, every line once a frame in golden-ratio order, for real-time or binned frames, or `"interleaved"`, the scanner's real-time cine at reduced phase resolution, every `Ry`-th line a frame |
+| `gre_spiral2d`, `se_spiral2d`, `gre_stack_of_spirals3d`, `mprage_stack_of_spirals3d` | `variable_density` | `user42` | Variable-density spirals |
 
 ### Balanced SSFP cine
 
@@ -161,9 +154,6 @@ stretches such a beat to the median beat and drops its readouts played after the
 next trigger. No timing re-acquires a rejected beat.
 
 ## Reconstructions
-
-The corrections each applies and the method of each are in
-{doc}`../developer-guide/internals/shipped-recons`.
 
 | Plugin | Reconstructs |
 | --- | --- |
