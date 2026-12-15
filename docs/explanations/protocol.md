@@ -1,6 +1,6 @@
 # Protocol resolution
 
-A scanner console edits a list of parameters, but a sequence is computed from SI arguments, and some of the values the operator sees, such as the shortest echo time, are known only after the sequence has been designed. The operator of the example exam asks the gradient echo for $T_E$ = *Minimum*; this page follows that request to the protocol the design achieves, and shows why a resolved protocol resolves to itself.
+A scanner console edits a list of parameters, but a sequence is computed from SI arguments, and some of the values the operator sees, such as the shortest echo time, are known only after the sequence has been designed. A request for $T_E$ = *Minimum* is resolved to the protocol the design achieves, and a resolved protocol resolves to itself.
 
 ## Protocol and sequence arguments
 
