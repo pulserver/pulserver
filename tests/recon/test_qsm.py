@@ -603,7 +603,9 @@ def test_a_placed_wave_echo_releases_its_kspace_and_nothing_returns_before_the_l
     assert held == []
 
 
-def test_wave_echoes_that_sample_different_lines_are_solved_alone(monkeypatch):
+def test_wave_echoes_that_sample_different_whole_readouts_are_solved_together(
+    monkeypatch,
+):
     waves, maps, psf, shape, truth = _wave_echoes_problem(echoes=2)
     waves[1, :, 0, 0] = 0
     plugin, _, held = _wave_plugin(
@@ -620,7 +622,7 @@ def test_wave_echoes_that_sample_different_lines_are_solved_alone(monkeypatch):
 
     monkeypatch.setattr(module, "wave_echoes", spy)
     _wave_stream(plugin, waves, shape)
-    assert solved == [1, 1]
+    assert solved == [2]
     for (_, image), echo in zip(held, truth.numpy(), strict=True):
         assert np.linalg.norm(image - echo) / np.linalg.norm(echo) < 0.1
 
