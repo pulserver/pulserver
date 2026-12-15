@@ -1,7 +1,9 @@
 """pypulseqpp's 3D fast spin echo bound to the scanner UI, its partitions counted by the number of slices."""
 
+import numpy as np
 import pypulseqpp as pp
 from pypulseqpp.sequences.sequence.fse3D_sequence import (
+    SHUFFLE_SEED,
     fse3d,
 )
 
@@ -11,6 +13,7 @@ from pulserver.design import (
     Description,
     Evaluation,
     FloatParam,
+    GradLayout,
     IntParam,
     SequencePlugin,
     StatedParam,
@@ -34,7 +37,11 @@ from pulserver.tools import (
     dummies,
     echo_train_layout,
     extremes,
+    first_readout,
+    grad_repetition,
+    heaviest_views,
     one_train,
+    pixel_bandwidth,
     solved_train,
     waved,
 )
@@ -237,6 +244,25 @@ class Fse3D(SequencePlugin):
         trains = -(-(calibrating + imaging) // args["etl"])
         references = -(-calibrating // args["etl"]) if waved(args) else 0
         found = solved_train(fse3d, system, solved)
+        # The gradient layout states the heaviest train of the scan: the
+        # train's encodes rescaled to the views of the heaviest one.
+        heaviest = heaviest_views(
+            train,
+            lambda: _trains(args, found.centre_echo),
+            args["n_y"],
+            args["n_z"],
+            encodes=(-1, 1, 2),
+            units_from=(representative,),
+            key=repr(
+                (
+                    "fse3d",
+                    found.centre_echo,
+                    args["etl"],
+                    args["busse_startup_echoes"],
+                    *(args[name] for name in _SAMPLING),
+                )
+            ),
+        )
         values = achieved(self, train) | {UIParam.TE: found.te}
         return Evaluation(
             protocol.replace(values),
@@ -245,7 +271,9 @@ class Fse3D(SequencePlugin):
             rf_layout=echo_train_layout(
                 train, [args["etl"]], [tr], rms_deg=[found.rms_deg]
             ),
+            grad_layout=GradLayout.of([grad_repetition(heaviest, "main", tr)]),
             echo_spacing=train.definitions["EchoSpacing"][0],
+            pixel_bandwidth=pixel_bandwidth(*first_readout(train)),
         )
 
     def generate(self, system, protocol):
@@ -275,3 +303,47 @@ class Fse3D(SequencePlugin):
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
         main.set_definition(key="EnableSarBurstMode", value=1)
         return designed
+
+
+#: The arguments the views of the trains depend on.
+_SAMPLING = (
+    "n_y",
+    "n_z",
+    "ry",
+    "rz",
+    "n_acs_y",
+    "n_acs_z",
+    "caipi_shift",
+    "partial_fourier_y",
+    "partial_fourier_z",
+    "ordering",
+)
+
+
+def _trains(args, centre_echo):
+    """Return the views of every train of the scan, startup echoes unencoded, as the design deals them."""
+    n_y, n_z, etl = args["n_y"], args["n_z"], args["etl"]
+    calibrating, imaging = pp.make_cartesian_plane_sampling(
+        (n_y, n_z),
+        (args["ry"], args["rz"]),
+        (args["n_acs_y"], args["n_acs_z"]),
+        caipi_shift=args["caipi_shift"],
+        partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
+        elliptical=True,
+        elliptical_acs=args.get("elliptical_acs", False),
+        sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
+        seed=SHUFFLE_SEED,
+        train_length=etl,
+    )
+    sampled = sorted({*calibrating, *imaging})
+    offsets = np.asarray(sampled) - [n_y // 2, n_z // 2]
+    if args["ordering"] == "shuffling":
+        order = pp.make_complementary_order(offsets, etl, seed=SHUFFLE_SEED, pad=True)
+    elif args["ordering"] == "busse_radial":
+        order = pp.make_centric_order(offsets / [n_y, n_z], etl, pad=True)
+    else:
+        order = pp.make_pclo_order(
+            offsets / [n_y, n_z], etl, center_echo=centre_echo, pad=True
+        )
+    startup = [None] * args["busse_startup_echoes"]
+    return [startup + [None if i is None else sampled[i] for i in t] for t in order]

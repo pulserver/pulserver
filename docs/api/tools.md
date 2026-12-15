@@ -48,6 +48,7 @@ repetition. Each shipped plugin imports the ones it uses by name.
 | {obj}`~pulserver.tools.rf_layout` | Return the RF of the TR of ``main`` that begins ``start`` seconds into it. |
 | {obj}`~pulserver.tools.rf_power` | Return the mean RF power of a layout over its period, in Hz². |
 | {obj}`~pulserver.tools.grad_repetition` | Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``groups`` groups of ``copies`` a ``period``. |
+| {obj}`~pulserver.tools.heaviest_views` | Rescale the phase encodes of one designed train to those of the heaviest train of the scan, for its gradient layout. |
 
 ## Echo trains
 

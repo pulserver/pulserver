@@ -5,18 +5,15 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 import numpy as np
-
-from ..protocol import FloatKey
 
 if TYPE_CHECKING:
     import pypulseqpp as pp
 
-#: What a period follows: the protocol's TR, or, for ``None``, nothing the
-#: console sets: the period the design plays, such as a prescan's own.
-GradControl = Literal[FloatKey.TR] | None
+#: The name of the main sequence's repetition, whose period is the protocol's TR.
+MAIN = "main"
 
 #: The characters of the name of a repetition: one wire token.
 _NAME = re.compile(r"[A-Za-z0-9_]+")
@@ -108,9 +105,10 @@ class GradRepetition:
     ``shape`` back to back and then no gradient until its share of the
     period ends, such as the shots of a volume each closed by its own wait.
     A scanner costs one group over ``period / groups``, as if it played
-    without end. Where a period that is the protocol's TR does not fit, a
-    scanner can raise the minimum TR; a period without a control is the
-    design's own, which the design limits it is made under set.
+    without end. The period of the repetition named ``main`` is the
+    protocol's TR, which a scanner can raise where it does not fit; any other
+    period is the design's own, such as a prescan's, which the design limits
+    it is made under set.
 
     Attributes
     ----------
@@ -124,24 +122,18 @@ class GradRepetition:
         The repetitions one group plays, all costed as ``shape``.
     groups
         The groups one period plays.
-    control
-        ``FloatKey.TR`` where the period is the protocol's TR; ``None``
-        where the design sets it, as for a prescan at its own period.
 
     Raises
     ------
     ValueError
         If the name is not a token, ``copies`` or ``groups`` is below one, or
         the period is shorter than the copies of every group.
-    TypeError
-        If ``control`` is neither ``FloatKey.TR`` nor ``None``.
     """
 
     name: str
     shape: GradShape
     period: float
     copies: int = 1
-    control: GradControl = None
     groups: int = 1
 
     def __post_init__(self) -> None:
@@ -149,10 +141,6 @@ class GradRepetition:
             raise ValueError(
                 "a repetition is named by letters, digits and underscores, not "
                 f"{self.name!r}"
-            )
-        if self.control is not None and self.control is not FloatKey.TR:
-            raise TypeError(
-                f"a gradient period follows the TR or nothing, not {self.control!r}"
             )
         for count, what in ((self.copies, "copy"), (self.groups, "group")):
             if int(count) != count or count < 1:
@@ -172,7 +160,6 @@ class GradRepetition:
         *,
         copies: int = 1,
         period: float | None = None,
-        control: GradControl = None,
         groups: int = 1,
     ) -> GradRepetition:
         """Return the heaviest repetition of ``sequence`` (:meth:`GradShape.heaviest`), ``groups`` groups of ``copies`` a period.
@@ -182,7 +169,7 @@ class GradRepetition:
         shape = _heaviest(sequence)
         if period is None:
             period = groups * copies * shape.duration
-        return cls(name, shape, period, copies, control, groups)
+        return cls(name, shape, period, copies, groups)
 
 
 @dataclass(frozen=True)

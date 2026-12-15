@@ -37,7 +37,4 @@ class RfTrain(SequencePlugin):
 
     def evaluate(self, system, protocol):
         seq = echo_train(system, **protocol.arguments)
-        controls = [UIParam.FLIP, *[UserKey.USER0] * protocol[UIParam.ETL]]
-        return Evaluation(
-            protocol, seq.duration()[0], rf_layout=RfLayout.of(seq, controls)
-        )
+        return Evaluation(protocol, seq.duration()[0], rf_layout=RfLayout.of(seq))

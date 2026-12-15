@@ -10,6 +10,7 @@ late echoes, and saves one NLINV per echo.
 import logging
 
 from pulserver.recon.handlers import pics as _pics
+from pulserver.recon.handlers import pics_wave as _pics_wave
 from pulserver.recon.handlers.qsm import PLUGIN  # noqa: F401
 
 _log = logging.getLogger("pulserver.recon")
@@ -47,7 +48,7 @@ from pulserver.recon.handlers.qsm import QsmRecon  # noqa: E402
 
 _unit = threading.local()
 _wave_image = QsmRecon.wave_image
-_nlinv_estimate = _pics.nlinv_estimate
+_nlinv_estimate = _pics_wave.nlinv_estimate
 
 
 def _first_echo_wave_image(self, context, data):
@@ -80,4 +81,4 @@ def _first_echo_nlinv(kspace, traj=None, shape=None):
 
 
 QsmRecon.wave_image = _first_echo_wave_image
-_pics.nlinv_estimate = _first_echo_nlinv
+_pics_wave.nlinv_estimate = _first_echo_nlinv

@@ -43,7 +43,7 @@ from ._entries import (
     _choice,
     _parameter,
 )
-from ._grad import GradLayout
+from ._grad import MAIN, GradLayout
 from ._options import Declared, OptionValue, declared_options, loading_options
 from ._rf import RfLayout
 
@@ -549,7 +549,7 @@ class SequencePlugin:
             if evaluation is None:
                 evaluation = Evaluation(protocol)
             _costs.log_costs(name, recorded, evaluation)
-            layout = _stated_layout(self.protocol, evaluation)
+            layout = _stated_layout(evaluation)
             grad = _stated_grad_layout(self.protocol, evaluation)
             periods = _stated_periods(evaluation)
             wire = evaluation.protocol.to_wire()
@@ -634,18 +634,13 @@ def load_exam(exam: Path | str) -> MutableMapping[Hashable, Any]:
     return ExamCache(exam.name, exam)
 
 
-def _stated_layout(
-    declared: Mapping[ProtocolKey, Entry], evaluation: Evaluation
-) -> RfLayout | None:
+def _stated_layout(evaluation: Evaluation) -> RfLayout | None:
     """Return the RF layout of an evaluation, ``None`` where it states none or plays no RF.
 
     Raises
     ------
     TypeError
         If ``rf_layout`` is neither an :class:`RfLayout` nor empty.
-    ValueError
-        If a control is not an entry of ``declared``, or its value in the
-        evaluated protocol is not positive.
     """
     layout = evaluation.rf_layout
     if not isinstance(layout, RfLayout):
@@ -654,18 +649,6 @@ def _stated_layout(
         raise TypeError(
             f"rf_layout is an RfLayout or empty, not {type(layout).__name__}"
         )
-    for control in dict.fromkeys(c for c in layout.control if c is not None):
-        if control not in declared:
-            raise ValueError(
-                f"the RF layout is scaled by {control}, which is not an entry of "
-                "the protocol"
-            )
-        value = evaluation.protocol.get(control)
-        if isinstance(value, bool) or not isinstance(value, Real) or not value > 0:
-            raise ValueError(
-                f"the RF layout is scaled by {control}, whose evaluated value "
-                f"{value!r} is not positive"
-            )
     return layout if len(layout.instances.definition) else None
 
 
@@ -699,9 +682,8 @@ def _stated_grad_layout(
     TypeError
         If ``grad_layout`` is neither a :class:`GradLayout` nor empty.
     ValueError
-        If a period follows the TR and the TR is not an entry of
-        ``declared``, or the period is not the evaluated TR to the
-        microsecond.
+        If the ``main`` repetition's period is not the evaluated TR to the
+        microsecond, or the TR is not an entry of ``declared``.
     """
     layout = evaluation.grad_layout
     if not isinstance(layout, GradLayout):
@@ -711,22 +693,22 @@ def _stated_grad_layout(
             f"grad_layout is a GradLayout or empty, not {type(layout).__name__}"
         )
     for repetition in layout.repetitions:
-        if repetition.control is None:
+        if repetition.name != MAIN:
             continue
-        if repetition.control not in declared:
+        if UIParam.TR not in declared:
             raise ValueError(
-                f"the gradient period of {repetition.name} is the "
-                f"{repetition.control}, which is not an entry of the protocol"
+                "the main gradient period is the TR, which is not an entry of the "
+                "protocol"
             )
-        value = evaluation.protocol.get(repetition.control)
+        value = evaluation.protocol.get(UIParam.TR)
         if (
             isinstance(value, bool)
             or not isinstance(value, Real)
             or abs(value - repetition.period) > 1e-6
         ):
             raise ValueError(
-                f"the gradient period of {repetition.name}, {repetition.period!r} s, "
-                f"is not the evaluated {repetition.control} {value!r}"
+                f"the main gradient period, {repetition.period!r} s, is not the "
+                f"evaluated TR {value!r}"
             )
     return layout if layout.repetitions else None
 

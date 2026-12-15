@@ -26,7 +26,9 @@ from pulserver.tools import (
     achieved,
     dummies,
     extremes,
+    first_readout,
     grad_repetition,
+    pixel_bandwidth,
     repetitions_of,
     rf_layout,
     waved,
@@ -192,11 +194,12 @@ class GreMultiecho3D(SequencePlugin):
         return Evaluation(
             protocol.replace(values),
             (dummies(args, tr) + views) * tr,
-            rf_layout=rf_layout(main, scaled=True),
+            rf_layout=rf_layout(main),
             grad_layout=GradLayout.of(
-                [grad_repetition(main, "main", values[UIParam.TR], control=UIParam.TR)]
+                [grad_repetition(main, "main", values[UIParam.TR])]
             ),
             sequence=main,
+            pixel_bandwidth=pixel_bandwidth(*first_readout(main)),
         )
 
     def generate(self, system, protocol):

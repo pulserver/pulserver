@@ -338,13 +338,8 @@ estimates the RF of a prescription before the design is generated. The layout
 is one TR: the RF instances that TR plays, with the TR as its `period`.
 {meth}`RfLayout.of <pulserver.design.RfLayout.of>` takes the RF instances of a
 sequence that is one TR, as {meth}`pypulseqpp.Sequence.rf_instances` returns
-them, and the control each instance's amplitude follows: the flip angle,
-`UIParam.FLIP`, or a float user entry, `UIParam.user_value(n)`, either declared
-in `protocol`. One control applies to every instance; a list gives one per
-instance in play order, `None` for an instance no entry scales. The scanner
-multiplies the amplitude of an instance by the ratio of the value of its
-control in the protocol it plays to the value in the evaluated protocol. The
-`period` is the TR in seconds, and the duration of the sequence where omitted:
+them, each at the amplitude the evaluated protocol plays. The `period` is the
+TR in seconds, and the duration of the sequence where omitted:
 
 ```pycon
 >>> from pulserver.design import RfLayout
@@ -352,24 +347,23 @@ control in the protocol it plays to the value in the evaluated protocol. The
 >>> class Costed(PulseAcquire):
 ...     def evaluate(self, system, protocol):
 ...         one_tr = pulse_acquire(system, **(protocol.arguments | {"averages": 1}))
-...         layout = RfLayout.of(one_tr, UIParam.FLIP)
+...         layout = RfLayout.of(one_tr)
 ...         scan_time = protocol[UIParam.NEX] * protocol[UIParam.TR]
 ...         return Evaluation(protocol, scan_time, rf_layout=layout)
 >>> reply = Costed().validate(system, {"nex": 4})
 >>> print(format_rf_layout(reply.rf_layout), end="")
 [RfLayout]
 period 0.1
-run 0 1 flip 1
+run 0 1 1
 [RfLayout End]
 
 ```
 
 A sequence shorter than the TR, such as one TR without its closing delay, is
-stated with the TR: `RfLayout.of(seq, UIParam.FLIP, period=tr)`.
+stated with the TR: `RfLayout.of(seq, period=tr)`.
 
 The layout is optional. An evaluation that states none is valid and states no
-estimate; one whose control is not an entry of `protocol`, or has no positive
-value in the evaluated protocol, is invalid. What the scanner checks before the
+estimate. What the scanner checks before the
 scan is the stored design, not the layout. The blocks that carry the layout are
 described in {doc}`../explanations/protocol`.
 
@@ -386,8 +380,9 @@ of `groups` alike groups, each `copies` repetitions closed by a wait, such as
 the shots of a 3D EPI volume, is costed one group at a time.
 {meth}`GradRepetition.of <pulserver.design.GradRepetition.of>` finds that
 repetition in a designed sequence ({func}`~pulserver.ir.heaviest_repetitions`).
-A period is the protocol's TR, `control=UIParam.TR`, which must then be the
-evaluated TR, or the design's own, `control=None`, such as a prescan's:
+The repetition named `main` is the main sequence's, and its period is the
+protocol's TR, which must then be the evaluated TR; any other repetition's
+period is the design's own, such as a prescan's:
 
 ```pycon
 >>> from pulserver.design import GradLayout, GradRepetition
@@ -396,20 +391,20 @@ evaluated TR, or the design's own, `control=None`, such as a prescan's:
 ...     def evaluate(self, system, protocol):
 ...         seq = self.app(system, **protocol.arguments)
 ...         tr = seq.definitions["TR"][0]
-...         main = GradRepetition.of(seq, "main", period=tr, control=UIParam.TR)
+...         main = GradRepetition.of(seq, "main", period=tr)
 ...         return Evaluation(protocol.replace({UIParam.TR: tr}),
 ...                           sequences.duration(seq), grad_layout=GradLayout((main,)))
 >>> reply = Heated().validate(system, {"nx": 96})
 >>> block = format_grad_layout(reply.grad_layout).splitlines()
 >>> print(block[1], block[-2], sep="\n")
 shape 0 19 250000
-repetition main TR 250000 0 1666666.62 1 1
+repetition main 250000 0 1666666.62 1 1
 
 ```
 
 A scanner in server mode that costs the layout and finds the TR too short
-for the heating raises the minimum TR the console shows. Where a period
-without a control is too short, it lowers the gradient amplitude the plugin
+for the heating raises the minimum TR the console shows. Where the period
+of another repetition is too short, it lowers the gradient amplitude the plugin
 is designed under instead, `design_max_grad`, which reaches the hooks with
 the scanner limits, so a plugin needs nothing of its own for it
 ({ref}`scanner-limits`).
@@ -459,13 +454,14 @@ every `--plugins` directory, so a file of the same name there replaces it:
 
 | Plugin | Paired reconstruction |
 | --- | --- |
-| `gre2d`, `se2d`, `gre_multiecho2d`, `gre3d`, `se3d` | `pics` |
+| `gre2d`, `se2d`, `gre_multiecho2d`, `se3d` | `pics` |
+| `gre3d` | `pics_wave` |
 | `bssfp2d` | `cine` |
 | `gre_multiecho3d` | `qsm` |
-| `fse3d`, `mprage3d` | `pics_train` |
-| `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d` | `nufft` |
-| `gre_stack_of_stars3d`, `gre_stack_of_spirals3d` | `nufft` |
-| `mprage_stack_of_stars3d`, `mprage_stack_of_spirals3d` | `nufft_train` |
+| `fse3d`, `mprage3d` | `pics_train_wave` |
+| `gre_radial2d`, `gre_spiral2d`, `se_radial2d`, `se_spiral2d` | `pics_noncart` |
+| `gre_stack_of_stars3d`, `gre_stack_of_spirals3d` | `pics_noncart` |
+| `mprage_stack_of_stars3d`, `mprage_stack_of_spirals3d` | `pics_noncart_train` |
 | `epi2d` | `epi_2d` |
 | `epi3d` | `epi_3d` |
 
@@ -749,10 +745,7 @@ repetition from the modules its function is built from.
   slice of the largest packet, with the TR as its period; for the balanced
   steady state, the TR after the half-angle pulse. The TR of a fast spin echo
   holds an echo train, that of an MPRAGE an inversion shot, and that of `epi3d`
-  a volume. The flip angle is the control of every excitation of the plugins
-  with a `flip` entry, which an MPRAGE's inversion is not. The spin-echo
-  plugins, `fse3d` among them, have none, and the amplitude of their
-  excitation and refocusing pulses is that of the design. The prescans of
+  a volume. The prescans of
   `epi2d` and `epi3d` each repeat at their own shortest TR, which the console's
   TR does not set: the calibration, FLEET or gradient echo, and the volumes of
   the whole stack or slab, the field pair and the SBRef. The layout is the
@@ -770,17 +763,25 @@ repetition from the modules its function is built from.
   `epi3d` one group per shot of a volume, a shot built from its modules with
   every encode at the edge of k-space, which bounds every shot's gradients.
   Those two also state their calibration's shot, FLEET or gradient echo, at
-  its shortest, over the period the calibration plays, named `calibration`
-  without a control: `epi2d` the heaviest shot of the calibration it
+  its shortest, over the period the calibration plays, named `calibration`: `epi2d` the heaviest shot of the calibration it
   designs for one slice group, `epi3d` that of the calibration as it plays,
   or its edge shot where a shot is not one repetition, as where a reversed
   shot leaves line 0 unsampled. And they state the field pair's shots over
-  its own TR, named `field_pair` without a control, where `epi3d`'s pair
+  its own TR, named `field_pair`, where `epi3d`'s pair
   reads the scan's lines, without partial Fourier. Each is stated at its
-  shortest, at the slew rate the evaluation is made at. The
-  balanced SSFP cine, the fast spin echo and the MPRAGEs, whose shot is a
-  train the evaluation designs one excitation of, state none, and neither does
-  the SBRef.
+  shortest, at the slew rate the evaluation is made at. The balanced SSFP
+  cine states the heaviest TR of its centre and edge lines; the fast spin echo
+  its whole echo train and `mprage3d` its whole inversion shot, each the
+  train the evaluation designs with its phase encodes rescaled to those of
+  the scan's train of most encode energy ({func}`~pulserver.tools.heaviest_views`);
+  the stacks of stars and spirals the inversion shot of their edge
+  partition. Each is stated over the TR. The SBRef states none.
+- **Console values.** Every plugin states the bandwidth of a pixel of its
+  readout, the inverse of the first readout's sampling window, which an
+  oversampled readout needs: the console's own quotient of the receive
+  bandwidth by the readout matrix is too large by the oversampling. The fast
+  spin echo and the EPIs state their echo spacing; the time series and the
+  cine their frame time.
 
 ## Logging
 

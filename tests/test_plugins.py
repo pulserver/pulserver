@@ -50,11 +50,14 @@ def test_a_shipped_plugin_is_found_after_every_directory_given(path):
 
     assert _plugins.find(first, "gre2d") == first / "gre2d.py"
     assert _plugins.find(path[1], "gre2d") == _plugins.SEQUENCES / "gre2d.py"
-    assert _plugins.find(path[1], "nufft") == _plugins.RECONSTRUCTIONS / "nufft.py"
+    assert (
+        _plugins.find(path[1], "pics_noncart")
+        == _plugins.RECONSTRUCTIONS / "pics_noncart.py"
+    )
 
 
 def test_the_shipped_reconstructions_are_not_listed_as_sequences(path):
-    assert "nufft" not in _plugins.names(path)
+    assert "pics_noncart" not in _plugins.names(path)
 
 
 def test_a_directory_that_does_not_exist_holds_no_plugins(path, tmp_path):

@@ -14,12 +14,12 @@ import numpy as np
 import pytest
 
 from pulserver import recon
-from pulserver.recon.handlers.nufft import NufftRecon, _within
+from pulserver.recon.handlers.pics_noncart import PicsNoncartRecon, _within
 
 MATRIX, FOV_MM, COILS, SAMPLES, LINES = 16, 220.0, 2, 24, 4
 
 
-class Solves(NufftRecon):
+class Solves(PicsNoncartRecon):
     """Keeps what each solve of a stream is given in the list the stream's copy shares, and returns zeros; Fermi filter off unless asked for."""
 
     def __init__(self, kspace_filter=False, **options):
@@ -349,7 +349,7 @@ def test_the_image_of_a_stack_of_blades_is_the_object_it_samples_partition_by_pa
         channels=channels,
     )
 
-    ((_, result),) = play(NufftRecon(kspace_filter=False), stack, acquisitions)
+    ((_, result),) = play(PicsNoncartRecon(kspace_filter=False), stack, acquisitions)
 
     image = np.asarray(result.data, dtype=float)
     assert image.shape == (partitions, MATRIX, MATRIX)
@@ -386,7 +386,7 @@ def test_a_stack_whose_partitions_turn_their_blades_is_the_object_it_samples():
     acquisitions[-1].setFlag(ismrmrd.ACQ_LAST_IN_MEASUREMENT)
     stack = header(depth=partitions, partitions=partitions, lines=shared.shape[0])
 
-    ((_, result),) = play(NufftRecon(kspace_filter=False), stack, acquisitions)
+    ((_, result),) = play(PicsNoncartRecon(kspace_filter=False), stack, acquisitions)
 
     image = np.asarray(result.data, dtype=float)
     for plane in (partitions // 2, partitions // 2 + 1):
@@ -397,7 +397,7 @@ def test_a_stack_whose_partitions_turn_their_blades_is_the_object_it_samples():
 def test_each_partition_of_a_turned_stack_is_weighted_by_the_density_of_its_own_trajectory():
     torch = pytest.importorskip("torch")
     bartorch = pytest.importorskip("bartorch")
-    from pulserver.recon.handlers.nufft import _density
+    from pulserver.recon.handlers.pics_noncart import _density
 
     partitions, grid = 4, (4, MATRIX, MATRIX)
     plane = torch.from_numpy(blades(2).reshape(-1, SAMPLES, 2)).float()
@@ -475,7 +475,7 @@ def test_blades_labelled_by_segment_and_line_make_the_image_of_the_same_readouts
     # Without N4: SimpleITK stops each fitting level at a convergence
     # threshold, so the round-off between two solves can change a level's
     # iterations and the field by a part in a thousand.
-    recon = NufftRecon(intensity_correction=False)
+    recon = PicsNoncartRecon(intensity_correction=False)
 
     ((_, segmented),) = play(recon, header(segments=segments), labelled)
     ((_, serial),) = play(recon, header(lines=segments * LINES), running)
@@ -491,7 +491,9 @@ def test_the_image_of_blades_is_the_object_they_sample():
     points = blades(segments)
     blob, data = phantom(points)
 
-    ((_, result),) = play(NufftRecon(), header(segments=segments), stream(data, points))
+    ((_, result),) = play(
+        PicsNoncartRecon(), header(segments=segments), stream(data, points)
+    )
 
     image = np.asarray(result.data, dtype=float)
     correlation = np.corrcoef(image.ravel(), blob.ravel())[0, 1]
@@ -518,7 +520,9 @@ def test_the_image_of_blades_compressed_to_one_virtual_coil_is_the_object_they_s
     blob, data = phantom(points)
 
     ((_, result),) = play(
-        NufftRecon(virtual_coils=1), header(segments=segments), stream(data, points)
+        PicsNoncartRecon(virtual_coils=1),
+        header(segments=segments),
+        stream(data, points),
     )
 
     image = np.asarray(result.data, dtype=float)
@@ -622,7 +626,7 @@ def test_the_volume_of_spokes_is_the_object_they_sample():
     blob, data = sphere(points)
 
     ((_, result),) = play(
-        NufftRecon(),
+        PicsNoncartRecon(),
         volume_header(shots=shots, views=views),
         stream(data, points),
     )
@@ -639,7 +643,7 @@ def test_the_volume_of_spokes_that_stop_short_of_the_matrix_edge_is_on_the_matri
     blob, data = sphere(points)
 
     ((_, result),) = play(
-        NufftRecon(),
+        PicsNoncartRecon(),
         volume_header(shots=shots, views=views),
         stream(data, points),
     )
@@ -687,7 +691,7 @@ def test_the_solve_keeps_its_samples_kernels_and_weights_on_the_host_and_the_tra
         return build(sensitivities, shape, **kwargs)
 
     monkeypatch.setattr(linop, "NoncartesianSense", recorded)
-    image = NufftRecon()._solved(samples, traj, device, (MATRIX, MATRIX))
+    image = PicsNoncartRecon()._solved(samples, traj, device, (MATRIX, MATRIX))
 
     assert given == {"kernels": ("cpu", True), "weights": "cpu", "traj": device}
     assert image.shape == (MATRIX, MATRIX)
@@ -712,9 +716,9 @@ def test_the_maps_density_and_eigenvalue_of_a_slice_are_computed_once_for_all_it
     bartorch = pytest.importorskip("bartorch")
     from bartorch import optim
 
-    from pulserver.recon.handlers import nufft
+    from pulserver.recon.handlers import pics_noncart as noncart
 
-    maps = counting(monkeypatch, nufft, "nlinv_estimate")
+    maps = counting(monkeypatch, noncart, "nlinv_estimate")
     density = counting(monkeypatch, bartorch, "estimate_density")
     eigenvalue = counting(monkeypatch, optim, "maxeigen")
     segments = 4
@@ -726,7 +730,7 @@ def test_the_maps_density_and_eigenvalue_of_a_slice_are_computed_once_for_all_it
         *stream(data, points, repetition=2),
     ]
 
-    images = play(NufftRecon(), header(segments=segments), acquisitions)
+    images = play(PicsNoncartRecon(), header(segments=segments), acquisitions)
 
     assert len(images) == 3
     assert (len(maps), len(density), len(eigenvalue)) == (1, 1, 1)
@@ -740,9 +744,9 @@ def test_each_slice_is_fitted_maps_of_its_own_and_shares_the_density_of_its_traj
 ):
     bartorch = pytest.importorskip("bartorch")
 
-    from pulserver.recon.handlers import nufft
+    from pulserver.recon.handlers import pics_noncart as noncart
 
-    maps = counting(monkeypatch, nufft, "nlinv_estimate")
+    maps = counting(monkeypatch, noncart, "nlinv_estimate")
     density = counting(monkeypatch, bartorch, "estimate_density")
     segments = 4
     points = blades(segments)
@@ -752,7 +756,7 @@ def test_each_slice_is_fitted_maps_of_its_own_and_shares_the_density_of_its_traj
         *stream(data, points, slice=1),
     ]
 
-    images = play(NufftRecon(), header(segments=segments), acquisitions)
+    images = play(PicsNoncartRecon(), header(segments=segments), acquisitions)
 
     assert len(images) == 2
     assert (len(maps), len(density)) == (2, 1)

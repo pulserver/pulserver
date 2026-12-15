@@ -89,6 +89,9 @@ class SolvedTrain(NamedTuple):
     #: The root mean square of the refocusing angles the train plays, its
     #: startup echoes among them, in degrees.
     rms_deg: float
+    #: The acquired echo at the k-space centre, from 0, as the design orders
+    #: its views by.
+    centre_echo: int = 0
 
 
 def solved_train(
@@ -121,7 +124,11 @@ def solved_train(
         ]
     )
     found, kept = _memo.read(_TRAINS, key)
-    if not found or not isinstance(kept, dict):
+    if (
+        not found
+        or not isinstance(kept, dict)
+        or not {"refused", "centre_echo"} & set(kept)
+    ):
         try:
             train = app(system, **designed)
         except (ValueError, AssertionError) as error:
@@ -132,11 +139,12 @@ def solved_train(
             kept = {
                 "te": float(definitions["EffectiveEchoTime"][0]),
                 "rms_deg": float(np.sqrt(np.mean(np.square(angles)))),
+                "centre_echo": int(definitions.get("BusseCentreEcho", [0])[0]),
             }
         _memo.write(_TRAINS, key, kept)
     if "refused" in kept:
         raise ValueError(kept["refused"])
-    return SolvedTrain(kept["te"], kept["rms_deg"])
+    return SolvedTrain(kept["te"], kept["rms_deg"], kept["centre_echo"])
 
 
 # The entries of :mod:`pulserver.host._memo` the solved trains are.
@@ -171,7 +179,7 @@ def echo_train_layout(
     at the peak above, so the layout states both the energy and the largest
     angle.
     """
-    base = rf_layout(train, scaled=False, period=float(times[0]))
+    base = rf_layout(train, period=float(times[0]))
     instances = base.instances
     definitions = instances.definitions
     definition = np.asarray(instances.definition)
@@ -224,7 +232,6 @@ def echo_train_layout(
     kept = np.flatnonzero(played != 0.0)
     return RfLayout(
         pp.RfInstances(definitions, definition[kept], played[kept]),
-        tuple(None for _ in kept),
         period,
     )
 

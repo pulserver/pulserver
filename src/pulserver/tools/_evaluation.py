@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 from collections.abc import Callable, Mapping
@@ -21,7 +22,7 @@ from ..design import (
     _grad,
     design_period,
 )
-from ..design._grad import GradControl
+from ..host import _memo
 from ..protocol import ImagingMode, ProtocolKey, UIParam
 
 _log = logging.getLogger("pulserver.design")
@@ -191,7 +192,6 @@ def three_d(plugin: SequencePlugin) -> bool:
 
 def rf_layout(
     main: pp.Sequence,
-    scaled: bool,
     *,
     start: float = 0.0,
     copies: int = 1,
@@ -206,8 +206,7 @@ def rf_layout(
     those the TR plays, numbered by first play in it; when ``banded``, those
     of the saturation pulses after the others, so a saturation band or a fat
     saturation placed or removed leaves the numbers of the others as the
-    listing, made with every one placed, states them. The flip angle scales
-    each excitation when ``scaled``, and no instance has a control otherwise.
+    listing, made with every one placed, states them.
     """
     tr = main.definitions["TR"][0]
     tables = main.libraries()
@@ -236,13 +235,7 @@ def rf_layout(
         np.tile(number[instances.definition], copies),
         np.tile(instances.amplitude, copies),
     )
-    control = tuple(
-        UIParam.FLIP
-        if scaled and instances.definitions[number].use == "excitation"
-        else None
-        for number in instances.definition
-    )
-    return RfLayout(instances, control, tr if period is None else period)
+    return RfLayout(instances, tr if period is None else period)
 
 
 def rf_power(layout: RfLayout) -> float:
@@ -274,7 +267,6 @@ def grad_repetition(
     *,
     copies: int = 1,
     groups: int = 1,
-    control: GradControl = None,
     duration: float | None = None,
 ) -> GradRepetition | None:
     """Return the heaviest repetition of ``sequence`` (:meth:`~pulserver.design.GradShape.heaviest`), ``groups`` groups of ``copies`` a ``period``.
@@ -301,10 +293,215 @@ def grad_repetition(
         ):
             shape = GradShape(shape.time, shape.gradient, share)
         _costs.note_subsequence(sequence, name, share)
-        return GradRepetition(name, shape, period, copies, control, groups)
+        return GradRepetition(name, shape, period, copies, groups)
     except ValueError as error:
         _log.info("no gradient period is stated for %s: %s", name, error)
         return None
+
+
+def heaviest_views(
+    train: pp.Sequence,
+    trains: Callable[[], list[list[tuple[int, int] | None]]],
+    n_y: int,
+    n_z: int,
+    encodes: tuple[int, ...],
+    units_from: tuple[pp.Sequence, ...] = (),
+    key: str | None = None,
+) -> pp.Sequence:
+    """Return a copy of ``train`` with its phase encodes rescaled to those of the heaviest of ``trains``.
+
+    ``train`` is one train of the scan as its sequence function designs it,
+    the ``k``-th ADC block reading the ``k``-th echo of a train. A view
+    ``(line, partition)`` encodes ``ky = (line - n_y // 2) / (n_y / 2)`` and
+    ``kz`` alike; ``None`` encodes the centre. The y and z gradients of the
+    blocks at ``encodes``, offsets from each ADC block, are read as that
+    echo's encodes: an event is one where events of its shape at that offset
+    play in the echoes read on ``train`` and ``units_from`` (designs of the
+    same sequence function whose echoes carry their views as ``LIN`` and
+    ``PAR``), most of them at one amplitude per unit encode, and it plays
+    that amplitude or none. An event of a shape read only on the other side
+    of the ADC, the rewinder of the last echo, takes that unit negated. Every other gradient is kept as designed. The heaviest train is
+    the one of most phase-encoding gradient energy: each axis' unit encode
+    energy times the sum of its squared encodes. ``trains`` returns the views
+    of every train of the scan; under a warm design server the heaviest is
+    kept for the calls after this one under ``key``, which names what the
+    trains depend on, and the unit energies (:mod:`pulserver.host._memo`).
+    The rescaled train is a new sequence, of the timing and RF of ``train``,
+    which is left as designed.
+
+    Raises
+    ------
+    ValueError
+        If a train holds more views than ``train`` has echoes.
+    """
+    read: dict[tuple, list[tuple[Any, float]]] = {}
+    for designed in (train, *units_from):
+        for _k, _adc, offset, axis, event, scale in _encode_events(
+            designed, n_y, n_z, encodes
+        ):
+            if scale != 0.0 and event.amplitude != 0.0:
+                read.setdefault((offset, axis, _shape_key(event)), []).append(
+                    (event, scale)
+                )
+    units = {key_: _unit(found) for key_, found in read.items()}
+    energy = {"gy": 0.0, "gz": 0.0}
+    for (_, axis, _), unit in units.items():
+        energy[axis] += _grad_energy(unit)
+
+    memo = (
+        None
+        if key is None
+        else json.dumps([key, f"{energy['gy']:.6e}", f"{energy['gz']:.6e}"])
+    )
+    found_memo, kept = (False, None) if memo is None else _memo.read(_HEAVIEST, memo)
+    if found_memo:
+        heaviest = [None if view is None else tuple(view) for view in kept]
+    else:
+        heaviest = _heaviest(trains(), n_y, n_z, energy["gy"], energy["gz"])
+        if memo is not None:
+            _memo.write(_HEAVIEST, memo, heaviest)
+    adcs = _adc_blocks(train)
+    if len(heaviest) > len(adcs):
+        raise ValueError(
+            f"a train of {len(heaviest)} views is longer than the {len(adcs)} echoes designed"
+        )
+    targets = [_view_encode(view, n_y, n_z) for view in heaviest]
+    targets += [(0.0, 0.0)] * (len(adcs) - len(heaviest))
+    replaced: dict[int, dict[str, Any]] = {}
+    for k, adc, offset, axis, event, scale in _encode_events(train, n_y, n_z, encodes):
+        unit = _unit_at(units, offset, axis, _shape_key(event))
+        if unit is None or not (
+            event.amplitude == 0.0 or _same(event.amplitude, unit.amplitude * scale)
+        ):
+            continue
+        target = targets[k][0 if axis == "gy" else 1]
+        replaced.setdefault(adc + offset, {})[axis] = pp.scale_grad(unit, target)
+    heaviest_train = pp.Sequence(train.system)
+    for index in range(1, train.libraries().blocks.shape[0] + 1):
+        block = train.get_block(index)
+        if index in replaced:
+            heaviest_train.add_block(*_block_events(block, replaced[index]))
+        else:
+            heaviest_train.add_block(block)
+    heaviest_train.copy_definitions(train)
+    return heaviest_train
+
+
+def _encode_events(sequence, n_y, n_z, encodes):
+    """Yield the echo, ADC block, offset, axis, y or z event and the echo's encode on that axis, of each block at ``encodes``."""
+    labels = sequence.evaluate_labels(evolution="adc")
+    lines, partitions = labels.get("LIN"), labels.get("PAR")
+    for k, adc in enumerate(_adc_blocks(sequence)):
+        scales = (
+            _encode(lines, k, n_y) if lines is not None else 0.0,
+            _encode(partitions, k, n_z) if partitions is not None else 0.0,
+        )
+        for offset in encodes:
+            block = sequence.get_block(adc + offset)
+            for axis, scale in zip(("gy", "gz"), scales, strict=True):
+                event = getattr(block, axis)
+                if event is not None:
+                    yield k, adc, offset, axis, event, scale
+
+
+def _unit(found: list[tuple[Any, float]]) -> Any:
+    """Return the event of one unit encode that most of ``found`` play at their encode."""
+    ratios = np.array([event.amplitude / scale for event, scale in found])
+    agreeing = max(
+        ([i for i, r in enumerate(ratios) if _same(r, ratio)] for ratio in ratios),
+        key=len,
+    )
+    event, scale = max((found[i] for i in agreeing), key=lambda f: abs(f[1]))
+    return pp.scale_grad(event, 1.0 / scale)
+
+
+def _unit_at(units: dict[tuple, Any], offset: int, axis: str, shape: tuple) -> Any:
+    """Return the unit encode of ``axis`` of ``shape`` at ``offset`` from the ADC, else that at another offset.
+
+    An encode after the echo rewinds the one before it: a unit read on the
+    other side of the ADC is negated. ``None`` where no offset has one.
+    """
+    if (offset, axis, shape) in units:
+        return units[(offset, axis, shape)]
+    for (other, other_axis, other_shape), unit in sorted(
+        units.items(), key=lambda item: (item[0][0] * offset < 0, abs(item[0][0]))
+    ):
+        if other_axis == axis and other_shape == shape:
+            return unit if other * offset > 0 else pp.scale_grad(unit, -1.0)
+    return None
+
+
+def _same(a: float, b: float) -> bool:
+    return abs(a - b) <= 1e-6 * max(abs(a), abs(b))
+
+
+def _heaviest(trains, n_y, n_z, unit_y, unit_z) -> list[tuple[int, int] | None]:
+    """Return the train of ``trains`` of most encode energy at the unit energies given."""
+    length = max(len(views) for views in trains)
+    encode = np.zeros((len(trains), length, 2))
+    for t, views in enumerate(trains):
+        for k, view in enumerate(views):
+            encode[t, k] = _view_encode(view, n_y, n_z)
+    energy = unit_y * np.sum(encode[..., 0] ** 2, 1) + unit_z * np.sum(
+        encode[..., 1] ** 2, 1
+    )
+    return [
+        None if v is None else tuple(int(i) for i in v)
+        for v in trains[int(np.argmax(energy))]
+    ]
+
+
+#: The entries of :mod:`pulserver.host._memo` the heaviest trains are.
+_HEAVIEST = "heaviest-train"
+
+
+def _adc_blocks(sequence: pp.Sequence) -> list[int]:
+    return [int(b) + 1 for b in np.nonzero(sequence.libraries().blocks[:, 4] > 0)[0]]
+
+
+def _encode(values, k: int, n: int) -> float:
+    return (int(values[k]) - n // 2) / (n / 2)
+
+
+def _view_encode(
+    view: tuple[int, int] | None, n_y: int, n_z: int
+) -> tuple[float, float]:
+    if view is None:
+        return 0.0, 0.0
+    return (view[0] - n_y // 2) / (n_y / 2), (view[1] - n_z // 2) / (n_z / 2)
+
+
+def _shape_key(event) -> tuple:
+    if event.type == "trap":
+        times = (event.delay, event.rise_time, event.flat_time, event.fall_time)
+        return ("trap", *np.round(np.asarray(times) * 1e7).astype(int).tolist())
+    return (
+        "grad",
+        event.delay,
+        tuple(np.round(np.asarray(event.tt) * 1e7).astype(int)),
+    )
+
+
+def _grad_energy(event) -> float:
+    """Return the integral of the squared gradient of one event, in (Hz/m)² s."""
+    if event.type == "trap":
+        return event.amplitude**2 * (
+            event.flat_time + (event.rise_time + event.fall_time) / 3.0
+        )
+    t, g = np.asarray(event.tt, float), np.asarray(event.waveform, float)
+    a, b = g[:-1], g[1:]
+    return float(np.sum(np.diff(t) * (a * a + a * b + b * b) / 3.0))
+
+
+def _block_events(block, replaced: dict[str, Any]) -> list[Any]:
+    events = [
+        replaced.get(name, getattr(block, name))
+        for name in ("rf", "gx", "gy", "gz", "adc", "soft_delay", "rotation", "rf_shim")
+    ]
+    events = [event for event in events if event is not None]
+    events += list(block.label or [])
+    events.append(pp.make_delay(block.block_duration))
+    return events
 
 
 def _shortened(shape: GradShape, duration: float) -> GradShape:

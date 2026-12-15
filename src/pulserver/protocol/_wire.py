@@ -502,14 +502,11 @@ class RfLayoutRecord:
     amplitude
         The peak RF amplitude of each instance over the ``peak_hz`` the listing
         states for its definition.
-    control
-        The control each amplitude is proportional to, or ``None``.
     """
 
     period: float
     definition: tuple[int, ...]
     amplitude: tuple[float, ...]
-    control: tuple[ProtocolKey | None, ...]
 
 
 _RF_DEFINITIONS = ("[RfDefinitions]", "[RfDefinitions End]")
@@ -611,7 +608,7 @@ def format_rf_layout(layout: RfLayout, listed_peak_hz: Sequence[float] = ()) -> 
     """Format the RF layout of a validation, as the ``validate`` design call replies it.
 
     The instances are run-length encoded in play order: consecutive instances
-    of one definition and control, with amplitudes that print alike, are one
+    of one definition, with amplitudes that print alike, are one
     ``run`` line holding their count, so a train of equal pulses is one line.
     No samples are carried; a run names its definition by the number the
     ``[RfDefinitions]`` block of the listing gives it.
@@ -635,7 +632,6 @@ def format_rf_layout(layout: RfLayout, listed_peak_hz: Sequence[float] = ()) -> 
             _g(amplitude * factors[number])
             for amplitude, number in zip(instances.amplitude, numbers, strict=True)
         ),
-        ("-" if control is None else control.value for control in layout.control),
         strict=True,
     )
     begin, end = _RF_LAYOUT
@@ -719,7 +715,7 @@ def parse_rf_layout(text: str) -> RfLayoutRecord | None:
     ------
     ValueError
         If the block is not closed, states no period, or holds a line that is
-        neither the period nor a run of four values with a positive count.
+        neither the period nor a run of three values with a positive count.
     """
     lines = _block(text, *_RF_LAYOUT)
     if lines is None:
@@ -727,21 +723,19 @@ def parse_rf_layout(text: str) -> RfLayoutRecord | None:
     period = None
     definition: list[int] = []
     amplitude: list[float] = []
-    control: list[ProtocolKey | None] = []
     for line in filter(None, lines):
         word, *fields = line.split()
         if word == "period" and len(fields) == 1:
             period = float(fields[0])
-        elif word == "run" and len(fields) == 4 and int(fields[3]) > 0:
-            count = int(fields[3])
+        elif word == "run" and len(fields) == 3 and int(fields[2]) > 0:
+            count = int(fields[2])
             definition += [int(fields[0])] * count
             amplitude += [float(fields[1])] * count
-            control += [None if fields[2] == "-" else _key(fields[2])] * count
         else:
             raise ValueError(f"not a line of an RF layout: {line!r}")
     if period is None:
         raise ValueError("an RF layout states its period")
-    return RfLayoutRecord(period, tuple(definition), tuple(amplitude), tuple(control))
+    return RfLayoutRecord(period, tuple(definition), tuple(amplitude))
 
 
 @dataclass(frozen=True, eq=False)
@@ -773,10 +767,7 @@ class GradRepetitionRecord:
     Attributes
     ----------
     name
-        The subsequence it stands for.
-    control
-        The key of the protocol entry the period is, the TR; ``None`` for a
-        period the design sets.
+        The subsequence it stands for; ``main``'s period is the protocol's TR.
     period_us
         The period, in µs.
     shape
@@ -792,7 +783,6 @@ class GradRepetitionRecord:
     """
 
     name: str
-    control: ProtocolKey | None
     period_us: float
     shape: int
     amplitude_hz_per_m: float
@@ -866,7 +856,7 @@ def format_grad_layout(layout: GradLayout) -> str:
     times in µs, then the gradient along x, y and z at each corner over its
     largest magnitude on any axis, one line each. Repetitions whose shapes
     print alike share one. A ``repetition`` line per subsequence names its
-    shape and gives its name, control, period in µs, amplitude in Hz/m,
+    shape and gives its name, period in µs, amplitude in Hz/m,
     copies and groups. Returns an empty string for a layout without
     repetitions.
     """
@@ -889,9 +879,8 @@ def format_grad_layout(layout: GradLayout) -> str:
         number = shapes.setdefault(f"{head}\n{body}", len(shapes))
         if number == len(lines):
             lines.append(f"shape {number} {head}\n{body}")
-        control = "-" if repetition.control is None else repetition.control.value
         played.append(
-            f"repetition {repetition.name} {control} {_g(1e6 * repetition.period)} "
+            f"repetition {repetition.name} {_g(1e6 * repetition.period)} "
             f"{number} {_g(peak)} {repetition.copies} {repetition.groups}"
         )
     begin, end = _GRAD_LAYOUT
@@ -909,7 +898,7 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
     ValueError
         If the block is not closed, a shape is cut short or does not hold the
         corners its line states, or a line is neither a shape, a list of a
-        shape nor a repetition of seven values naming a shape stated before it.
+        shape nor a repetition of six values naming a shape stated before it.
     """
     lines = _block(text, *_GRAD_LAYOUT)
     if lines is None:
@@ -932,16 +921,15 @@ def parse_grad_layout(text: str) -> GradLayoutRecord | None:
                 )
             )
             at += 5
-        elif word == "repetition" and len(fields) == 7 and int(fields[3]) < len(shapes):
+        elif word == "repetition" and len(fields) == 6 and int(fields[2]) < len(shapes):
             repetitions.append(
                 GradRepetitionRecord(
                     name=fields[0],
-                    control=None if fields[1] == "-" else _key(fields[1]),
-                    period_us=float(fields[2]),
-                    shape=int(fields[3]),
-                    amplitude_hz_per_m=float(fields[4]),
-                    copies=int(fields[5]),
-                    groups=int(fields[6]),
+                    period_us=float(fields[1]),
+                    shape=int(fields[2]),
+                    amplitude_hz_per_m=float(fields[3]),
+                    copies=int(fields[4]),
+                    groups=int(fields[5]),
                 )
             )
             at += 1
