@@ -119,4 +119,4 @@ same protocol, and the same design ({doc}`architecture`).
 * {doc}`../user-guide/scanner-sequences` — writing a scanner sequence.
 * {doc}`../api/design` — the scanner-sequence interface and its UI entries.
 * {doc}`../api/protocol` — protocol entries and wire blocks.
-* {doc}`/generated/gallery/02-tours/01_protocol_resolution` — bandwidth quantization and minimum echo time, executed.
+* {doc}`/generated/gallery/02-tours/01_evaluation_tools` — the evaluation tools on a 3D gradient echo.

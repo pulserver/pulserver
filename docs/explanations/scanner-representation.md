@@ -167,8 +167,6 @@ remaining phase under a varying readout gradient is applied by the proxy
 
 - {doc}`../generated/gallery/01-course/04_scanner_representation`: `gre2d`
   converted, its segments, and what changes from one TR to the next.
-- {doc}`/generated/gallery/02-tours/02_segmentation`: the segmentation of the
-  shipped sequences.
 - {doc}`../developer-guide/internals/ir-cache`: the conversion passes, waves,
   the two stages of a playout and the cache file.
 - {doc}`../api/ir`: the conversion interface.
