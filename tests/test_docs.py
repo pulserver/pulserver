@@ -1,4 +1,4 @@
-"""Run the examples of the user guide and the course lessons, hold every public name to an API page, keep the sidebar in the family's order, explanations to their TL;DR and the examples page to its course and Tours."""
+"""Run the examples of the user guide and the course lessons, hold every public name to an API page, keep the sidebar in the family's order, explanations to their layout and the examples page to its course and Tours."""
 
 import doctest
 import importlib
@@ -128,12 +128,18 @@ TLDR = "```{admonition} TL;DR\n:class: tldr\n"
 
 
 @pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
-def test_an_explanation_of_several_sections_opens_with_a_tldr(page):
+def test_an_explanation_has_no_tldr_capabilities_or_second_person(page):
     text = page.read_text()
-    if "\n## Capabilities" not in text:
-        return
-    body = text.split("\n", 1)[1].lstrip("\n")
-    assert body.startswith(TLDR), f"{page.name} does not open with a TL;DR"
+    assert "TL;DR" not in text
+    assert "\n## Capabilities" not in text
+    assert not re.search(r"\byou(r|rs)?\b", text, flags=re.I), "uses the second person"
+
+
+@pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
+def test_an_explanation_ends_with_one_note_and_one_tip(page):
+    text = page.read_text()
+    assert text.count("```{note}") == 1
+    assert text.count("```{tip}") == 1
 
 
 def test_no_landing_page_carries_a_tldr():

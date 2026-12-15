@@ -8,5 +8,6 @@ scanner-representation
 raw-data
 reconstruction-session
 reconstruction
+calibration-context
 virtual-scanner
 ```
