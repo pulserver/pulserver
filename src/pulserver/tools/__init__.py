@@ -7,6 +7,7 @@ from ._evaluation import (
     edge_arguments,
     heaviest_encoding,
     pixel_bandwidth,
+    readout_bandwidth,
     slice_packets,
 )
 from ._kept import memoized
@@ -20,6 +21,7 @@ __all__ = [
     "heaviest_encoding",
     "memoized",
     "pixel_bandwidth",
+    "readout_bandwidth",
     "saturation_band_arguments",
     "saturation_band_entries",
     "slice_packets",

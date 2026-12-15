@@ -139,6 +139,32 @@ def pixel_bandwidth(main: pp.Sequence) -> float:
     return 1.0 / (samples * dwell)
 
 
+def readout_bandwidth(main: pp.Sequence) -> float:
+    """Return the receiver bandwidth in Hz of ``main``: the inverse of the dwell time of its first ADC event outside a navigator.
+
+    Parameters
+    ----------
+    main : pypulseqpp.Sequence
+        The designed main sequence.
+
+    Returns
+    -------
+    float
+        Receiver bandwidth, in Hz, as the console shows it.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.tools import readout_bandwidth
+    >>> system = pp.Opts()
+    >>> seq = pp.Sequence(system)
+    >>> _ = seq.add_block(pp.make_adc(num_samples=128, dwell=4e-6, system=system))
+    >>> readout_bandwidth(seq)
+    250000.0
+    """
+    return 1.0 / first_readout(main)[1]
+
+
 def achieved_values(
     plugin: SequencePlugin, main: pp.Sequence
 ) -> dict[ProtocolKey, float]:
