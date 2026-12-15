@@ -29,6 +29,13 @@
   <img src="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/architecture.svg" alt="pulserver architecture" width="900">
 </picture></p>
 
+## How it works
+
+1. The scanner UI lists the plugin's parameters; every edit returns the achieved TE, TR and scan time, or a refusal.
+2. On *Scan*, pulserver designs the sequence, checks it and converts it for the scanner.
+3. The scanner plays it and streams the raw data; pulserver labels each readout from the design.
+4. The reconstruction plugin returns images to the console as DICOM.
+
 ## Installation
 
 ```bash
