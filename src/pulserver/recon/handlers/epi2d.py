@@ -207,9 +207,10 @@ class RampSampling(Gadget):
         """Set the ``center_sample`` and discards of a readout already on its grid of ``columns`` points, as :meth:`resample` sets them."""
         ramp = self._ramp(acquisition)
         reverse = bool(ramp[1]) if ramp is not None else False
-        acquisition.center_sample = (
-            columns - 1 - columns // 2 if reverse else columns // 2
-        )
+        if reverse:
+            acquisition.center_sample = columns - 1 - columns // 2
+        else:
+            acquisition.center_sample = columns // 2
         acquisition.discard_pre = acquisition.discard_post = 0
 
     def resample(self, acquisition, data, delay_s=None):
@@ -224,9 +225,10 @@ class RampSampling(Gadget):
             return data
         matrix, reverse = ramp
         columns = matrix.shape[1]
-        acquisition.center_sample = (
-            columns - 1 - columns // 2 if reverse else columns // 2
-        )
+        if reverse:
+            acquisition.center_sample = columns - 1 - columns // 2
+        else:
+            acquisition.center_sample = columns // 2
         acquisition.discard_pre = acquisition.discard_post = 0
         return data @ matrix
 
@@ -911,18 +913,20 @@ class Epi2dRecon(PicsRecon):
         )
         self.triggers = {"imaging": EPI_UNIT_ENDS}
         self.l2 = EPI_LINEAR_L2 if l2 is None else float(l2)
-        self.shot_iterations = (
-            SHOT_PHASE_CG_ITERATIONS if iterations is None else int(iterations)
-        )
+        if iterations is None:
+            self.shot_iterations = SHOT_PHASE_CG_ITERATIONS
+        else:
+            self.shot_iterations = int(iterations)
         self.shot_phase = bool(shot_phase)
         if jacobian_weight is not None and not 0.0 < jacobian_weight <= 1.0:
             raise ValueError(f"jacobian_weight is in (0, 1], got {jacobian_weight}")
         if t2star is not None and not t2star > 0.0:
             raise ValueError(f"t2star is positive, got {t2star}")
         self.t2star = None if t2star is None else float(t2star)
-        self.jacobian_weight = (
-            None if jacobian_weight is None else float(jacobian_weight)
-        )
+        if jacobian_weight is None:
+            self.jacobian_weight = None
+        else:
+            self.jacobian_weight = float(jacobian_weight)
         self.jacobian = {}
         self.pair_jacobian = {}
         self.pair_geometry = PairGeometry()
@@ -998,11 +1002,10 @@ class Epi2dRecon(PicsRecon):
         if not weighting:
             weighting = "the full Jacobian"
         _log.info("susceptibility field and unwarp weighted by %s", weighting)
-        self.hysco = (
-            None
-            if importlib.util.find_spec(PYHYSCO_PACKAGE) is not None
-            else f"PyHySCO is not installed (no package {PYHYSCO_PACKAGE})"
-        )
+        if importlib.util.find_spec(PYHYSCO_PACKAGE) is not None:
+            self.hysco = None
+        else:
+            self.hysco = f"PyHySCO is not installed (no package {PYHYSCO_PACKAGE})"
 
     def unit_image(self, context, data):
         if data.data is None:
@@ -1029,11 +1032,10 @@ class Epi2dRecon(PicsRecon):
         volume = kspace if kspace.ndim == 4 else kspace[:, None]
         volume = torch.from_numpy(np.ascontiguousarray(volume, dtype=np.complex64))
         in_plane = self._band_positions(data, volume.shape[1]) is not None
-        shots = (
-            shot_masks(data.data, tuple(volume.shape[1:]))
-            if self.shot_phase and (in_plane or volume.shape[1] == 1)
-            else None
-        )
+        if self.shot_phase and (in_plane or volume.shape[1] == 1):
+            shots = shot_masks(data.data, tuple(volume.shape[1:]))
+        else:
+            shots = None
         maps = self._maps(context, data, volume, segmented=shots is not None)
         location = int(data.counters.get("slice", 0))
         unit_set = int(data.counters.get("set", 0))
@@ -1877,11 +1879,10 @@ class Epi2dRecon(PicsRecon):
                 mm_per_hz=mm_per_hz,
                 fov=fov,
             )
-            voxel = (
-                field.voxel
-                if mm_per_hz is None
-                else (fov[0] / planes.shape[-2], fov[1] / planes.shape[-1])
-            )
+            if mm_per_hz is None:
+                voxel = field.voxel
+            else:
+                voxel = (fov[0] / planes.shape[-2], fov[1] / planes.shape[-1])
             if displacement is not None:
                 if self.corrections is not None:
                     self.corrections.record_step(

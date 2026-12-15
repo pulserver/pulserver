@@ -202,9 +202,10 @@ class RampSampling(Gadget):
         """Set the ``center_sample`` and discards of a readout already on its grid of ``columns`` points, as :meth:`resample` sets them."""
         ramp = self._ramp(acquisition)
         reverse = bool(ramp[1]) if ramp is not None else False
-        acquisition.center_sample = (
-            columns - 1 - columns // 2 if reverse else columns // 2
-        )
+        if reverse:
+            acquisition.center_sample = columns - 1 - columns // 2
+        else:
+            acquisition.center_sample = columns // 2
         acquisition.discard_pre = acquisition.discard_post = 0
 
     def resample(self, acquisition, data, delay_s=None):
@@ -219,9 +220,10 @@ class RampSampling(Gadget):
             return data
         matrix, reverse = ramp
         columns = matrix.shape[1]
-        acquisition.center_sample = (
-            columns - 1 - columns // 2 if reverse else columns // 2
-        )
+        if reverse:
+            acquisition.center_sample = columns - 1 - columns // 2
+        else:
+            acquisition.center_sample = columns // 2
         acquisition.discard_pre = acquisition.discard_post = 0
         return data @ matrix
 
@@ -841,9 +843,10 @@ class Epi3dRecon(PicsRecon):
         if t2star is not None and not t2star > 0.0:
             raise ValueError(f"t2star is positive, got {t2star}")
         self.t2star = None if t2star is None else float(t2star)
-        self.jacobian_weight = (
-            None if jacobian_weight is None else float(jacobian_weight)
-        )
+        if jacobian_weight is None:
+            self.jacobian_weight = None
+        else:
+            self.jacobian_weight = float(jacobian_weight)
         self.jacobian = {}
         self.pair_jacobian = {}
         self.pair_geometry = PairGeometry()
@@ -913,11 +916,10 @@ class Epi3dRecon(PicsRecon):
         if not weighting:
             weighting = "the full Jacobian"
         _log.info("susceptibility field and unwarp weighted by %s", weighting)
-        self.hysco = (
-            None
-            if importlib.util.find_spec(PYHYSCO_PACKAGE) is not None
-            else f"PyHySCO is not installed (no package {PYHYSCO_PACKAGE})"
-        )
+        if importlib.util.find_spec(PYHYSCO_PACKAGE) is not None:
+            self.hysco = None
+        else:
+            self.hysco = f"PyHySCO is not installed (no package {PYHYSCO_PACKAGE})"
 
     def unit_image(self, context, data):
         if data.data is None:
@@ -980,11 +982,10 @@ class Epi3dRecon(PicsRecon):
         maps = self._maps(context, data, volume)
         unit_set = int(data.counters.get("set", 0))
         motion = self._motion(context, data, volume) if slab else None
-        filled = (
-            self._grappa_filled(volume, context.device)
-            if slab and motion is None
-            else None
-        )
+        if slab and motion is None:
+            filled = self._grappa_filled(volume, context.device)
+        else:
+            filled = None
         self.solver = "GRAPPA" if filled is not None else "SENSE"
         if filled is not None:
             image = coil_combined(filled, maps)
@@ -1481,11 +1482,10 @@ class Epi3dRecon(PicsRecon):
                 mm_per_hz=mm_per_hz,
                 fov=fov,
             )
-            voxel = (
-                field.voxel
-                if mm_per_hz is None
-                else (fov[0] / planes.shape[-2], fov[1] / planes.shape[-1])
-            )
+            if mm_per_hz is None:
+                voxel = field.voxel
+            else:
+                voxel = (fov[0] / planes.shape[-2], fov[1] / planes.shape[-1])
             if displacement is not None:
                 if self.corrections is not None:
                     self.corrections.record_step(

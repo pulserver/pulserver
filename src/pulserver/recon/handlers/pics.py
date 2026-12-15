@@ -195,9 +195,10 @@ class PicsRecon(ReconPlugin):
             axes=("average",),
             reject_flags=AcquisitionFlag.IS_PHASECORR_DATA,
         )
-        compression = (
-            () if virtual_coils is None else (CompressChannels(virtual_coils),)
-        )
+        if virtual_coils is None:
+            compression = ()
+        else:
+            compression = (CompressChannels(virtual_coils),)
         self.gadgets = (
             Prewhiten(),
             *compression,

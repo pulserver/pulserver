@@ -71,9 +71,10 @@ class WaveCaipi:
 
         shape, wave, maps, psf = self.wave_operands(data)
         readout = wave.shape[-1]
-        lines, readouts, samples = (
-            _sampled_readouts(data.data) if data.data.compact else (None,) * 3
-        )
+        if data.data.compact:
+            lines, readouts, samples = _sampled_readouts(data.data)
+        else:
+            lines, readouts, samples = (None,) * 3
         if samples is not None and readouts.all():
             del wave
             sampling = {"positions": torch.from_numpy(lines)}

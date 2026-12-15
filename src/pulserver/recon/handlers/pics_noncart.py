@@ -130,11 +130,10 @@ class PicsNoncartRecon(ReconPlugin):
         gradient_unwarp: bool = True,
         intensity_correction: bool = True,
     ) -> None:
-        compression = (
-            ()
-            if virtual_coils is None
-            else (CompressChannels(virtual_coils, leading=LEADING_READOUTS),)
-        )
+        if virtual_coils is None:
+            compression = ()
+        else:
+            compression = (CompressChannels(virtual_coils, leading=LEADING_READOUTS),)
         super().__init__(
             gadgets=[Prewhiten(), *compression],
             triggers={

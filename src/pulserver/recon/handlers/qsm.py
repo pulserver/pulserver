@@ -185,9 +185,10 @@ class QsmRecon(WaveCaipi, PicsRecon):
         device = context.device or ("cuda" if torch.cuda.is_available() else "cpu")
 
         def back(volume: Any) -> np.ndarray:
-            array = (
-                volume.detach().cpu().numpy() if hasattr(volume, "detach") else volume
-            )
+            if hasattr(volume, "detach"):
+                array = volume.detach().cpu().numpy()
+            else:
+                array = volume
             return np.ascontiguousarray(
                 np.transpose(np.asarray(array, np.float32), (2, 1, 0))
             )
