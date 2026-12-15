@@ -296,6 +296,13 @@ def _write_api_object_index(app) -> None:
     write(app.srcdir)
 
 
+def _write_plugin_pages(app) -> None:
+    """Write the reference page of every shipped plugin from its declarations."""
+    from plugin_pages import write
+
+    write(app.srcdir)
+
+
 def _colab_badge(_app, docname, source) -> None:
     """Put the *Open in Colab* badge under an example page's title."""
     source[0] = colab.with_badge(source[0], docname, DOCS_RELEASE)
@@ -320,6 +327,7 @@ def setup(app):
     # objects it writes stubs for: a page written after it would only be read
     # on the next build, and its stubs would be a build behind the templates.
     app.connect("builder-inited", _write_api_object_index, priority=100)
+    app.connect("builder-inited", _write_plugin_pages, priority=100)
     handlers = logging.getLogger("sphinx").handlers
     if not handlers:
         print("conf.py: no Sphinx log handler; an inventory outage will fail the build")

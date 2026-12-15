@@ -9,10 +9,9 @@ The objects plugins are written with.
 | {doc}`protocol` | `pulserver.protocol` | Protocol keys, presets and the prescription |
 | {doc}`design` | `pulserver.design` | {class}`~pulserver.design.SequencePlugin`, its UI entries and layouts |
 | {doc}`tools` | `pulserver.tools` | Measures an `evaluate()` states: edge prescriptions, layouts, achieved values |
-| {doc}`recon` | `pulserver.recon` | {class}`~pulserver.recon.ReconPlugin`, its context, buffers and results |
-| {doc}`mrd` | `pulserver.mrd` | MRD acquisitions, buckets, header entries and readout labels |
 | {doc}`ir` | `pulserver.ir` | Conversion of a design into the IR cache, its checks and playout |
-| {doc}`virtual` | `pulserver.virtual` | Phantoms, the virtual console and scan, and the reconstruction client |
+| {doc}`mrd` | `pulserver.mrd` | MRD acquisitions, buckets, header entries and readout labels |
+| {doc}`recon` | `pulserver.recon` | {class}`~pulserver.recon.ReconPlugin`, its context, buffers and results |
 | {doc}`zoo` | `pulserver._zoo` | The sequence and reconstruction plugins pulserver ships |
 
 ## Scanner integration
@@ -23,12 +22,20 @@ none of them.
 | Page | Module | Contents |
 | --- | --- | --- |
 | {doc}`host` | `pulserver.host` | Design calls and the design store |
-| {doc}`proxy` | `pulserver.proxy` | Reconstruction proxy, design lookup and MRD enrichment |
 | {doc}`validate` | `pulserver.validate` | Playout validation against a recording or the IR cache |
+| {doc}`proxy` | `pulserver.proxy` | Reconstruction proxy, design lookup and MRD enrichment |
 
 The C library an interpreter links is documented in its public headers,
 [`src/c/include/pulseg/`](https://github.com/pulserver/pulserver/tree/main/src/c/include/pulseg),
 starting from `pulseg.h`.
+
+## Virtual scanner
+
+A scanner and its interpreter simulated, to run plugins end to end without one.
+
+| Page | Module | Contents |
+| --- | --- | --- |
+| {doc}`virtual` | `pulserver.virtual` | Phantoms, the virtual console and scan, and the reconstruction client |
 
 ```{toctree}
 :hidden:
@@ -36,12 +43,12 @@ starting from `pulseg.h`.
 protocol
 design
 tools
-recon
-mrd
 ir
-virtual
+mrd
+recon
 zoo
 host
-proxy
 validate
+proxy
+virtual
 ```

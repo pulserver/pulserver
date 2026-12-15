@@ -18,25 +18,25 @@ reconstruction client names one in its config
 
 | Plugin | Sequence | Paired reconstruction |
 | --- | --- | --- |
-| `gre2d` | 2D gradient echo | `pics` |
-| `se2d` | 2D spin echo | `pics` |
-| `gre_multiecho2d` | 2D multi-echo gradient echo | `pics` |
-| `se3d` | 3D spin echo | `pics` |
-| `gre3d` | 3D gradient echo | `pics_wave` |
-| `gre_multiecho3d` | 3D multi-echo gradient echo | `qsm` |
-| `bssfp2d` | 2D balanced SSFP, free-running, retrospective and prospective cine | `cine` |
-| `fse3d` | 3D fast spin echo, Busse refocusing train | `pics_train_wave` |
-| `mprage3d` | 3D MPRAGE | `pics_train_wave` |
-| `gre_radial2d` | 2D radial gradient echo | `pics_noncart` |
-| `gre_spiral2d` | 2D spiral gradient echo | `pics_noncart` |
-| `se_radial2d` | 2D radial spin echo | `pics_noncart` |
-| `se_spiral2d` | 2D spiral spin echo | `pics_noncart` |
-| `gre_stack_of_stars3d` | Stack-of-stars gradient echo | `pics_noncart` |
-| `gre_stack_of_spirals3d` | Stack-of-spirals gradient echo | `pics_noncart` |
-| `mprage_stack_of_stars3d` | MPRAGE on a stack of stars | `pics_noncart_train` |
-| `mprage_stack_of_spirals3d` | MPRAGE on a stack of spirals | `pics_noncart_train` |
-| `epi2d` | 2D and multiband gradient-echo EPI | `epi_2d` |
-| `epi3d` | 3D gradient-echo EPI | `epi_3d` |
+| [`gre2d`](../generated/plugins/sequences/gre2d.md) | 2D gradient echo | [`pics`](../generated/plugins/recon/pics.md) |
+| [`se2d`](../generated/plugins/sequences/se2d.md) | 2D spin echo | [`pics`](../generated/plugins/recon/pics.md) |
+| [`gre_multiecho2d`](../generated/plugins/sequences/gre_multiecho2d.md) | 2D multi-echo gradient echo | [`pics`](../generated/plugins/recon/pics.md) |
+| [`se3d`](../generated/plugins/sequences/se3d.md) | 3D spin echo | [`pics`](../generated/plugins/recon/pics.md) |
+| [`gre3d`](../generated/plugins/sequences/gre3d.md) | 3D gradient echo | [`pics_wave`](../generated/plugins/recon/pics_wave.md) |
+| [`gre_multiecho3d`](../generated/plugins/sequences/gre_multiecho3d.md) | 3D multi-echo gradient echo | [`qsm`](../generated/plugins/recon/qsm.md) |
+| [`bssfp2d`](../generated/plugins/sequences/bssfp2d.md) | 2D balanced SSFP, free-running, retrospective and prospective cine | [`cine`](../generated/plugins/recon/cine.md) |
+| [`fse3d`](../generated/plugins/sequences/fse3d.md) | 3D fast spin echo, Busse refocusing train | [`pics_train_wave`](../generated/plugins/recon/pics_train_wave.md) |
+| [`mprage3d`](../generated/plugins/sequences/mprage3d.md) | 3D MPRAGE | [`pics_train_wave`](../generated/plugins/recon/pics_train_wave.md) |
+| [`gre_radial2d`](../generated/plugins/sequences/gre_radial2d.md) | 2D radial gradient echo | [`pics_noncart`](../generated/plugins/recon/pics_noncart.md) |
+| [`gre_spiral2d`](../generated/plugins/sequences/gre_spiral2d.md) | 2D spiral gradient echo | [`pics_noncart`](../generated/plugins/recon/pics_noncart.md) |
+| [`se_radial2d`](../generated/plugins/sequences/se_radial2d.md) | 2D radial spin echo | [`pics_noncart`](../generated/plugins/recon/pics_noncart.md) |
+| [`se_spiral2d`](../generated/plugins/sequences/se_spiral2d.md) | 2D spiral spin echo | [`pics_noncart`](../generated/plugins/recon/pics_noncart.md) |
+| [`gre_stack_of_stars3d`](../generated/plugins/sequences/gre_stack_of_stars3d.md) | Stack-of-stars gradient echo | [`pics_noncart`](../generated/plugins/recon/pics_noncart.md) |
+| [`gre_stack_of_spirals3d`](../generated/plugins/sequences/gre_stack_of_spirals3d.md) | Stack-of-spirals gradient echo | [`pics_noncart`](../generated/plugins/recon/pics_noncart.md) |
+| [`mprage_stack_of_stars3d`](../generated/plugins/sequences/mprage_stack_of_stars3d.md) | MPRAGE on a stack of stars | [`pics_noncart_train`](../generated/plugins/recon/pics_noncart_train.md) |
+| [`mprage_stack_of_spirals3d`](../generated/plugins/sequences/mprage_stack_of_spirals3d.md) | MPRAGE on a stack of spirals | [`pics_noncart_train`](../generated/plugins/recon/pics_noncart_train.md) |
+| [`epi2d`](../generated/plugins/sequences/epi2d.md) | 2D and multiband gradient-echo EPI | [`epi_2d`](../generated/plugins/recon/epi_2d.md) |
+| [`epi3d`](../generated/plugins/sequences/epi3d.md) | 3D gradient-echo EPI | [`epi_3d`](../generated/plugins/recon/epi_3d.md) |
 
 How each plugin evaluates a protocol is described in
 {doc}`../developer-guide/internals/design-calls`.
@@ -167,13 +167,47 @@ The corrections each applies and the method of each are in
 
 | Plugin | Reconstructs |
 | --- | --- |
-| `pics` | Cartesian SENSE with a wavelet prior (`bart pics -R W`) over nlinv maps; homodyne phase for partial Fourier |
+| [`pics`](../generated/plugins/recon/pics.md) | Cartesian SENSE with a wavelet prior (`bart pics -R W`) over nlinv maps; homodyne phase for partial Fourier |
 | `pics_train` | `pics` for readouts numbered in an echo train or an inversion shot |
 | `pics_wave` | `pics` and wave-CAIPI volumes |
 | `pics_train_wave` | `pics_train` and wave-CAIPI volumes |
-| `pics_noncart` | Radial, spiral and stack trajectories, `bart pics -t -R W` |
+| [`pics_noncart`](../generated/plugins/recon/pics_noncart.md) | Radial, spiral and stack trajectories, `bart pics -t -R W` |
 | `pics_noncart_train` | `pics_noncart` for readouts numbered in a train of excitations |
-| `cine` | 2D cine: prospective, retrospective, golden-angle and interleaved real-time frames, ADMM with temporal total variation |
-| `epi_2d` | 2D and multiband EPI: GRAPPA or split-slice GRAPPA, MUSE for segmented units, optional PyHySCO unwarping |
-| `epi_3d` | 3D slab EPI: GRAPPA, shot-wise rigid motion for segmented slabs, optional PyHySCO unwarping |
-| `qsm` | Multi-echo 3D gradient echo: root sum of squares, T2*, QSM and SWI maps |
+| [`cine`](../generated/plugins/recon/cine.md) | 2D cine: prospective, retrospective, golden-angle and interleaved real-time frames, ADMM with temporal total variation |
+| [`epi_2d`](../generated/plugins/recon/epi_2d.md) | 2D and multiband EPI: GRAPPA or split-slice GRAPPA, MUSE for segmented units, optional PyHySCO unwarping |
+| [`epi_3d`](../generated/plugins/recon/epi_3d.md) | 3D slab EPI: GRAPPA, shot-wise rigid motion for segmented slabs, optional PyHySCO unwarping |
+| [`qsm`](../generated/plugins/recon/qsm.md) | Multi-echo 3D gradient echo: root sum of squares, T2*, QSM and SWI maps |
+
+```{toctree}
+:hidden:
+
+../generated/plugins/sequences/bssfp2d
+../generated/plugins/sequences/epi2d
+../generated/plugins/sequences/epi3d
+../generated/plugins/sequences/fse3d
+../generated/plugins/sequences/gre2d
+../generated/plugins/sequences/gre3d
+../generated/plugins/sequences/gre_multiecho2d
+../generated/plugins/sequences/gre_multiecho3d
+../generated/plugins/sequences/gre_radial2d
+../generated/plugins/sequences/gre_spiral2d
+../generated/plugins/sequences/gre_stack_of_spirals3d
+../generated/plugins/sequences/gre_stack_of_stars3d
+../generated/plugins/sequences/mprage3d
+../generated/plugins/sequences/mprage_stack_of_spirals3d
+../generated/plugins/sequences/mprage_stack_of_stars3d
+../generated/plugins/sequences/se2d
+../generated/plugins/sequences/se3d
+../generated/plugins/sequences/se_radial2d
+../generated/plugins/sequences/se_spiral2d
+../generated/plugins/recon/cine
+../generated/plugins/recon/epi_2d
+../generated/plugins/recon/epi_3d
+../generated/plugins/recon/pics
+../generated/plugins/recon/pics_noncart
+../generated/plugins/recon/pics_noncart_train
+../generated/plugins/recon/pics_train
+../generated/plugins/recon/pics_train_wave
+../generated/plugins/recon/pics_wave
+../generated/plugins/recon/qsm
+```
