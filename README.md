@@ -9,7 +9,9 @@
   <img src="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/pulserver-logo.svg" alt="pulserver" width="580">
 </picture></p>
 
-<p align="center"><b>pulserver is a framework for running Pulseq sequences and reconstructions on a clinical MR scanner, with the sequence parameters editable in the scanner UI.</b></p>
+<p align="center"><b>pulserver is a Python framework for running Pulseq sequences and their reconstructions on clinical MR scanners as vendor-native sequences.</b></p>
+
+A built-in virtual scanner runs the same plugins in simulation, without hardware.
 
 - **Documentation:** <https://pulserver.github.io/pulserver/stable/>
 - **Source code:** <https://github.com/pulserver/pulserver>
@@ -18,10 +20,10 @@
 
 ## Main features
 
-- **Sequence plugin.** A Python function that returns a pypulseqpp sequence; its arguments become scanner UI parameters.
-- **Reconstruction plugin.** A class that receives readouts sorted into k-space, with trajectory, and returns images.
-- **Console answers.** TE, TR, scan time and refusals update on every edit.
-- **Checks.** Timing, gradient and slew limits, nerve stimulation, mechanical resonance and acoustic noise before playout.
+- **Sequence plugins.** A Python function returning a pypulseqpp sequence; its arguments become UI parameters.
+- **Reconstruction plugins.** A class that receives readouts sorted into k-space and returns images.
+- **Live protocol feedback.** TE, TR, scan time and refusals on every edit.
+- **Pre-playout checks.** Timing, gradient and slew limits, nerve stimulation, mechanical resonance, acoustic noise.
 - **Virtual scanner.** The same plugins run on a phantom without hardware.
 
 <p align="center"><picture>
@@ -31,10 +33,10 @@
 
 ## How it works
 
-1. The scanner UI lists the plugin's parameters; every edit returns the achieved TE, TR and scan time, or a refusal.
-2. On *Scan*, pulserver designs the sequence, checks it and converts it for the scanner.
-3. The scanner plays it and streams the raw data; pulserver labels each readout from the design.
-4. The reconstruction plugin returns images to the console as DICOM.
+1. The scanner UI lists the plugin's parameters; each edit returns the achieved TE, TR and scan time, or a refusal.
+2. On *Scan*, pulserver designs, checks and converts the sequence.
+3. The scanner plays it and streams raw data; pulserver labels each readout.
+4. The recon plugin returns DICOM images to the console.
 
 ## Installation
 
