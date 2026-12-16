@@ -185,8 +185,12 @@ def wave_echoes(
     coils, z, y, readout)``, zero outside ``pattern`` ``(z, y, readout)``,
     where the first echo was when not given; or, with ``positions`` the
     ``(lines, 2)`` integer ``(z, y)`` grid indices of whole sampled readouts,
-    those readouts alone, ``(echoes, coils, lines, readout)``. ``waves`` is
-    divided by the scaling in place.
+    those readouts alone, ``(echoes, coils, lines, readout)``. Positions
+    ``(echoes, lines, 2)`` give each echo its own readouts, trailing ``-1``
+    padding an echo that has fewer, its samples there zero: the echoes are
+    then the frames of one :class:`bartorch.linop.WaveSense` with an
+    identity basis.
+    ``waves`` is divided by the scaling in place.
     FISTA runs over ``prior``: ``"wavelet"`` keeps or zeroes a coefficient in
     every echo together (:class:`bartorch.priors.Wavelet` with ``joint_axes``
     the echo axis), of weight :func:`~pulserver.recon.handlers.pics.joint_weight` of ``weight``; ``"llr"`` penalises the nuclear norm of each
@@ -214,7 +218,11 @@ def wave_echoes(
         term = priors.LocallyLowRank(spatial, weight, joint_axes=(-4,), block=block)
     else:
         raise ValueError(f"wave_echoes takes prior 'wavelet' or 'llr', not {prior!r}")
-    if positions is not None:
+    per_echo = positions is not None and torch.as_tensor(positions).ndim == 3
+    if per_echo:
+        positions = torch.as_tensor(positions, dtype=torch.int64)
+        sampling = {"positions": positions[0][(positions[0] >= 0).all(-1)]}
+    elif positions is not None:
         sampling = {"positions": torch.as_tensor(positions, dtype=torch.int64)}
     else:
         if pattern is None:
@@ -224,8 +232,16 @@ def wave_echoes(
     first = linop.WaveSense(
         maps, shape, readout, centred=True, psf=psf, device=device, **sampling
     )
-    scaling = optim.data_scaling(waves[0], A=first) or 1.0
-    del first
+    first_samples = (
+        waves[0][:, : int(sampling["positions"].shape[0])] if per_echo else waves[0]
+    )
+    scaling = optim.data_scaling(first_samples, A=first) or 1.0
+    del first, first_samples
+    if per_echo:
+        sampling = {
+            "positions": positions,
+            "basis": torch.eye(echoes, dtype=torch.complex64),
+        }
     encoding = linop.WaveSense(
         maps,
         (echoes, *shape),
@@ -235,7 +251,11 @@ def wave_echoes(
         device=device,
         **sampling,
     )
-    image = optim.fista(waves.mul_(1.0 / scaling), encoding, term, maxiter=iterations)
+    data = waves.mul_(1.0 / scaling)
+    if per_echo:
+        # The frames of a basis encoding follow the coils.
+        data = data.transpose(0, 1).contiguous()
+    image = optim.fista(data, encoding, term, maxiter=iterations)
     return image.mul_(scaling).to("cpu")
 
 

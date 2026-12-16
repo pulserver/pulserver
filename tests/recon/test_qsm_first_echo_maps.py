@@ -63,7 +63,10 @@ def test_wave_echoes_after_the_first_reuse_its_maps(wrapper, monkeypatch):
         )
 
     monkeypatch.setattr(wrapper, "_nlinv_estimate", nlinv)
-    context = types.SimpleNamespace()
+    # A real stream context: it takes no new attributes, so the maps must go in its memos.
+    from pulserver.recon.plugin import ReconContext
+
+    context = ReconContext.offline()
     maps = []
     for echo in range(7):
         wrapper._unit.current = (context, echo)

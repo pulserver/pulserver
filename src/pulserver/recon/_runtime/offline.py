@@ -107,7 +107,7 @@ def reconstruct_file(
     Implements :meth:`pulserver.recon.ReconPlugin.reconstruct_file`, which documents the
     parameters and exceptions.
     """
-    dataset = ismrmrd.Dataset(path, group, create_if_needed=False)
+    dataset = ismrmrd.Dataset(path, group, create_if_needed=False, mode="r")
     try:
         document = dataset.read_xml_header()
         if not document:
