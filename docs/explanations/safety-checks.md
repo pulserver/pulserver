@@ -8,7 +8,7 @@
 - The scanner computes SAR and hardware heating with its own routines. For parallel transmit, the IR cache includes SAR ratios derived from virtual observation points.
 ```
 
-A Pulseq sequence must satisfy the constraints of the scanner on which it is to be executed. These include hardware limits, physiological constraints, mechanical resonance and acoustic noise. In addition to the constraints imposed during sequence design, Pulserver applies checks to the generated or imported sequence chain, accounting for the scanner limits and spatial prescription. Passing these checks does not establish scanner or patient safety.
+A Pulseq sequence must satisfy the constraints of the scanner on which it is to be executed. These include hardware limits, physiological constraints, mechanical resonance and acoustic noise. In addition to the constraints imposed during sequence design, Pulserver applies checks to the generated or imported sequence chain, accounting for the scanner limits and spatial prescription.
 
 ## Logical and physical gradient axes
 
@@ -24,7 +24,7 @@ where $\mathbf{g}(t)$ is the gradient vector in the logical coordinate system in
 
 For example, consider simultaneous readout and phase-encoding gradients each at 80% of an identical physical-axis amplitude limit. With a 45° rotation about the slice axis, the magnitude of their combined contribution on one physical axis is $0.8\sqrt{2}\approx 1.13$ times that limit.
 
-The interpreter can specify reduced limits on the logical gradient amplitude (`design_max_grad`) and slew rate (`design_max_slew`) for sequence design, accounting for the prescribed orientation. Pulserver applies the design margins and checks the resulting waveforms in the physical coordinate system against the scanner's `max_grad` and `max_slew` limits. For acquisitions using prospective motion correction, the orientation can vary during the scan. The design then uses the corresponding arbitrary-rotation limits, and the gradient amplitude and slew rate are additionally checked as vector magnitudes against the per-axis limits.
+The interpreter can specify reduced limits on the logical gradient amplitude (`design_max_grad`) and slew rate (`design_max_slew`) for sequence design, accounting for the prescribed orientation. Pulserver applies the design margins and checks the resulting waveforms in the physical coordinate system against the scanner's `max_grad` and `max_slew` limits. When the scanner is configured to follow prospective motion correction poses and the sequence enables this feature, the design uses the corresponding arbitrary-rotation limits. The host also checks the Euclidean norms of the gradient and slew-rate vectors against the respective per-axis limits. This accounts for the fact that an arbitrary fixed rotation can align either vector with a physical axis.
 
 ## Peripheral nerve stimulation
 
