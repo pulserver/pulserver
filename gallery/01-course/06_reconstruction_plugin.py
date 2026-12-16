@@ -25,8 +25,6 @@ import logging
 
 import matplotlib.pyplot as plt
 
-# The series has no noise scan; the plugin's note about it is not part of the
-# lesson.
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
@@ -42,6 +40,7 @@ from pathlib import Path
 
 import ismrmrd
 import numpy as np
+from pypulseqpp import sequences
 
 from pulserver import virtual
 from pulserver.protocol import UIParam, format_values, parse_listing
@@ -93,6 +92,9 @@ received = [
 ]
 dataset.close()
 
+# The noise prescan's readouts lead the stream; the first line follows them.
+first_line = sequences.NOISE_READOUTS
+
 
 # sphinx_gallery_start_ignore
 def describe(acquisition):
@@ -113,11 +115,12 @@ def describe(acquisition):
 
 matrix = header.encoding[0].encodedSpace.matrixSize
 print(f"header: encoded matrix {matrix.x} x {matrix.y}")
-print("readout 1: ", describe(received[0]))
-print("readout 64:", describe(received[-1]))
+for index in (0, first_line, len(received) - 1):
+    print(f"readout {index + 1}:", describe(received[index]))
 
 # %%
-# No matrix, and every readout is line 0 of slice 0: they cannot be sorted.
+# The stream holds the noise prescan's readouts, then the 64 lines. No
+# matrix, and every readout is line 0 of slice 0: they cannot be sorted.
 #
 # Header enrichment
 # -----------------
@@ -134,12 +137,13 @@ for row, acquisition in enumerate(received):
 
 matrix = header.encoding[0].encodedSpace.matrixSize
 print(f"header: encoded matrix {matrix.x} x {matrix.y}")
-print("readout 1: ", describe(received[0]))
-print("readout 64:", describe(received[-1]))
+for index in (0, first_line, len(received) - 1):
+    print(f"readout {index + 1}:", describe(received[index]))
 
 # %%
 # The header holds the matrix, 128 samples (2x oversampled) by 64 lines; each
-# readout its line, echo sample and flags. The last-in-slice flag closes the
+# readout its line, echo sample and flags. The noise prescan's readouts are
+# flagged as noise measurements. The last-in-slice flag closes the
 # slice.
 #
 # Line order before and after:
