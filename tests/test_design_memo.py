@@ -12,10 +12,12 @@ from pathlib import Path
 
 import pytest
 from _host import LIMITS
+from _virtual import OBLIQUE
 
 from pulserver.host import DesignStore, _memo, _slew
 from pulserver.host import _service as service
 from pulserver.host._blocks import format_limits
+from pulserver.protocol._prescription import FOV_ROTATION
 from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 #: A nerve model under which a 36 mT/m step ramped at the design's full slew
@@ -616,3 +618,27 @@ def test_pypulseqpp_holds_the_caches_the_server_keeps():
     assert isinstance(bandwidths._SPECTRA, dict)
     assert callable(bandwidths._spectrum)
     assert isinstance(_gradients._CRUSHERS, dict)
+
+
+def test_a_kept_validation_is_evaluated_again_for_another_slice_orientation(
+    plugins, serving
+):
+    rotated = block().replace(
+        PROTOCOL_END,
+        "".join(
+            f"{key}: {value}\n"
+            for key, value in zip(FOV_ROTATION, OBLIQUE.ravel(), strict=True)
+        )
+        + PROTOCOL_END,
+    )
+    axial = _call("validate", plugins, block=block())
+    made = len(_evaluations(plugins))
+    oblique = _call("validate", plugins, block=rotated)
+    assert len(_evaluations(plugins)) > made
+    assert oblique != axial
+    assert f"{FOV_ROTATION[1]}: {OBLIQUE.ravel()[1]}" in oblique
+    # The axial reply is still kept, and the oblique one beside it.
+    made = len(_evaluations(plugins))
+    assert _call("validate", plugins, block=block()) == axial
+    assert _call("validate", plugins, block=rotated) == oblique
+    assert len(_evaluations(plugins)) == made
