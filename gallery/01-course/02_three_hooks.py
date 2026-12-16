@@ -618,12 +618,13 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 # nothing: ``UIParam.NEX: TypeInInt(range_min=1, range_max=16)`` is the
 # number of averages pulserver plays.
 #
-# The four string-list parameters take
-# :class:`~pulserver.protocol.SequenceType`,
-# :class:`~pulserver.protocol.ImagingMode`,
-# :class:`~pulserver.protocol.PreparationType` and
-# :class:`~pulserver.protocol.TriggerType` as ``choices``:
-# ``Dropdown("mode", ImagingMode)``. The argument receives the member, a ``str``.
+# Console menus whose options are text (sequence type, preparation, trigger,
+# excitation) bind with ``Dropdown`` and the enum that lists their options:
+# ``UIParam.EXCITATION: Dropdown("excitation", Excitation)``, with
+# :class:`~pulserver.protocol.Excitation`. The sequence function receives
+# the chosen option as a string, such as ``"slab"``. A plugin pins the
+# imaging mode instead of offering it: ``UIParam.IMAGING_MODE:
+# ImagingMode.TWO_D`` above.
 #
 # A preset is a negative value sent in place of a time.
 # ``{TEPreset.MINIMUM: None}`` passes ``None``: the shortest echo time. Every
