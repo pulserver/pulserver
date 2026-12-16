@@ -5,7 +5,7 @@
 
 - Sequence design, scanner execution and reconstruction are separate stages of an acquisition.
 - The design store associates the prepared Pulseq sequences and their IR cache with a scan and design identifier.
-- The reconstruction proxy retrieves the stored design to enrich the acquired MRD stream before reconstruction.
+- The reconstruction proxy retrieves the stored Pulseq sequence files to enrich the acquired MRD stream before reconstruction.
 ```
 
 The pulserver framework integrates Pulseq sequences and their reconstructions
@@ -58,8 +58,8 @@ Pulseq sequence chain.
 
 The stored design serves two purposes. It allows a previously prepared design
 to be reused when the inputs to sequence generation and conversion remain
-unchanged. It also provides the reconstruction proxy with the sequence
-information required for MRD enrichment.
+unchanged. It also makes the Pulseq sequence files available to the reconstruction proxy
+for MRD enrichment.
 
 Each design is identified by a SHA-256 digest derived from its inputs,
 including the resolved protocol and prescription, scanner limits, sequence
