@@ -1027,7 +1027,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.109 seconds)
+   **Total running time of the script:** (0 minutes 0.134 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_02_three_hooks.py:

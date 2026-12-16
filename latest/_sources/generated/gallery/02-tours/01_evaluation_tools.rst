@@ -284,7 +284,7 @@ pypulseqpp's sampling function, as in ``gre3d``.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.175 seconds)
+   **Total running time of the script:** (0 minutes 0.225 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_01_evaluation_tools.py:

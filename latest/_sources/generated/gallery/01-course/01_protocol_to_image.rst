@@ -198,7 +198,7 @@ converts it into the cache the scanner plays, and stores both.
 
  .. code-block:: none
 
-    GENERATED 052fdb5b9ac868b968
+    GENERATED a21e1f009437ba4312
 
     ['manifest.json', 'resolved.protocol', 'sequence.pseg', 'sequence.seq', 'sequence_main.seq']
 
@@ -306,7 +306,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.507 seconds)
+   **Total running time of the script:** (0 minutes 0.601 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_01_protocol_to_image.py:
