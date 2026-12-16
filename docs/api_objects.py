@@ -18,8 +18,6 @@ from pathlib import Path
 #: An object link in the first column of a Markdown table row.
 _OBJECT = re.compile(r"^\|\s+\{obj\}`~?([^`]+)`\s+\|", re.M)
 
-#: The module an API page documents, declared once near its top.
-_CURRENTMODULE = re.compile(r"^\.\. currentmodule:: (\S+)$", re.M)
 
 
 def _is_enum(module: str, name: str) -> bool:
@@ -36,20 +34,19 @@ def collect(pages: Path) -> list[tuple[str, list[str], list[str]]]:
     blocks = []
     for page in sorted(pages.glob("*.md")):
         text = page.read_text(encoding="utf-8")
-        module = _CURRENTMODULE.search(text)
-        names = _OBJECT.findall(text)
-        if not (names and module):
-            continue
-        owner = module.group(1)
-        names = [name.removeprefix(f"{owner}.") for name in names]
-        enums = [name for name in names if _is_enum(owner, name)]
-        others = [name for name in names if name not in enums]
-        if others:
-            blocks.append((owner, [":nosignatures:"], others))
-        if enums:
-            blocks.append(
-                (owner, [":nosignatures:", ":template: autosummary/enum.rst"], enums)
-            )
+        owners: dict[str, list[str]] = {}
+        for name in _OBJECT.findall(text):
+            owner, _, short = name.rpartition(".")
+            owners.setdefault(owner, []).append(short)
+        for owner, names in owners.items():
+            enums = [name for name in names if _is_enum(owner, name)]
+            others = [name for name in names if name not in enums]
+            if others:
+                blocks.append((owner, [":nosignatures:"], others))
+            if enums:
+                blocks.append(
+                    (owner, [":nosignatures:", ":template: autosummary/enum.rst"], enums)
+                )
     return blocks
 
 

@@ -50,28 +50,3 @@ the design in the physical frame the orientation gives.
 
 | Object | Description |
 | --- | --- |
-
-## Wire blocks
-
-The text an interpreter exchanges with the design calls; a plugin needs none
-of these functions. A listing carries every entry with its schema, as the `list` design call replies
-it; a value block carries values only, as the `validate` and `generate` calls
-read and reply them. These functions are the only place where keys and values
-become text and text becomes them. The parsers return the key members for the
-names they read, and a value block parsed against a listing returns each
-string list as one of the listing's options.
-
-The RF blocks follow a reply when the call asks for them: `[RfDefinitions]`
-after the listing and `[RfLayout]` after the value block of a valid
-validation, and so do the `[GradLayout]` and `[Padding]` blocks, after them. Their readers
-ignore every other block, and the readers of the listing and the value block
-ignore these.
-
-| Object | Description |
-| --- | --- |
-| {obj}`~pulserver.protocol.format_listing` | Format a protocol with its schema. |
-| {obj}`~pulserver.protocol.parse_listing` | Read a protocol with its schema from a listing block. |
-| {obj}`~pulserver.protocol.format_values` | Format a value block. |
-| {obj}`~pulserver.protocol.parse_values` | Read a value block against the listing it was edited from. |
-| {obj}`~pulserver.protocol.format_validation` | Format a `VALIDATE` reply. |
-| {obj}`~pulserver.protocol.parse_validation` | Read a `VALIDATE` reply. |

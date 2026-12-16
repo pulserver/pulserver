@@ -21,7 +21,7 @@ none of them.
 
 | Page | Module | Contents |
 | --- | --- | --- |
-| {doc}`host` | `pulserver.host` | Design calls and the design store |
+| {doc}`host` | `pulserver.host` | Design calls, the design store, the wire blocks and the playout model |
 | {doc}`validate` | `pulserver.validate` | Playout validation against a recording or the IR cache |
 | {doc}`proxy` | `pulserver.proxy` | Reconstruction proxy, design lookup and MRD enrichment |
 

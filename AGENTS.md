@@ -382,7 +382,8 @@ Mechanics:
   `docs/api_objects.py` collects those tables into an orphan page that writes
   the per-object stubs into `docs/generated/`, so the stubs stay out of the
   sidebar. `tests/test_docs.py` fails when a name in a subpackage's `__all__`
-  is missing from its page.
+  is missing from every API page; an object an interpreter calls is listed on
+  a Scanner integration page.
 - A gallery script is a `.py` file whose module docstring is the page's title
   and opening; `# %%` starts a text cell, and figure styling and print
   formatting go between `# sphinx_gallery_start_ignore` and

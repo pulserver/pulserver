@@ -93,9 +93,10 @@ def test_every_course_lesson_example_runs():
 
 
 @pytest.mark.parametrize("name", SUBPACKAGES)
-def test_every_public_name_is_listed_on_its_api_page(name):
+def test_every_public_name_is_listed_on_an_api_page(name):
     module = importlib.import_module(f"pulserver.{name}")
-    page = (DOCS / "api" / f"{name}.md").read_text()
+    # An object an interpreter calls is listed on a Scanner integration page.
+    page = "\n".join(p.read_text() for p in (DOCS / "api").glob("*.md"))
     listed = set(
         re.findall(rf"^\| {{obj}}`~pulserver\.{name}\.(\w+)`", page, flags=re.MULTILINE)
     )
