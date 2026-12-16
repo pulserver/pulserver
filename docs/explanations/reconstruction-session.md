@@ -3,69 +3,55 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- Each series is one connection: configuration, MRD header and readouts in, images out.
-- The proxy checks the series, enriches it and runs the plugin in a worker process.
-- The number of concurrent reconstructions (slots) follows memory and GPUs; a series without a slot waits on disk.
+- Each series corresponds to one connection between the reconstruction client and the proxy.
+- The proxy performs MRD enrichment against the stored design and routes the enriched series to a local reconstruction worker or a remote reconstruction server.
+- The concurrency limit depends on the available memory and GPUs. A series for which no worker slot is available is generally queued on disk.
 ```
 
-For every series the scanner's reconstruction client opens a connection, sends a configuration naming the reconstruction, the MRD header and the readouts as they are acquired, and waits for images. The same exchange serves a product reconstruction; pulserver's proxy answers it. A calibration scan and a gradient echo are two series and so two connections, each served, scheduled and answered on its own.
+A reconstruction session begins when the scanner's reconstruction client establishes a connection to the reconstruction proxy. The client transmits the reconstruction configuration and the MRD header, followed by the acquisitions as they become available. Each series has a separate connection and is scheduled independently, even when several series belong to the same examination.
 
-## Messages
+## Streaming protocol
 
-A series is one connection in Gadgetron's MRD streaming protocol. The client sends `CONFIG`, `HEADER`, the `ACQUISITION` messages, optional `WAVEFORM` messages, then `CLOSE`. The proxy replies with `IMAGE` or `DICOM_WITHNAME` messages and `TEXT`, then `CLOSE`. A refusal is one `TEXT` message beginning `pulserver:`, which the console shows. A stream that ends without `CLOSE` is an unfinished scan, such as one stopped after its last readout, and gets nothing back.
+The reconstruction client and proxy communicate using the Gadgetron MRD streaming protocol. The client sends a `CONFIG` message identifying the reconstruction plugin, a `HEADER` message identifying the stored design, and the `ACQUISITION` and optional `WAVEFORM` messages. The configuration can specify the reconstruction independently of the sequence that produced the data.
 
-The configuration names the reconstruction plugin by name or file path, so any plugin can reconstruct any design. The header names the stored design ({doc}`architecture`).
+A valid stream ends with a `CLOSE` message or an acquisition with the `LAST_IN_MEASUREMENT` flag. The proxy uses this termination condition as well as correspondence with the design's readout table to distinguish a completed acquisition from an interrupted one. If the connection terminates without either indication of completion, the reconstruction output is discarded even if all the readouts have arrived.
+
+The proxy returns `IMAGE` or `DICOM_WITHNAME` messages and any `TEXT` messages from the reconstruction, followed by `CLOSE`. If the series is rejected, the proxy reports the reason in a `TEXT` message prefixed with `pulserver:` before closing the connection.
 
 ```{figure} ../_static/session.svg
 :figclass: only-light
 
-A series is enriched, then reconstructed in a worker or forwarded.
+MRD enrichment and routing of an incoming series to a local reconstruction worker or a remote reconstruction server.
 ```
 
 ```{figure} ../_static/session-dark.svg
 :figclass: only-dark
 
-A series is enriched, then reconstructed in a worker or forwarded.
+MRD enrichment and routing of an incoming series to a local reconstruction worker or a remote reconstruction server.
 ```
 
-## Serving a series
+## MRD enrichment and reconstruction
 
-The proxy has three jobs:
+The design must be present in the design store, either because the design calls generated it there or because the files were transferred to the design intake. The proxy uses the design identifier in the MRD header to retrieve the readout table. Each acquisition is matched to its readout in the execution order. The number of acquisitions and, when supplied, their scan counters must be consistent with that order. Duplicate headers, missing readouts and premature end-of-measurement flags cause the series to be rejected.
 
-1. It checks that it can serve the series. The header must name a design in the store or pushed to its intake, the configuration must name a plugin, and the stream must be well formed: one header, readouts that match the design, and a last readout. Otherwise it refuses with a message.
-2. It enriches the stream from the design ({doc}`raw-data`).
-3. It runs the plugin ({doc}`reconstruction`) in a worker process, so that a failing reconstruction ends one series and nothing else. A series past the reconstruction timeout is stopped and reported.
+MRD enrichment supplies the header and acquisition metadata from the stored design. The sequence description is transmitted to the reconstruction as MRD waveforms before the acquisitions. The resulting stream is processed by the selected reconstruction plugin. A local reconstruction executes as a separate worker process, isolating a reconstruction failure from other series. If specified, a reconstruction timeout limits the time allowed after the incoming stream has ended.
 
-Images return as MRD images or, on request, as DICOM. Images whose client has gone are held until it returns, or sent to a DICOM receiver.
+Data can be reconstructed as they arrive; individual images need not depend on every acquisition in the series. In contrast, the proxy withholds the reconstruction output until the incoming series has completed successfully. Images are delivered in MRD or, on request, DICOM format. When the client disconnects after completing the acquisition, its images can be retained for later retrieval or sent to a configured DICOM receiver.
 
 ## Workers and slots
 
-A worker reconstructs one series and exits, and a fresh spare worker replaces it. Reconstructions are heavy, so the number running at once, the **slots**, follows the memory and the GPUs available. A series that finds no free slot, or arrives while memory is short, waits on disk while the client stays connected, and runs when a series finishes. The series of one exam share an exam cache. A series corrected for motion publishes its poses to the running scan.
+A worker process reconstructs a single series and terminates. A pool of spare worker processes allows a process to be assigned without waiting for its startup. A reconstruction slot limits the number of concurrent workers; the default number of slots depends on host memory and the available GPUs. When either resource is insufficient to start another reconstruction, the enriched series is normally recorded to a disk queue, then replayed to a worker when sufficient resources become available. The client remains connected throughout. A series whose buffers alone exceed host memory cannot be reconstructed on that host.
 
-Worked example. The proxy has one slot. The calibration series arrives first and starts in a worker. The gradient echo arrives while it runs, is written to the disk queue and its client stays connected. When the calibration worker exits, its slot frees, the gradient echo is read back and reconstructed, and its images return on its own connection.
+Reconstructions of different series within the same examination can exchange data, such as calibration results, through the shared exam cache. In prospective motion correction, the reconstruction also publishes estimated poses to the scan during acquisition. This feedback requires concurrent acquisition and reconstruction, so such series are not deferred to the disk queue.
 
-## Forwarding
+## Remote reconstruction
 
-Where the proxy and the reconstruction run on different computers, the proxy enriches each series and forwards it to an MRD server, such as a {class}`~pulserver.proxy.ReconServer`, on another computer. The forwarded series returns the image a local worker returns.
-
-## The proxy on the command line
-
-```bash
-pulserver proxy --store designs --port 9002 --plugins recon --slots 1 --queue queue
-```
-
-- `--store` is the design store the design calls write; `--plugins` the directory of reconstruction plugin files the configuration may name.
-- `--slots` bounds the series reconstructed at once; memory and the GPUs bound it further.
-- `--queue` is the directory where a series waits on disk for a slot, its client connected.
-
-## Wrapping up
-
-The calibration scan and the gradient echo are two connections, each enriched, scheduled into a worker and answered on its own. A worker holds a whole series, yet a reconstruction cannot wait for the series to end: the slices of the gradient echo are ready long before its last readout ({doc}`reconstruction`).
+The reconstruction need not execute on the computer that hosts the proxy. The proxy can forward enriched MRD data to a separate reconstruction server, which manages its own workers and slots. The remote server returns the reconstruction output to the proxy for delivery to the original client. This separates acquisition-specific processing (including design lookup and MRD enrichment) from the computational resources used for reconstruction.
 
 ```{note}
-{class}`~pulserver.proxy.ReconProxy` serves the series, {class}`~pulserver.proxy.DesignIntake` receives pushed designs and {class}`~pulserver.proxy.ReconServer` takes forwarded series; {doc}`../api/proxy` lists the objects. {doc}`../user-guide/running` states the proxy's options.
+{class}`~pulserver.proxy.ReconProxy` serves the reconstruction client, {class}`~pulserver.proxy.DesignIntake` receives transferred designs and {class}`~pulserver.proxy.ReconServer` receives forwarded series. See {doc}`architecture`, {doc}`raw-data` and {doc}`reconstruction` for the design store, MRD enrichment and reconstruction model, {doc}`../api/proxy` for the proxy API and {doc}`../user-guide/running` for its command-line configuration.
 ```
 
 ```{tip}
-{doc}`../generated/gallery/01-course/06_reconstruction_plugin` runs one series through the proxy.
+{doc}`../generated/gallery/01-course/06_reconstruction_plugin` runs a series through the reconstruction proxy.
 ```

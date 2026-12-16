@@ -3,102 +3,89 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- The virtual scanner plays the IR cache the scanner would play on a phantom and sends the readouts to the proxy.
-- blochsim (EPG) simulates the spins and bartorch does every transform, including the NUFFT.
-- Design calls, IR conversion, proxy and plugins run unchanged; what the model leaves out needs a scanner.
+- The virtual scanner computes the signal from a phantom under the RF and gradient waveforms encoded in the IR cache and transmits the acquisitions to the reconstruction proxy.
+- The signal model combines extended phase graph (EPG) simulations with Fourier encoding; blochsim performs the spin simulations and bartorch performs the Fourier transforms.
+- Design calls, IR conversion, the reconstruction proxy and the plugins are used unchanged, but the simulated acquisition cannot reproduce every aspect of scanner execution.
 ```
 
-Testing a sequence plugin and a reconstruction on a scanner takes scanner time. The virtual scanner stands in for the scanner's interpreter and reconstruction client, so the whole chain, from a protocol edit to an image, runs on a workstation. On the virtual scanner an exam runs unchanged; the scanner's part is replaced by a signal model, which acquires a phantom along the trajectory and under the pulses the IR cache plays.
+Testing a sequence and its reconstruction on an MR scanner requires access to the scanner hardware. A virtual acquisition exercises the same design and reconstruction workflows on a workstation by replacing scanner execution with a simulation of the MR signal. The acquisition therefore uses the RF and gradient waveforms encoded in the IR cache, rather than a separate sequence-specific analytical model.
 
-## Simulated scanner
+## Virtual acquisition
 
-The virtual scanner plays the IR cache the scanner would play, simulates the signal a phantom gives under the played pulses and gradients, and sends the readouts to the proxy as a scanner's client does. Design calls, IR conversion, the proxy and the plugins run unchanged, so it tests the IR and the enrichment end to end. blochsim simulates the spin physics and bartorch performs every transform, including the NUFFT.
+The virtual interpreter executes the IR cache using the same execution stream as the scanner interpreter. The virtual scanner simulates the response of the phantom to the resulting RF pulses and gradient waveforms. The virtual reconstruction client transmits the simulated raw data to the proxy using the same MRD streaming protocol as a scanner reconstruction client. Both the IR conversion and the MRD enrichment are exercised, as are the scanner-sequence and reconstruction plugins.
 
 ```{figure} ../_static/virtual.svg
 :figclass: only-light
 
-The stand-ins for the interpreter, the physics and the client.
+The virtual interpreter, signal simulation and virtual reconstruction client within the acquisition workflow.
 ```
 
 ```{figure} ../_static/virtual-dark.svg
 :figclass: only-dark
 
-The stand-ins for the interpreter, the physics and the client.
+The virtual interpreter, signal simulation and virtual reconstruction client within the acquisition workflow.
 ```
 
-## Phantom and coils
+## Phantom and coil sensitivities
 
-A phantom is a set of tissues, each with relaxation times $T_1$, $T_2$ and $T_2'$, magnetization and chemical shift, placed at the prescription so that field-of-view offsets are tested end to end. Chemical shift and off-resonance are modelled at the magnet's field: fat precesses at its shift, and off-resonance accrues from the excitation and refocuses at the echo. A head phantom from BrainWeb carries in vivo relaxation times at the field strength.
+The phantom defines spatial distributions of equilibrium magnetization, longitudinal and transverse relaxation times ($T_1$, $T_2$ and $T_2'$), and chemical shift. The prescribed field-of-view position determines the spatial relationship of the acquisition to the phantom. The precession frequency at each location includes chemical shift at the nominal field strength and any local off-resonance. The BrainWeb head phantom provides relaxation parameters at the nominal field strength, estimated from in vivo measurements where available.
 
-Receive sensitivities $s_c(\mathbf{r})$ come from the body coil (one channel of unit sensitivity), BART's head arrays or simulated field maps, normalised to a root sum of squares of one at the isocentre.
+The receive sensitivity $s_c(\mathbf{r})$ of coil $c$ is defined in the physical coordinate frame. The body coil is represented by a single channel of uniform unit sensitivity. Receive arrays can use BART's coil models, geometric loop models or supplied electromagnetic field maps. Receive sensitivities are normalized to a root sum of squares of one at the isocentre. The effective transmit field may also vary in amplitude and phase across the phantom.
 
-## Played trajectory
+## k-space trajectory
 
-The gradients are integrated into k, in 1/m on the physical axes, and rotated by the prescription except in `NOROT` blocks. An excitation resets k and a refocusing pulse negates it, at the RF centre.
+The k-space trajectory is obtained by integrating the gradient waveforms. Each block's rotation and the prescription rotation map the gradients to the physical scanner axes, except for blocks labelled `NOROT`, in which the gradients are already expressed along the physical axes. The Fourier engine represents the trajectory in the logical coordinate frame of the prescription, in inverse metres. At an excitation the trajectory resets to zero; at a refocusing pulse the sign of the trajectory reverses. Both operations are applied at the RF pulse centre.
 
 ## Extended phase graphs
 
-The signal a tissue gives under a sequence is computed with extended phase graphs (EPG). The magnetization of an isochromat population is expanded in **configuration states**: the transverse states $\tilde F_k$, the parts dephased by $k$ cycles of gradient moment with $k$ of either sign, and the longitudinal states $\tilde Z_k$. The state vector evolves by three operations:
+Extended phase graphs (EPG) express the magnetization of an isochromat population in configuration states indexed by gradient-induced phase order $k$. The transverse states $\tilde F_k$ represent transverse magnetization dephased by $k$ cycles, and the longitudinal states $\tilde Z_k$ represent spatial modulation of longitudinal magnetization. The state evolution consists of three operations:
 
-- an **RF pulse** of flip angle $\alpha$ and phase $\phi$ mixes $\tilde F_k$, $\tilde F_{-k}^{*}$ and $\tilde Z_k$ of each order by a 3x3 matrix $T(\alpha, \phi)$;
-- a **gradient** of $m$ cycles moves each $\tilde F_k$ to order $k+m$ and leaves $\tilde Z_k$ unchanged;
-- **relaxation** multiplies $\tilde F_k$ by $e^{-t/T_2}$ and $\tilde Z_k$ by $e^{-t/T_1}$, and recovers $\tilde Z_0$ towards equilibrium.
+- An RF pulse of flip angle $\alpha$ and phase $\phi$ mixes $\tilde F_k$, $\tilde F_{-k}^{*}$ and $\tilde Z_k$ through a three-by-three rotation matrix.
+- A gradient moment that produces $m$ cycles of dephasing shifts each transverse configuration state from order $k$ to $k+m$. It leaves the longitudinal configuration states unchanged.
+- Relaxation over an interval $t$ attenuates the transverse states by $e^{-t/T_2}$ and the longitudinal states by $e^{-t/T_1}$, with recovery of $\tilde Z_0$ towards equilibrium.
 
-The signal is $\tilde F_0$ at the echo.
+The uniform transverse configuration state, $\tilde F_0$, is observable at the echo. For a spin echo, a 90° excitation creates transverse magnetization from the equilibrium state. A subsequent dephasing gradient moves the magnetization away from order zero. A 180° refocusing pulse reverses the transverse phase evolution, so a second gradient of equal moment returns that configuration to order zero and produces an echo attenuated by transverse relaxation over the echo time.
 
-Worked example. At equilibrium only $\tilde Z_0 = 1$ is non-zero. A 90° pulse of phase 0 gives $\tilde F_0 = -i\sin\alpha = -i$ and $\tilde Z_0 = \cos\alpha = 0$, the signal an ADC would read right after it. A gradient of one cycle moves the state to $\tilde F_1 = -i$, and nothing is observable at order 0. A 180° pulse maps $\tilde F_1$ to $\tilde F_{-1}^{*}$, so the state is at order $-1$. A second gradient of one cycle moves it to order 0, where $\tilde F_0$ is the echo, scaled by $e^{-t/T_2}$ over the time elapsed.
+In the virtual scanner, EPG simulation of the RF and gradient event stream determines the echo amplitudes. The gradient moments are classified according to their effect on dephasing; the continuously varying k-space trajectory is retained separately for the Fourier encoding. This separation accounts for coherence pathways without treating every spatial location as an independent spin simulation.
 
-## Fourier engine
+## Fourier encoding
 
-Each tissue class (equal $T_1$, $T_2$, $T_2'$) is simulated by EPG over the played pulses and gradient moments. Each RF pulse acts at its centre as a rotation computed from a Bloch simulation of its waveform, so a pulse played without a gradient selects by frequency and a spectral-spatial pulse selects by frequency and by position along its slab. The images these signals weight are encoded along the trajectory by a NUFFT, per coil:
+The response of each tissue class is simulated using its relaxation times, off-resonance, effective transmit field and RF selection profile. RF rotation profiles are computed from the waveforms using Bloch simulation. RF pulses applied without a gradient select according to frequency; spectral-spatial pulses depend on both frequency and position along the selected slab. A temporal basis approximates the resulting EPG signals at the echoes, and a second basis describes transverse relaxation, additional $T_2'$ dephasing and precession within the readouts.
+
+For a fixed phantom pose and a given acquisition geometry, the coil-wise signal in a basis representation is
 
 $$
-S_c(n) = e^{i\psi_n} \sum_t w_t(n) \int s_c(\mathbf{r})\, m_t(\mathbf{r})\, e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{r}}\, d\mathbf{r},
+S_c(n) \simeq e^{i\psi_n} \sum_t w_t(n) \int s_c(\mathbf{r})\, m_t(\mathbf{r})\, e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{r}}\, d\mathbf{r},
 $$
 
 where:
 
-- $S_c(n)$ is the sample $n$ of coil $c$;
-- $\psi_n$ is the demodulation phase of the ADC offsets;
-- $w_t(n)$ is the weight of term $t$ at sample $n$, from the EPG signals;
-- $s_c(\mathbf{r})$ is the receive sensitivity of coil $c$;
-- $m_t(\mathbf{r})$ is the image weighted by term $t$;
-- $\mathbf{k}(n)$ is the played trajectory, in 1/m.
+- $S_c(n)$ is the complex signal at sample index $n$ on receive channel $c$, in relative signal units;
+- $\psi_n$ is the receiver demodulation phase at sample $n$, in radians;
+- $w_t(n)$ is the dimensionless coefficient of combined echo and readout basis term $t$ at sample $n$;
+- $s_c(\mathbf{r})$ is the dimensionless complex receive sensitivity of channel $c$ at position $\mathbf{r}$;
+- $m_t(\mathbf{r})$ is the basis image associated with term $t$, representing the spatial distribution of relative signal density;
+- $\mathbf{r}$ is position relative to the prescribed field-of-view centre, in metres along the logical axes; coil sensitivities are evaluated at the corresponding physical locations;
+- $\mathbf{k}(n)$ is the k-space trajectory at that sample, in inverse metres along the logical axes.
 
-A few terms $t$ span the signals of all tissue classes, so the number of transforms is set by the terms, not by the tissue. Contrast follows from the sequence's own pulses and gradients, not from a model of the sequence.
+For each basis term, the product of the image and the receive sensitivity is evaluated along the k-space trajectory using a non-uniform fast Fourier transform (NUFFT). A low-rank temporal basis can reduce the number of Fourier transforms below the number of distinct tissue classes.
 
 ## Diffusion, motion and gradient response
 
-A diffusing tissue loses $e^{-bD}$ of its echo to the gradient lobes, with $b$ the diffusion weighting in s/mm² and $D$ the diffusivity in mm²/s. A subject held in a pose acquires what a phantom placed in that pose does, and the played gradients can be filtered by a gradient impulse response. A scan plays in real time with the gradient sound, and a cache exports as Pulseq 1.5.1 for an external Bloch simulator.
+Isotropic diffusion is modelled by the echo attenuation $e^{-bD}$, where $b$ is the diffusion weighting in s/mm² and $D$ is the diffusion coefficient in mm²/s. Rigid-body motion changes the position of the subject relative to the RF selection profile during excitation and relative to the encoding trajectory and receive coils during readout. A gradient impulse response function (GIRF) can model the temporal response of the gradients on the physical axes. The scanner can also simulate receive noise and a time-varying physiological off-resonance field.
+
+The virtual acquisition can run against a real-time scan clock and include gradient sound. The IR cache can also be exported as a Pulseq 1.5.1 file for simulation with an external Bloch simulator.
 
 ## Model limitations
 
-- RF pulses act at their centre as ideal rotations, without relaxation or the phase across a selective slab.
-- pTx pulses sum their channels at unit, in-phase sensitivity.
-- Coil models are BART's, not electromagnetic simulations, unless the console is given field maps.
-
-## A virtual acquisition in code
-
-```python
-from pulserver import virtual
-
-phantom = virtual.Phantom([virtual.Ellipse((0.0, 0.0, 0.0), (0.08, 0.065), t1=0.8, t2=0.08)])
-tissue = phantom.tissue(2e-3, field_t=3.0, coil=virtual.COILS["head8/head32"])
-readouts = virtual.simulate(design / "sequence.seq", tissue)
-```
-
-- {class}`~pulserver.virtual.Phantom` is a set of objects, each with its relaxation times; an ellipse here, in metres.
-- `tissue` samples the phantom as cubes 2 mm wide at 3 T and receives it with a 32-channel head array.
-- {func}`~pulserver.virtual.simulate` plays the stored design's IR cache on the tissue and returns the readouts a scanner's client sends.
-
-## Wrapping up
-
-The whole exam runs unchanged on a workstation, with the scanner replaced by the signal model above. The images that come back are those of the reconstruction plugin of {doc}`reconstruction`, run on the simulated readouts; what the model leaves out is listed above, and it is what only a scanner can test.
+- RF pulses are applied at their centres; the model neglects relaxation during a pulse and does not retain the full phase profile of a selective pulse across its slab.
+- The RF waveforms of parallel-transmit channels are summed before spin simulation. The resulting scalar rotation model does not resolve independently modulated spatial transmit fields for each channel.
+- Coil models represent approximate sensitivities unless electromagnetic field maps are supplied. These approximations, and the EPG and Fourier signal-model approximations, constrain the interpretation of results obtained on the virtual scanner.
 
 ```{note}
-{class}`~pulserver.virtual.Phantom`, {class}`~pulserver.virtual.RigidMotion`, {class}`~pulserver.virtual.Girf`, {class}`~pulserver.virtual.Scan` and {func}`~pulserver.virtual.simulate` implement the model; {doc}`../api/virtual` lists the objects and {doc}`../developer-guide/internals/virtual-scanner` the full signal model.
+{class}`~pulserver.virtual.Phantom`, {class}`~pulserver.virtual.RigidMotion`, {class}`~pulserver.virtual.Girf`, {class}`~pulserver.virtual.Scan` and {func}`~pulserver.virtual.simulate` implement the virtual acquisition. See {doc}`../api/virtual` for the virtual scanner API, {doc}`../developer-guide/internals/virtual-scanner` for the full signal model and {doc}`reconstruction` for the reconstruction of the simulated acquisitions.
 ```
 
 ```{tip}
-{doc}`../generated/gallery/01-course/08_receive` runs a sequence and a reconstruction plugin on the virtual scanner.
+{doc}`../generated/gallery/01-course/08_receive` runs a scanner sequence and a reconstruction plugin on the virtual scanner.
 ```

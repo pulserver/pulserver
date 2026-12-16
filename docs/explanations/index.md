@@ -1,18 +1,20 @@
 # Explanations
 
-pulserver runs a Pulseq sequence on a clinical scanner as a product sequence runs. The console's protocol resolves to what the design achieves, and the design is checked against the scanner's limits and converted into what the scanner plays. The raw data it sends are completed from the stored design and reconstructed slice by slice, with calibration shared across the exam. A virtual scanner runs the same exam without hardware, with the scanner replaced by a signal model.
+The following pages describe the acquisition, scanner execution and reconstruction
+models underlying Pulserver. They complement the practical workflows in the
+{doc}`../examples/course` and the interface specifications in the {doc}`../api/index`.
 
-| Page | Question it answers |
+| Page | Scope |
 | --- | --- |
-| {doc}`architecture` | Where does each stage of the exam run, and how does the reconstruction find the design? |
-| {doc}`protocol` | What echo time does *Minimum* resolve to? |
-| {doc}`safety-checks` | May the scanner play that design at a 45° prescription? |
-| {doc}`scanner-representation` | How does the scanner play a design of thousands of blocks from a few waveforms? |
-| {doc}`raw-data` | Which line and slice does each readout the scanner sends encode? |
-| {doc}`reconstruction-session` | How are the exam's series reconstructed as they arrive? |
-| {doc}`reconstruction` | How does each slice become an image before the series ends? |
-| {doc}`calibration-context` | Where do the coil maps of a slice come from? |
-| {doc}`virtual-scanner` | How does the exam run without a scanner? |
+| {doc}`architecture` | Acquisition pipeline, service architecture and design identity. |
+| {doc}`protocol` | Parameterization, interactive protocol evaluation and timing constraints. |
+| {doc}`safety-checks` | Whole-sequence checks, coordinate frames and scanner supervision. |
+| {doc}`scanner-representation` | Conversion of Pulseq sequences to the intermediate representation (IR). |
+| {doc}`raw-data` | Association of the sequence design with the MRD acquisition stream. |
+| {doc}`reconstruction-session` | Reconstruction workers, series processing and session management. |
+| {doc}`reconstruction` | Reconstruction plugin interface, k-space assembly and image formation. |
+| {doc}`calibration-context` | Sharing and reuse of calibration data across an exam. |
+| {doc}`virtual-scanner` | Simulation of scanner execution and MR signal acquisition without hardware. |
 
 ```{toctree}
 :hidden:

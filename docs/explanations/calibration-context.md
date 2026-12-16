@@ -3,66 +3,81 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- Coil maps, noise covariance and field maps from a calibration scan are stored under the exam.
-- A later series reuses them when channels, whitening, compression basis and grid match.
-- Maps are resliced onto the later series' geometry.
+- Reconstruction plugins can share coil sensitivity maps, noise calibration and field maps between series of an exam.
+- Coil sensitivity reuse depends on the receive channels, prewhitening, compression basis and acquisition geometry.
+- Compatible maps from a separate calibration series can be resliced onto the imaging grid and projected onto its coil compression basis.
 ```
 
-Coil sensitivities, the noise covariance and field maps usually come from a different series than the images, such as a fast calibration scan at the start of the exam. pulserver stores what a calibration scan produces under the exam, and a later series reuses it where the two series match.
+MRI reconstruction often requires quantities measured or estimated in a
+separate calibration acquisition, such as the receiver noise covariance, coil
+sensitivities, and $B_0$ and $B_1$ field maps. Sharing these quantities across
+series avoids redundant calibration scans, provided the calibration remains
+applicable to the imaging data.
+
+## Exam cache
+
+The reconstruction context distinguishes calibration retained within a single
+series from calibration shared across an exam. A plugin can reuse within a
+series quantities such as density compensation weights or the largest
+eigenvalue of an encoding operator for reconstruction units with the same
+calibration inputs. The {class}`~pulserver.recon.ExamCache` provides a separate
+store for calibration explicitly published by a plugin for reuse in subsequent
+series. Its directory can be shared by reconstruction proxies processing the
+same exam; closing one proxy does not remove calibration still in use by
+another.
 
 ## Reuse conditions
 
-A set of coil maps $S_c(\mathbf{r})$ holds only for data with the same receive channels, noise whitening, compression basis and grid. A stored set records these. A later unit uses, in order:
+When a plugin requests coil sensitivity maps, pulserver uses the first of the
+following applicable sources, in order:
 
-1. its own calibration readouts;
-2. maps its series stored, where every field matches;
-3. the exam's maps, where coils, whitening, frame of reference and table position match, resliced onto the unit's grid and projected onto its compression basis.
+1. Calibration k-space contained in the reconstruction unit, from which the maps
+   are estimated and retained for the corresponding slice (and set, if applicable).
+2. Maps already estimated in the same series for the corresponding slice and
+   set, or for the slice alone, provided the receive channels, prewhitening,
+   compression basis and geometry match.
+3. Maps from a separate calibration series, retained in the exam cache.
 
-Otherwise {class}`~pulserver.recon.MissingCalibration` names each source and why it failed. Maps that differ in a field are refused naming it with both values.
+For maps from the exam cache, the receive channels and their order,
+prewhitening, frame of reference and table position must match the imaging
+acquisition. If the imaging grid, position or orientation differs, the maps
+are resliced using the two acquisition geometries. Reslicing requires known
+geometry and an imaging grid fully contained within the calibration volume;
+it does not perform image registration.
 
-The plugin states what to compute; pulserver decides what can be reused. Calibration that is computed per series, such as maps, density and eigenvalues of a slice, is computed once for all its repetitions.
+Maps estimated from uncompressed data can be projected onto the imaging unit's
+coil compression basis. Maps estimated after compression require the same
+basis in the imaging unit. These compatibility checks establish whether maps
+can be reused according to the recorded acquisition and processing parameters;
+they do not establish the accuracy of the calibration itself.
 
 ```{figure} ../_static/context.svg
 :figclass: only-light
 
-Calibration from one series of an exam, resliced onto a later series' grid.
+Coil sensitivity maps estimated during a calibration series are resliced onto
+an imaging series with a compatible geometry.
 ```
 
 ```{figure} ../_static/context-dark.svg
 :figclass: only-dark
 
-Calibration from one series of an exam, resliced onto a later series' grid.
+Coil sensitivity maps estimated during a calibration series are resliced onto
+an imaging series with a compatible geometry.
 ```
 
-## Exam cache
-
-The series of one exam share an {class}`~pulserver.recon.ExamCache`, a directory the proxy keeps for the exam. A value one series stores is read by the next, and a closed proxy leaves the exam root for the proxies still running.
-
-Worked example. The calibration scan stores the noise covariance and coil maps of the receive array. The gradient echo has the same coils, the same whitening and the same frame of reference, and the table has not moved. Its units read the maps, reslice them onto the 64 x 64 matrix of each oblique slice and project them onto their compression basis, so the gradient echo needs no calibration readouts. Had the table moved, the exam's maps would not match, and the series would raise {class}`~pulserver.recon.MissingCalibration` unless it carried its own.
-
-## Coil maps in code
-
-```python
-from bartorch import apps
-from pulserver import recon
-
-def recon(self, context, branch, data):
-    maps = recon.coil_maps(context, data, estimate=apps.nlinv_maps)
-    ...
-```
-
-- {func}`~pulserver.recon.coil_maps` returns the maps of the unit from the first source that has them: the unit's calibration readouts, the maps its series stored, then the exam's.
-- `estimate` computes maps from calibration k-space when the unit carries some; {func}`bartorch.apps.nlinv_maps` is the usual choice.
-- Maps from another series are resliced onto the unit's grid and projected onto its compression basis; where none match, {class}`~pulserver.recon.MissingCalibration` names each source and why it failed.
-
-## Wrapping up
-
-The gradient echo reuses the calibration scan's coil maps, resliced onto its oblique slices. Every step so far needs a scanner to produce the readouts, and scanner time is the scarcest resource in testing a plugin ({doc}`virtual-scanner`).
+If no applicable source contains the required maps,
+{class}`~pulserver.recon.MissingCalibration` reports the reason each source
+could not be used. When maps are optional, the plugin can request a `None` result instead and
+handle their absence explicitly.
 
 ```{note}
-{func}`~pulserver.recon.coil_maps` returns the maps for a unit, {class}`~pulserver.recon.ExamCache` holds the exam's calibration and {class}`~pulserver.recon.MissingCalibration` reports what failed; {doc}`../api/recon` lists the objects. {doc}`../developer-guide/internals/calibration` states the matching rules.
+{func}`~pulserver.recon.coil_maps` implements coil sensitivity resolution. The
+{doc}`calibration reference <../developer-guide/internals/calibration>` describes
+the matching criteria, prewhitening and coil compression; the
+{doc}`../api/recon` lists the reconstruction interfaces.
 ```
 
 ```{tip}
-{doc}`../generated/gallery/01-course/08_receive` takes maps from the calibration of an exam.
+{doc}`../generated/gallery/01-course/08_receive` demonstrates calibration
+sharing between series on the {doc}`virtual-scanner`.
 ```

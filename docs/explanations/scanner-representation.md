@@ -3,132 +3,96 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- A scanner prepares a few waveforms and plays them many times; a sequence is converted into that form.
-- The model is PulSeg's: base blocks, virtual segments, segment instances and the execution stream.
-- Between repetitions only gradient amplitudes and the RF and ADC phase and frequency change.
+- The IR separates reusable waveform definitions and temporal structures from the parameters of their individual occurrences.
+- Base blocks are arranged into virtual segments. The execution stream specifies the segment instances required for the acquisition.
+- Conversion accounts for the required scanner waveform memory and sequencer timing, while retaining the sequence duration.
 ```
 
-A scanner does not hold thousands of distinct waveforms. It prepares a few and plays them many times, changing only what each repetition needs. The checked gradient echo is converted into that form, in the terms of PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)): base blocks, virtual segments, segment instances and the execution stream, with the RF phase convention the cache uses.
+In a Pulseq sequence composed of many repetitions, the waveforms often differ only in amplitude, phase or frequency offset. For example, in a Cartesian gradient-echo acquisition, successive phase-encoding lines can use the same gradient shapes and timing, differing in phase-encoding amplitude and RF and ADC phase. A representation that separates waveform definitions from the parameters of each occurrence allows the interpreter to reuse prepared waveforms, reducing waveform memory requirements and preparation time.
 
-## Distinct waveforms
+Pulserver converts the sequence chain into a binary intermediate representation (IR) based on PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)). The IR cache contains the structures and parameters required for scanner execution.
 
-A scan of 64 phase-encoding lines is 64 repetitions of a gradient echo, each a handful of blocks. Between repetitions only a few things change: the phase-encode gradient amplitude and the RF phase of the spoiling schedule. Preparing a waveform is slow compared with playing it, so the fewer distinct waveforms a scan has, the faster it starts and the less memory it takes.
-
-## The PulSeg model
+## Base blocks and virtual segments
 
 ```{figure} ../_static/pulseg.svg
 :figclass: only-light
 
-Base blocks, virtual segments and the execution stream of segment instances.
+The hierarchy of base blocks, virtual segments and segment instances in the PulSeg representation.
 ```
 
 ```{figure} ../_static/pulseg-dark.svg
 :figclass: only-dark
 
-Base blocks, virtual segments and the execution stream of segment instances.
+The hierarchy of base blocks, virtual segments and segment instances in the PulSeg representation.
 ```
 
-- A **base block** fixes event shapes and timing at normalised amplitude; equal blocks are stored once.
-- A **virtual segment** is an ordered list of base blocks that the scanner prepares together, such as an excitation followed by a readout.
-- A **segment instance** is one occurrence of a segment, with its own amplitudes, rotation, offsets, shim, triggers and block durations.
-- The **execution stream** is the ordered list of segment instances: the whole scan.
+The IR model distinguishes four levels:
 
-An instance plays
+- A **base block** specifies the event definitions and timing with normalized waveform amplitudes. Block instances with the same base block can have different amplitudes, offsets and rotations. Pure delays can also have different durations.
+- A **virtual segment** is an ordered list of base blocks, prepared as a reusable structural unit.
+- A **segment instance** is one occurrence of a virtual segment, with the parameters of the individual blocks, including amplitudes, frequency and phase offsets, rotations, RF shim, trigger information and variable delay durations. Output trigger timing belongs to the base block rather than the instance.
+- The **execution stream** is the ordered sequence of segment instances, covering all blocks of the acquisition.
+
+For a block with three normalized gradient waveforms $\hat{\mathbf{g}}(t)$, the physical gradient can be represented as
 
 $$
-\mathbf{g}(t) = R\, s\, \hat{\mathbf{g}}(t),
+\mathbf{g}_{\mathrm{phys}}(t)
+= R_{\mathrm{presc}} R_{\mathrm{block}} \, D \, \hat{\mathbf{g}}(t),
 $$
 
-where:
+where $D$ is the diagonal matrix of gradient amplitude scales in mT/m, $R_{\mathrm{block}}$ is the block rotation, and $R_{\mathrm{presc}}$ is the prescription rotation from logical to physical coordinates. The resulting gradient vector is in mT/m. $R_{\mathrm{block}}$ is the identity when no block rotation is specified. $R_{\mathrm{presc}}$ is replaced by the identity for a block labelled `NOROT`.
 
-- $\hat{\mathbf{g}}(t)$ is the base block's normalised gradient waveform;
-- $s$ is the instance's amplitude scale;
-- $R$ is the rotation of the prescription, applied after each block's own.
+In a conventional 2D Cartesian gradient-echo acquisition, excitation, readout and spoiler gradients can form a single virtual segment. Its individual instances can specify different phase-encoding amplitudes, RF and ADC phase offsets for RF spoiling, and RF frequency offsets for different slices. Multiple dummy repetitions and imaging repetitions can therefore share the same virtual segment when their event definitions and structure permit.
 
-An output trigger's timing belongs to the base block, so each trigger timing needs its own block.
+## Repetition and segmentation
 
-Worked example. In the gradient echo, one excitation, readout and spoiler form one virtual segment. The dummy repetitions that reach the steady state and the 2 slices of 64 lines all play it, so the execution stream holds those 128 instances and the dummies, all of one segment. They differ only in the phase-encode amplitude scale, the RF and ADC phase of the spoiling schedule and the RF frequency that selects each slice. The scanner prepares the segment once and plays the stream.
-
-## Repetition
-
-The repetition is what `pypulseqpp.Sequence.repetition` reports for each file.
-It starts at the first block and is the first that applies of:
-
-1. a `TRSize` definition shorter than the sequence that the blocks repeat (a hyper-TR);
-2. the shortest period of block definitions that every later block repeats;
-3. the shortest period over which blocks match in duration and active channels, so shots with their own pulses or gradient shapes still repeat;
-4. the whole file.
-
-A block played once makes the whole file one repetition.
+The repetition defines the period in blocks of a subsequence and is determined by `pypulseqpp.Sequence.repetition`. The conversion uses the period starting at the first block of the subsequence. A valid `TRSize` definition can specify a longer period (hyper-TR) when the block definitions repeat over that extent. Otherwise, the shortest period of the block-definition stream is used, or a period based on the block structure when the waveform shapes differ while their durations and active channels correspond. Pure delays are treated as equivalent for this purpose; multichannel RF and RF shim definitions are also considered in determining the period. If no such period exists, the entire subsequence constitutes one repetition.
 
 ```{figure} ../_static/repetition.svg
 :figclass: only-light
 
-One repetition of three segments played N times.
+A repetition partitioned into three virtual segments, with segment instances repeated over the acquisition.
 ```
 
 ```{figure} ../_static/repetition-dark.svg
 :figclass: only-dark
 
-One repetition of three segments played N times.
+A repetition partitioned into three virtual segments, with segment instances repeated over the acquisition.
 ```
 
-## Segmentation
+The boundaries of the virtual segments depend on the interpreter's grouping constraints. A segment boundary can occur only where the gradients at the intervening block boundary are within the configured tolerance of zero. By default, RF pulses associated with an excitation, preparation or refocusing of a readout remain in the segment containing that readout. A boundary is placed at the last admissible join between a readout and the next RF pulse. A change in the `NOROT` or `PMC` label requires a boundary because the interpreter applies the prescription rotation at the segment-instance level.
 
-A {class}`~pulserver.ir.Grouping` places the segment boundaries within the repetition:
+Packed sections, specified with `PACK_START` and `PACK_END`, must constitute individual segment instances: boundaries are required at their endpoints and prohibited within the section. The conversion rejects packed sections incompatible with gradient boundary or rotation constraints. Depending on the grouping, separate virtual segments may also represent navigator readouts and pure delays. Repetitions that contain distinct event definitions can produce segment variants despite a common temporal structure.
 
-- only between a readout and the next RF pulse, where every gradient is near zero, and where the `NOROT` or `PMC` label changes;
-- at the start and end of a `PACK_START`/`PACK_END` section, never inside it.
-
-A repetition played with other pulses, timing or gradient shapes has its own segment variant. Segments are cut where a segment can end and the next begin without a discontinuity. The conversion changes no waveform and keeps the file's duration under the sequencer's timing constraints, or refuses. Waves that do not fit waveform memory at once stream through a ring of slots, and a *Minimum* $T_R$ is lengthened until they load in time.
+The sequence rasters must be compatible with the scanner rasters, and waveform resampling onto the scanner rasters accounts for the temporal representation of each event. The conversion also checks that the segment instances can preserve their prescribed durations under the scanner's sequencer timing constraints, including any gaps required between segments. If all waveforms cannot remain resident in memory, the IR can specify a streaming scheme in which successive segment instances use slots in a ring. Where waveform loading cannot be completed in time, an acquisition with a *Minimum* repetition time may be redesigned with a longer $T_R$; otherwise the incompatible design is rejected.
 
 ## Field-of-view offset
 
-The scanner applies the offset as RF and ADC frequency and phase offsets, so each offset is its own design. The proxy applies the remaining phase under a varying readout gradient ({doc}`raw-data`).
+The sequence is converted at a specified field-of-view offset relative to the isocentre, expressed in metres along the logical readout, phase-encoding and slice axes. The offset is implemented by modifying RF and ADC phase and frequency offsets and, where required, RF phase shapes. Blocks labelled `NOPOS` retain their original phases. No gradient waveform is changed by the translation.
+
+The IR cache retains the frequency and phase offsets of each readout, rather than its complete phase modulation during sampling. The reconstruction proxy applies the residual phase associated with a time-varying readout gradient ({doc}`raw-data`). The spatial offset thus contributes to the identity of the design. In contrast, the prescription rotation is not incorporated into the waveform definitions during conversion; it is applied during scanner execution.
 
 (transmit-phase-convention)=
 ## RF phase convention
 
-Units are Pulseq's: phase shapes in cycles, phase offsets in radians,
-frequencies in hertz; ppm offsets resolve at the Larmor frequency.
+The phase of an RF shape is expressed in cycles, RF and ADC phase offsets in radians, and frequency offsets in Hz. Frequency offsets specified in ppm are converted at the Larmor frequency.
 
-An RF waveform $b_c(t)$ and shim weight $w_c$ are the complex drive of
-channel $c$, the envelope of a carrier $e^{+i\omega_0 t}$. With $s^+_c$ the
-channel's transmit sensitivity, the field that rotates the protons is
+For channel $c$, let $b_c(t)$ be the complex RF waveform in Hz, $w_c$ the dimensionless complex shim weight, and $s^+_c(\mathbf{r})$ its complex transmit sensitivity. Under the IR convention, the RF drive is represented by the envelope of a carrier $e^{+i\omega_0t}$, where $\omega_0$ is the angular Larmor frequency in rad/s. The effective RF field in Hz that determines the spin rotation is
 
 $$
-b^+(\mathbf{r}, t) = \sum_c \overline{w_c\, b_c(t)}\; s^+_c(\mathbf{r}).
+b^+(\mathbf{r},t)=\sum_c \overline{w_c\,b_c(t)}\,s^+_c(\mathbf{r}),
 $$
 
-A drive phase of $+\phi$ turns the magnetization and the image by $-\phi$;
-an ADC phase offset of $+\theta$ turns them by $+\theta$. A pulse of phase
-zero tips $+z$ towards $+y$. The SAR of a pulse is $v^H Q\, v$ for
-$v_c = d\, w_c\, b_c(t)$, with $d$ the drive per hertz of RF amplitude.
+where the overbar denotes complex conjugation. A positive drive phase $\phi$ (rad) produces a phase change of $-\phi$ in the transverse magnetization and image, whereas a positive ADC phase offset $\theta$ (rad) produces a phase change of $+\theta$ in the received signal. A resonant pulse of phase zero rotates the magnetization from $+z$ towards $+y$.
 
-A per-channel image of a small-angle excitation has the phase of $s^+_c$ plus
-the receive phase and a constant. A shim fitted to such maps under the model
-$\sum_c w_c\, s^+_c$ is written as $\overline{w_c}$.
+The same RF drive convention is used for SAR calculations. The instantaneous quadratic form for a SAR matrix $Q$ is $v^H Qv$, where $v$ is the vector of channel drives with components $v_c=d_c w_c b_c(t)$, $d_c$ is the drive calibration per Hz for channel $c$, and $H$ denotes the conjugate transpose.
 
-## Conversion in code
-
-```python
-from pulserver import ir
-
-cache = ir.convert(path, system, fov_offset=(0.0, 0.0, 0.01))
-```
-
-- `path` is the checked Pulseq file and `system` the scanner limits; the conversion reads the file with pypulseqpp.
-- `fov_offset` is the prescription's offset in metres along the logical axes, applied as RF and ADC frequency and phase offsets.
-- {func}`~pulserver.ir.convert` writes the IR cache beside the file, with base blocks, virtual segments and the execution stream, and returns its path; it refuses where the file's timing cannot be kept.
-
-## Wrapping up
-
-The gradient echo becomes one virtual segment played once per line and slice, which the scanner prepares once. The stream tells the scanner what to play, not what each readout encodes: the labels stay in the design, so the readouts the scanner sends carry no line or slice ({doc}`raw-data`).
+A per-channel image obtained with a small-flip-angle excitation has the phase of $s^+_c$ plus the receive phase and a constant. If shim weights are fitted in the convention $\sum_c w_c s^+_c$, their complex conjugates must be specified in the sequence.
 
 ```{note}
-{func}`~pulserver.ir.convert` writes the cache, {class}`~pulserver.ir.Grouping` sets the boundaries, {class}`~pulserver.ir.SequencerTiming` and {class}`~pulserver.ir.WaveBudget` hold the playout constraints, and {func}`~pulserver.ir.played_blocks` reads blocks back. {doc}`../developer-guide/internals/ir-cache` describes the passes, the cache file and how the model differs from PulSeg 2.1-alpha.
+{func}`~pulserver.ir.convert` writes the IR cache. Its conversion constraints are described by {class}`~pulserver.ir.Grouping`, {class}`~pulserver.ir.SequencerTiming` and {class}`~pulserver.ir.WaveBudget`. The block waveforms reconstructed from the cache can be inspected with {func}`~pulserver.ir.played_blocks`. The {doc}`IR cache internals <../developer-guide/internals/ir-cache>` describe the conversion passes, cache format and differences from PulSeg 2.1-alpha.
 ```
 
 ```{tip}
-{doc}`../generated/gallery/01-course/04_scanner_representation` converts `gre2d`.
+The Course lesson on {doc}`the scanner representation <../generated/gallery/01-course/04_scanner_representation>` demonstrates the conversion of a 2D gradient-echo sequence to the IR cache.
 ```
