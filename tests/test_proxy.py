@@ -1363,6 +1363,22 @@ def test_a_recorded_series_run_offline_against_its_store_gives_the_proxys_image(
     np.testing.assert_array_equal(images(offline)[0].data, images(received)[0].data)
 
 
+def test_a_series_run_offline_is_read_without_opening_its_file_for_writing(
+    bucket, tmp_path
+):
+    root, series = bucket
+    played = series["gre2d"]
+    path = tmp_path / "scan.h5"
+    _recorded(path, played, lambda table, index: point(table, index, (0.0, 0.0, 0.0)))
+    path.chmod(0o444)
+    before = path.stat().st_mtime_ns
+
+    offline = load_plugin(RECON_PLUGINS / "gre2d.py").run(str(path), store=root)
+
+    assert images(offline)
+    assert path.stat().st_mtime_ns == before
+
+
 def test_a_kept_series_runs_offline_and_gives_the_image_the_proxy_returned(
     start_proxy, bucket, tmp_path
 ):
