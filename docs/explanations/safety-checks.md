@@ -24,7 +24,9 @@ where $\mathbf{g}(t)$ is the gradient vector in the logical coordinate system in
 
 For example, consider simultaneous readout and phase-encoding gradients each at 80% of an identical physical-axis amplitude limit. With a 45° rotation about the slice axis, the magnitude of their combined contribution on one physical axis is $0.8\sqrt{2}\approx 1.13$ times that limit.
 
-The interpreter can specify reduced limits on the logical gradient amplitude (`design_max_grad`) and slew rate (`design_max_slew`) for sequence design, accounting for the prescribed orientation. Pulserver applies the design margins and checks the resulting waveforms in the physical coordinate system against the scanner's `max_grad` and `max_slew` limits. When the scanner is configured to follow prospective motion correction poses and the sequence enables this feature, the design uses the corresponding arbitrary-rotation limits. The host also checks the Euclidean norms of the gradient and slew-rate vectors against the respective per-axis limits. This accounts for the fact that an arbitrary fixed rotation can align either vector with a physical axis.
+The sequence is designed using the logical gradient amplitude and slew-rate limits provided by the interpreter, accounting for the prescribed orientation. During verification, the gradient waveforms are rotated into the physical coordinate system and their peak amplitudes and slew rates on each axis are compared with the corresponding scanner limits.
+
+When prospective motion correction is enabled, the sequence is instead designed using limits that account for arbitrary orientations. Verification additionally considers the maximum gradient amplitude and slew rate that could occur on any physical axis under an arbitrary rotation.
 
 ## Peripheral nerve stimulation
 
