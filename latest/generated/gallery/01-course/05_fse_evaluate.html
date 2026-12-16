@@ -583,7 +583,7 @@ the views of a single train.</p>
 </span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">angles</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.asarray.html#numpy.asarray" title="numpy.asarray"><span class="n">np</span><span class="o">.</span><span class="n">asarray</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">train</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">RefocusingFlipAngles</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">one fitted train: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">seconds</span></a><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s, </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">angles</span><span class="o">.</span><span class="n">size</span></a><span class="si">}</span><span class="s2"> refocusing pulses</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../../_images/sphx_glr_05_fse_evaluate_001.png" srcset="../../../_images/sphx_glr_05_fse_evaluate_001.png" alt="05 fse evaluate" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>one fitted train: 8.4 s, 51 refocusing pulses
+<img src="../../../_images/sphx_glr_05_fse_evaluate_001.png" srcset="../../../_images/sphx_glr_05_fse_evaluate_001.png" alt="05 fse evaluate" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>one fitted train: 7.5 s, 51 refocusing pulses
 </pre></div>
 </div>
 <p>That is one TR, and it takes seconds: far over the few tens of
@@ -796,7 +796,7 @@ echo, after the startup echoes, which encode nothing.</p>
 </span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">scan time </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">validation</span><span class="o">.</span><span class="n">duration</span></a><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> min</span><span class="s2">&quot;</span><span class="w">
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>validate: 109 ms, valid: True
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>validate: 92 ms, valid: True
 TE 70.5 ms, TR 1800 ms, echo spacing 5.88 ms, scan time 30.3 min
 </pre></div>
 </div>
@@ -928,7 +928,7 @@ against generate() exactly, the effective TE to a fraction of a
 millisecond, and that the scan's RMS angle does not exceed the preview's.
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 13.527 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 12.058 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-05-fse-evaluate-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/c80978afb93aa340fc7abadee32e5a34/05_fse_evaluate.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">05_fse_evaluate.ipynb</span></code></a></p>
