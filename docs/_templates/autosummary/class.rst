@@ -5,6 +5,12 @@
 .. autoclass:: {{ objname }}
    :show-inheritance:
 
+{% if fullname not in everywhere %}
+.. minigallery:: {{ fullname }}
+   :add-heading: Gallery examples using ``{{ objname }}``
+   :heading-level: ^
+{% endif %}
+
 {% set public = own_members(module, objname, methods | reject("eq", "__init__") | list) %}
 {% if public %}
 .. rubric:: {{ _("Methods") }}

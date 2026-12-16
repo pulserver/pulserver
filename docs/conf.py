@@ -224,7 +224,10 @@ def _own_members(module, cls, names):
     ]
 
 
-autosummary_context = {"own_members": _own_members}
+#: Objects nearly every gallery example uses: their pages list no examples.
+EVERYWHERE = {"pulserver.design.SequencePlugin", "pulserver.recon.ReconPlugin"}
+
+autosummary_context = {"own_members": _own_members, "everywhere": EVERYWHERE}
 
 
 def _hide_ignored_code_from_the_page_only() -> None:
