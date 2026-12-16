@@ -96,7 +96,7 @@ REQUESTS = (
 )
 
 #: The sequences whose Busse refocusing train blochsim designs.
-BLOCHSIM_DESIGNED = ("fse3d", "fse3d+WAVE", "fse3d+SHUFFLING")
+BLOCHSIM_DESIGNED = ("fse3d", "fse3d+WAVE")
 WITH_BLOCHSIM = pytest.mark.skipif(
     importlib.util.find_spec("blochsim") is None, reason="needs blochsim"
 )
@@ -108,7 +108,6 @@ WITH_BLOCHSIM = pytest.mark.skipif(
 PRESCRIBED = {
     "fse3d": "busse_maximum_angle_deg",
     "fse3d+WAVE": "busse_maximum_angle_deg",
-    "fse3d+SHUFFLING": "busse_maximum_angle_deg",
 }
 
 #: The shipped sequences whose design fits the controls of the prescribed
@@ -268,16 +267,6 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
         ("gre3d", "spsp", {"nslices": 16, "ny": 32, "excitation": "spsp"}),
         ("gre3d", "cartesian", {"nslices": 16, "ny": 32, "user40_value": 0}),
         (
-            "fse3d+SHUFFLING",
-            "shuffling",
-            {"nslices": 16, "etl": 10, "nx": 64, "ny": 32},
-        ),
-        (
-            "mprage3d+SHUFFLING",
-            "shuffling",
-            {"nslices": 32, "nx": 64, "ny": 64, "Ry": 2},
-        ),
-        (
             "gre_multiecho2d",
             "shortest",
             {"nslices": 9, "TR": TRPreset.MINIMUM, "num_echoes": 6, "ny": 48},
@@ -428,8 +417,6 @@ TOGGLED = {
     "gre_multiecho2d+BIPOLAR": ("gre_multiecho2d", {"flyback": 0}),
     "gre_multiecho3d+BIPOLAR": ("gre_multiecho3d", {"flyback": 0}),
     "gre_multiecho3d+POISSON": ("gre_multiecho3d", {"sampling": 1}),
-    "fse3d+SHUFFLING": ("fse3d", {"ordering": 1}),
-    "mprage3d+SHUFFLING": ("mprage3d", {"ordering": 1}),
 }
 
 
@@ -998,55 +985,6 @@ def test_a_placed_band_is_in_the_layout_before_the_excitation(zoo, name):
     instances = layout.instances
     uses = [instances.definitions[number].use for number in instances.definition]
     assert uses == BANDED_TRAINS[name]
-
-
-@WITH_BLOCHSIM
-def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_protocol(
-    zoo,
-):
-    shuffled = zoo["fse3d+SHUFFLING"]
-    radial = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
-
-    layout = shuffled.evaluate(SYSTEM, _protocol(shuffled)).rf_layout
-    expected = radial.evaluate(SYSTEM, _protocol(radial)).rf_layout
-
-    assert layout.instances.definition.tolist() == (
-        expected.instances.definition.tolist()
-    )
-    assert layout.instances.amplitude.tolist() == expected.instances.amplitude.tolist()
-    assert layout.period == expected.period
-
-
-@pytest.mark.parametrize(
-    ("name", "changes"),
-    [
-        pytest.param(
-            "fse3d+SHUFFLING",
-            {"nslices": 32, "etl": 10, "nx": 64, "ny": 64, "Ry": 2, "Rz": 2},
-            id="fse3d",
-            marks=WITH_BLOCHSIM,
-        ),
-        pytest.param(
-            "mprage3d+SHUFFLING",
-            {"nslices": 48, "nx": 64, "ny": 96, "Ry": 2, "Rz": 2},
-            id="mprage3d",
-        ),
-    ],
-)
-def test_an_undersampled_shuffled_scan_states_the_scan_time_of_its_draw(
-    zoo, name, changes
-):
-    plugin = zoo[name]
-    protocol = _protocol(plugin, changes)
-
-    evaluation = plugin.evaluate(SYSTEM, protocol)
-    chain = _chain(plugin.generate(SYSTEM, protocol))
-    played = sum(sequence.duration()[0] for sequence in chain)
-
-    # Every train holds the same number of views, so the draw's trains are
-    # counted without drawing it.
-    rounding = SYSTEM.block_duration_raster * sum(map(_excitations, chain))
-    assert abs(evaluation.duration - played) <= rounding + 1e-9
 
 
 #: Lists and evaluates the shipped 3D fast spin echo.
@@ -1835,17 +1773,6 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time():
 
 
 @WITH_BLOCHSIM
-def test_a_shuffled_fse3d_plays_the_busse_train_at_its_prescribed_controls():
-    shuffled = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py", {"ordering": 1})
-    assert shuffled.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
-    fitted = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
-    assert (
-        _generated_arguments(shuffled, _protocol(shuffled))["busse_optimize"] is False
-    )
-    assert _generated_arguments(fitted, _protocol(fitted))["busse_optimize"] is True
-
-
-@WITH_BLOCHSIM
 def test_busse_effective_te_selects_an_echo_and_explicit_echo_takes_precedence():
     plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     common = {
@@ -1916,7 +1843,7 @@ def test_a_centre_echo_the_busse_radial_order_cannot_play_is_refused_by_the_eval
 ):
     """The busse radial order acquires the centre of k-space at the first echo, whatever the console carries over."""
     plugin = load_sequence_plugin(
-        _plugins.SEQUENCES / f"{name}.py", options | {"ordering": 2}
+        _plugins.SEQUENCES / f"{name}.py", options | {"ordering": 1}
     )
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
 
@@ -2033,7 +1960,7 @@ def test_busse_listing_and_evaluation_import_no_torch(tmp_path):
 def test_fse_ordering_choices_keep_their_released_indices():
     from pulserver._zoo.sequences.fse3d import ORDERINGS
 
-    assert ORDERINGS == ("radial", "shuffling", "busse_radial")
+    assert ORDERINGS == ("radial", "busse_radial")
 
 
 @WITH_BLOCHSIM

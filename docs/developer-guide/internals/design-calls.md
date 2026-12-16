@@ -355,7 +355,6 @@ angles, its angles solved by inverse EPG with blochsim.
   0.1 ms (or 5 % of the echo spacing) of the prescribed train's. blochsim's
   forward EPG gives the gradients of the objective by automatic
   differentiation.
-- A shuffled scan resolves every echo, so its train keeps the prescribed angles.
 - Every train is packed: the read prephaser shares the excitation block and each
   echo's rewinders end in the next refocusing pulse's dead time, so the train
   plays as one segment. Startup pulses play without acquisition.

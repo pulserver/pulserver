@@ -92,16 +92,11 @@ OPTION_VARIANTS = {
     if choice != entry.default
 }
 
-#: The ``ordering`` option's code of a shuffled train, in ``fse3d`` and ``mprage3d``.
-SHUFFLING = 1
-
 
 def needs_blochsim(options):
     """Whether a shipped plugin loaded with ``options`` designs its refocusing trains with blochsim, and blochsim is missing."""
     return (
-        options.get("ordering") == SHUFFLING
-        or options.get("fit_controls", False)
-        or options.get("pd_target", False)
+        options.get("fit_controls", False) or options.get("pd_target", False)
     ) and importlib.util.find_spec("blochsim") is None
 
 

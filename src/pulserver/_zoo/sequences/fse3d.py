@@ -13,10 +13,7 @@ from typing import NamedTuple
 import numpy as np
 import pypulseqpp as pp
 from pypulseqpp import sequences
-from pypulseqpp.sequences.sequence.fse3D_sequence import (
-    SHUFFLE_SEED,
-    fse3d,
-)
+from pypulseqpp.sequences.sequence.fse3D_sequence import fse3d
 
 from pulserver.design import (
     Dropdown,
@@ -47,12 +44,11 @@ from pulserver.tools import (
 )
 
 #: Order of the views in the trains, by the value of the ``ordering`` option:
-#: ``"radial"``, angular wedges read centre-out at the TE echo; ``"shuffling"``,
-#: Poisson-disc views in random order for a time-resolved reconstruction; or
+#: ``"radial"``, angular wedges read centre-out at the TE echo; or
 #: ``"busse_radial"``, Busse's radial order, the centre of k-space at the first
 #: acquired echo of every train, as a CUBE-like scan plays it. Indices are
 #: released: a new choice goes last.
-ORDERINGS = ("radial", "shuffling", "busse_radial")
+ORDERINGS = ("radial", "busse_radial")
 
 
 class Fse3D(SequencePlugin):
@@ -190,7 +186,7 @@ class Fse3D(SequencePlugin):
             range_max=len(ORDERINGS) - 1,
             default=0,
             reload=True,
-            description="View order: 0 radial, 1 shuffling, 2 busse radial",
+            description="View order: 0 radial, 1 busse radial",
         ),
         # Wave-CAIPI plays sinusoidal gradients on the phase- and
         # partition-encoding axes during each readout, the calibration region
@@ -296,9 +292,8 @@ class Fse3D(SequencePlugin):
             args["esp"] = None
         args["te"] = None
         args["flip_modulation"] = "busse"
-        ordering = ORDERINGS[self.options["ordering"]]
-        args["busse_optimize"] = ordering != "shuffling"
-        args["ordering"] = ordering
+        args["busse_optimize"] = True
+        args["ordering"] = ORDERINGS[self.options["ordering"]]
         _check_centre_first(args)
         radial = {"n_dummy": 0, "ordering": "radial"}
         centre = {"ry": args["n_y"], "rz": args["n_z"], "n_acs_y": 0, "n_acs_z": 0}
@@ -329,7 +324,6 @@ class Fse3D(SequencePlugin):
             caipi_shift=args["caipi_shift"],
             partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=True,
-            sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
             train_length=args["etl"],
         )
         # The views fill whole trains; dummies and, under the wave, the
@@ -389,22 +383,17 @@ class Fse3D(SequencePlugin):
             args["esp"] = None
         args["te"] = None
         args["flip_modulation"] = "busse"
-        ordering = ORDERINGS[self.options["ordering"]]
-        args["busse_optimize"] = ordering != "shuffling"
-        args["ordering"] = ordering
+        args["busse_optimize"] = True
+        args["ordering"] = ORDERINGS[self.options["ordering"]]
         # The refocusing train is Busse's: prescribed pseudo-steady-state
         # angles from its minimum, centre and maximum angle, fitted with
-        # blochsim for a narrow point-spread function. A shuffled scan
-        # resolves every echo, so its train keeps the prescribed controls.
-        if args["busse_optimize"]:
-            # The fit runs on the CPU: the scanner host's card may be one
-            # blochsim carries no kernels for, and a train the size of a
-            # clinical protocol would cross blochsim's CUDA work threshold.
-            from blochsim.sequence import execution_device
+        # blochsim for a narrow point-spread function. The fit runs on the
+        # CPU: the scanner host's card may be one blochsim carries no kernels
+        # for, and a train the size of a clinical protocol would cross
+        # blochsim's CUDA work threshold.
+        from blochsim.sequence import execution_device
 
-            with execution_device("cpu"):
-                designed = fse3d(system, **args)
-        else:
+        with execution_device("cpu"):
             designed = fse3d(system, **args)
         # Costed under the SAR burst limits, as ENABLE_SAR_BURST_MODE declares.
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
@@ -443,16 +432,11 @@ def _trains(args, centre_echo):
         partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
         elliptical=True,
         elliptical_acs=args.get("elliptical_acs", False),
-        sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
-        seed=SHUFFLE_SEED,
         train_length=etl,
     )
     sampled = sorted({*calibrating, *imaging})
     ordering = "pclo"
-    if args["ordering"] == "shuffling":
-        ordering = "complementary"
-        centre_echo = None
-    elif args["ordering"] == "busse_radial":
+    if args["ordering"] == "busse_radial":
         ordering = "centric"
         centre_echo = None
     trains = pp.make_view_trains(
@@ -461,7 +445,6 @@ def _trains(args, centre_echo):
         etl,
         ordering,
         center_echo=centre_echo,
-        seed=SHUFFLE_SEED,
         pad=True,
     )
     startup = [None] * args["busse_startup_echoes"]

@@ -10,11 +10,7 @@ import math
 
 import pypulseqpp as pp
 from pypulseqpp import sequences
-from pypulseqpp.sequences.sequence.mprage3D_sequence import (
-    SHUFFLE_SEED,
-    Ordering,
-    mprage3d,
-)
+from pypulseqpp.sequences.sequence.mprage3D_sequence import mprage3d
 
 from pulserver.design import (
     Dropdown,
@@ -40,12 +36,6 @@ from pulserver.tools import (
     pixel_bandwidth,
     readout_bandwidth,
 )
-
-#: Order of the views in the trains, by the value of the ``ordering`` option:
-#: ``"radial"``, angular wedges of the CAIPIRINHA lattice read centre-out, or
-#: ``"shuffling"``, Poisson-disc views in random order for a time-resolved
-#: reconstruction.
-ORDERINGS = tuple(choice.value for choice in Ordering)
 
 
 class Mprage3D(SequencePlugin):
@@ -191,14 +181,6 @@ class Mprage3D(SequencePlugin):
             reload=True,
             description="Wave-CAIPI: 0 off, 1 on",
         ),
-        UserKey.USER39: TypeInInt(
-            "ordering",
-            range_min=0,
-            range_max=len(ORDERINGS) - 1,
-            default=0,
-            reload=True,
-            description="View order: 0 radial, 1 shuffling",
-        ),
         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
@@ -233,7 +215,6 @@ class Mprage3D(SequencePlugin):
         # partition's lattice without calibration fills exactly one train.
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        args["ordering"] = ORDERINGS[self.options["ordering"]]
         if args["esp"] == 0:
             args["esp"] = None
         length = math.ceil(args["n_y"] / args["ry"])
@@ -244,14 +225,12 @@ class Mprage3D(SequencePlugin):
             caipi_shift=args["caipi_shift"],
             partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=True,
-            sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
             train_length=length,
         )
         trains = math.ceil((calibrating + imaging) / length)
         references = math.ceil(calibrating / length) if self.options["wave"] else 0
         one = dict(args)
         one["n_dummy"] = 0
-        one["ordering"] = "radial"
         one["rz"] = args["n_z"]
         one["n_acs_y"] = 0
         one["n_acs_z"] = 0
@@ -307,7 +286,6 @@ class Mprage3D(SequencePlugin):
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        args["ordering"] = ORDERINGS[self.options["ordering"]]
         if args["esp"] == 0:
             args["esp"] = None
         main = mprage3d(system, **args)
@@ -329,7 +307,6 @@ _SAMPLING = (
     "caipi_shift",
     "partial_fourier_y",
     "partial_fourier_z",
-    "ordering",
 )
 
 
@@ -343,14 +320,7 @@ def _trains(args, length):
         partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
         elliptical=True,
         elliptical_acs=args.get("elliptical_acs", False),
-        sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
-        seed=SHUFFLE_SEED,
         train_length=length,
     )
     views = sorted({*calibrating, *imaging})
-    ordering = "radial"
-    if args["ordering"] == "shuffling":
-        ordering = "complementary"
-    return pp.make_view_trains(
-        views, (args["n_y"], args["n_z"]), length, ordering, seed=SHUFFLE_SEED
-    )
+    return pp.make_view_trains(views, (args["n_y"], args["n_z"]), length, "radial")

@@ -94,8 +94,7 @@ plugin. An option one plugin alone has takes one of its own entries, from
 
 | Plugin | Option | User entry | Choices |
 | --- | --- | --- | --- |
-| `fse3d` | `ordering` | `user39` | `"radial"`, angular wedges read centre-out at the TE echo; `"busse_radial"`, radius then polar angle with the k-space centre at the first acquired echo, as a CUBE-like scan reads it; or `"shuffling"`, Poisson-disc views in random order for a time-resolved reconstruction, its train at the prescribed controls |
-| `mprage3d` | `ordering` | `user39` | `"radial"`, each partition's lines centre-out, or `"shuffling"`: Poisson-disc lines in random order, for a time-resolved reconstruction |
+| `fse3d` | `ordering` | `user39` | `"radial"`, angular wedges read centre-out at the TE echo, or `"busse_radial"`, radius then polar angle with the k-space centre at the first acquired echo, as a CUBE-like scan reads it |
 | `fse3d` | Busse controls | `user14`–`user17` | Minimum angle, centre angle, startup count, acquired centre echo (`-1`: midpoint) |
 | `fse3d` | Crusher cycles | `user19` | Read-axis crusher area in cycles across one readout voxel, default 0.5 |
 | `gre3d`, `gre_multiecho3d`, `mprage3d`, `fse3d` | `wave` | `user37` | Wave-CAIPI; the calibration region is acquired first without the wave, and `pics` reconstructs the wave-encoded volume |
