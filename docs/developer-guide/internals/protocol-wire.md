@@ -3,7 +3,7 @@
 The text blocks in which the design calls and the interpreter exchange
 protocols and the RF and gradient descriptions of a protocol
 ({doc}`../../explanations/protocol`). The
-grammar is implemented in {doc}`pulserver.protocol <../../api/protocol>` for the host and in
+grammar is implemented by the functions of {doc}`Wire blocks <../../api/host>` for the host and in
 `pulseg_protocol.h` for the interpreter.
 
 (rf-layout)=
@@ -108,8 +108,8 @@ The wire carries the same protocol as integer microseconds, values in the
 entry's UI unit and, for a choice, the index of the chosen option.
 {meth}`~pulserver.design.Protocol.from_wire` and
 {meth}`~pulserver.design.Protocol.to_wire` are the only conversions between
-the two, and the formatting and parsing functions of
-{doc}`pulserver.protocol <../../api/protocol>` are the only conversions between keys and values and
+the two, and the functions of
+{doc}`Wire blocks <../../api/host>` are the only conversions between keys and values and
 the text of a block. A value block that names no option of a choice is refused
 when it is parsed, and a request that names none is invalid when it is given
 to {meth}`~pulserver.design.SequencePlugin.validate` as a mapping.
