@@ -330,7 +330,7 @@ print("same .seq as the shipped gre2d:", file_bytes(seq) == file_bytes(shipped))
 #
 # The class below holds the shipped ``gre2d`` entries for the arguments of our
 # function.
-from pulserver.design import Float, SequencePlugin, Int
+from pulserver.design import Float, Int, SequencePlugin
 from pulserver.protocol import (
     ImagingMode,
     TEPreset,
