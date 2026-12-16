@@ -104,14 +104,10 @@ def _heaviest(sequence: pp.Sequence) -> GradShape:
 class GradRepetition:
     """A subsequence's heaviest repetition and the period it repeats at.
 
-    A period plays ``groups`` alike groups, each ``copies`` copies of
-    ``shape`` back to back and then no gradient until its share of the
-    period ends, such as the shots of a volume each closed by its own wait.
-    A scanner costs one group over ``period / groups``, as if it played
-    without end. The period of the repetition named ``main`` is the
-    protocol's TR, which a scanner can raise where it does not fit; any other
-    period is the design's own, such as a prescan's, which the design limits
-    it is made under set.
+    A period plays ``groups`` alike groups, each ``copies`` copies of ``shape``
+    back to back and then no gradient until its share of the period ends, such
+    as the shots of a volume each closed by its own wait. A scanner costs one
+    group over ``period / groups``, as if it played without end.
 
     Attributes
     ----------
@@ -131,6 +127,13 @@ class GradRepetition:
     ValueError
         If the name is not a token, ``copies`` or ``groups`` is below one, or
         the period is shorter than the copies of every group.
+
+    Notes
+    -----
+    - The period of the repetition named ``main`` is the protocol's TR, which a
+      scanner can raise where it does not fit.
+    - Any other period is the design's own, such as a prescan's, which the
+      design limits it is made under set.
 
     Examples
     --------

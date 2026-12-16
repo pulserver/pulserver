@@ -404,7 +404,7 @@ class UIParam:
         Returns
         -------
         tuple[``FloatKey``, ...]
-            ``exsat<n>_normal_x``, ``_y`` and ``_z``.
+            ``exsat<n>_normal_x``, ``exsat<n>_normal_y`` and ``exsat<n>_normal_z``.
 
         Raises
         ------

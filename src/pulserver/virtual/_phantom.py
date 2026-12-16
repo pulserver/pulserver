@@ -111,16 +111,11 @@ class Ellipse:
 class Phantom:
     """Ellipses whose signals add, received by one coil or several.
 
-    The ellipses and the sensitivities are stated along the phantom's own
-    axes, which ``rotation`` and ``position`` place in the physical frame:
-    the phantom's point r lies at ``rotation @ r + position``, and its coils
-    are placed with it. They stay there while a
-    :class:`~pulserver.virtual.RigidMotion` moves the phantom during a scan.
-    With ``coils`` above one, coil c's sensitivity is
-    ``1 + depth cos(2 pi q_c.r)``, where ``q_c`` has magnitude
-    ``1 / period`` and points at ``2 pi c / coils`` from x towards y, so each
-    coil's k-space is the object's, and two copies shifted by ``q_c``: every
-    coil is analytic.
+    The ellipses and the sensitivities are stated along the phantom's own axes,
+    which ``rotation`` and ``position`` place in the physical frame: the phantom's
+    point r lies at ``rotation @ r + position``, and its coils are placed with it.
+    The coils stay there while a :class:`~pulserver.virtual.RigidMotion` moves the
+    phantom during a scan.
 
     Parameters
     ----------
@@ -142,6 +137,13 @@ class Phantom:
     ------
     ValueError
         If ``coils`` is below one.
+
+    Notes
+    -----
+    - With ``coils`` above one, coil c's sensitivity is
+      ``1 + depth cos(2 pi q_c.r)``, where ``q_c`` has magnitude ``1 / period`` and
+      points at ``2 pi c / coils`` from x towards y, so each coil's k-space is the
+      object's, and two copies shifted by ``q_c``: every coil is analytic.
 
     Examples
     --------

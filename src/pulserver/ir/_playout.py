@@ -48,19 +48,12 @@ def playout(
 ) -> dict[str, Any]:
     """Play the cache beside a sequence file as a segmented playout plays it, recording both stages.
 
-    The stages are the C library's, ``pulseg_playout_prepare`` and
-    ``pulseg_playout_scan``, over a backend that plays nothing: it keeps what
-    the first stage prepares at each segment position, a model of the
-    waveform memory the waves are loaded into, and the registers the scan
-    loop sets on each block, with the samples its wave reads from that
-    memory when it is set. The waves are held as :func:`plan_waves` lays
-    them out for ``budget``, or, without one, as the cache lays them out.
-
-    With ``prescan``, the scan loop plays that receive-gain calibration
-    instead. It waits for no trigger, drives no digital output, plays at
-    zero every gradient whose amplitude varies across repetitions, and plays
-    an RF pulse whose frequency offset varies across repetitions at their
-    mean, ``rf_freq_mean_hz`` of :func:`played_blocks`.
+    The stages are the C library's ``pulseg_playout_prepare`` and
+    ``pulseg_playout_scan``, over a backend that plays nothing and records what
+    each stage sets: at each segment position, what the first stage prepares in a
+    model of the waveform memory, and the registers the scan loop sets on each
+    block. The waves are held as :func:`plan_waves` lays them out for ``budget``,
+    or, without one, as the cache lays them out.
 
     Parameters
     ----------
@@ -141,6 +134,14 @@ def playout(
       it;
     - ``rf_shims``: per subsequence, each RF shim's complex channel
       weights, which a block's ``rf_shim`` indexes.
+
+    - Each register set on a block is recorded with the samples its wave reads from
+      the waveform memory when it is set.
+    - With ``prescan``, the scan loop plays the receive-gain calibration instead.
+      It waits for no trigger, drives no digital output, plays at zero every
+      gradient whose amplitude varies across repetitions, and plays an RF pulse
+      whose frequency offset varies across repetitions at their mean,
+      ``rf_freq_mean_hz`` of :func:`played_blocks`.
 
     Examples
     --------

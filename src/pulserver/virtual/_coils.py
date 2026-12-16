@@ -71,24 +71,13 @@ class _Grid(NamedTuple):
 class Coil:
     """The transmit and receive RF coils of an exam, fixed in the physical frame.
 
-    ``name`` is ``transmit/receive``, or one coil's name where it does both.
-    Each side is a coil model and the number of its channels the coil takes,
-    or the file of the coil's field maps ``coils`` reads; a side without
-    either is one channel of unit sensitivity everywhere, as a body coil is
-    taken to be. A model is BART's ``HEAD_2D_8CH`` or ``HEAD_3D_64CH``, of
-    which the coil takes the first channels, as ``phantom -S`` selects them,
-    or ``HELMET``, an array of that many loops close about the head. A
-    model is sampled on first use over ``MODEL_FOV`` along the physical
-    axes and interpolated linearly; ``HEAD_2D_8CH`` is constant along z.
-
-    Receive sensitivities are scaled to a root sum of squares of 1 at the
-    isocentre, and transmit sensitivities so that the :attr:`default_shim`
-    plays a pulse at its nominal amplitude at the isocentre. Its weights have a
-    root sum of squares of 1, so the channels driven by it carry together the
-    power of one channel at that amplitude, as an RF shim of the same
-    normalisation does. A model's
-    transmit sensitivities are the complex conjugates of its receive
-    sensitivities, the quasi-static limit of reciprocity.
+    ``name`` is ``transmit/receive``, or one coil's name where it does both. Each
+    side is a coil model and the number of its channels the coil takes, or the
+    file of the coil's field maps ``coils`` reads; a side without either is one
+    channel of unit sensitivity everywhere, as a body coil is taken to be. Receive
+    sensitivities are scaled to a root sum of squares of 1 at the isocentre, and
+    transmit sensitivities so that the :attr:`default_shim` plays a pulse at its
+    nominal amplitude at the isocentre.
 
     Parameters
     ----------
@@ -99,6 +88,19 @@ class Coil:
         side.
     receive_model : tuple[str, int] | Path, default=None
         The same for the receive side.
+
+    Notes
+    -----
+    - A model is BART's ``HEAD_2D_8CH`` or ``HEAD_3D_64CH``, of which the coil
+      takes the first channels, as ``phantom -S`` selects them, or ``HELMET``, an
+      array of that many loops close about the head. A model is sampled on first
+      use over ``MODEL_FOV`` along the physical axes and interpolated linearly;
+      ``HEAD_2D_8CH`` is constant along z.
+    - The weights of ``default_shim`` have a root sum of squares of 1, so the
+      channels driven by it carry together the power of one channel at that
+      amplitude, as an RF shim of the same normalisation does.
+    - A model's transmit sensitivities are the complex conjugates of its receive
+      sensitivities, the quasi-static limit of reciprocity.
 
     Examples
     --------

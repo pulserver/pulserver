@@ -325,25 +325,12 @@ def _off(header: Any, name: str, argument: str) -> str:
 class Corrections:
     """The corrections a shipped reconstruction makes to the images of one stream.
 
-    In order:
-
-    1. the Fermi filter of the k-space of each complex image the solve returns
-       (``fermi_filtered``), history ``FERMI``;
-    2. gradient nonlinearity correction (``gradient_unwarped``), history
-       ``GRADUNWARP``, where the header states the coil's table;
-    3. the division of the magnitude images by the receive field
-       (``IntensityCorrection``), history ``N4``; real, imaginary and
-       phase images are sent as reconstructed.
-
-    The header's recon parameter ``KSpaceFilter``, ``GradientUnwarp`` or
-    ``IntensityCorrection`` turns its step off where it is 0 or one of the
-    off words of ``SWITCH_WORDS``, and on where it is any other number or
-    an on word; where the header states none, or a value of neither kind, the
-    argument decides.
-    Which steps are on, and why any is off, is logged when the stream starts;
-    each step is logged when it runs, at ``INFO`` for the first image of the
-    stream and at ``DEBUG`` after. A step that fails leaves the image as it
-    is, and the log says why. Make one per stream.
+    In order: the Fermi filter of the k-space of each complex image the solve
+    returns (``fermi_filtered``, history ``FERMI``); gradient nonlinearity
+    correction where the header states the coil's table (``gradient_unwarped``,
+    history ``GRADUNWARP``); and the division of the magnitude images by the
+    receive field (``IntensityCorrection``, history ``N4``). Real, imaginary and
+    phase images are sent as reconstructed. Make one per stream.
 
     Parameters
     ----------
@@ -351,6 +338,18 @@ class Corrections:
         The stream's header.
     kspace_filter, gradient_unwarp, intensity_correction : bool, default=True
         Each step where the header states no recon parameter for it.
+
+    Notes
+    -----
+    - The header's recon parameter ``KSpaceFilter``, ``GradientUnwarp`` or
+      ``IntensityCorrection`` turns its step off where it is 0 or one of the off
+      words of ``SWITCH_WORDS``, and on where it is any other number or an on
+      word; where the header states none, or a value of neither kind, the argument
+      decides.
+    - Which steps are on, and why any is off, is logged when the stream starts;
+      each step is logged when it runs, at ``INFO`` for the first image of the
+      stream and at ``DEBUG`` after. A step that fails leaves the image as it is,
+      and the log says why.
 
     Examples
     --------

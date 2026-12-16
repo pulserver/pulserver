@@ -13,12 +13,30 @@ _FLAGS = {"true": True, "false": False}
 def read_vendor(path: Path | str) -> tuple[VendorProfile, Grouping]:
     """Read a vendor file into the profile and grouping a conversion takes.
 
-    The file holds a ``[Grouping]`` and a ``[VendorProfile]`` block, each
-    closed by its ``[... End]`` line, with one ``name: value`` line per field
-    and every field stated; blank lines and lines starting with ``#`` are
-    skipped. A grouping field is a number or ``true``/``false``; a profile
-    field is a ``Format`` name and the SI value of one integer step,
-    ``0`` for a float::
+    The file holds a ``[Grouping]`` and a ``[VendorProfile]`` block, each closed
+    by its ``[... End]`` line, with one ``name: value`` line per field and every
+    field stated; blank lines and lines starting with ``#`` are skipped. A
+    grouping field is a number or ``true``/``false``; a profile field is a
+    ``Format`` name and the SI value of one integer step, ``0`` for a float.
+
+    Parameters
+    ----------
+    path : Path | str
+        The vendor file.
+
+    Returns
+    -------
+    tuple of (VendorProfile, Grouping)
+
+    Raises
+    ------
+    ValueError
+        If the file states anything else, leaves a field out, or states one
+        twice: nothing falls back to a default.
+
+    Notes
+    -----
+    File layout::
 
         [Grouping]
         boundary_gradient_hz_per_m: 100
@@ -35,21 +53,6 @@ def read_vendor(path: Path | str) -> tuple[VendorProfile, Grouping]:
         rf_phase: float32 0
         rf_frequency: float32 0
         [VendorProfile End]
-
-    Parameters
-    ----------
-    path : Path | str
-        The vendor file.
-
-    Returns
-    -------
-    tuple of (VendorProfile, Grouping)
-
-    Raises
-    ------
-    ValueError
-        If the file states anything else, leaves a field out, or states one
-        twice: nothing falls back to a default.
 
     Examples
     --------

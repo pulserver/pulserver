@@ -23,13 +23,8 @@ def design_clear_of_forbidden_bands(
 
     Applies where ``args["tr"]`` is ``None`` (the shortest TR) and the system
     carries ``forbidden_bands``, the mechanical resonances of the gradient
-    coil. The main sequence's first blocks, repeated over two resonance
-    windows, are checked as the validation's resonance check reads them,
-    against every band on every axis, so the result holds under any
-    prescription rotation. A band they drive moves the fundamental ``1 / TR``
-    below it, and the design is made again at that TR, rounded up to the
-    block raster, at most three times. A prescribed TR is designed as given
-    and left to the validation's resonance check.
+    coil. A prescribed TR is designed as given and left to the validation's
+    resonance check.
 
     Parameters
     ----------
@@ -45,6 +40,14 @@ def design_clear_of_forbidden_bands(
     -------
     pypulseqpp.Sequence or list of pypulseqpp.Sequence
         What ``app`` returns.
+
+    Notes
+    -----
+    - The main sequence's first blocks, repeated over two resonance windows, are
+      checked as the validation's resonance check reads them, against every band
+      on every axis, so the result holds under any prescription rotation. A band
+      they drive moves the fundamental ``1 / TR`` below it, and the design is made
+      again at that TR, rounded up to the block raster, at most three times.
 
     Examples
     --------

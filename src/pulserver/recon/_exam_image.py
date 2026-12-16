@@ -27,17 +27,12 @@ _GEOMETRY = (
 class ExamImage:
     """An image measured by one series and read by later series of the exam.
 
-    A calibration series stores a map with the geometry it was measured on,
-    as ``context.b1_map = ExamImage.from_unit(b1, context, data)``, and a
-    later series reads it resampled onto its own grid with
+    A calibration series stores a map with the geometry it was measured on, as
+    ``context.b1_map = ExamImage.from_unit(b1, context, data)``, and a later
+    series reads it resampled onto its own grid with
     ``context.b1_map.resample_to_unit(context, data)``, and a design plugin onto a
-    prescription with :meth:`resample`. The resampling uses the two
-    geometries alone, no registration: :func:`bartorch.tools.reslice`.
-
-    ``geometry`` is given as the fields of an MRD ``ImageHeader``: ``position``
-    (mm, the centre of voxel ``n // 2`` along each axis), ``read_dir``,
-    ``phase_dir``, ``slice_dir``, ``field_of_view`` (mm; read, phase, slice)
-    and ``matrix_size`` (read, phase, slice).
+    prescription with :meth:`resample`. The resampling uses the two geometries
+    alone, no registration: :func:`bartorch.tools.reslice`.
 
     Attributes
     ----------
@@ -49,6 +44,13 @@ class ExamImage:
     geometry : dict or tuple of dict
         Where ``data`` lies, as MRD ``ImageHeader`` fields: one dict for the
         volume, or a tuple of one per plane along ``z`` for a stack of slices.
+
+    Notes
+    -----
+    - ``geometry`` is given as the fields of an MRD ``ImageHeader``: ``position``
+      (mm, the centre of voxel ``n // 2`` along each axis), ``read_dir``,
+      ``phase_dir``, ``slice_dir``, ``field_of_view`` (mm; read, phase, slice) and
+      ``matrix_size`` (read, phase, slice).
 
     Examples
     --------

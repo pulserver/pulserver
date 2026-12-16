@@ -90,21 +90,9 @@ class Evaluation:
 
     The defaults of ``duration``, ``rf_layout``, ``grad_layout``, ``sequence``,
     ``echo_spacing``, ``pixel_bandwidth``, ``frame_time`` and ``periods`` state
-    no estimate and are not invalid.
-
-    Every control of ``rf_layout`` must be an entry of
-    :attr:`SequencePlugin.protocol` whose value in ``protocol`` is positive,
-    and a ``grad_layout`` period whose control is the TR must be the TR of
-    ``protocol``, or the protocol is invalid. An empty ``grad_layout`` leaves
-    the gradient heating to the check of the stored design.
-
-    ``sequence`` holds the repetitions or the echo train with the largest
-    gradients of the scan, such as the views at the edges of k-space, so that
-    what is read on it bounds what the scan plays. The design service checks
-    nerve stimulation and slew rate on it before the scan is designed and
-    lowers the slew rate the protocol is designed under where they exceed
-    their limits, so that the console shows what will play. Without it, the
-    slew rate is lowered only when the generated design fails the check.
+    no estimate and are not invalid. ``sequence`` holds the repetitions or the
+    echo train with the largest gradients of the scan, such as the views at the
+    edges of k-space, so that what is read on it bounds what the scan plays.
 
     Attributes
     ----------
@@ -137,6 +125,20 @@ class Evaluation:
     periods
         The periods of the design a scanner may lengthen
         (:class:`DesignPeriod`), each at most once by name.
+
+    Notes
+    -----
+    - Every control of ``rf_layout`` must be an entry of
+      :attr:`SequencePlugin.protocol` whose value in ``protocol`` is positive,
+      and a ``grad_layout`` period whose control is the TR must be the TR of
+      ``protocol``, or the protocol is invalid.
+    - An empty ``grad_layout`` leaves the gradient heating to the check of the
+      stored design.
+    - The design service checks nerve stimulation and slew rate on ``sequence``
+      before the scan is designed and lowers the slew rate the protocol is
+      designed under where they exceed their limits, so that the console shows
+      what will play. Without ``sequence``, the slew rate is lowered only when
+      the generated design fails the check.
 
     Examples
     --------
@@ -240,30 +242,11 @@ class SequencePlugin:
 
     A subclass states :attr:`protocol`, the entries the operator edits, and
     implements :meth:`~pulserver.design.SequencePlugin.generate`, which calls the
-    sequence function. Entries a request omits keep their ``default``. Times
-    travel as integer
-    microseconds and other floats to six significant digits, the precision of a
-    float32 parameter, so a reply stored in scanner parameters and sent back
-    evaluates to itself.
-
-    :meth:`~pulserver.design.SequencePlugin.validate` evaluates a request with :meth:`~pulserver.design.SequencePlugin.evaluate`, and
-    :meth:`~pulserver.design.SequencePlugin.design` generates and writes it with :meth:`~pulserver.design.SequencePlugin.generate`. A subclass
-    overrides the hooks :meth:`~pulserver.design.SequencePlugin.evaluate` and :meth:`~pulserver.design.SequencePlugin.generate`, and does not
-    override :meth:`~pulserver.design.SequencePlugin.validate` or :meth:`~pulserver.design.SequencePlugin.design`.
-
-    A plain string naming a ``protocol`` entry is stored as its member. An
-    entry that binds an argument states its ``default``. A user entry
-    (``UserKey``) is a :class:`~pulserver.design.TypeInFloat` or
-    :class:`~pulserver.design.TypeInInt` with a ``description``, which the
-    console shows as its name. A :class:`~pulserver.design.TypeInInt` with
-    ``reload`` is an option: :meth:`protocol_entries` receives its value and
-    returns the entries the plugin lists with it.
-
-    By default the design service lowers the slew rate a design exceeding the
-    nerve-stimulation or slew-rate limit is made under and designs it again.
-    A strict plugin's design is never adjusted, and each file it writes sets
-    the ``StrictLimits`` definition; a design whose sequence sets
-    ``StrictLimits`` itself is held strictly too.
+    sequence function. It may override the hooks
+    :meth:`~pulserver.design.SequencePlugin.evaluate` and ``generate``, and does
+    not override :meth:`~pulserver.design.SequencePlugin.validate` or
+    :meth:`~pulserver.design.SequencePlugin.design`. Entries a request omits keep
+    their ``default``.
 
     Attributes
     ----------
@@ -287,6 +270,26 @@ class SequencePlugin:
         entries, which pulserver applies itself, or with a user entry that is
         not a type-in entry with a description, or with an entry that binds
         an argument and states no ``default``.
+
+    Notes
+    -----
+    - ``validate`` evaluates a request with ``evaluate``; ``design`` generates and
+      writes it with ``generate``.
+    - Times travel as integer microseconds and other floats to six significant
+      digits, the precision of a float32 parameter, so a reply stored in scanner
+      parameters and sent back evaluates to itself.
+    - A plain string naming a ``protocol`` entry is stored as its member. An entry
+      that binds an argument states its ``default``. A user entry (``UserKey``) is
+      a :class:`~pulserver.design.TypeInFloat` or
+      :class:`~pulserver.design.TypeInInt` with a ``description``, which the
+      console shows as its name. A ``TypeInInt`` with ``reload`` is an option:
+      :meth:`protocol_entries` receives its value and returns the entries the
+      plugin lists with it.
+    - By default the design service lowers the slew rate a design exceeding the
+      nerve-stimulation or slew-rate limit is made under and designs it again. A
+      strict plugin's design is never adjusted, and each file it writes sets the
+      ``StrictLimits`` definition; a design whose sequence sets ``StrictLimits``
+      itself is held strictly too.
 
     Examples
     --------
@@ -457,16 +460,9 @@ class SequencePlugin:
         The hook a subclass overrides to check a protocol and to state what the
         console shows with it. Returning ``None`` is returning
         ``Evaluation(protocol)``. An exception makes the protocol invalid, as
-        :meth:`~pulserver.design.SequencePlugin.validate` describes.
-
-        The default accepts the protocol unchanged with no scan time estimate,
-        and does not call the sequence function.
-
-        A console waits for each evaluation, so an override is a simplified
-        design: it states the scan time exactly, an upper bound of the RF
-        and a repetition whose gradients stand for the scan's, and leaves to
-        :meth:`~pulserver.design.SequencePlugin.generate` what takes a solve, an optimization or the whole
-        scan.
+        :meth:`~pulserver.design.SequencePlugin.validate` describes. The default
+        accepts the protocol unchanged with no scan time estimate, and does not call
+        the sequence function.
 
         Parameters
         ----------
@@ -479,6 +475,14 @@ class SequencePlugin:
         -------
         Evaluation or None
             The protocol to show back, the scan time and a note.
+
+        Notes
+        -----
+        - A console waits for each evaluation, so an override is a simplified design:
+          it states the scan time exactly, an upper bound of the RF and a repetition
+          whose gradients stand for the scan's, and leaves to
+          :meth:`~pulserver.design.SequencePlugin.generate` what takes a solve, an
+          optimization or the whole scan.
 
         Examples
         --------
@@ -554,30 +558,11 @@ class SequencePlugin:
         """Return the validation of a request, as the wire carries it.
 
         The request is in wire values, completed with the initial values of the
-        entries it omits. It is converted to a :class:`Protocol`, its
-        prescription rotation is checked to be orthonormal, and :meth:`~pulserver.design.SequencePlugin.evaluate`
-        runs; nothing is generated. This is the one boundary between a request
-        and the code of a plugin.
-
-        A valid reply carries the evaluated protocol, the duration of the
-        evaluation times the protocol's averages (``nex``), ``None`` where it
-        is ``0.0``, its note, its RF layout,
-        ``None`` where it states none or plays no RF, and its gradient
-        layout, ``None`` where it states none. An exception raised by
-        any of these steps makes the reply invalid, carrying the request, and
-        is logged with its traceback. A control of the RF layout that is not an
-        entry of :attr:`protocol`, or whose value in the evaluated protocol is
-        not positive, is a ``ValueError`` naming it, and so is a period of the
-        gradient layout that follows a TR :attr:`protocol` does not declare or
-        is not the evaluated TR. ``ValueError`` and
-        ``AssertionError``, which pypulseqpp and PyPulseq raise for a protocol
-        they cannot realize, are logged at WARNING and the message is the
-        reply's ``info``. Any other exception is logged at ERROR, and the
-        ``info`` is ``"<ExceptionType> in <Plugin>.evaluate"``.
-
-        ``exam``, the directory of the current exam's cache, is passed to
-        :meth:`~pulserver.design.SequencePlugin.evaluate` as its ``exam`` argument where it takes one, and read
-        with :func:`load_exam`.
+        entries it omits. It is converted to a :class:`Protocol`, its prescription
+        rotation is checked to be orthonormal, and
+        :meth:`~pulserver.design.SequencePlugin.evaluate` runs; nothing is generated.
+        ``exam``, the directory of the current exam's cache, is passed to ``evaluate``
+        as its ``exam`` argument where it takes one, and read with :func:`load_exam`.
 
         Parameters
         ----------
@@ -600,6 +585,23 @@ class SequencePlugin:
             If the declared entries are inconsistent with the sequence function, as
             :meth:`listing` reports; this is a defect of the plugin and not of
             the request.
+
+        Notes
+        -----
+        - A valid reply carries the evaluated protocol, the duration of the evaluation
+          times the protocol's averages (``nex``), ``None`` where it is ``0.0``, its
+          note, its RF layout, ``None`` where it states none or plays no RF, and its
+          gradient layout, ``None`` where it states none.
+        - An exception raised by any of these steps makes the reply invalid, carrying
+          the request, and is logged with its traceback.
+        - A control of the RF layout that is not an entry of :attr:`protocol`, or whose
+          value in the evaluated protocol is not positive, is a ``ValueError`` naming
+          it, and so is a period of the gradient layout that follows a TR
+          :attr:`protocol` does not declare or is not the evaluated TR.
+        - ``ValueError`` and ``AssertionError``, which pypulseqpp and PyPulseq raise
+          for a protocol they cannot realize, are logged at WARNING and the message is
+          the reply's ``info``. Any other exception is logged at ERROR, and the
+          ``info`` is ``"<ExceptionType> in <Plugin>.evaluate"``.
 
         Examples
         --------
@@ -631,25 +633,12 @@ class SequencePlugin:
     ) -> tuple[Validation, list[str]]:
         """Write the sequence of a request into ``directory`` as signed binary Pulseq.
 
-        The request is evaluated as in :meth:`~pulserver.design.SequencePlugin.validate`, :meth:`~pulserver.design.SequencePlugin.generate`
-        builds the sequence of the requested protocol, and each sequence is
-        written into ``directory``, which must exist. The request is designed
-        as it stands: a request that evaluates to other values is designed
-        from the values it was given, so a design that is a function of the
-        evaluated protocol is made from ``validate(...).values``.
-
-        The main sequence, the last of a chain, is played as many times as
-        the protocol's averages (``nex``) ask, written into its block table
-        after it is deduplicated (:meth:`pypulseqpp.Sequence.expand_repeats`),
-        each repetition past the first numbered by ``AVG``; one average writes
-        it as designed.
-
-        The first file is ``sequence.seq``. Each later file of a chain is
-        ``sequence_prescan<n>.seq``, ``n`` counting from 2, or
-        ``sequence_main.seq`` for the last, and each file names the next as its
-        ``NextSequence`` definition, so the chain is one scan. ``exam`` is
-        passed to :meth:`~pulserver.design.SequencePlugin.evaluate` and :meth:`~pulserver.design.SequencePlugin.generate` as :meth:`~pulserver.design.SequencePlugin.validate`
-        passes it.
+        The request is evaluated as in :meth:`~pulserver.design.SequencePlugin.validate`,
+        :meth:`~pulserver.design.SequencePlugin.generate` builds the sequence of the
+        requested protocol, and each sequence is written into ``directory``, which
+        must exist. The request is designed as it stands, so a design that is a
+        function of the evaluated protocol is made from ``validate(...).values``.
+        ``exam`` is passed to ``evaluate`` and ``generate`` as ``validate`` passes it.
 
         Parameters
         ----------
@@ -674,6 +663,17 @@ class SequencePlugin:
         ------
         TypeError
             If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of them.
+
+        Notes
+        -----
+        - The main sequence, the last of a chain, is played as many times as the
+          protocol's averages (``nex``) ask, written into its block table after it is
+          deduplicated (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition
+          past the first numbered by ``AVG``; one average writes it as designed.
+        - The first file is ``sequence.seq``. Each later file of a chain is
+          ``sequence_prescan<n>.seq``, ``n`` counting from 2, or ``sequence_main.seq``
+          for the last, and each file names the next as its ``NextSequence``
+          definition, so the chain is one scan.
 
         Examples
         --------

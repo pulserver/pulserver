@@ -82,24 +82,11 @@ from ._units import UnitKey, _Closure, _FlagClosure, unit_key
 class ReconResult:
     """A reconstructed image array, packaged by the runtime as an MRD image or DICOM.
 
-    The runtime builds the image header, so a plugin builds none. The field of
-    view and matrix are those of the unit's own encoding space; position,
-    orientation, table position and physiology time stamps are those of
-    ``reference``; the acquisition time stamp is the earliest of the unit's
-    imaging acquisitions. Plugins may return ``ismrmrd.Image`` objects instead.
-    A ``(z, y, x)`` ``data`` array becomes one image per partition, each
-    stating the smallest and largest value of the array, of its magnitude when
-    complex, in its meta attributes ``ArrayMinimum`` and ``ArrayMaximum``. An
-    RGB result is a ``(y, x, 3)`` array of values from 0 to 255, such as
-    ``figure_rgb`` draws, and becomes a DICOM secondary capture. In a DICOM
-    image ``RescaleSlope`` and ``RescaleIntercept`` state the mapping
-    ``value = stored * slope + intercept`` of its stored integers.
-
-    The MRD image holds the values of ``data`` unchanged, in ``float32`` for
-    real floating-point data and ``complex64`` for complex data; wider types are
-    downcast and integer types are kept. Integers are made only where DICOM is
-    written, from the floating-point values, by one rescale mapping per
-    ``series_index``.
+    The runtime builds the image header, so a plugin builds none; plugins may
+    return ``ismrmrd.Image`` objects instead. The field of view and matrix are
+    those of the unit's own encoding space; position, orientation, table position
+    and physiology time stamps are those of ``reference``; the acquisition time
+    stamp is the earliest of the unit's imaging acquisitions.
 
     Parameters
     ----------
@@ -119,6 +106,21 @@ class ReconResult:
         MRD meta attributes, merged over the runtime's defaults.
     dicom
         Convert the image to DICOM before sending it.
+
+    Notes
+    -----
+    - A ``(z, y, x)`` ``data`` array becomes one image per partition, each stating
+      the smallest and largest value of the array, of its magnitude when complex,
+      in its meta attributes ``ArrayMinimum`` and ``ArrayMaximum``.
+    - An RGB result is a ``(y, x, 3)`` array of values from 0 to 255, such as
+      ``figure_rgb`` draws, and becomes a DICOM secondary capture. In a DICOM image
+      ``RescaleSlope`` and ``RescaleIntercept`` state the mapping
+      ``value = stored * slope + intercept`` of its stored integers.
+    - The MRD image holds the values of ``data`` unchanged, in ``float32`` for real
+      floating-point data and ``complex64`` for complex data; wider types are
+      downcast and integer types are kept. Integers are made only where DICOM is
+      written, from the floating-point values, by one rescale mapping per
+      ``series_index``.
 
     Examples
     --------
@@ -184,16 +186,10 @@ class ExamCache(MutableMapping[Hashable, Any]):
     A value is disposed when replaced by another object, deleted, cleared, or
     when the cache closes: through the ``cleanup`` stored with it, else its
     ``close()`` method when it has one. Disposal errors are logged, not raised.
-    Reads and writes after :meth:`~pulserver.recon.ExamCache.close` raise ``RuntimeError``.
-
-    With a ``directory``, every value stored is also written there with
-    pickle, and a key this cache does not hold is read from there, so the
-    caches of one exam in different processes share their values. A value
-    read back is a copy, without the ``cleanup`` stored with it; a key or value
-    that cannot be pickled is held by this cache alone. Closing leaves the
-    directory as it is. Its files are unpickled, so only the processes
-    sharing the exam may write to it; the proxy creates it under a directory
-    only its own user can open.
+    Reads and writes after :meth:`~pulserver.recon.ExamCache.close` raise
+    ``RuntimeError``. With a ``directory``, every value stored is also written
+    there with pickle, and a key this cache does not hold is read from there, so
+    the caches of one exam in different processes share their values.
 
     Parameters
     ----------
@@ -202,6 +198,15 @@ class ExamCache(MutableMapping[Hashable, Any]):
     directory : Path | str, default=None
         Directory the exam's caches share; ``None`` holds values in memory
         only.
+
+    Notes
+    -----
+    - A value read back from the directory is a copy, without the ``cleanup``
+      stored with it; a key or value that cannot be pickled is held by this cache
+      alone. Closing leaves the directory as it is.
+    - The directory's files are unpickled, so only the processes sharing the exam
+      may write to it; the proxy creates it under a directory only its own user can
+      open.
 
     Examples
     --------
@@ -528,28 +533,12 @@ class ReconContext:
     """Scan context passed to every hook of a plugin.
 
     The maps the series of an exam share are attributes of the context: a hook
-    reads ``b0_map``, ``b1_map`` and ``coil_sensitivities`` from it
-    and assigns to them what it measures, and a later series of the exam reads
-    what was assigned, whichever proxy reconstructs it. Each is ``None`` until
-    some series of the exam has measured it.
-
-    Those three names are the whole vocabulary, so a misspelt one raises
-    instead of being stored where nothing looks for it. A plugin carrying an
-    artifact of its own puts it in :attr:`~pulserver.recon.ReconContext.exam` under a key it chooses.
-
-    The calibration helpers keep the state of one stream on the context, empty
-    when the stream starts and not shared with other series. :attr:`coil_maps`
-    maps a slice counter to the ``CoilSensitivities`` the stream holds for
-    it, and ``(slice, set)`` to those estimated from calibration readouts of a
-    later set, such as a FLEET calibration's reversed phase encode;
-    :attr:`noise` is the prewhitening a :class:`Prewhiten` applies,
-    :attr:`coil_compressions` the bases a :class:`CoilCompression` holds by
-    slice location and :attr:`coil_compression` the one it applied last; the
-    noise and the applied basis are ``None`` until the stream has them. A
-    hook may assign them.
-
-    The scan context itself does not change once built: assigning to
-    :attr:`header`, :attr:`~pulserver.recon.ReconContext.exam`, :attr:`config` or :attr:`device` raises.
+    reads ``b0_map``, ``b1_map`` and ``coil_sensitivities`` from it and assigns to
+    them what it measures, and a later series of the exam reads what was assigned,
+    whichever proxy reconstructs it. Each is ``None`` until some series of the
+    exam has measured it. Those three names are the whole vocabulary, so a
+    misspelt one raises. A plugin carrying an artifact of its own puts it in
+    :attr:`~pulserver.recon.ReconContext.exam` under a key it chooses.
 
     Parameters
     ----------
@@ -563,6 +552,21 @@ class ReconContext:
     device
         The GPU the proxy gave this series, as a torch device such as
         ``"cuda:0"``; ``None`` on the host, and offline.
+
+    Notes
+    -----
+    - The calibration helpers keep the state of one stream on the context, empty
+      when the stream starts and not shared with other series. :attr:`coil_maps`
+      maps a slice counter to the ``CoilSensitivities`` the stream holds for it,
+      and ``(slice, set)`` to those estimated from calibration readouts of a later
+      set, such as a FLEET calibration's reversed phase encode; :attr:`noise` is
+      the prewhitening a :class:`Prewhiten` applies, :attr:`coil_compressions` the
+      bases a :class:`CoilCompression` holds by slice location and
+      :attr:`coil_compression` the one it applied last; the noise and the applied
+      basis are ``None`` until the stream has them. A hook may assign them.
+    - The scan context itself does not change once built: assigning to
+      :attr:`header`, :attr:`~pulserver.recon.ReconContext.exam`, :attr:`config`
+      or :attr:`device` raises.
 
     Examples
     --------
@@ -708,23 +712,25 @@ class ReconContext:
 class Gadget(ABC):
     """One per-acquisition step of a plugin's ``gadgets``.
 
-    A gadget keeps what it learns from earlier acquisitions of its stream -- a
-    noise covariance, a coil basis -- on ``self``. :meth:`ReconPlugin.spawn`
+    A gadget keeps what it learns from earlier acquisitions of its stream, such as
+    a noise covariance or a coil basis, on ``self``. :meth:`ReconPlugin.spawn`
     copies the gadgets, so each stream has its own.
-
-    A gadget that changes the samples of a readout states where its echo lies
-    in the readout it returns by assigning ``center_sample``, ``discard_pre``
-    and ``discard_post`` of the acquisition it was given, as Gadgetron's
-    gadgets update the header they pass on. The next gadget and the buffers
-    read them, and the length of the returned array is the readout's number of
-    samples. The plugin gives each gadget a copy of the received acquisition,
-    so an assignment changes neither the acquisition the stream delivered nor
-    what :attr:`ReconData.acquisitions` lists.
 
     Attributes
     ----------
     context : ReconContext
         Set by :meth:`startup`.
+
+    Notes
+    -----
+    - A gadget that changes the samples of a readout states where its echo lies in
+      the readout it returns by assigning ``center_sample``, ``discard_pre`` and
+      ``discard_post`` of the acquisition it was given, as Gadgetron's gadgets
+      update the header they pass on. The next gadget and the buffers read them,
+      and the length of the returned array is the readout's number of samples.
+    - The plugin gives each gadget a copy of the received acquisition, so an
+      assignment changes neither the acquisition the stream delivered nor what
+      :attr:`ReconData.acquisitions` lists.
 
     Examples
     --------
@@ -808,51 +814,11 @@ class Gadget(ABC):
 class ReconPlugin(ABC):
     """Base class for reconstruction plugins.
 
-    The runtime drives one MRD stream through three hooks: :meth:`startup`
-    once, before any acquisition; :meth:`recon` for each reconstruction unit as
-    it closes; and :meth:`~pulserver.recon.ReconPlugin.finish` once, after the last unit. Only :meth:`recon`
-    is abstract; the framework method :meth:`receive` is not overridden.
-
-    A *unit* is the set of readouts reconstructed together: those of one
-    branch and encoding space that share every image counter (slice, contrast,
-    phase, repetition, set, average) not listed in ``axes`` or ``merge``. The
-    counters in ``axes`` are axes of the unit's k-space instead, and those in
-    ``merge`` are laid out along none; ``segment`` and the user counters
-    separate no units unless ``segment`` is listed. Each accepted
-    acquisition runs through the ``gadgets``, then joins the unit of the branch
-    :meth:`branch_for` names, which places it by its flags (see
-    :class:`ReconData`). A unit closes when the flag ``triggers`` names for its
-    branch has arrived for every combination of the counters in ``axes`` and
-    ``merge``. It leaves the plugin before :meth:`recon` runs, so its buffers
-    are freed once :meth:`recon` returns; the memory a stream holds is bounded
-    by the units open at once, and those waiting for the worker below. Units
-    still open at ``LAST_IN_MEASUREMENT`` or at the end of the stream are
-    reconstructed then, in the order they opened and under their own branches.
-
-    With ``recon_in_worker`` true, :meth:`recon` runs in one worker thread,
-    one unit at a time in the order they closed, while the readouts that
-    follow run through the gadgets and into their units. What a unit returns
-    is emitted, in that order, by the first :meth:`receive` after it is done,
-    or by :meth:`flush`, which waits for every unit before :meth:`~pulserver.recon.ReconPlugin.finish`
-    runs. At most ``RECON_BACKLOG`` closed units wait for the worker; one
-    closing beyond them waits for the oldest. An exception raised in
-    :meth:`recon` is raised by the :meth:`receive` or :meth:`flush` that
-    would have emitted the unit's output, and the units behind it are
-    dropped.
-
-    Each stream runs on its own :meth:`spawn` of the module-level ``PLUGIN``, so
-    state set in the hooks belongs to one stream. ``context.exam`` is shared
-    across the series of an exam; a plugin adds to it and never clears it.
-
-    The first branch of ``triggers`` receives the readouts :meth:`branch_for`
-    does not route elsewhere. The extents of ``axes`` and ``merge`` are the
-    header's encoding limits. A readout is placed by its other counters
-    whatever its value of a merged counter, so readouts that share them
-    replace one another, with a warning; the echoes of one train, which fill
-    phase encodes of their own, do not. A buffer holds one k-space however
-    many values a merged counter takes. A plugin that is not ``buffered``
-    reads :attr:`ReconData.acquisitions`, and a unit closes at the first
-    flag, whatever its ``axes``.
+    The runtime drives one MRD stream through three hooks: :meth:`startup` once,
+    before any acquisition; :meth:`recon` for each reconstruction unit as it
+    closes; and :meth:`~pulserver.recon.ReconPlugin.finish` once, after the last
+    unit. Only :meth:`recon` is abstract; the framework method :meth:`receive` is
+    not overridden.
 
     Parameters
     ----------
@@ -890,6 +856,45 @@ class ReconPlugin(ABC):
     compact_buffers : bool
         Hold non-Cartesian imaging readouts each on its own
         (:class:`ReconBuffer` ``compact``); ``False`` by default.
+
+    Notes
+    -----
+    - Each stream runs on its own :meth:`spawn` of the module-level ``PLUGIN``, so
+      state set in the hooks belongs to one stream. ``context.exam`` is shared
+      across the series of an exam; a plugin adds to it and never clears it.
+    - A *unit* is the set of readouts reconstructed together: those of one branch
+      and encoding space that share every image counter (slice, contrast, phase,
+      repetition, set, average) not listed in ``axes`` or ``merge``. The counters
+      in ``axes`` are axes of the unit's k-space instead, and those in ``merge``
+      are laid out along none; ``segment`` and the user counters separate no units
+      unless ``segment`` is listed.
+    - Each accepted acquisition runs through the ``gadgets``, then joins the unit
+      of the branch :meth:`branch_for` names, which places it by its flags (see
+      :class:`ReconData`). A unit closes when the flag ``triggers`` names for its
+      branch has arrived for every combination of the counters in ``axes`` and
+      ``merge``. It leaves the plugin before :meth:`recon` runs, so its buffers are
+      freed once :meth:`recon` returns; the memory a stream holds is bounded by the
+      units open at once, and those waiting for the worker. Units still open at
+      ``LAST_IN_MEASUREMENT`` or at the end of the stream are reconstructed then,
+      in the order they opened and under their own branches.
+    - With ``recon_in_worker`` true, :meth:`recon` runs in one worker thread, one
+      unit at a time in the order they closed, while the readouts that follow run
+      through the gadgets and into their units. What a unit returns is emitted, in
+      that order, by the first :meth:`receive` after it is done, or by
+      :meth:`flush`, which waits for every unit before
+      :meth:`~pulserver.recon.ReconPlugin.finish` runs. At most ``RECON_BACKLOG``
+      closed units wait for the worker; one closing beyond them waits for the
+      oldest. An exception raised in :meth:`recon` is raised by the :meth:`receive`
+      or :meth:`flush` that would have emitted the unit's output, and the units
+      behind it are dropped.
+    - The first branch of ``triggers`` receives the readouts :meth:`branch_for` does
+      not route elsewhere. The extents of ``axes`` and ``merge`` are the header's
+      encoding limits. A readout is placed by its other counters whatever its value
+      of a merged counter, so readouts that share them replace one another, with a
+      warning; the echoes of one train, which fill phase encodes of their own, do
+      not. A buffer holds one k-space however many values a merged counter takes.
+      A plugin that is not ``buffered`` reads :attr:`ReconData.acquisitions`, and a
+      unit closes at the first flag, whatever its ``axes``.
 
     Examples
     --------
@@ -1114,15 +1119,9 @@ class ReconPlugin(ABC):
     ) -> list[tuple[ReconData | None, Any]]:
         """Take in one acquisition and reconstruct the units it completes.
 
-        In order: the acquisition must pass ``require_flags`` and
-        ``reject_flags``; the ``gadgets`` run over a copy of it, any of which may
-        consume it, hold it, or give on readouts it held before it;
-        :meth:`branch_for` names the branch of each readout given on; each is
-        added to its unit, which places it; the units that close are removed
-        from the plugin and reconstructed by :meth:`recon`, in the order they
-        opened. Readouts a gadget still holds are placed by :meth:`flush`. An acquisition carrying
-        ``LAST_IN_MEASUREMENT`` closes every open unit instead, as :meth:`flush`
-        does, whether or not it has samples: the stream's end marker has none.
+        An acquisition carrying ``LAST_IN_MEASUREMENT`` closes every open unit, as
+        :meth:`flush` does, whether or not it has samples: the stream's end marker has
+        none. Readouts a gadget still holds are placed by :meth:`flush`.
 
         Parameters
         ----------
@@ -1136,6 +1135,18 @@ class ReconPlugin(ABC):
         list
             ``(data, output)`` for each unit :meth:`recon` returned something
             for, ``data`` being what it was given.
+
+        Notes
+        -----
+        Steps, in order:
+
+        - The acquisition must pass ``require_flags`` and ``reject_flags``.
+        - The ``gadgets`` run over a copy of it, any of which may consume it, hold it,
+          or give on readouts it held before it.
+        - :meth:`branch_for` names the branch of each readout given on, and each is
+          added to its unit, which places it.
+        - The units that close are removed from the plugin and reconstructed by
+          :meth:`recon`, in the order they opened.
 
         Examples
         --------
@@ -1345,14 +1356,11 @@ class ReconPlugin(ABC):
     ) -> list[Any]:
         """Reconstruct one ISMRMRD HDF5 file in this process, through the same hooks.
 
-        The file's waveforms are delivered before its acquisitions. With
-        ``store`` or ``design``, the file is a series as the scanner sends it,
-        such as :func:`pulserver.virtual.write_series` or the proxy's ``--save-data``
-        writes, and is enriched from the design it was played from, at the
-        field-of-view offset its header states, as the proxy enriches it.
-        ``exam_directory`` is shared with the runs of the exam's other series
-        (:class:`ExamCache`), so a series takes the coil maps or the
-        susceptibility field an earlier one stored, as on the scanner.
+        The file's waveforms are delivered before its acquisitions. With ``store`` or
+        ``design``, the file is a series as the scanner sends it, such as
+        :func:`pulserver.virtual.write_series` or the proxy's ``--save-data`` writes,
+        and is enriched from the design it was played from, at the field-of-view
+        offset its header states, as the proxy enriches it.
 
         Parameters
         ----------
@@ -1399,6 +1407,12 @@ class ReconPlugin(ABC):
             are given, if ``design`` is not a file its manifest records, if the
             header names another design, or if the series does not match its
             design's readouts.
+
+        Notes
+        -----
+        - ``exam_directory`` is shared with the runs of the exam's other series
+          (:class:`ExamCache`), so a series takes the coil maps or the susceptibility
+          field an earlier one stored, as on the scanner.
 
         Examples
         --------

@@ -92,16 +92,11 @@ def _umask() -> int:
 class DesignStore:
     """The designs of one scan, each in ``<root>/<scan>/<id>/`` and immutable once written.
 
-    A store root holds one directory per scan, named by whatever plays it: a
-    scanner names it after the scan, and the reconstruction finds a series'
-    design from the scan and the identifier its header carries. A design
-    directory holds the Pulseq files of its chain, its IR cache and
-    ``MANIFEST``. It is written in a stage and renamed into place, so a
-    reader sees a design whole or not at all, and two processes writing one
-    design leave one directory. A scan plays one design, so committing a
-    design removes the scan's others. A design whose sequence sets
-    ``EnablePmc`` is published with its scan's empty pose file,
-    ``<root>/<scan>/motion.buf``.
+    A store root holds one directory per scan, named by whatever plays it; the
+    reconstruction finds a series' design from the scan and the identifier its
+    header carries. A design directory holds the Pulseq files of its chain, its IR
+    cache and ``MANIFEST``. A scan plays one design, so committing a design
+    removes the scan's others.
 
     Parameters
     ----------
@@ -115,6 +110,14 @@ class DesignStore:
     ------
     ValueError
         If ``scan`` is not a directory name.
+
+    Notes
+    -----
+    - A design is written in a stage and renamed into place, so a reader sees a
+      design whole or not at all, and two processes writing one design leave one
+      directory.
+    - A design whose sequence sets ``EnablePmc`` is published with its scan's empty
+      pose file, ``<root>/<scan>/motion.buf``.
 
     Examples
     --------

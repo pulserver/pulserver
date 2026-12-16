@@ -90,7 +90,7 @@ class EncodingSpace:
         echo and lines by offset from the centre, else as they arrive.
     phase_center, partition_center
         Counter of the k-space centre along ``kspace_encode_step_1`` and
-        ``_2``; ``None``: the counter is the grid position.
+        ``kspace_encode_step_2``; ``None``: the counter is the grid position.
 
     Examples
     --------
@@ -122,21 +122,11 @@ class EncodingSpace:
     ) -> EncodingSpace:
         """Read encoding space ``index`` of a parsed MRD header.
 
-        For a Cartesian space, ``phase_encodes`` and ``partitions`` are the
-        encoded matrix, the whole grid whatever number of lines an undersampled
-        scan took, and ``phase_center`` and ``partition_center`` place the
-        counters on it.
-
-        For a non-Cartesian space, ``phase_encodes`` is the
-        ``kspace_encoding_step_1`` limit, which counts views, or the encoded
-        matrix when no limit is stated. ``partitions`` is 1 when the
-        ``kspace_encoding_step_2`` limit states a single partition, as for a
-        trajectory that encodes kz itself, and otherwise the larger of that
-        limit and the encoded matrix, as for a stack that is Cartesian along z.
-        Both centres are ``None``, so no counter is shifted.
-
-        ``recon_matrix`` and ``recon_fov`` fall back to the encoded space when
-        the header has no ``reconSpace``.
+        For a Cartesian space, ``phase_encodes`` and ``partitions`` are the encoded
+        matrix, the whole grid whatever number of lines an undersampled scan took,
+        and ``phase_center`` and ``partition_center`` place the counters on it.
+        ``recon_matrix`` and ``recon_fov`` fall back to the encoded space when the
+        header has no ``reconSpace``.
 
         Parameters
         ----------
@@ -156,6 +146,16 @@ class EncodingSpace:
         Returns
         -------
         EncodingSpace
+
+        Notes
+        -----
+        - For a non-Cartesian space, ``phase_encodes`` is the
+          ``kspace_encoding_step_1`` limit, which counts views, or the encoded matrix
+          when no limit is stated. ``partitions`` is 1 when the
+          ``kspace_encoding_step_2`` limit states a single partition, as for a
+          trajectory that encodes kz itself, and otherwise the larger of that limit
+          and the encoded matrix, as for a stack that is Cartesian along z. Both
+          centres are ``None``, so no counter is shifted.
 
         Examples
         --------

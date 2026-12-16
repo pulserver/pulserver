@@ -91,22 +91,12 @@ def image_version(
 class Console:
     r"""What a scanner console asks of pulserver, answered in this process.
 
-    A console lists a plugin's protocol, validates and generates designs with
-    the text blocks the interpreter sends, starts an exam on a subject with
-    one of the virtual scanner's coils, and scans a stored design on it.
-    Images return as DICOM from the reconstruction proxy at ``recon``, or from
-    the plugins of ``recon_plugins`` run in this process as the proxy runs
-    them; with neither, a scan returns no images. A scan names its
-    reconstruction plugin; without one, the design's shipped scanner sequence
-    is reconstructed with the shipped reconstruction paired with it.
-
-    ``noise`` is taken as :meth:`ReceiveNoise.from_tissue
-    <pulserver.virtual.ReceiveNoise.from_tissue>` takes it: the channels of an
-    array are correlated by the overlap of their sensitivities over the
-    subject. Every readout receives it, those of a noise scan included. With
-    ``fields``, every exam is on BrainWeb, as mariepy writes the maps and VOPs
-    for its head, and every design is made under the VOPs of the exam's
-    transmit coil.
+    A console lists a plugin's protocol, validates and generates designs with the
+    text blocks the interpreter sends, starts an exam on a subject with one of the
+    virtual scanner's coils, and scans a stored design on it. Images return as
+    DICOM from the reconstruction proxy at ``recon``, or from the plugins of
+    ``recon_plugins`` run in this process as the proxy runs them; with neither, a
+    scan returns no images.
 
     Parameters
     ----------
@@ -152,6 +142,19 @@ class Console:
     ValueError
         If both ``recon`` and ``recon_plugins`` are given, or ``coil`` is
         not one of the coils.
+
+    Notes
+    -----
+    - A scan names its reconstruction plugin; without one, the design's shipped
+      scanner sequence is reconstructed with the shipped reconstruction paired with
+      it.
+    - ``noise`` is taken as :meth:`ReceiveNoise.from_tissue
+      <pulserver.virtual.ReceiveNoise.from_tissue>` takes it: the channels of an
+      array are correlated by the overlap of their sensitivities over the subject.
+      Every readout receives it, those of a noise scan included.
+    - With ``fields``, every exam is on BrainWeb, as mariepy writes the maps and
+      VOPs for its head, and every design is made under the VOPs of the exam's
+      transmit coil.
 
     Examples
     --------
@@ -432,28 +435,11 @@ class Console:
     ) -> int:
         r"""Scan a stored design on the exam's phantom; return the status of the reconstruction.
 
-        ``emit`` receives the scan clock after each span played, a span
-        lasting at least ``_SPAN``, as ``{"clock": s, "duration": s}``,
-        then the reconstruction's images as DICOM, ``{"dicom": base64,
-        "name": file name}``, converting those it returns as MRD, and its
-        texts as ``{"text": ...}``. With ``sound``, each span's sound comes
-        before its clock, once the clock reaches the span's start, as
-        ``{"sound": base64, "rate": Hz, "start": s}``: 16-bit little-endian
-        stereo samples, the first at ``start`` on the scan clock. At a
-        speed, the scan is simulated ahead of its clock, and until the clock
-        starts ``emit`` receives ``{"preparing": s}`` about twice a second,
-        with the wall-clock time left before it does, or ``null`` before there
-        is an estimate. The status is 1 when a text reports a refused or
-        failed series, or when the scan is cancelled.
-
-        The Fourier engine simulates the scan on the phantom's tissue,
-        sampled at ``spacing`` once per exam, where the excitation pulses
-        excite it.
-
-        ``recon`` names the reconstruction plugin. Without it, a design of a
-        shipped scanner sequence is reconstructed with the shipped
-        reconstruction paired with it in ``pulserver._zoo.ZOO_PAIRS``. A
-        console that reconstructs nothing ignores it.
+        The Fourier engine simulates the scan on the phantom's tissue, sampled at
+        ``spacing`` once per exam, where the excitation pulses excite it. The status
+        is 1 when a text reports a refused or failed series, or when the scan is
+        cancelled. ``recon`` names the reconstruction plugin; a console that
+        reconstructs nothing ignores it.
 
         Raises
         ------
@@ -485,6 +471,23 @@ class Console:
         -------
         int
             0 on success.
+
+        Notes
+        -----
+        - ``emit`` receives the scan clock after each span played, a span lasting at
+          least 1 s, as ``{"clock": s, "duration": s}``, then the reconstruction's
+          images as DICOM, ``{"dicom": base64, "name": file name}``, converting those
+          it returns as MRD, and its texts as ``{"text": ...}``.
+        - With ``sound``, each span's sound comes before its clock, once the clock
+          reaches the span's start, as ``{"sound": base64, "rate": Hz, "start": s}``:
+          16-bit little-endian stereo samples, the first at ``start`` on the scan
+          clock.
+        - At a speed, the scan is simulated ahead of its clock, and until the clock
+          starts ``emit`` receives ``{"preparing": s}`` about twice a second, with the
+          wall-clock time left before it does, or ``null`` before there is an
+          estimate.
+        - Without ``recon``, a design of a shipped scanner sequence is reconstructed
+          with the shipped reconstruction paired with it.
 
         Examples
         --------

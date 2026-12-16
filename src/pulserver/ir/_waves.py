@@ -26,12 +26,7 @@ def plan_waves(
     carries. Every wave is held at once where that fits the budget's memory
     on each gradient axis; otherwise each segment position that plays waves
     holds a ring of ``slots`` slots, and the n-th instance of a segment in the
-    scan plays slot ``n % slots``. With a load rate, the loading is checked
-    on the playout's timeline scaled by the headroom: the scan starts with
-    its first instance's waves loaded, and the waves of each later instance
-    are loaded one instance after another, from once the instance
-    ``slots - 1`` before it has started, and have to be loaded before it
-    starts.
+    scan plays slot ``n % slots``.
 
     Parameters
     ----------
@@ -79,6 +74,12 @@ def plan_waves(
     ``offset`` in that axis's memory, -1 on another, sampled at the
     centres of the raster intervals from ``start_us``, in µs from the
     block's start, as ``sample_wave`` samples them.
+
+    - With a load rate, the loading is checked on the playout's timeline scaled by
+      the headroom: the scan starts with its first instance's waves loaded, and
+      the waves of each later instance are loaded one instance after another, from
+      once the instance ``slots - 1`` before it has started, and have to be loaded
+      before it starts.
 
     Examples
     --------

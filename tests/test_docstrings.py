@@ -148,3 +148,29 @@ def test_every_parameter_and_return_of_the_public_api_is_described_in_two_lines(
     name, obj
 ):
     assert _long_entries(obj) == [], name
+
+
+_SUMMARY_LINES = 8
+
+
+def _summary_lines(obj):
+    """Non-blank lines of the docstring before its first section header."""
+    lines = (inspect.getdoc(obj) or "").splitlines()
+    count = 0
+    for at, line in enumerate(lines):
+        if at + 1 < len(lines) and re.fullmatch(r"-{3,}", lines[at + 1]):
+            break
+        count += bool(line.strip())
+    return count
+
+
+@pytest.mark.parametrize(
+    ("name", "obj"),
+    list(_public_members()),
+    ids=lambda value: value if isinstance(value, str) else "",
+)
+def test_every_public_docstring_summarizes_in_eight_lines_and_names_no_private_object(
+    name, obj
+):
+    assert _summary_lines(obj) <= _SUMMARY_LINES, name
+    assert re.search(r"``_\w", inspect.getdoc(obj) or "") is None, name

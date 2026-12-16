@@ -37,21 +37,10 @@ def send_series(
     """Send one series to the proxy at ``address``; return what it sends back.
 
     The header carries the scan and the design identifier, the resonance
-    frequency, the
-    coil count and, with ``exam``, the ``ExamID``; the acquisitions carry the
-    samples, scan counters from one, ``LAST_IN_MEASUREMENT`` on the last,
-    the field-of-view centre ``position_mm``, in mm along the physical axes,
-    and as ``read_dir``, ``phase_dir`` and ``slice_dir`` the columns of the
-    prescription's ``rotation`` from logical to physical axes, the identity
-    by default. Nothing else of the sequence is sent, as
-    :doc:`/developer-guide/internals/reconstruction-client` specifies. ``config``, when
-    given, is the config text sent before the header, from which a proxy takes
-    the reconstruction plugin. The reply is the images, DICOM
-    datasets and texts in the order they arrive.
-
-    ``readouts`` may be an iterator: the header is sent once its first
-    readout is taken, and each readout once the next one is, so that the
-    last carries its flag.
+    frequency, the coil count and, with ``exam``, the ``ExamID``. Nothing else of
+    the sequence is sent, as :doc:`/developer-guide/internals/reconstruction-client`
+    specifies. The reply is the images, DICOM datasets and texts in the order they
+    arrive.
 
     Parameters
     ----------
@@ -82,6 +71,19 @@ def send_series(
     list
         What the proxy sends back: images, DICOM datasets and texts, in
         arrival order.
+
+    Notes
+    -----
+    - The acquisitions carry the samples, scan counters from one,
+      ``LAST_IN_MEASUREMENT`` on the last, the field-of-view centre
+      ``position_mm``, in mm along the physical axes, and as ``read_dir``,
+      ``phase_dir`` and ``slice_dir`` the columns of the prescription's
+      ``rotation`` from logical to physical axes, the identity by default.
+    - ``config``, when given, is the config text sent before the header, from which
+      a proxy takes the reconstruction plugin.
+    - ``readouts`` may be an iterator: the header is sent once its first readout is
+      taken, and each readout once the next one is, so that the last carries its
+      flag.
 
     Examples
     --------

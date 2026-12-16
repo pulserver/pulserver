@@ -142,23 +142,11 @@ def heaviest_encoding(
     """Return a copy of ``repetition`` with its phase encodes rescaled to those of the heaviest train of ``views``.
 
     ``repetition`` is one train of the scan as its sequence function designs it,
-    the ``k``-th ADC block reading the ``k``-th echo of a train. A view
-    ``(line, partition)`` encodes ``ky = (line - n_y // 2) / (n_y / 2)`` and
-    ``kz`` alike; ``None`` encodes the centre. The y and z gradients of the
-    blocks at ``encodes``, offsets from each ADC block, are read as that
-    echo's encodes: an event is one where events of its shape at that offset
-    play in the echoes read on ``repetition`` and ``units_from`` (designs of the
-    same sequence function whose echoes carry their views as ``LIN`` and
-    ``PAR``), most of them at one amplitude per unit encode, and it plays
-    that amplitude or none. An event of a shape read only on the other side
-    of the ADC, the rewinder of the last echo, takes that unit negated. Every other gradient is kept as designed. The heaviest train is
-    the one of most phase-encoding gradient energy: each axis' unit encode
-    energy times the sum of its squared encodes. ``views`` returns the views
-    of every train of the scan; under a warm design server the heaviest is
-    kept for the calls after this one under ``key``, which names what the
-    trains depend on, and the unit energies (``_memo``).
-    The rescaled train is a new sequence, of the timing and RF of ``repetition``,
-    which is left as designed.
+    the ``k``-th ADC block reading the ``k``-th echo of a train. The heaviest
+    train is the one of most phase-encoding gradient energy: each axis' unit
+    encode energy times the sum of its squared encodes; ``views`` returns the
+    views of every train of the scan. The rescaled train is a new sequence, of
+    the timing and RF of ``repetition``, which is left as designed.
 
     Parameters
     ----------
@@ -187,6 +175,22 @@ def heaviest_encoding(
     ------
     ValueError
         If a train holds more views than ``repetition`` has echoes.
+
+    Notes
+    -----
+    - A view ``(line, partition)`` encodes ``ky = (line - n_y // 2) / (n_y / 2)``
+      and ``kz`` alike; ``None`` encodes the centre.
+    - The y and z gradients of the blocks at ``encodes``, offsets from each ADC
+      block, are read as that echo's encodes: an event is one where events of its
+      shape at that offset play in the echoes read on ``repetition`` and
+      ``units_from`` (designs of the same sequence function whose echoes carry
+      their views as ``LIN`` and ``PAR``), most of them at one amplitude per unit
+      encode, and it plays that amplitude or none. An event of a shape read only
+      on the other side of the ADC, the rewinder of the last echo, takes that unit
+      negated. Every other gradient is kept as designed.
+    - Under a warm design server the heaviest train and the unit energies are kept
+      for the calls after this one under ``key``, which names what the trains
+      depend on.
 
     Examples
     --------

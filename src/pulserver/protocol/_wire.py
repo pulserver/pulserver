@@ -493,16 +493,9 @@ def format_validation(
     """Format a ``validate`` reply: status line, info line, value block.
 
     Whitespace in the info text, newlines included, is folded to single spaces.
-    With ``rf_layout``, a valid reply that holds an RF layout continues with
-    its ``[RfLayout]`` block, as ``format_rf_layout`` formats it over
-    ``listed_peak_hz``. With ``grad_layout``, a valid reply that holds a
-    gradient layout continues with its ``[GradLayout]`` block, as
-    ``format_grad_layout`` formats it. With ``tr_padding`` not ``None``,
-    a valid reply continues with the ``[Padding]`` block
-    (``format_tr_padding``), with the evaluation's periods. A valid reply whose evaluation states a figure for
-    display ends with a ``[Display]`` block of ``Name: value`` lines, one per
-    figure stated: ``EchoSpacing`` and ``FrameTime`` in seconds,
-    ``PixelBandwidth`` in Hz.
+    A valid reply whose evaluation states a figure for display ends with a
+    ``[Display]`` block of ``Name: value`` lines, one per figure stated:
+    ``EchoSpacing`` and ``FrameTime`` in seconds, ``PixelBandwidth`` in Hz.
 
     Parameters
     ----------
@@ -525,6 +518,17 @@ def format_validation(
     str
         ``VALID <duration in s>`` or ``INVALID``, an ``INFO`` line and the
         value block, then any optional blocks.
+
+    Notes
+    -----
+    Blocks a valid reply continues with, before ``[Display]``:
+
+    - With ``rf_layout``, the ``[RfLayout]`` block of a reply that holds an RF
+      layout, as ``format_rf_layout`` formats it over ``listed_peak_hz``.
+    - With ``grad_layout``, the ``[GradLayout]`` block of a reply that holds a
+      gradient layout, as ``format_grad_layout`` formats it.
+    - With ``tr_padding`` not ``None``, the ``[Padding]`` block
+      (``format_tr_padding``), with the evaluation's periods.
 
     Examples
     --------

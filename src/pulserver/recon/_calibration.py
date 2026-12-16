@@ -189,35 +189,10 @@ def coil_maps(
 ) -> Any:
     """Return the coil sensitivities of a unit from the first source that has them.
 
-    The sources, in order:
-
-    1. The unit's calibration k-space, ``data.ref``: the maps are estimated
-       from it and stored in ``context.coil_maps`` under the unit's slice
-       counter, or under ``(slice, set)`` where its set counter is not 0,
-       replacing the maps stored there.
-    2. ``context.coil_maps`` for the unit's slice and set, then for its slice.
-       A FLEET calibration reads its lines in each phase-encode polarity, set
-       0 forward and set 1 reversed, as the EPI it calibrates reads its
-       images, so each polarity is unfolded by maps distorted as it is.
-    3. The exam's ``COIL_SENSITIVITIES``, as a calibration series stored them.
-
-    Maps of the stream serve only where
-    ``CoilSensitivities.incompatibility`` finds nothing. Maps of the exam
-    serve a unit with the same coils, prewhitening, frame of reference and
-    table position; on another grid, position or orientation they are
-    resliced onto the unit's grid from the two geometries,
-    :func:`bartorch.tools.reslice`, and refused where the unit's grid reaches
-    outside theirs. Maps estimated from uncompressed channels are projected
-    onto the unit's compression basis, as its k-space was. The location is the
-    slice counter, not the encoding space, so maps estimated from a
-    calibration unit in an encoding space of its own serve the imaging units
-    of its slice.
-
-    Maps estimated from a unit's calibration readouts are logged at ``INFO``,
-    with the lines and the time they took; maps stored in the stream or the
-    exam that serve a unit are logged at ``DEBUG``. ``estimate`` receives the
-    unit's calibration k-space on the grid of its encoding space, a host torch
-    tensor ``(coils, [z,] y, x)`` that is zero outside the lines it holds.
+    The sources, in order: the unit's calibration k-space, ``data.ref``, from which
+    the maps are estimated and stored in ``context.coil_maps``;
+    ``context.coil_maps`` for the unit's slice and set, then for its slice; and the
+    exam's ``COIL_SENSITIVITIES``, as a calibration series stored them.
 
     Parameters
     ----------
@@ -246,6 +221,29 @@ def coil_maps(
         If the unit's calibration k-space is of a non-Cartesian space, varies
         along an axis other than the partition and phase-encode axes, or the
         estimate returns maps on another grid than it was given.
+
+    Notes
+    -----
+    - Maps estimated from ``data.ref`` are stored under the unit's slice counter, or
+      under ``(slice, set)`` where its set counter is not 0, replacing the maps
+      stored there. They are logged at ``INFO``, with the lines and the time they
+      took. ``estimate`` receives the unit's calibration k-space on the grid of its
+      encoding space, a host torch tensor ``(coils, [z,] y, x)`` that is zero
+      outside the lines it holds.
+    - A FLEET calibration reads its lines in each phase-encode polarity, set 0
+      forward and set 1 reversed, as the EPI it calibrates reads its images, so
+      each polarity is unfolded by maps distorted as it is.
+    - Maps of the stream serve only where ``CoilSensitivities.incompatibility``
+      finds nothing. Maps of the exam serve a unit with the same coils,
+      prewhitening, frame of reference and table position; on another grid,
+      position or orientation they are resliced onto the unit's grid from the two
+      geometries, :func:`bartorch.tools.reslice`, and refused where the unit's grid
+      reaches outside theirs. Maps estimated from uncompressed channels are
+      projected onto the unit's compression basis, as its k-space was. Maps stored
+      in the stream or the exam that serve a unit are logged at ``DEBUG``.
+    - The location is the slice counter, not the encoding space, so maps estimated
+      from a calibration unit in an encoding space of its own serve the imaging
+      units of its slice.
 
     Examples
     --------
@@ -440,30 +438,11 @@ class CoilCompression:
     """Reduce the receive channels of a unit's k-space to virtual channels.
 
     Each slice location has a basis of its own, estimated from the first unit
-    of that location and applied to every later unit of it, so a slice keeps
-    the channels that see it whatever slice the stream opens with. With
-    ``by_slice`` false the stream has one basis for every location: that of
-    the first unit. A basis consists of
-    the eigenvectors of the channel covariance over every placed sample of
-    the calibration k-space, or of the imaging k-space where there is no
-    calibration data (:func:`bartorch.tools.cc`), of which the ``n_virtual``
-    with the largest eigenvalues are kept: the virtual channels are
-    uncorrelated and ordered by decreasing power.
-    :func:`bartorch.tools.ccapply` projects the k-space of ``data.data`` and
-    ``data.ref`` onto it. The bases are stored in
-    ``context.coil_compressions`` by location (``None`` for the stream's
-    one), and the basis applied last in ``context.coil_compression``, which
-    :func:`coil_maps` records with the maps it estimates and which only units
-    compressed by the same basis reuse: compress a unit before asking for its
-    maps.
-
-    The returned unit holds new buffers with ``n_virtual`` channels, and shares
-    its ``counters`` and ``acquisitions`` with the unit it was made from. The
-    basis and the projection are computed on the host. bartorch is imported
-    when a unit is compressed.
-
-    Corresponds to Gadgetron's ``GenericReconEigenChannelGadget``, its basis
-    computed per slice.
+    of that location and applied to every later unit of it; with ``by_slice``
+    false the stream has one basis, that of the first unit. A basis holds the
+    ``n_virtual`` eigenvectors of largest eigenvalue of the channel covariance
+    over every placed sample of the calibration k-space, or of the imaging
+    k-space where there is no calibration data (:func:`bartorch.tools.cc`).
 
     Parameters
     ----------
@@ -471,6 +450,21 @@ class CoilCompression:
         Virtual channels kept, at most the number of channels of the units.
     by_slice : bool, default=True
         Estimate a basis per slice location rather than one for the stream.
+
+    Notes
+    -----
+    - The virtual channels are uncorrelated and ordered by decreasing power.
+      :func:`bartorch.tools.ccapply` projects the k-space of ``data.data`` and
+      ``data.ref`` onto the basis, on the host.
+    - The bases are stored in ``context.coil_compressions`` by location (``None``
+      for the stream's one), and the basis applied last in
+      ``context.coil_compression``, which :func:`coil_maps` records with the maps
+      it estimates and which only units compressed by the same basis reuse:
+      compress a unit before asking for its maps.
+    - The returned unit holds new buffers with ``n_virtual`` channels, and shares
+      its ``counters`` and ``acquisitions`` with the unit it was made from.
+    - Corresponds to Gadgetron's ``GenericReconEigenChannelGadget``, its basis
+      computed per slice.
 
     Examples
     --------

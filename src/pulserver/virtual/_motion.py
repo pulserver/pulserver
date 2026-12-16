@@ -14,21 +14,13 @@ import numpy as np
 class RigidMotion:
     """A subject moving as a rigid body.
 
-    At time ``t``, in s from the start of the scan, the point ``p`` of the
-    subject at rest lies at ``R(u) (p - centre) + centre + offset(u)``, with
+    At time ``t``, in s from the start of the scan, the point ``p`` of the subject
+    at rest lies at ``R(u) (p - centre) + centre + offset(u)``, with
     ``u = t - start``, from ``start`` on, and at ``p`` before it; every vector
-    along the physical axes, in m. The pose is continuous at ``start`` where
-    the model is at rest at ``u = 0``, as :meth:`jumps` and the virtual
-    scanner's ``--nod``, ``--drift`` and ``--jumps`` options are. The receive
-    coils stay fixed in the
-    physical frame while the subject moves: the virtual scanner receives each
-    point at the place its pose moves it to.
-
-    ``start='imaging'`` is the first imaging excitation of the sequence the
-    virtual scanner plays: the last excitation at or before the first readout
-    of the chain's last file that reads out, within that file, or that
-    readout's start where none precedes it. ``FourierPlayer`` takes it from the
-    sequence's timeline; :meth:`transform` refuses it.
+    along the physical axes, in m. The pose is continuous at ``start`` where the
+    model is at rest at ``u = 0``, as :meth:`jumps` and the virtual scanner's
+    ``--nod``, ``--drift`` and ``--jumps`` options are. The receive coils stay
+    fixed in the physical frame while the subject moves.
 
     Parameters
     ----------
@@ -46,6 +38,14 @@ class RigidMotion:
     ------
     ValueError
         If ``start`` is a string other than ``'imaging'``.
+
+    Notes
+    -----
+    - ``start='imaging'`` is the first imaging excitation of the sequence the
+      virtual scanner plays: the last excitation at or before the first readout of
+      the chain's last file that reads out, within that file, or that readout's
+      start where none precedes it. ``FourierPlayer`` takes it from the sequence's
+      timeline; :meth:`transform` refuses it.
 
     Examples
     --------

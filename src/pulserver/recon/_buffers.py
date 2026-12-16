@@ -109,15 +109,10 @@ class ReconBuffer:
     """K-space of one encoding space, filled one acquisition at a time.
 
     Along the readout of a Cartesian space, the samples of an acquisition from
-    ``discard_pre`` to ``number_of_samples - discard_post`` are placed so that
-    its echo, ``center_sample``, lies at sample ``samples // 2`` of the buffer.
-    Along an encoded axis of a Cartesian space, a counter is placed at
-    ``counter - center + extent // 2``, ``center`` being the counter of the
-    k-space centre the header's limits state, so the centre line lies at
-    ``extent // 2`` whatever the counters start at. A non-Cartesian space
-    places a readout right-aligned and a counter as it is. The axes are those
-    of ``space``: its counters that vary and were asked for, then the encoded
-    axes.
+    ``discard_pre`` to ``number_of_samples - discard_post`` are placed so that its
+    echo, ``center_sample``, lies at sample ``samples // 2`` of the buffer. The
+    axes are those of ``space``: its counters that vary and were asked for, then
+    the encoded axes.
 
     Parameters
     ----------
@@ -160,6 +155,15 @@ class ReconBuffer:
     headers : list
         Placed acquisitions, in placement order; their headers alone
         (``ismrmrd.AcquisitionHeader``) in a ``compact`` buffer.
+
+    Notes
+    -----
+    - Along an encoded axis of a Cartesian space, a counter is placed at
+      ``counter - center + extent // 2``, ``center`` being the counter of the
+      k-space centre the header's limits state, so the centre line lies at
+      ``extent // 2`` whatever the counters start at.
+    - A non-Cartesian space places a readout right-aligned and a counter as it
+      is.
 
     Examples
     --------
@@ -775,17 +779,9 @@ class ReconData:
     """The readouts of one reconstruction unit, as :meth:`ReconPlugin.recon` receives them.
 
     A unit is the set of readouts of one branch and encoding space that share
-    every image counter not listed in the plugin's ``axes``; the plugin
-    documents how a unit is closed. A unit is allocated on its first readout
-    and released once :meth:`ReconPlugin.recon` has returned.
-
-    ``data`` is ``None`` when the unit placed no imaging readout: the plugin
-    is not ``buffered``, the header describes no encoding space, or every
-    readout was calibration only. A readout flagged as calibration and imaging
-    is in ``data`` and ``ref``; one flagged as calibration only is in ``ref``
-    alone; a phase-correction readout is in neither. ``acquisitions`` is all a
-    plugin that is not ``buffered`` is given; a ``compact`` unit of a
-    non-Cartesian space lists headers alone (``ismrmrd.AcquisitionHeader``).
+    every image counter not listed in the plugin's ``axes``; the plugin documents
+    how a unit is closed. A unit is allocated on its first readout and released
+    once :meth:`ReconPlugin.recon` has returned.
 
     Attributes
     ----------
@@ -805,6 +801,18 @@ class ReconData:
     acquisitions : list
         Every readout the unit received, as received and in arrival order,
         whichever buffer it was placed in.
+
+    Notes
+    -----
+    - ``data`` is ``None`` when the unit placed no imaging readout: the plugin is
+      not ``buffered``, the header describes no encoding space, or every readout
+      was calibration only.
+    - A readout flagged as calibration and imaging is in ``data`` and ``ref``; one
+      flagged as calibration only is in ``ref`` alone; a phase-correction readout
+      is in neither.
+    - ``acquisitions`` is all a plugin that is not ``buffered`` is given; a
+      ``compact`` unit of a non-Cartesian space lists headers alone
+      (``ismrmrd.AcquisitionHeader``).
 
     Examples
     --------

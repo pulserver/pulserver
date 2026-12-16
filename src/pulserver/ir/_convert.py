@@ -116,38 +116,9 @@ class Grouping:
     segment the interpreter prepares once and plays as segment instances. A
     boundary may fall between two blocks only where every gradient is within
     :attr:`boundary_gradient_hz_per_m` of zero at the join, and falls only at
-    the last such join between a readout and the next RF pulse: the
-    preparation, excitation and refocusing pulses from the repetition's start,
-    or from the first RF pulse after a readout, up to the next readout play in
-    one segment with it. A boundary must fall where the ``NOROT`` or ``PMC``
-    label changes, since the interpreter sets one prescription rotation per
-    segment instance; conversion fails when such a change falls under a
-    gradient. A section the ``PACK_START`` and ``PACK_END`` labels mark
-    (``pypulseqpp.Sequence.pack_sections``) is cut at its start and at its end,
-    both refused under a gradient, and nowhere inside: a ``NOROT`` or ``PMC``
-    change inside it is refused, and its pure delays, however long, stay
-    blocks of it. A plain pure delay right after a section that is no wait of
-    its own under ``split_edge_delays`` ends the section's segment as its
-    quiet tail, as it ends any other segment. ``split_by_pulses`` and ``split_by_readouts`` move no boundary:
-    repetitions whose blocks play other definitions at the same positions
-    (duration, RF and gradient definitions, or readouts) become variants of
-    the segment; ``split_navigators`` and ``split_edge_delays`` add
-    boundaries.
-
-    The default suits an interpreter that begins a segment by setting its
-    gradients, so that a boundary falls only where they are at rest; an
-    interpreter that can begin a segment under a gradient states a large
-    ``boundary_gradient_hz_per_m``.
-
-    ``split_edge_delays``: a conversion under a :class:`SequencerTiming` makes
-    a wait of every pure delay at least
-    :attr:`SequencerTiming.shortest_wait_segment_us` long, wherever it falls,
-    and keeps every shorter one in the segment around it; without one, every
-    pure delay at the edge of a segment is a wait. A pure delay that waits for
-    an input trigger is a wait wherever it falls in the first case and at a
-    segment's edge in the second. An interpreter that inserts
-    transmit-to-receive switching time at every segment boundary needs as few
-    segments as possible, and sets this False.
+    the last such join between a readout and the next RF pulse. The default suits
+    an interpreter that begins a segment by setting its gradients; one that can
+    begin a segment under a gradient states a large ``boundary_gradient_hz_per_m``.
 
     Attributes
     ----------
@@ -161,6 +132,35 @@ class Grouping:
         Whether a navigator readout is a virtual segment of its own.
     split_edge_delays
         Whether a pure delay may be a virtual segment of its own, a wait.
+
+    Notes
+    -----
+    - The preparation, excitation and refocusing pulses from the repetition's
+      start, or from the first RF pulse after a readout, up to the next readout
+      play in one segment with it.
+    - A boundary must fall where the ``NOROT`` or ``PMC`` label changes, since the
+      interpreter sets one prescription rotation per segment instance; conversion
+      fails when such a change falls under a gradient.
+    - A section the ``PACK_START`` and ``PACK_END`` labels mark
+      (``pypulseqpp.Sequence.pack_sections``) is cut at its start and at its end,
+      both refused under a gradient, and nowhere inside: a ``NOROT`` or ``PMC``
+      change inside it is refused, and its pure delays, however long, stay blocks
+      of it. A plain pure delay right after a section that is no wait of its own
+      under ``split_edge_delays`` ends the section's segment as its quiet tail, as
+      it ends any other segment.
+    - ``split_by_pulses`` and ``split_by_readouts`` move no boundary: repetitions
+      whose blocks play other definitions at the same positions (duration, RF and
+      gradient definitions, or readouts) become variants of the segment;
+      ``split_navigators`` and ``split_edge_delays`` add boundaries.
+    - ``split_edge_delays``: a conversion under a :class:`SequencerTiming` makes a
+      wait of every pure delay at least
+      :attr:`SequencerTiming.shortest_wait_segment_us` long, wherever it falls, and
+      keeps every shorter one in the segment around it; without one, every pure
+      delay at the edge of a segment is a wait. A pure delay that waits for an
+      input trigger is a wait wherever it falls in the first case and at a
+      segment's edge in the second. An interpreter that inserts transmit-to-receive
+      switching time at every segment boundary needs as few segments as possible,
+      and sets this False.
 
     Examples
     --------
@@ -271,22 +271,8 @@ class SequencerTiming:
     A property of the playout, not of the sequence: the C library's
     ``pulseg_sequencer_timing``. The sequencer takes ``gap_us`` after every
     segment instance, in no block, and plays an instance that is not a pure
-    delay ``tail_us`` past its blocks. With ``quiet_margin_us`` at 0 or more
-    it ends such an instance early, inside its quiet tail, the time from its
-    last event to its end: by that tail less ``quiet_margin_us``, on the
-    raster, at most ``gap_us`` plus ``tail_us``. An RF pulse counts as an
-    event until ``rf_tail_us`` after it ends, a readout until
-    ``adc_tail_us`` after its last sample and a digital output until
-    ``trigger_tail_us`` after it ends, the time the playout keeps busy after
-    each. A pure delay that waits for no trigger gives back its own gap and
-    what the instance before it did not, playing a shorter wait, but never
-    one under ``min_wait_us``.
-
-    A conversion under a timing keeps the time its file states or is refused:
-    every gap is given back by the quiet tail of the instance it follows or by
-    the pure delay after that instance (:func:`convert`). It is also refused
-    where a digital output keeps the playout busy past the end of its
-    instance's blocks.
+    delay ``tail_us`` past its blocks. A conversion under a timing keeps the time
+    its file states or is refused (:func:`convert`).
 
     Attributes
     ----------
@@ -310,6 +296,24 @@ class SequencerTiming:
     ValueError
         If a time is negative, the raster is not positive, or the gap or the
         tail is off the raster, where no segment can end on its file's time.
+
+    Notes
+    -----
+    - With ``quiet_margin_us`` at 0 or more the sequencer ends such an instance
+      early, inside its quiet tail, the time from its last event to its end: by
+      that tail less ``quiet_margin_us``, on the raster, at most ``gap_us`` plus
+      ``tail_us``.
+    - An RF pulse counts as an event until ``rf_tail_us`` after it ends, a readout
+      until ``adc_tail_us`` after its last sample and a digital output until
+      ``trigger_tail_us`` after it ends, the time the playout keeps busy after
+      each.
+    - A pure delay that waits for no trigger gives back its own gap and what the
+      instance before it did not, playing a shorter wait, but never one under
+      ``min_wait_us``.
+    - A conversion is refused unless every gap is given back by the quiet tail of
+      the instance it follows or by the pure delay after that instance, and where
+      a digital output keeps the playout busy past the end of its instance's
+      blocks.
 
     Examples
     --------
@@ -591,43 +595,13 @@ def convert(
 ) -> Path:
     """Segment a sequence file and write its IR cache beside it.
 
-    The ``NextSequence`` chain starting at the file is read as the
-    subsequences of one scan. An existing cache at the destination is
-    replaced. RF vendor statistics are left at zero: ``vendor`` only tags the
-    cache for the reader that loads it, which must be built for that vendor.
-
-    Each file's sampled RF pulses and arbitrary gradients are resampled onto
-    the rasters of ``system``, evaluated on the line their design plays at
-    the centres of its raster intervals, and the cache holds those rasters.
-    An RF pulse given at time points and an extended trapezoid keep their
-    corners, counted in the system's rasters. A file raster must be a whole
-    multiple or a whole fraction of the system's, and every time that places
-    an event or ends a block, every corner among them, on the system's
-    raster.
-
-    The files are expected in the logical frame, and each is moved to
-    ``fov_offset`` with ``prescribe`` before it is segmented. The
-    prescription's rotation is not applied here: the scanner plays the cache
-    through its rotation matrix, composed after each block's own rotation.
-
-    ADC phase modulation is not stored in the cache. The phase the offset adds
-    to a readout beyond its frequency and phase offsets is applied to the
-    received samples by the reconstruction proxy, which computes it from the
-    sequence and the offset (:class:`~pulserver.proxy.SequenceTable`).
-
-    A ``grouping`` left out is ``Grouping()``. A ``timing`` makes a pure delay
-    a wait of its own where it is at least
-    :attr:`SequencerTiming.shortest_wait_segment_us` long, and the chain is
-    refused unless every segment instance keeps its time: the gap after an
-    instance that is not a pure delay falls in the silence it ends on, at
-    least ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us`` after its last
-    gradient, RF pulse, readout and digital output and the time the playout
-    keeps busy after those, or the pure delay after it gives the rest back and
-    still waits ``min_wait_us``. It is refused too where a digital output
-    keeps the playout busy past the end of its instance's blocks. A
-    ``wave_budget`` left out holds every wave at once on the gradient raster of
-    ``system``. With ``designed``, the sequences are segmented in place of
-    reading and verifying the files and moved to ``fov_offset`` in place.
+    The ``NextSequence`` chain starting at the file is read as the subsequences
+    of one scan, segmented under ``grouping`` (``Grouping()`` when left out) and
+    written as the cache, replacing any at the destination. The files are
+    expected in the logical frame, and each is moved to ``fov_offset`` with
+    ``prescribe`` before it is segmented. The prescription's rotation is not
+    applied: the scanner plays the cache through its rotation matrix, composed
+    after each block's own rotation.
 
     Parameters
     ----------
@@ -690,6 +664,35 @@ def convert(
         output's file block and the segment.
     OSError
         If no cache was written.
+
+    Notes
+    -----
+    - RF vendor statistics are left at zero: ``vendor`` only tags the cache for
+      the reader that loads it, which must be built for that vendor.
+    - Each file's sampled RF pulses and arbitrary gradients are resampled onto the
+      rasters of ``system``, evaluated on the line their design plays at the
+      centres of its raster intervals, and the cache holds those rasters. An RF
+      pulse given at time points and an extended trapezoid keep their corners,
+      counted in the system's rasters. A file raster must be a whole multiple or a
+      whole fraction of the system's, and every time that places an event or ends
+      a block, every corner among them, on the system's raster.
+    - ADC phase modulation is not stored in the cache. The phase the offset adds
+      to a readout beyond its frequency and phase offsets is applied to the
+      received samples by the reconstruction proxy, which computes it from the
+      sequence and the offset (:class:`~pulserver.proxy.SequenceTable`).
+    - A ``timing`` makes a pure delay a wait of its own where it is at least
+      :attr:`SequencerTiming.shortest_wait_segment_us` long, and the chain is
+      refused unless every segment instance keeps its time: the gap after an
+      instance that is not a pure delay falls in the silence it ends on, at least
+      ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us`` after its last
+      gradient, RF pulse, readout and digital output and the time the playout
+      keeps busy after those, or the pure delay after it gives the rest back and
+      still waits ``min_wait_us``. It is refused too where a digital output keeps
+      the playout busy past the end of its instance's blocks.
+    - A ``wave_budget`` left out holds every wave at once on the gradient raster of
+      ``system``.
+    - With ``designed``, the sequences are segmented in place of reading and
+      verifying the files and moved to ``fov_offset`` in place.
 
     Examples
     --------
@@ -793,32 +796,8 @@ def segmentation(
 ) -> dict[str, Any]:
     """Return the segmentation of a sequence: subsequences, segments and readouts.
 
-    Each subsequence reports:
-
-    - ``rf``: its unique RF definitions, each with the flip angle in degrees at
-      the largest amplitude it plays (``pypulseqpp.Sequence.rf_flip_angles``);
-      the bandwidth at half the spectral peak, the number of bands, each band's
-      offset from the carrier and the widest band's bandwidth, in Hz
-      (``pypulseqpp.calc_rf_bandwidth``); and ``b1sq_integral_s``, the
-      integral of the squared envelope scaled to unit peak, in s, which is
-      ``pypulseqpp.calc_rf_power``'s energy over its peak power. Spectra and
-      integral are summed over the channels of a dynamic pTx pulse.
-    - ``vop_sar_ratio``, ``vop_global_sar_ratio``, ``spl_peak_db``,
-      ``spl_average_dba``: the values the cache was written with; 0, 0, -1 and
-      -1 when the chain is read and segmented again.
-    - ``readout_labels``: per readout in play order, the values of the three
-      labels ``label_column_map`` selects, as in force at that readout.
-    - ``waves``: the subsequence's waves, indexed as :func:`played_blocks` indexes them,
-      each with its point count and its largest magnitude along x, y and z over
-      that of the largest gradient event it combines.
-    - ``grad_raster_us``: the system's gradient raster, which the file's
-      gradient shapes are resampled onto, in µs.
-
-    Each segment reports its duration, blocks and first block, whether it is a
-    pure delay or a navigator, and ``has_trigger`` and ``trigger_channel``:
-    whether an instance waits for an input trigger, and the Pulseq channel
-    code of that input (1 ``physio1``, 2 ``physio2``), -1 where none does.
-    A cache is loaded only when the size recorded in it matches the file.
+    A cache is loaded only when the size recorded in it matches the file. The
+    fields reported for each subsequence and segment are listed in Notes.
 
     Parameters
     ----------
@@ -844,6 +823,34 @@ def segmentation(
     ------
     ValueError
         If the file cannot be read or the cache cannot be loaded.
+
+    Notes
+    -----
+    Each subsequence reports:
+
+    - ``rf``: its unique RF definitions, each with the flip angle in degrees at
+      the largest amplitude it plays (``pypulseqpp.Sequence.rf_flip_angles``);
+      the bandwidth at half the spectral peak, the number of bands, each band's
+      offset from the carrier and the widest band's bandwidth, in Hz
+      (``pypulseqpp.calc_rf_bandwidth``); and ``b1sq_integral_s``, the
+      integral of the squared envelope scaled to unit peak, in s, which is
+      ``pypulseqpp.calc_rf_power``'s energy over its peak power. Spectra and
+      integral are summed over the channels of a dynamic pTx pulse.
+    - ``vop_sar_ratio``, ``vop_global_sar_ratio``, ``spl_peak_db``,
+      ``spl_average_dba``: the values the cache was written with; 0, 0, -1 and
+      -1 when the chain is read and segmented again.
+    - ``readout_labels``: per readout in play order, the values of the three
+      labels ``label_column_map`` selects, as in force at that readout.
+    - ``waves``: the subsequence's waves, indexed as :func:`played_blocks` indexes
+      them, each with its point count and its largest magnitude along x, y and z
+      over that of the largest gradient event it combines.
+    - ``grad_raster_us``: the system's gradient raster, which the file's
+      gradient shapes are resampled onto, in µs.
+
+    Each segment reports its duration, blocks and first block, whether it is a
+    pure delay or a navigator, and ``has_trigger`` and ``trigger_channel``:
+    whether an instance waits for an input trigger, and the Pulseq channel code
+    of that input (1 ``physio1``, 2 ``physio2``), -1 where none does.
 
     Examples
     --------

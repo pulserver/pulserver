@@ -164,24 +164,11 @@ class Scan:
     ) -> Iterator[Chunk]:
         r"""Play the scan in spans of whole blocks; yield each once released.
 
-        The spans are simulated in a thread of their own, ahead of their
-        release, a stretch of them at a time: a stretch ends at the first
-        block, ``length`` or more after its start, after which the samples
-        acquired since the start of the scan pass a multiple of ``2**18``, so
-        that each costs about one transform of the images; a stretch is
-        released in spans. The sound is :func:`pypulseqpp.gradient_sound` of the
-        gradients along the physical axes, as ``Sequence.sound`` makes it of a
-        design: the spans' sounds, joined, are the sound of the whole scan,
-        ``floor(duration * sample_rate) + 1`` samples scaled so that the
-        loudest is 0.95.
-
-        With ``speed``, the clock starts once the simulation, at the rate it
-        has run, stays ahead of the clock to the end of the scan, and each span
-        is yielded once the clock has passed its end; a stretch not yet
-        simulated by its start holds the clock until it is. ``heard`` is
-        called, at a speed, once the clock reaches a span's start, a span
-        before the span is yielded. An exception ``preparing`` raises ends the
-        scan and is raised where the spans are taken.
+        The spans are simulated in a thread of their own, ahead of their release, a
+        stretch of them at a time, and a stretch is released in spans. The sound is
+        :func:`pypulseqpp.gradient_sound` of the gradients along the physical axes, as
+        ``Sequence.sound`` makes it of a design. An exception ``preparing`` raises
+        ends the scan and is raised where the spans are taken.
 
         Parameters
         ----------
@@ -214,6 +201,20 @@ class Scan:
         Iterator[``Chunk``]
             The spans in scan order, each carrying its ``start`` and ``stop``
             in s, its ``readouts`` and its ``sound``.
+
+        Notes
+        -----
+        - A stretch ends at the first block, ``length`` or more after its start, after
+          which the samples acquired since the start of the scan pass a multiple of
+          ``2**18``, so that each costs about one transform of the images.
+        - The spans' sounds, joined, are the sound of the whole scan,
+          ``floor(duration * sample_rate) + 1`` samples scaled so that the loudest is
+          0.95.
+        - With ``speed``, the clock starts once the simulation, at the rate it has run,
+          stays ahead of the clock to the end of the scan, and each span is yielded
+          once the clock has passed its end; a stretch not yet simulated by its start
+          holds the clock until it is. ``heard`` is called, at a speed, once the clock
+          reaches a span's start, a span before the span is yielded.
 
         Examples
         --------

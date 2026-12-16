@@ -88,14 +88,12 @@ def saturation_band_arguments(args: Mapping[str, Any], count: int) -> dict[str, 
     """Return ``args`` with the console's bands as the ``sat<n>_*`` arguments a sequence function plays.
 
     The console's ``exsat_mask`` and ``exsat<n>_normal_<axis>``,
-    ``exsat<n>_loc`` and ``exsat<n>_thickness`` (:func:`saturation_band_entries`) are
-    replaced by ``sat<n>_normal_<axis>``, ``sat<n>_position`` and
+    ``exsat<n>_loc`` and ``exsat<n>_thickness`` (:func:`saturation_band_entries`)
+    are replaced by ``sat<n>_normal_<axis>``, ``sat<n>_position`` and
     ``sat<n>_thickness``. A band is in the physical frame, as the console
     prescribes it: its normal along the physical axes, its position from the
-    isocentre and its thickness, in metres. The normal is turned to point up
-    its largest component, so the position keeps its side whichever way the
-    console's normal points. A band the mask leaves off is passed at zero
-    thickness, which the sequence function leaves out.
+    isocentre and its thickness, in metres. A band the mask leaves off is passed
+    at zero thickness, which the sequence function leaves out.
 
     Parameters
     ----------
@@ -113,6 +111,11 @@ def saturation_band_arguments(args: Mapping[str, Any], count: int) -> dict[str, 
     ------
     ValueError
         If the mask sets a band past ``count``.
+
+    Notes
+    -----
+    - The normal is turned to point up its largest component, so the position keeps
+      its side whichever way the console's normal points.
 
     Examples
     --------

@@ -28,10 +28,9 @@ class DesignIntake:
     which marks the scan as used for :func:`~pulserver.host.prune`, and 404
     otherwise; ``PUT /designs/<scan>/<id>`` stores a bundle of
     :meth:`~pulserver.host.DesignStore.pack` after checking every file against
-    its manifest, and answers 201, or 200 for a design already stored. A
-    bundle that is not the design its path names is refused with 400 and the
-    reason. The endpoint is neither authenticated nor encrypted. A proxy
-    tabulates the design in ``received``, ahead of the scan that plays it.
+    its manifest, and answers 201, or 200 for a design already stored. A bundle
+    that is not the design its path names is refused with 400 and the reason. The
+    endpoint is neither authenticated nor encrypted.
 
     Parameters
     ----------
@@ -44,6 +43,11 @@ class DesignIntake:
     received : Callable[[Path], object], default=None
         Called with the directory of each design stored or found stored, in a
         thread of its own once the request is answered.
+
+    Notes
+    -----
+    - A proxy tabulates the design in ``received``, ahead of the scan that plays
+      it.
 
     Examples
     --------

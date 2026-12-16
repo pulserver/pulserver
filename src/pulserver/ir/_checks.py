@@ -48,16 +48,10 @@ class CheckLimits:
     """Limits and models checked on a chain beyond those of ``pypulseqpp.Opts``.
 
     Nerve stimulation, mechanical resonance and acoustic limits, and the VOPs
-    and SAR limits of ``sar_ratios``.
-
-    The ``sar_ratios`` are reported, never refused on their value; VOPs written
-    for another transmit configuration are refused, and a scale common to
-    every channel of ``drive_per_hz`` cancels in them. The receiver's start
-    packet of a readout must not fall inside, or just after, the previous
-    ADC window (``adc_gap``). Under ``follows_poses`` a chain that sets
-    ``EnablePmc`` is turned during the scan by rotations the check never sees,
-    so its gradient amplitude and slew rate summed over the three axes are held
-    to the per-axis limits: any rotation can put the whole vector on one axis.
+    and SAR limits of ``sar_ratios``. The ``sar_ratios`` are reported, never
+    refused on their value; VOPs written for another transmit configuration are
+    refused, and a scale common to every channel of ``drive_per_hz`` cancels in
+    them.
 
     Attributes
     ----------
@@ -113,6 +107,15 @@ class CheckLimits:
     ValueError
         If the PNS limit or a SAR limit is not positive, or an acoustic
         file comes without its interval.
+
+    Notes
+    -----
+    - The receiver's start packet of a readout must not fall inside, or just after,
+      the previous ADC window (``adc_gap``).
+    - Under ``follows_poses`` a chain that sets ``EnablePmc`` is turned during the
+      scan by rotations the check never sees, so its gradient amplitude and slew
+      rate summed over the three axes are held to the per-axis limits: any rotation
+      can put the whole vector on one axis.
 
     Examples
     --------
@@ -222,29 +225,8 @@ def check_limits(
 
     Each file of the ``NextSequence`` chain is rotated by ``rotation``,
     composed after each block's own rotation with blocks labelled ``NOROT``
-    exempt, as the scanner plays it. It is then checked with
-    ``pypulseqpp.check_timing``, gradient continuity included, and with
-    ``pypulseqpp.safety.check_max_grad`` and ``check_max_slew``, against the
-    gradient limits, dead times and ringdown time of ``system``; the RF
-    peaks against its ``max_b1`` where it has one, and each arbitrary
-    gradient's length against ``limits.wave_memory``; and with
-    ``check_pns``, ``check_mech_resonance`` and ``check_spl`` where ``limits``
-    carries a nerve model, forbidden bands or an acoustic transfer function;
-    under ``limits.follows_poses``, a chain a file of which sets
-    ``EnablePmc`` also has its gradient amplitude and slew rate summed over
-    the axes held to the per-axis limits, which is what every rotation the
-    poses may bring keeps within them;
-    the gradient spectrum is read over windows of ``RESONANCE_WINDOW``, a
-    band stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated
-    amplitude limits the axis's gradient while the band holds a line.
-    The waveforms are timed by the file's own rasters; a time the scanner's
-    rasters cannot play (an event's delay, a trapezoid's times, the corners
-    of an extended trapezoid and of an RF pulse given at time points, the
-    span of an arbitrary gradient or sampled RF pulse, a block's duration, a
-    trigger's delay and duration), or a raster that is neither a whole
-    multiple nor a whole fraction of the scanner's, is a problem naming its
-    block, which :func:`convert` refuses. VOPs are not checked here: see
-    ``sar_ratios``.
+    exempt, as the scanner plays it, and checked against the limits of
+    ``system`` and ``limits``. VOPs are not checked here: see ``sar_ratios``.
 
     Parameters
     ----------
@@ -290,6 +272,30 @@ def check_limits(
         chain that sets ``EnablePmc``.
     ``"pns"``
         Nerve response over ``limits.pns_limit``, where a nerve model is given.
+
+    Checks applied to each file:
+
+    - ``pypulseqpp.check_timing``, gradient continuity included, and
+      ``pypulseqpp.safety.check_max_grad`` and ``check_max_slew``, against the
+      gradient limits, dead times and ringdown time of ``system``.
+    - The RF peaks against its ``max_b1`` where it has one, and each arbitrary
+      gradient's length against ``limits.wave_memory``.
+    - ``check_pns``, ``check_mech_resonance`` and ``check_spl`` where ``limits``
+      carries a nerve model, forbidden bands or an acoustic transfer function. The
+      gradient spectrum is read over windows of ``RESONANCE_WINDOW``, a band
+      stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated amplitude
+      limits the axis's gradient while the band holds a line.
+    - Under ``limits.follows_poses``, a chain a file of which sets ``EnablePmc``
+      also has its gradient amplitude and slew rate summed over the axes held to
+      the per-axis limits, which is what every rotation the poses may bring keeps
+      within them.
+    - The waveforms are timed by the file's own rasters; a time the scanner's
+      rasters cannot play (an event's delay, a trapezoid's times, the corners of
+      an extended trapezoid and of an RF pulse given at time points, the span of
+      an arbitrary gradient or sampled RF pulse, a block's duration, a trigger's
+      delay and duration), or a raster that is neither a whole multiple nor a
+      whole fraction of the scanner's, is a problem naming its block, which
+      :func:`convert` refuses.
 
     Examples
     --------

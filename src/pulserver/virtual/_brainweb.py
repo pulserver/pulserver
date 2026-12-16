@@ -109,24 +109,13 @@ _FIRST_VOXEL_MM = {"x": -90.0, "y": -126.0, "z": -72.0}
 class BrainWeb:
     """BrainWeb's normal brain, received by one coil or several.
 
-    The fuzzy tissue model of BrainWeb's normal brain (Collins et al., IEEE
-    Trans Med Imaging 17:463, 1998) gives each 1 mm voxel the fraction of it
-    each tissue class fills. brainweb-dl downloads it on first use into its
-    cache. The brain is oriented as a subject
-    lying head first and supine, with the origin of its MNI coordinates, the
-    anterior commissure, at the isocentre: the physical x axis points to the
-    subject's left, y posterior and z superior. Each tissue class relaxes with
-    the T1, T2 and T2' :meth:`relaxation` gives it at the field it is scanned
-    at, from in vivo measurements across fields where they exist and from the
-    parameters BrainWeb's simulator gives it at 1.5 T (Kwan et al., IEEE Trans
-    Med Imaging 18:1085, 1999) elsewhere, and has the proton density the
-    simulator gives it. Fat precesses at pypulseqpp's fat shift, or at each
-    peak of ``fat_peaks``, and every voxel at the field :attr:`field_ppm` its
-    head adds. With ``fat_peaks``, each fat entry is split into one entry per
-    peak holding that fraction of its density, the fractions scaled to sum to
-    one. The coils are those of
-    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also
-    while a :class:`~pulserver.virtual.RigidMotion` moves the head.
+    The fuzzy tissue model of BrainWeb's normal brain gives each 1 mm voxel the
+    fraction each tissue class fills. The brain lies head first and supine,
+    with the origin of its MNI coordinates, the anterior commissure, at the
+    isocentre: the physical x axis points to the subject's left, y posterior
+    and z superior. The coils are those of
+    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also while a
+    :class:`~pulserver.virtual.RigidMotion` moves the head.
 
     Parameters
     ----------
@@ -156,6 +145,20 @@ class BrainWeb:
     ValueError
         If ``t2_prime`` or ``diffusion`` names a class BrainWeb lacks, or
         ``fat_peaks`` has no positive fraction.
+
+    Notes
+    -----
+    - The tissue model is Collins et al., IEEE Trans Med Imaging 17:463, 1998;
+      brainweb-dl downloads it on first use into its cache.
+    - Each tissue class relaxes with the T1, T2 and T2' :meth:`relaxation` gives it
+      at the field it is scanned at, from in vivo measurements across fields where
+      they exist and from the parameters BrainWeb's simulator gives it at 1.5 T
+      (Kwan et al., IEEE Trans Med Imaging 18:1085, 1999) elsewhere, and has the
+      proton density the simulator gives it.
+    - Fat precesses at pypulseqpp's fat shift, or at each peak of ``fat_peaks``,
+      and every voxel at the field :attr:`field_ppm` its head adds. With
+      ``fat_peaks``, each fat entry is split into one entry per peak holding that
+      fraction of its density, the fractions scaled to sum to one.
 
     Examples
     --------
@@ -269,22 +272,9 @@ class BrainWeb:
     def relaxation(self, field_t: float) -> dict[str, tuple[float, float, float]]:
         """Return the T1, T2 and T2', in s, of each tissue class at ``field_t`` T.
 
-        T1 of white, grey, glial matter and connective tissue is Rooney et al.'s
-        fit (``T1_FITS``); of CSF and skin, ``CSF_T1`` at every field;
-        of muscle and fat, BrainWeb's at 1.5 T times ``(field_t / 1.5)**b``
-        (``T1_EXPONENTS``). T2 of the brain's tissue classes is Cox and
-        Gowland's, interpolated linearly in field between the fields they
-        measured at and held at the nearer end outside them
-        (``T2_MEASURED``); of CSF, Daoust et al.'s, interpolated alike
-        (``CSF_T2_MEASURED``); of the other classes, BrainWeb's. T2' of the
-        brain's tissue classes is the one their T2 and Peters et al.'s T2*
-        leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is
-        (``T2_STAR_MEASURED``); CSF has no mesoscopic inhomogeneity, so
-        its T2' is infinite; of the other classes, the one BrainWeb's T2 and
-        T2* leave at 1.5 T times ``1.5 / field_t``, as the static dephasing
-        regime makes R2' proportional to the field (Yablonskiy and Haacke,
-        Magn Reson Med 32:749, 1994). ``t2_prime`` overrides any class;
-        T2' is infinite for a class without T2 or T2*.
+        In vivo measurements across field strength are used where they exist,
+        BrainWeb's values at 1.5 T elsewhere. ``t2_prime`` overrides any class; T2' is
+        infinite for a class without T2 or T2*.
 
         Parameters
         ----------
@@ -300,6 +290,23 @@ class BrainWeb:
         ------
         ValueError
             If ``field_t`` is not above zero.
+
+        Notes
+        -----
+        - T1 of white, grey, glial matter and connective tissue is Rooney et al.'s fit
+          (``T1_FITS``); of CSF and skin, ``CSF_T1`` at every field; of muscle and fat,
+          BrainWeb's at 1.5 T times ``(field_t / 1.5)**b`` (``T1_EXPONENTS``).
+        - T2 of the brain's tissue classes is Cox and Gowland's, interpolated linearly
+          in field between the fields they measured at and held at the nearer end
+          outside them (``T2_MEASURED``); of CSF, Daoust et al.'s, interpolated alike
+          (``CSF_T2_MEASURED``); of the other classes, BrainWeb's.
+        - T2' of the brain's tissue classes is the one their T2 and Peters et al.'s T2*
+          leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is
+          (``T2_STAR_MEASURED``); CSF has no mesoscopic inhomogeneity, so its T2' is
+          infinite; of the other classes, the one BrainWeb's T2 and T2* leave at 1.5 T
+          times ``1.5 / field_t``, as the static dephasing regime makes R2'
+          proportional to the field (Yablonskiy and Haacke, Magn Reson Med 32:749,
+          1994).
 
         Examples
         --------

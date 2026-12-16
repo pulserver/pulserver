@@ -136,17 +136,10 @@ class DropdownFloat:
 class TypeInInt:
     """A type-in integer bound to an argument of the sequence function.
 
-    At ``UIParam.NEX`` with no argument it is the number of signal averages:
-    the main sequence of the design is played that many times, written into
-    its block table (:meth:`pypulseqpp.Sequence.expand_repeats`), each
-    repetition past the first numbered by ``AVG``; it travels as a float, as
-    the interpreter's NEX does, and holds a whole number.
-
-    With ``reload``, the entry is a plugin option: a user entry whose value
-    is passed to :meth:`~pulserver.design.SequencePlugin.protocol_entries`
-    and kept in ``SequencePlugin.options`` under
-    ``argument``, binds no argument of the sequence function, and reloads the
-    plugin when a request changes it.
+    With ``reload``, the entry is a plugin option: a user entry whose value is
+    passed to :meth:`~pulserver.design.SequencePlugin.protocol_entries` and kept
+    in ``SequencePlugin.options`` under ``argument``, binds no argument of the
+    sequence function, and reloads the plugin when a request changes it.
 
     Parameters
     ----------
@@ -167,6 +160,14 @@ class TypeInInt:
         refused elsewhere.
     reload : bool, default=False
         Whether the entry is a plugin option.
+
+    Notes
+    -----
+    - At ``UIParam.NEX`` with no argument it is the number of signal averages: the
+      main sequence of the design is played that many times, written into its
+      block table (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition
+      past the first numbered by ``AVG``; it travels as a float, as the
+      interpreter's NEX does, and holds a whole number.
 
     Examples
     --------
@@ -595,18 +596,21 @@ def _is_averages(key: ProtocolKey, entry: Any) -> bool:
 class Protocol(Mapping[ProtocolKey, Any]):
     """The values of a plugin's protocol, in the units of the sequence function's arguments.
 
-    An immutable mapping from ``ProtocolKey`` to value.
-    A time is in seconds and a float in the unit of the argument it binds,
-    metres for a length; an integer is an ``int``, a checkbox a ``bool``, a
-    choice a member of its enum and an option an ``int``. A time entry showing a preset holds what the
-    preset requests, a number of seconds or ``None`` for the sequence function's
-    own shortest choice, and :meth:`preset` names the preset. The prescription
-    entries bind no argument and keep the units of the wire: mm for the
-    offset, unitless for the rotation.
+    An immutable mapping from ``ProtocolKey`` to value. A time is in seconds, a
+    float in the unit of the argument it binds (metres for a length), an integer
+    an ``int``, a checkbox a ``bool``, a choice a member of its enum and an
+    option an ``int``.
 
-    The wire carries integer microseconds for a time and the entry's own unit
-    for a float, to six significant digits. :meth:`~pulserver.design.Protocol.from_wire` and
-    :meth:`to_wire` are the only conversions between the two.
+    Notes
+    -----
+    - The wire carries integer microseconds for a time and the entry's own unit
+      for a float, to six significant digits. :meth:`~pulserver.design.Protocol.from_wire`
+      and :meth:`to_wire` are the only conversions between the two.
+    - A time entry showing a preset holds what the preset requests, a number of
+      seconds or ``None`` for the sequence function's own shortest choice;
+      :meth:`preset` names the preset.
+    - The prescription entries bind no argument and keep the units of the wire:
+      mm for the offset, unitless for the rotation.
 
     Examples
     --------
