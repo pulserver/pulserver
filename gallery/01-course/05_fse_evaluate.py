@@ -49,19 +49,31 @@ logging.disable(logging.WARNING)
 # extended-phase-graph solve, then refines them with a fit through blochsim's
 # differentiable EPG simulation.
 #
-# The plugin fixes what the operator does not edit, by name: full sampling,
-# its calibration region, and the startup echoes of the Busse train.
+# The system is lesson 1's GE limits. The plugin fixes what the operator does
+# not edit, by name: full sampling, its calibration region, and the startup
+# echoes of the Busse train, at the shipped plugin's defaults.
 import functools
 import time
 
 import numpy as np
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.fse3D_sequence import fse3d
 
-system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+system = pp.Opts(
+    max_grad=50,
+    grad_unit="mT/m",
+    max_slew=200,
+    slew_unit="T/m/s",
+    rf_raster_time=2e-6,
+    grad_raster_time=4e-6,
+    adc_raster_time=2e-6,
+    block_duration_raster=4e-6,
+)
 
 SAMPLING = {"ry": 1, "rz": 1, "n_acs_y": 24, "n_acs_z": 16}
 STARTUP_ECHOES = 6
+CRUSHER_CYCLES = 0.5  # read-axis crusher area, in cycles across a voxel
 
 busse = functools.partial(
     fse3d,
@@ -69,6 +81,7 @@ busse = functools.partial(
     flip_modulation="busse",
     busse_optimize=True,
     busse_startup_echoes=STARTUP_ECHOES,
+    crusher_cycles=CRUSHER_CYCLES,
     **SAMPLING,
 )
 
@@ -172,25 +185,28 @@ plt.show()
 #
 # The views of every train come from pypulseqpp's own sampling and ordering
 # functions, the ones ``fse3d`` deals the scan with: the Cartesian sampling
-# of the plane, then the view order of each train around the Busse centre
-# echo, after the startup echoes, which encode nothing.
+# of the plane (:func:`pypulseqpp.make_cartesian_plane_sampling`), then the
+# views dealt into trains in pseudo-centric order around the Busse centre
+# echo (:func:`pypulseqpp.make_view_trains`), after the startup echoes,
+# which encode nothing.
 def train_views(args, centre_echo):
-    n_y, n_z = args["n_y"], args["n_z"]
+    n_y, n_z, etl = args["n_y"], args["n_z"], args["etl"]
     calibrating, imaging = pp.make_cartesian_plane_sampling(
         (n_y, n_z),
         (SAMPLING["ry"], SAMPLING["rz"]),
         (SAMPLING["n_acs_y"], SAMPLING["n_acs_z"]),
         elliptical=True,
-        train_length=args["etl"],
+        train_length=etl,
     )
     sampled = sorted({*calibrating, *imaging})
-    offsets = np.asarray(sampled) - [n_y // 2, n_z // 2]
-    order = pp.make_pclo_order(
-        offsets / [n_y, n_z], args["etl"], center_echo=centre_echo, pad=True
+    trains = pp.make_view_trains(
+        sampled, (n_y, n_z), etl, "pclo", center_echo=centre_echo, pad=True
     )
     startup = [None] * STARTUP_ECHOES
-    return [startup + [None if i is None else sampled[i] for i in t] for t in order]
+    return [startup + train for train in trains]
 
+
+from blochsim.sequence import execution_device
 
 from pulserver.design import (
     DropdownFloat,
@@ -201,12 +217,14 @@ from pulserver.design import (
     TypeInFloat,
     TypeInInt,
 )
-from pulserver.protocol import TEPreset, UIParam
-from pulserver.tools import heaviest_encoding
+from pulserver.protocol import ConfigKey, TEPreset, UIParam
+from pulserver.tools import dummy_count, heaviest_encoding, imaging_readout
 
 
 class Fse3D(SequencePlugin):
     protocol = {
+        # Costed under the SAR burst limits, as a product 3D FSE asks to be.
+        ConfigKey.ENABLE_SAR_BURST_MODE: 1,
         UIParam.TE: DropdownFloat(
             "busse_effective_te",
             default=TEPreset.MINIMUM,
@@ -303,7 +321,8 @@ class Fse3D(SequencePlugin):
             amplitude[i] = rms / definitions[played[i]].flip_deg
         rf_layout = RfLayout(pp.RfInstances(definitions, played, amplitude), tr)
 
-        # Scan time: whole trains of views, plus dummies.
+        # Scan time: whole trains of views, plus dummies, plus the noise
+        # prescan that plays first.
         calibrating, imaging = pp.count_cartesian_plane_sampling(
             (n_y, n_z),
             (SAMPLING["ry"], SAMPLING["rz"]),
@@ -312,11 +331,14 @@ class Fse3D(SequencePlugin):
             train_length=etl,
         )
         trains = -(-(calibrating + imaging) // etl)
-        dummies = pp.sequences.steady_state_dummies(tr, 90.0)
+        scan_time = (dummy_count(args, tr) + trains) * tr
+        n_samples, dwell = imaging_readout(bound)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
 
         return Evaluation(  # the reply to the console
             protocol.replace({UIParam.TE: te, UIParam.TR: tr}),  # Minimum -> ms
-            (dummies + trains) * tr,  # scan time on the console
+            scan_time,  # on the console
             rf_layout=rf_layout,  # SAR
             grad_layout=GradLayout.from_sequence(heaviest, tr),  # gradient heating
             sequence=bound,  # PNS and slew, checked before generate()
@@ -325,10 +347,74 @@ class Fse3D(SequencePlugin):
 
     def generate(self, system, protocol):
         args = protocol.arguments
-        return busse(system, **args)
+        # The fit runs on the CPU, whatever card the scanner host carries.
+        with execution_device("cpu"):
+            main = busse(system, **args)
+        main.set_definition(key="EnableSarBurstMode", value=1)
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]
 
 
 plugin = Fse3D()
+
+# %%
+# Same answers as the shipped plugin
+# ----------------------------------
+#
+# The shipped ``fse3d`` plugin is this one with more entries (resolution,
+# acceleration, partial Fourier, Busse angles, view orders, wave-CAIPI). Its
+# replies on the virtual console of lesson 1 match this plugin's for the
+# entries both have; the shipped plugin states the partitions by their
+# thickness, so the edits keep the 160 mm slab of ``fse3d``. TR and scan
+# time agree exactly. The effective TE differs by a millisecond or two: the
+# console designs within the gradient limits it derives for the
+# prescription, which lengthen the echo spacing the Busse solve works with,
+# while this page designs at the full limits of ``system``.
+import tempfile
+from pathlib import Path
+
+from pulserver import virtual
+from pulserver.protocol import format_values, parse_listing, parse_validation
+
+limits = """[Limits]
+B0: 3.0
+max_grad: 50
+grad_unit: mT/m
+max_slew: 200
+slew_unit: T/m/s
+rf_raster_time: 2e-6
+grad_raster_time: 4e-6
+adc_raster_time: 2e-6
+block_duration_raster: 4e-6
+[Limits End]
+"""
+console = virtual.Console(
+    plugins=[], limits=limits, store=Path(tempfile.mkdtemp()), recon_plugins=[]
+)
+listing = console.design("list", "fse3d")["reply"]
+entries = parse_listing(listing[listing.index("[Protocol]") :])
+for edit in (
+    {UIParam.TE: 90_000},
+    {UIParam.TR: 2_500_000, UIParam.FLIP: 140.0},
+    {UIParam.NY: 96, UIParam.NSLICES: 64, UIParam.ETL: 32, UIParam.TE: 45_000},
+):
+    values = {key: entry.value for key, entry in entries.items()}
+    values.update(edit)
+    values[UIParam.SLICE_THICKNESS] = 160 / values[UIParam.NSLICES]
+    reply = console.design("validate", "fse3d", format_values(values, entries))
+    shipped = parse_validation(reply["reply"], entries)
+    ours = plugin.validate(system, edit)
+    same = (
+        ours.values[UIParam.TR] == shipped.values[UIParam.TR]
+        and abs(ours.duration - shipped.duration) < 1e-6
+    )
+    described = ", ".join(f"{key.value} {value}" for key, value in edit.items())
+    print(
+        f"{described}: TR and scan time same as shipped: {same}; "
+        f"TE {ours.values[UIParam.TE] / 1e3:.1f} ms, "
+        f"shipped {shipped.values[UIParam.TE] / 1e3:.1f} ms"
+    )
 
 # %%
 # Latency
@@ -352,7 +438,9 @@ print(
 # largest share of a first call is dealing every train's views to find the
 # heaviest; the scanner's warm design server keeps that train for the edits
 # after it, as long as matrix, train length and sampling stay the same, so a
-# TE or TR edit pays only the designs.
+# TE or TR edit pays only the designs. The shipped ``fse3d`` plugin keeps the
+# solve the same way, with :func:`pulserver.tools.memoized`: its angles depend
+# on no TR, so one solve serves every TR the operator tries.
 #
 # Optional values for the console report
 # --------------------------------------
@@ -384,9 +472,6 @@ print(f"echo spacing on the console: {validation.display.echo_spacing * 1e3:.2f}
 # safe side. Check each piece against the scan ``generate()`` writes. A
 # smaller protocol keeps the full design short enough for this page: 96 by
 # 64 views, 32 echoes per train.
-import tempfile
-from pathlib import Path
-
 request = {
     UIParam.NY: 96,
     UIParam.NSLICES: 64,
@@ -395,13 +480,13 @@ request = {
 }
 folder = Path(tempfile.mkdtemp())
 validation, files = plugin.design(system, request, folder)
-scan = pp.Sequence()
+noise, scan = pp.Sequence(), pp.Sequence()
+noise.read(folder / files[0])
 scan.read(folder / files[-1])
 
 played = np.asarray(scan.definitions["RefocusingFlipAngles"])
-print(
-    f"scan time: evaluate {validation.duration:.2f} s, scan {scan.duration()[0]:.2f} s"
-)
+chain = noise.duration()[0] + scan.duration()[0]
+print(f"scan time: evaluate {validation.duration:.2f} s, scan {chain:.2f} s")
 print(
     f"TR:        evaluate {validation.values[UIParam.TR] / 1e3:.1f} ms, "
     f"scan {scan.definitions['TR'][0] * 1e3:.1f} ms"
@@ -413,7 +498,7 @@ print(
 
 # %%
 # Scan time and TR are exact: the constant train lasts as long as the Busse
-# train. The effective TE agrees to a fraction of a millisecond: the fit
+# train, and the noise prescan is the one ``generate()`` writes. The effective TE agrees to a fraction of a millisecond: the fit
 # reshapes the signal along the train but keeps its contrast-equivalent TE
 # where the solve put it.
 #
@@ -583,18 +668,20 @@ plt.show()
 #
 # .. code-block:: text
 #
-#    Write a pulserver plugin for pypulseqpp's fse3d with a fitted Busse train
-#    (flip_modulation="busse", busse_optimize=True). Expose TE (effective,
-#    Minimum preset), TR, the Busse maximum angle as FLIP, ETL, ny and the
-#    partitions. In evaluate(), never fit: design a constant train at the
+#    Under the GE limits of lesson 1, write a pulserver plugin for
+#    pypulseqpp's fse3d with a fitted Busse train (flip_modulation="busse",
+#    busse_optimize=True), the noise prescan first in generate(). Expose TE
+#    (effective, Minimum preset), TR, the Busse maximum angle as FLIP, ETL,
+#    ny and the partitions, and ask for the SAR burst limits. In evaluate(), never fit: design a constant train at the
 #    Busse maximum angle with etl + startup echoes, at the centre and edge
 #    views (ry and rz of half the matrix, no calibration lines, no partial
 #    Fourier), for TR, echo spacing and the
 #    representative sequence; rescale the phase encodes of a copy of it to
 #    the heaviest train of the scan (pulserver.tools.heaviest_encoding, views
-#    from make_cartesian_plane_sampling and make_pclo_order) for the
+#    from make_cartesian_plane_sampling and make_view_trains) for the
 #    gradient layout; take the effective TE and the RMS refocusing angle
 #    from the unfitted solve on the centre view; count the
-#    scan time from count_cartesian_plane_sampling. Check TR and scan time
+#    scan time from count_cartesian_plane_sampling, plus the noise prescan.
+#    Check TR and scan time
 #    against generate() exactly, the effective TE to a fraction of a
 #    millisecond, and that the scan's RMS angle does not exceed the preview's.
