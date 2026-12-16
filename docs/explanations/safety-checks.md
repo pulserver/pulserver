@@ -75,9 +75,15 @@ These ratios are stored in the IR cache and provide inputs to the scanner's SAR 
 The scanner may require lower gradient amplitude or peak B1 limits for sequence design, or an increase in the minimum repetition period when timing permits. The scanner can reject a design after it is stored. The scanner limits and the contents of the VOP, vendor and acoustic files are incorporated into the design identity.
 
 ```{note}
-{func}`~pulserver.ir.check_limits` and {class}`~pulserver.ir.CheckLimits` implement the host checks. The {doc}`IR reference <../api/ir>` lists the conversion and check interfaces. The {doc}`scanner limits <../user-guide/scanner-limits>` page describes the corresponding configuration parameters.
+Although Pulserver runs these checks automatically during scan preparation,
+sequence developers can also invoke {func}`~pulserver.ir.check_limits` offline
+to identify problems before moving to the scanner. The scanner limits and the
+models supplied through {class}`~pulserver.ir.CheckLimits` define the constraints
+for this evaluation. See {doc}`../api/ir` for the checking and conversion
+interfaces and {doc}`scanner limits <../user-guide/scanner-limits>` for the
+corresponding configuration parameters.
 ```
 
 ```{tip}
-The Course lesson on {doc}`the scanner representation <../generated/gallery/01-course/04_scanner_representation>` demonstrates rejection on the basis of PNS and redesign at a lower slew rate.
+The course lesson on {doc}`the scanner representation <../generated/gallery/01-course/04_scanner_representation>` demonstrates rejection on the basis of PNS and redesign at a lower slew rate.
 ```
