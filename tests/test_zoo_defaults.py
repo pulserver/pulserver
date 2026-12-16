@@ -7,7 +7,7 @@ import pytest
 from _host import OPTION_VARIANTS, needs_blochsim, shipped_options
 
 from pulserver import _plugins
-from pulserver.design import load_plugin
+from pulserver.design import load_sequence_plugin
 from pulserver.host._limits import design_system
 
 SHIPPED = sorted(path.stem for path in _plugins.SEQUENCES.glob("*.py"))
@@ -64,7 +64,7 @@ def test_the_default_protocol_of_every_variant_is_feasible(variant, scanner):
     name, options = VARIANTS[variant]
     if needs_blochsim(options):
         pytest.skip("needs blochsim")
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
 
     validation = plugin.validate(design_system(SCANNERS[scanner]), {})
 
@@ -76,19 +76,18 @@ def test_a_user_entry_means_the_same_in_every_combination_of_options(name):
     """An option shows or hides a user entry, and never gives one another meaning."""
     entries = shipped_options(name).values()
     meanings = {}
-    for combination in itertools.product(*(entry.choices for entry in entries)):
+    choices = [range(entry.range_min, entry.range_max + 1) for entry in entries]
+    for combination in itertools.product(*choices):
         options = {
-            entry.name: choice
+            entry.argument: choice
             for entry, choice in zip(entries, combination, strict=True)
         }
         if needs_blochsim(options):
             continue
-        plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+        plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
         for key, entry in plugin.protocol.items():
             if key.value.startswith("user"):
-                meaning = getattr(entry, "argument", None) or getattr(
-                    entry, "name", None
-                )
+                meaning = getattr(entry, "argument", None)
                 if meaning is not None:
                     meanings.setdefault(key, set()).add(meaning)
 

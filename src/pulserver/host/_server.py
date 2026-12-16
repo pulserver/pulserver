@@ -79,7 +79,7 @@ def answer(request: Mapping[str, Any]) -> tuple[int, str]:
         inputs["grad_layout"] = True
     if call == "validate" and request.get("tr_padding"):
         inputs["tr_padding"] = True
-    return _service.call(str(call), **inputs)
+    return _service.answer_design_call(str(call), **inputs)
 
 
 def _logged(request: Mapping[str, Any]) -> tuple[int, str]:
@@ -388,17 +388,16 @@ _CRUSHERS = "crusher-corners"
 
 def _warm_design() -> None:
     import pypulseqpp as pp
-    from pypulseqpp import sequences
     from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
     from .. import ir
 
     system = pp.Opts()
     with tempfile.TemporaryDirectory(prefix="pulserver-warm-") as scratch:
-        first = sequences.write(
-            Path(scratch) / "sequence.seq", gre2d(system), offline=False
-        )[0]
-        ir.check(first, system)
+        first = pp.io.write(gre2d(system), Path(scratch) / "sequence.seq", binary=True)[
+            0
+        ]
+        ir.check_limits(first, system)
         ir.convert(first, system)
 
 

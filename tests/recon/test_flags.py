@@ -11,7 +11,7 @@ from pulserver.recon import ReconPlugin
     "member", list(AcquisitionFlag), ids=lambda member: member.name
 )
 def test_acquisition_flags_are_the_ismrmrd_bits(member):
-    assert member.position == getattr(ismrmrd, member.flag)
+    assert member.position == getattr(ismrmrd, member.ismrmrd_name)
 
 
 @pytest.mark.parametrize(

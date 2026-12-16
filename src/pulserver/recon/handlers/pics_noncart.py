@@ -8,11 +8,10 @@ from typing import Any
 
 import numpy as np
 
-from ...mrd._acquisitions import AcquisitionFlag
-from ...mrd._images import center_crop
-from .._buffers import ReconBuffer, ReconData
+from pulserver.mrd import AcquisitionFlag
+from pulserver.recon import Corrections, ReconBuffer, ReconData
+
 from .._calibration import _id, digest
-from .._correct import Corrections
 from ..gadgets import CompressChannels, Prewhiten
 from ..plugin import ReconContext, ReconPlugin, ReconResult
 from .pics import (
@@ -131,11 +130,10 @@ class PicsNoncartRecon(ReconPlugin):
         gradient_unwarp: bool = True,
         intensity_correction: bool = True,
     ) -> None:
-        compression = (
-            ()
-            if virtual_coils is None
-            else (CompressChannels(virtual_coils, leading=LEADING_READOUTS),)
-        )
+        if virtual_coils is None:
+            compression = ()
+        else:
+            compression = (CompressChannels(virtual_coils, leading=LEADING_READOUTS),)
         super().__init__(
             gadgets=[Prewhiten(), *compression],
             triggers={
@@ -174,15 +172,13 @@ class PicsNoncartRecon(ReconPlugin):
                 "a non-Cartesian reconstruction needs the readouts' trajectory"
             )
         kspace, trajectory, played = _by_shots(buffer, grid)
-        self._solving = (
-            context,
-            (
-                int(data.counters.get("slice", 0)),
-                int(data.counters.get("set", 0)),
-                _id(context.noise),
-                _id(context.coil_compression),
-            ),
+        location = (
+            int(data.counters.get("slice", 0)),
+            int(data.counters.get("set", 0)),
+            _id(context.noise),
+            _id(context.coil_compression),
         )
+        self._solving = (context, location)
         try:
             image = self._fitted(
                 kspace, trajectory, played, buffer.image_shape, context.device
@@ -257,7 +253,7 @@ class PicsNoncartRecon(ReconPlugin):
             raise ValueError(
                 f"the solve's grid {image.shape} is not the image matrix {extent}"
             )
-        return np.array(center_crop(image, extent))
+        return np.array(image)
 
     def _calibration(
         self, parts: tuple, compute: Any, what: str, *, per_location: bool = True
@@ -318,10 +314,11 @@ class PicsNoncartRecon(ReconPlugin):
             per_location=False,
         )
         held_as_kernels = kernels.shape[0] > 1
+        sense_input = kernels
+        if not held_as_kernels:
+            sense_input = bartorch.kernels_to_maps(kernels, grid).reshape(1, *grid)
         encoding = linop.NoncartesianSense(
-            kernels
-            if held_as_kernels
-            else bartorch.kernels_to_maps(kernels, grid).reshape(1, *grid),
+            sense_input,
             grid,
             kernels=held_as_kernels,
             traj=points if device is None else points.to(device),
@@ -336,12 +333,13 @@ class PicsNoncartRecon(ReconPlugin):
             "largest eigenvalue of the normal operator",
             per_location=False,
         )
-        solve = optim.FISTA(
+        image = scaling * optim.fista(
+            measured * (1.0 / scaling),
+            encoding,
             [priors.Wavelet(encoded, self.wavelet)],
             maxiter=self.iterations,
             step=FISTA_STEP / eigenvalue,
         )
-        image = scaling * solve(measured * (1.0 / scaling), encoding)
         image = image.cpu().numpy().reshape(grid)
         if self.corrections is not None:
             image = self.corrections.filtered(image)
@@ -367,12 +365,12 @@ def _density(points: Any, grid: tuple[int, ...], partitions: int) -> Any:
             first = bartorch.estimate_density(planes[0].reshape(-1, 2), grid[-2:])
             density = first.reshape(1, -1).expand(partitions, -1)
         else:
-            density = torch.stack(
-                [
+            densities = []
+            for plane in planes:
+                densities.append(
                     bartorch.estimate_density(plane.reshape(-1, 2), grid[-2:])
-                    for plane in planes
-                ]
-            )
+                )
+            density = torch.stack(densities)
         return density.reshape(points.shape[:-1]).contiguous()
     axes = len(grid)
     density = bartorch.estimate_density(points[..., :axes].reshape(-1, axes), grid)

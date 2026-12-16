@@ -28,6 +28,22 @@ class RfLayout:
     ------
     ValueError
         If ``period`` is not positive.
+
+    Examples
+    --------
+    >>> import math
+    >>> import pypulseqpp as pp
+    >>> system = pp.Opts()
+    >>> seq = pp.Sequence(system)
+    >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+    >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+    >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+    ...     _ = seq.add_block(block)
+    >>> seq.set_definition("TR", [10e-3])
+    >>> from pulserver.design import RfLayout
+    >>> layout = RfLayout.from_sequence(seq)
+    >>> layout.period, len(layout.instances.definition)
+    (0.01, 1)
     """
 
     instances: pp.RfInstances
@@ -40,17 +56,94 @@ class RfLayout:
             )
 
     @classmethod
-    def of(cls, repetition: pp.Sequence, *, period: float | None = None) -> RfLayout:
-        """Return the layout of the RF instances of one TR.
+    def from_sequence(
+        cls,
+        sequence: pp.Sequence,
+        *,
+        period: float | None = None,
+        start: float = 0.0,
+        copies: int = 1,
+        banded: bool = False,
+    ) -> RfLayout:
+        """Return the layout of the RF of one TR of ``sequence``.
+
+        The TR holds the pulses whose centre lies within one ``TR`` definition
+        of ``sequence`` from ``start``, or every pulse where the sequence
+        states no ``TR``, played ``copies`` times over in play order.
+        Definitions are numbered by first play in the TR.
 
         Parameters
         ----------
-        repetition : pypulseqpp.Sequence
-            One TR: the sequence whose RF instances are the layout.
+        sequence : pypulseqpp.Sequence
+            The designed sequence that holds the TR: one TR, or more.
         period : float, default=None
-            The TR in seconds. The duration of ``repetition`` where omitted.
+            The period in seconds. The ``TR`` definition where omitted, else
+            the duration of ``sequence``.
+        start : float, default=0.0
+            Where the TR begins in ``sequence``, in seconds.
+        copies : int, default=1
+            How many times one period plays the TR, such as the slices of a
+            packet.
+        banded : bool, default=False
+            Number saturation-pulse definitions after the others, so placing
+            or removing a band keeps the other numbers as listed.
+
+        Returns
+        -------
+        RfLayout
+            The pulses of one TR, played ``copies`` times over, and the period.
+
+        Examples
+        --------
+        >>> import math
+        >>> import pypulseqpp as pp
+        >>> system = pp.Opts()
+        >>> seq = pp.Sequence(system)
+        >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+        >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+        >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+        ...     _ = seq.add_block(block)
+        >>> seq.set_definition("TR", [10e-3])
+        >>> from pulserver.design import RfLayout
+        >>> RfLayout.from_sequence(seq, copies=3).instances.amplitude.tolist()
+        [1.0, 1.0, 1.0]
         """
-        return cls(
-            repetition.rf_instances(),
-            repetition.duration()[0] if period is None else period,
+        import numpy as np
+        import pypulseqpp as pp
+
+        definitions = sequence.definitions
+        tr = definitions["TR"][0] if "TR" in definitions else None
+        tables = sequence.libraries()
+        rf = tables.blocks[:, 0]
+        pulses = np.flatnonzero(rf)
+        if tr is None:
+            in_tr = pulses
+        else:
+            starts = np.cumsum(tables.block_durations) - tables.block_durations
+            centres = (
+                starts[pulses]
+                + tables.rf[rf[pulses] - 1, 5]
+                + tables.rf[rf[pulses] - 1, 4]
+            )
+            in_tr = pulses[(centres >= start) & (centres < start + tr)]
+        if in_tr.size == pulses.size:
+            instances = sequence.rf_instances()
+        else:
+            one_tr = pp.Sequence(sequence.system)
+            for index in in_tr:
+                one_tr.add_block(sequence.get_block(int(index) + 1))
+            instances = one_tr.rf_instances()
+        played = instances.definitions
+        order = sorted(
+            range(len(played)),
+            key=lambda d: (banded and played[d].use == "saturation", d),
         )
+        number = np.argsort(order)
+        instances = pp.RfInstances(
+            tuple(played[d] for d in order),
+            np.tile(number[instances.definition], copies),
+            np.tile(instances.amplitude, copies),
+        )
+        if period is None:
+            period = sequence.duration()[0] if tr is None else tr
+        return cls(instances, period)

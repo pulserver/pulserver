@@ -27,12 +27,12 @@ _GEOMETRY = (
 class ExamImage:
     """An image measured by one series and read by later series of the exam.
 
-    A calibration series stores a map with the geometry it was measured on,
-    as ``context.b1_map = ExamImage.measured(b1, context, data)``, and a
-    later series reads it resampled onto its own grid with
-    ``context.b1_map.on(context, data)``, and a design plugin onto a
-    prescription with :meth:`resample`. The resampling uses the two
-    geometries alone, no registration: :func:`bartorch.tools.reslice`.
+    A calibration series stores a map with the geometry it was measured on, as
+    ``context.b1_map = ExamImage.from_unit(b1, context, data)``, and a later
+    series reads it resampled onto its own grid with
+    ``context.b1_map.resample_to_unit(context, data)``, and a design plugin onto a
+    prescription with :meth:`resample`. The resampling uses the two geometries
+    alone, no registration: :func:`bartorch.tools.reslice`.
 
     Attributes
     ----------
@@ -42,12 +42,45 @@ class ExamImage:
     header : str
         The MRD XML header of the series that measured it; empty offline.
     geometry : dict or tuple of dict
-        Where ``data`` lies, as the fields of an MRD ``ImageHeader``:
-        ``position`` (mm, the centre of voxel ``n // 2`` along each axis),
-        ``read_dir``, ``phase_dir``, ``slice_dir``, ``field_of_view`` (mm,
-        read, phase, slice) and ``matrix_size`` (read, phase, slice). One for
-        the volume, or a tuple of one per plane along ``z`` for a stack of
-        slices.
+        Where ``data`` lies, as MRD ``ImageHeader`` fields: one dict for the
+        volume, or a tuple of one per plane along ``z`` for a stack of slices.
+
+    Notes
+    -----
+    - ``geometry`` is given as the fields of an MRD ``ImageHeader``: ``position``
+      (mm, the centre of voxel ``n // 2`` along each axis), ``read_dir``,
+      ``phase_dir``, ``slice_dir``, ``field_of_view`` (mm; read, phase, slice) and
+      ``matrix_size`` (read, phase, slice).
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(encoding=[NS(encodedSpace=space, reconSpace=space)])
+        >>> context = recon.ReconContext.offline(header)
+        >>> acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 8), dtype=np.complex64))
+        >>> acquisition.center_sample = 4
+        >>> acquisition.idx.kspace_encode_step_1 = 2
+        >>> acquisition.position[:] = (1.0, 2.0, 3.0)
+        >>> acquisition.read_dir[:] = (1.0, 0.0, 0.0)
+        >>> acquisition.phase_dir[:] = (0.0, 1.0, 0.0)
+        >>> acquisition.slice_dir[:] = (0.0, 0.0, 1.0)
+        >>> class Unit(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         self.unit = data
+        >>> plugin = Unit()
+        >>> plugin.startup(context)
+        >>> _ = plugin.receive(acquisition, context)
+        >>> _ = plugin.flush(context)
+        >>> unit = plugin.unit
+        >>> b1 = recon.ExamImage.from_unit(np.ones((4, 8)), context, unit)
+        >>> context.b1_map = b1
+        >>> context.b1_map.resample_to_unit(context, unit).shape
+        (1, 4, 8)
     """
 
     data: np.ndarray
@@ -55,24 +88,118 @@ class ExamImage:
     geometry: dict[str, tuple] | tuple[dict[str, tuple], ...]
 
     @classmethod
-    def measured(cls, data: Any, context: ReconContext, unit: ReconData) -> ExamImage:
+    def from_unit(cls, data: Any, context: ReconContext, unit: ReconData) -> ExamImage:
         """Return ``data`` with the geometry of the image ``unit`` reconstructs.
 
         ``data`` lies on the unit's reconstruction grid, ``(..., [z,] y, x)``,
         as a :class:`~pulserver.recon.ReconResult` of the unit would; its
         geometry is the one the result's image would carry.
+
+        Parameters
+        ----------
+        data : array_like
+            Image on the unit's grid; a ``(y, x)`` array gains a leading ``z``
+            axis of one. A torch tensor is moved to the host.
+        context : ReconContext
+            Scan context; its header is stored with the image.
+        unit : ReconData
+            The unit ``data`` was reconstructed from.
+
+        Returns
+        -------
+        ExamImage
+            ``data`` as a NumPy array with the unit's geometry.
+
+        Raises
+        ------
+        ValueError
+            If the unit holds no k-space.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(encoding=[NS(encodedSpace=space, reconSpace=space)])
+        >>> context = recon.ReconContext.offline(header)
+        >>> acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 8), dtype=np.complex64))
+        >>> acquisition.center_sample = 4
+        >>> acquisition.idx.kspace_encode_step_1 = 2
+        >>> acquisition.position[:] = (1.0, 2.0, 3.0)
+        >>> acquisition.read_dir[:] = (1.0, 0.0, 0.0)
+        >>> acquisition.phase_dir[:] = (0.0, 1.0, 0.0)
+        >>> acquisition.slice_dir[:] = (0.0, 0.0, 1.0)
+        >>> class Unit(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         self.unit = data
+        >>> plugin = Unit()
+        >>> plugin.startup(context)
+        >>> _ = plugin.receive(acquisition, context)
+        >>> _ = plugin.flush(context)
+        >>> unit = plugin.unit
+        >>> image = recon.ExamImage.from_unit(np.ones((4, 8)), context, unit)
+        >>> image.data.shape, image.geometry["matrix_size"]
+        ((1, 4, 8), (8, 4, 1))
         """
         values = np.asarray(data.detach().cpu() if hasattr(data, "detach") else data)
         if values.ndim == 2:
             values = values[None]
         return cls(values, _xml(context.header), _unit_geometry(context, unit))
 
-    def on(self, context: ReconContext, unit: ReconData, **kwargs: Any) -> np.ndarray:
+    def resample_to_unit(
+        self, context: ReconContext, unit: ReconData, **kwargs: Any
+    ) -> np.ndarray:
         """Return the image resampled onto the reconstruction grid of ``unit``.
 
         ``(..., z, y, x)`` with the unit's matrix, ``z`` one for a plane.
         Keyword arguments go to :func:`bartorch.tools.reslice`: ``interpolation``
         and ``fill``. bartorch is imported here, and SimpleITK by it.
+
+        Parameters
+        ----------
+        context : ReconContext
+            Scan context of the series that reads the image.
+        unit : ReconData
+            The unit whose reconstruction grid is the target.
+        **kwargs
+            Passed to :func:`bartorch.tools.reslice`.
+
+        Returns
+        -------
+        ndarray
+            The resampled image, ``(..., z, y, x)``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(encoding=[NS(encodedSpace=space, reconSpace=space)])
+        >>> context = recon.ReconContext.offline(header)
+        >>> acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 8), dtype=np.complex64))
+        >>> acquisition.center_sample = 4
+        >>> acquisition.idx.kspace_encode_step_1 = 2
+        >>> acquisition.position[:] = (1.0, 2.0, 3.0)
+        >>> acquisition.read_dir[:] = (1.0, 0.0, 0.0)
+        >>> acquisition.phase_dir[:] = (0.0, 1.0, 0.0)
+        >>> acquisition.slice_dir[:] = (0.0, 0.0, 1.0)
+        >>> class Unit(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         self.unit = data
+        >>> plugin = Unit()
+        >>> plugin.startup(context)
+        >>> _ = plugin.receive(acquisition, context)
+        >>> _ = plugin.flush(context)
+        >>> unit = plugin.unit
+        >>> image = recon.ExamImage.from_unit(np.ones((4, 8)), context, unit)
+        >>> image.resample_to_unit(context, unit).shape
+        (1, 4, 8)
         """
         return self.resample(_unit_geometry(context, unit), **kwargs)
 
@@ -84,6 +211,47 @@ class ExamImage:
         volume or one per plane. ``(..., z, y, x)`` on that grid. Keyword
         arguments go to :func:`bartorch.tools.reslice`: ``interpolation`` and
         ``fill``.
+
+        Parameters
+        ----------
+        geometry : dict or tuple of dict
+            Target grid, with the fields of :attr:`geometry`.
+        **kwargs
+            Passed to :func:`bartorch.tools.reslice`.
+
+        Returns
+        -------
+        ndarray
+            The resampled image, ``(..., z, y, x)``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(encoding=[NS(encodedSpace=space, reconSpace=space)])
+        >>> context = recon.ReconContext.offline(header)
+        >>> acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 8), dtype=np.complex64))
+        >>> acquisition.center_sample = 4
+        >>> acquisition.idx.kspace_encode_step_1 = 2
+        >>> acquisition.position[:] = (1.0, 2.0, 3.0)
+        >>> acquisition.read_dir[:] = (1.0, 0.0, 0.0)
+        >>> acquisition.phase_dir[:] = (0.0, 1.0, 0.0)
+        >>> acquisition.slice_dir[:] = (0.0, 0.0, 1.0)
+        >>> class Unit(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         self.unit = data
+        >>> plugin = Unit()
+        >>> plugin.startup(context)
+        >>> _ = plugin.receive(acquisition, context)
+        >>> _ = plugin.flush(context)
+        >>> unit = plugin.unit
+        >>> image = recon.ExamImage.from_unit(np.ones((4, 8)), context, unit)
+        >>> image.resample(image.geometry).shape
+        (1, 4, 8)
         """
         from bartorch.tools import reslice
 

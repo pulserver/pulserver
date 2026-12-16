@@ -61,10 +61,10 @@ def main(argv: list[str] | None = None) -> int:
     names the line that raised it.
     """
     from ..virtual._command import _received
-    from ._loader import load_plugin
+    from ._loader import load_recon_plugin
 
     args = _parser().parse_args(argv)
-    emitted = load_plugin(args.plugin).run(
+    emitted = load_recon_plugin(args.plugin).reconstruct_file(
         str(args.series),
         config=args.config,
         store=None if args.store is None else str(args.store),

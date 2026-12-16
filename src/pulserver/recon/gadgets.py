@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 __all__ = [
-    "AsymmetricEcho",
     "CompressChannels",
     "Prewhiten",
     "RemoveReadoutOversampling",
+    "ZeroFillAsymmetricEcho",
 ]
 
 import logging
@@ -68,44 +68,108 @@ _ENDS_IMAGE = (
 class Prewhiten(Gadget):
     """Whiten the channels of each readout with the stream's noise measurement.
 
-    Readouts flagged ``IS_NOISE_MEASUREMENT`` are collected and consumed: no
-    unit receives them. At the first readout that is not noise, the whitening
-    matrix ``W`` is computed from the collected samples, with ``W Ψ W^H = I``
-    for their channel covariance ``Ψ`` (:func:`bartorch.tools.whiten`), and is
-    stored in ``context.noise``. Every readout of the stream, that one
-    included, is then multiplied by ``W`` from the left, so the noise of the
-    whitened channels has unit covariance. A readout whose ``sample_time_us``
-    differs from that of the noise readouts is also multiplied by the square
-    root of the ratio of the two, the noise variance of a sample being
-    inversely proportional to its dwell time. Noise readouts after that first
-    readout are consumed and not used.
-
-    Without noise readouts, ``W`` is the exam's ``NOISE_COVARIANCE``, which
-    :meth:`startup` loads when its coil labels are those of the header. With
-    neither, readouts pass unchanged and a warning is logged once. A plugin
-    that rejects noise readouts with ``reject_flags`` gives the gadget no noise
-    to estimate from. bartorch is imported when ``W`` is computed.
-
-    Corresponds to Gadgetron's ``NoiseAdjustGadget``.
+    Readouts flagged ``IS_NOISE_MEASUREMENT`` are collected and consumed: no unit
+    receives them. At the first readout that is not noise, the whitening matrix
+    ``W`` is computed from the collected samples (:func:`bartorch.tools.whiten`),
+    stored in ``context.noise`` and applied from the left to every readout of the
+    stream, that one included, so the noise of the whitened channels has unit
+    covariance.
 
     Parameters
     ----------
     required : bool, default=False
-        Raise :class:`~pulserver.recon.MissingCalibration`, rather than log a
-        warning, at the first readout that is not noise when there is no ``W``
-        to apply.
+        Raise :class:`~pulserver.recon.MissingCalibration`, not log a warning,
+        when the first non-noise readout finds no ``W``.
 
     Raises
     ------
     ValueError
         From a call, if the collected noise has at most as many samples as
         channels, or a readout does not have the channels of ``W``.
+
+    Notes
+    -----
+    - ``W Ψ W^H = I`` for the channel covariance ``Ψ`` of the collected samples.
+    - A readout whose ``sample_time_us`` differs from that of the noise readouts is
+      also multiplied by the square root of the ratio of the two, the noise
+      variance of a sample being inversely proportional to its dwell time. Noise
+      readouts after the first readout that is not noise are consumed and not
+      used.
+    - Without noise readouts, ``W`` is the exam's ``NOISE_COVARIANCE``, which
+      :meth:`startup` loads when its coil labels are those of the header. With
+      neither, readouts pass unchanged and a warning is logged once.
+    - A plugin that rejects noise readouts with ``reject_flags`` gives the gadget no
+      noise to estimate from. Noise readouts of zeros, which a noiseless
+      simulation plays, count as none.
+    - Corresponds to Gadgetron's ``NoiseAdjustGadget``.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.Prewhiten()
+        >>> gadget.startup(context)
+        >>> for _ in range(2):
+        ...     noise = readout(rng.standard_normal((2, 16)))
+        ...     noise.setFlag(ismrmrd.ACQ_IS_NOISE_MEASUREMENT)
+        ...     _ = gadget(noise, noise.data)
+        >>> acquisition = readout(np.ones((2, 8)))
+        >>> gadget(acquisition, acquisition.data).shape
+        (2, 8)
+        >>> context.noise.matrix.shape
+        (2, 2)
     """
 
     def __init__(self, required: bool = False) -> None:
         self.required = required
 
     def startup(self, context):
+        """Begin a stream; take the exam's stored noise covariance when its coil labels are those of the header.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context; ``context.noise`` is reset.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.Prewhiten()
+        >>> gadget.startup(context)
+        >>> context.noise is None
+        True
+        """
         super().startup(context)
         self._noise: list[np.ndarray] = []
         self._dwell_us: float | None = None
@@ -119,7 +183,9 @@ class Prewhiten(Gadget):
 
     def __call__(self, acquisition: Any, data: np.ndarray) -> np.ndarray | None:
         if has_acquisition_flag(acquisition, "ACQ_IS_NOISE_MEASUREMENT"):
-            if not self._resolved:
+            # A noiseless simulation's noise readouts hold only zeros: they
+            # state no covariance and count as no noise readouts.
+            if not self._resolved and np.any(data):
                 self._noise.append(np.array(data))
                 self._dwell_us = self._dwell_us or _dwell(acquisition)
             return None
@@ -138,6 +204,35 @@ class Prewhiten(Gadget):
         ------
         MissingCalibration
             If the stream has neither noise readouts nor a stored covariance.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.Prewhiten()
+        >>> gadget.startup(context)
+        >>> for _ in range(2):
+        ...     noise = readout(rng.standard_normal((2, 16)))
+        ...     noise.setFlag(ismrmrd.ACQ_IS_NOISE_MEASUREMENT)
+        ...     _ = gadget(noise, noise.data)
+        >>> gadget.publish()
+        >>> list(context.exam)
+        ['noise_covariance']
         """
         if self._noise:
             self._resolve()
@@ -167,72 +262,11 @@ class CompressChannels(Gadget):
 
     The calibration readouts (``REF`` or ``IMA``) that lead a scan are held
     until the first readout that is not one, and, where the header's encoding
-    limits state several slices, until every slice has given calibration
-    readouts, as a stack of single-shot trains each carrying its own does: a
-    basis from one slice of a stack leaves out the sensitivities of a
-    close-fitting array at the others. The basis is the eigenvectors of
-    the channel covariance of every sample of the held readouts of the first
-    contrast, of all of them where none is of the first contrast
-    (:func:`bartorch.tools.cc`), of which the ``n_virtual`` with the largest
-    eigenvalues are kept. It is stored in ``context.coil_compression``, so the
-    maps :func:`~pulserver.recon.coil_maps` estimates record it. The held
-    readouts are then given on, projected, ahead of that readout, and every
-    later readout is projected as it arrives, so a buffer holds
-    ``n_virtual`` channels. Readouts held when the stream ends are given on
-    by :meth:`release`.
-
-    Navigator and odd/even phase-reference readouts are held, projected and
-    given on with the readouts around them, so every readout of a buffer or a
-    phase fit has the same channels; they give no basis. A Cartesian stream
-    whose first readout of neither kind is not a calibration readout holds
-    its readouts until every slice its header's encoding limits state has
-    read the k-space centre line of their encoding space, the header's
-    ``center``, and they give the basis. A stream of an encoding
-    space the header does not state as Cartesian that opens without
-    calibration holds its first ``leading`` readouts of neither kind, as a
-    non-Cartesian scan whose every readout crosses the k-space centre does,
-    and they give the basis; with ``leading`` 0 it passes unchanged. A stream
-    whose readouts have no more than ``n_virtual`` channels passes unchanged,
-    as do noise readouts. Place the gadget after
-    :class:`Prewhiten`, so the basis is that of whitened channels, and before
-    any gadget that changes the header of a readout: a held readout is given
-    on with its acquisition as this gadget received it.
-
-    With ``geometric``, the basis is one per position along the readout in
-    image space, estimated from the held calibration readouts on their
-    readout grid, neighbouring bases rotated onto each other so each virtual
-    channel's sensitivity stays smooth along the readout (Zhang et al., Magn
-    Reson Med 2013, doi:10.1002/mrm.24267), and each readout is projected
-    position by position. A
-    readout is taken onto its grid by ``grid(acquisition, samples)``, which
-    returns ``(matrix, reverse[, on_grid])`` with ``data @ matrix`` the
-    readout on the grid, run backwards where ``reverse``, or ``None`` for a
-    readout sampled on its grid; the projected readout is returned on its own
-    samples, so the resampling that follows takes it onto the grid unchanged,
-    or with ``on_grid`` on the grid itself, marked so that the resampling
-    passes it on. Without
-    ``grid`` every readout is taken as sampled on its grid. A readout whose
-    grid is of another length than the basis's, as that of a field pair
-    sampled on its own matrix, is projected by the basis resampled onto its
-    grid by physical position (:func:`geometric_basis_on`), the two grids'
-    ``(columns, fov)`` given by ``geometry(space)`` for their encoding
-    spaces; without ``geometry`` it cannot be projected.
-
-    With ``batch`` above 1, readouts after the basis are held and given on
-    projected together, in the order they arrived, by one product on the
-    reconstruction's device (``context.device``, the host where ``None``;
-    :func:`projected_readouts`): once ``batch`` are held, and at a readout
-    that ends an image or a segment (``LAST_IN_SLICE``, ``CONTRAST``,
-    ``PHASE``, ``REPETITION``, ``SET``, ``AVERAGE``, ``SEGMENT`` or
-    ``MEASUREMENT``), so a unit closing at any of them waits for none. A
-    navigator or phase-reference readout, and the readout after a run of
-    them, is given on at once with those held before it: the fits later
-    gadgets make of it, such as a read-gradient delay, can change the grid
-    the next readouts are projected through. The readouts are those
-    ``batch`` 1 gives, to single-precision round-off.
-
-    Corresponds to Gadgetron's ``PCACoilGadget`` and
-    ``CoilReductionGadget``.
+    limits state several slices, until every slice has given some. The basis
+    is the ``n_virtual`` eigenvectors of largest eigenvalue of their channel
+    covariance (:func:`bartorch.tools.cc`), from the readouts of the first
+    contrast, or from all where none is of it; it is stored in
+    ``context.coil_compression``.
 
     Parameters
     ----------
@@ -259,6 +293,92 @@ class CompressChannels(Gadget):
     geometry : Callable or None
         Takes an encoding space to the ``(columns, fov)`` of its readout grid,
         ``fov`` in m, or ``None``.
+
+    Notes
+    -----
+    - The held readouts are then given on, projected, ahead of the readout that
+      released them, and every later readout is projected as it arrives, so a
+      buffer holds ``n_virtual`` channels. Readouts held when the stream ends are
+      given on by :meth:`release`. The maps :func:`~pulserver.recon.coil_maps`
+      estimates record the basis.
+    - Navigator and odd/even phase-reference readouts are held, projected and given
+      on with the readouts around them, so every readout of a buffer or a phase
+      fit has the same channels; they give no basis.
+    - A Cartesian stream whose first readout of neither kind is not a calibration
+      readout holds its readouts until every slice its header's encoding limits
+      state has read the k-space centre line of their encoding space, the
+      header's ``center``, and they give the basis.
+    - A stream of an encoding space the header does not state as Cartesian that
+      opens without calibration holds its first ``leading`` readouts of neither
+      kind, as a non-Cartesian scan whose every readout crosses the k-space
+      centre does, and they give the basis; with ``leading`` 0 it passes
+      unchanged.
+    - A stream whose readouts have no more than ``n_virtual`` channels passes
+      unchanged, as do noise readouts.
+    - Place the gadget after :class:`Prewhiten`, so the basis is that of whitened
+      channels, and before any gadget that changes the header of a readout: a held
+      readout is given on with its acquisition as this gadget received it.
+    - With ``geometric``, the basis is one per position along the readout in image
+      space, estimated from the held calibration readouts on their readout grid,
+      neighbouring bases rotated onto each other so each virtual channel's
+      sensitivity stays smooth along the readout (Zhang et al., Magn Reson Med
+      2013, doi:10.1002/mrm.24267), and each readout is projected position by
+      position.
+    - A readout is taken onto its grid by ``grid(acquisition, samples)``, which
+      returns ``(matrix, reverse[, on_grid])`` with ``data @ matrix`` the readout
+      on the grid, run backwards where ``reverse``, or ``None`` for a readout
+      sampled on its grid; the projected readout is returned on its own samples,
+      so the resampling that follows takes it onto the grid unchanged, or with
+      ``on_grid`` on the grid itself, marked so that the resampling passes it on.
+      Without ``grid`` every readout is taken as sampled on its grid. A readout
+      whose grid is of another length than the basis's, as that of a field pair
+      sampled on its own matrix, is projected by the basis resampled onto its grid
+      by physical position (``geometric_basis_on``), the two grids'
+      ``(columns, fov)`` given by ``geometry(space)`` for their encoding spaces;
+      without ``geometry`` it cannot be projected.
+    - With ``batch`` above 1, readouts after the basis are held and given on
+      projected together, in the order they arrived, by one product on the
+      reconstruction's device (``context.device``, the host where ``None``;
+      ``projected_readouts``): once ``batch`` are held, and at a readout that ends
+      an image or a segment (``LAST_IN_SLICE``, ``CONTRAST``, ``PHASE``,
+      ``REPETITION``, ``SET``, ``AVERAGE``, ``SEGMENT`` or ``MEASUREMENT``), so a
+      unit closing at any of them waits for none. A navigator or phase-reference
+      readout, and the readout after a run of them, is given on at once with
+      those held before it: the fits later gadgets make of it, such as a
+      read-gradient delay, can change the grid the next readouts are projected
+      through. The readouts are those ``batch`` 1 gives, to single-precision
+      round-off.
+    - Corresponds to Gadgetron's ``PCACoilGadget`` and ``CoilReductionGadget``.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.CompressChannels(1)
+        >>> gadget.startup(context)
+        >>> for line in range(3):
+        ...     acquisition = readout(rng.standard_normal((2, 8)))
+        ...     acquisition.idx.kspace_encode_step_1 = line
+        ...     given = gadget(acquisition, acquisition.data)
+        >>> [readout.shape for _, readout in given]
+        [(1, 8), (1, 8), (1, 8)]
+        >>> context.coil_compression.n_virtual
+        1
     """
 
     grid = None
@@ -323,6 +443,38 @@ class CompressChannels(Gadget):
         return self._on_spaces[key]
 
     def startup(self, context):
+        """Begin a stream with no readout held.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context; its header gives the k-space centre
+            line and slice count of each encoding space.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.CompressChannels(1)
+        >>> gadget.startup(context)
+        >>> gadget.release()
+        []
+        """
         super().startup(context)
         self._held: list[tuple[Any, np.ndarray]] = []
         self._held_calibrated: dict[int, set[int]] = {}
@@ -418,7 +570,44 @@ class CompressChannels(Gadget):
         return self.release() if ends else None
 
     def release(self) -> list[tuple[Any, np.ndarray]]:
-        """Return the readouts held, projected onto the basis they give, in the order they arrived."""
+        """Return the readouts held, projected onto the basis they give, in the order they arrived.
+
+        Returns
+        -------
+        list of tuple
+            ``(acquisition, readout)`` with ``n_virtual`` channels; empty when
+            none is held.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.CompressChannels(1)
+        >>> gadget.startup(context)
+        >>> for line in range(2):
+        ...     acquisition = readout(rng.standard_normal((2, 8)))
+        ...     acquisition.idx.kspace_encode_step_1 = line
+        ...     held = gadget(acquisition, acquisition.data)
+        >>> held is None
+        True
+        >>> [readout.shape for _, readout in gadget.release()]
+        [(1, 8), (1, 8)]
+        """
         if not self._held and not self._queued:
             return []
         basis = self.context.coil_compression or self._basis()
@@ -483,21 +672,47 @@ class CompressChannels(Gadget):
         return line[:, ::-1] if reverse else line
 
 
-class AsymmetricEcho(Gadget):
+class ZeroFillAsymmetricEcho(Gadget):
     """Zero-fill a partial echo to the full echo that is symmetric about its ``center_sample``.
 
-    A readout whose echo does not lie at ``samples // 2`` has more samples on
-    one side of the echo than the other. Zeros are added on the shorter side,
-    making a full echo of ``2 * max(center_sample, samples - center_sample)``
-    samples. The zeros are recorded as discarded: ``discard_pre`` and
-    ``discard_post`` grow by the zeros added at each end, and ``center_sample``
-    becomes the centre of the full echo, so that the buffers place the acquired
-    samples only. A readout already centred passes unchanged, as do navigator
-    and noise readouts and a readout carrying a trajectory over more than one
-    axis, which is not an echo along one line. An acquisition that states no
-    ``center_sample`` is centred.
+    A readout whose echo does not lie at ``samples // 2`` has more samples on one
+    side of the echo than the other. Zeros are added on the shorter side, making a
+    full echo of ``2 * max(center_sample, samples - center_sample)`` samples. The
+    zeros are recorded as discarded: ``discard_pre`` and ``discard_post`` grow by
+    the zeros added at each end, and ``center_sample`` becomes the centre of the
+    full echo.
 
-    This is Gadgetron's ``AsymmetricEchoAdjustROGadget``.
+    Notes
+    -----
+    - A readout already centred passes unchanged, as do navigator and noise
+      readouts and a readout carrying a trajectory over more than one axis, which
+      is not an echo along one line. An acquisition that states no
+      ``center_sample`` is centred.
+    - Corresponds to Gadgetron's ``AsymmetricEchoAdjustROGadget``.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> acquisition = readout(np.ones((2, 8)), center_sample=2)
+        >>> filled = recon.ZeroFillAsymmetricEcho()(acquisition, acquisition.data)
+        >>> filled.shape, acquisition.discard_pre, acquisition.center_sample
+        ((2, 12), 4, 6)
     """
 
     def __call__(self, acquisition: Any, data: np.ndarray) -> np.ndarray:
@@ -521,25 +736,88 @@ class AsymmetricEcho(Gadget):
 class RemoveReadoutOversampling(Gadget):
     """Crop each readout to the readout field of view of the reconstruction.
 
-    The ratio of the field of view of the readout's encoding space to that of
-    its reconstruction space is the oversampling. A readout of ``n`` samples is
-    cropped to ``n / ratio`` samples in the image domain
+    The ratio of the field of view of the readout's encoding space to that of its
+    reconstruction space is the oversampling. A readout of ``n`` samples is cropped
+    to ``n / ratio`` samples in the image domain
     (:func:`bartorch.remove_readout_oversampling`); ``center_sample`` and the
     discards are divided by the ratio. The readout has to be a full echo with
-    ``center_sample`` at ``samples // 2``, which :class:`AsymmetricEcho`
-    makes of a partial one. Readouts of a space whose fields of view are equal
-    or not stated pass unchanged, as do navigator and noise readouts.
-
-    This is Gadgetron's ``RemoveROOversamplingGadget``. bartorch is imported
-    when the first readout is cropped.
+    ``center_sample`` at ``samples // 2``, which :class:`ZeroFillAsymmetricEcho`
+    makes of a partial one.
 
     Raises
     ------
     ValueError
         From a call, if a readout to be cropped is not a centred full echo.
+
+    Notes
+    -----
+    - Readouts of a space whose fields of view are equal or not stated pass
+      unchanged, as do navigator and noise readouts.
+    - Corresponds to Gadgetron's ``RemoveROOversamplingGadget``.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> oversampled = NS(matrixSize=xyz(16, 4, 1), fieldOfView_mm=xyz(400.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=oversampled, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.RemoveReadoutOversampling()
+        >>> gadget.startup(context)
+        >>> acquisition = readout(np.ones((2, 16)), center_sample=8)
+        >>> gadget(acquisition, acquisition.data).shape
+        (2, 8)
     """
 
     def startup(self, context):
+        """Read the readout oversampling of each encoding space from the header.
+
+        The ratio is that of the encoded to the reconstructed field of view
+        along the readout; 1 where either is not stated.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import ismrmrd
+        >>> import pulserver.recon as recon
+        >>> def readout(samples, **fields):
+        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))
+        ...     for name, value in fields.items():
+        ...         setattr(acquisition, name, value)
+        ...     return acquisition
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+        >>> oversampled = NS(matrixSize=xyz(16, 4, 1), fieldOfView_mm=xyz(400.0, 100.0, 5.0))
+        >>> header = NS(
+        ...     encoding=[NS(encodedSpace=oversampled, reconSpace=space)],
+        ...     acquisitionSystemInformation=NS(receiverChannels=2),
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> rng = np.random.default_rng(0)
+        >>> gadget = recon.RemoveReadoutOversampling()
+        >>> gadget.startup(context)
+        >>> gadget.oversampling
+        [2.0]
+        """
         super().startup(context)
         encodings = getattr(context.header, "encoding", None) or ()
         self.oversampling = [_oversampling(encoding) for encoding in encodings]
@@ -555,7 +833,7 @@ class RemoveReadoutOversampling(Gadget):
             raise ValueError(
                 f"a readout of {samples} samples with its echo at {centre} is not a "
                 f"centred full echo, which removing the readout oversampling needs; "
-                f"AsymmetricEcho completes a partial echo"
+                f"ZeroFillAsymmetricEcho completes a partial echo"
             )
         import torch
         from bartorch import remove_readout_oversampling

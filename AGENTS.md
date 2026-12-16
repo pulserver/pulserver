@@ -54,10 +54,10 @@ resolve, the installed API is right and this table is wrong: fix the table.
 | Non-Cartesian onto the grid | `bt.tools.igrog(kspace, traj, shape, calib)`, then `bt.linop.CartesianSense` |
 | SENSE encoding | `bt.linop.CartesianSense(maps, image_shape, pattern)`, `bt.linop.NoncartesianSense`, `bt.linop.WaveSense` |
 | Off-resonance in the model | `bt.linop.FieldCorrected(encoding, field_map, readout_time, method="svd")`; field from phase `bt.tools.field_map_from_phase` |
-| CG and other solvers | `bt.optim.cg(y, A, lambda_)` or `bt.optim.CG(...)`; `bt.optim.ADMM`, `FISTA`, `IST`, `PRIDU`, `POCS` / `bt.optim.pocs`; step size `bt.optim.maxeigen` |
+| CG and other solvers | `bt.optim.cg(y, A, lambda_, maxiter=n)`; `bt.optim.fista(y, A, term, maxiter=n)`, `bt.optim.admm`, `ist`, `pridu`, `pocs`; step size `bt.optim.maxeigen` |
 | Regularised SENSE (PICS) | `bt.apps.pics(kspace, maps, regularizers=[...])` with `bt.priors.Wavelet`, `TotalVariation`, `TotalGeneralizedVariation`, `LocallyLowRank`; `bt.apps.pocsense` |
 | Noise prewhitening | `bt.tools.whiten(kspace, noise)` |
-| Coil compression (SVD / geometric) | `bt.tools.cc(calib, p=8, M=True, G=True)` for the matrix, `bt.tools.ccapply(kspace, matrix, p=8, G=True)` to apply it (`S=True` for SVD) |
+| Coil compression (SVD / geometric) | `bt.tools.cc(calib, channels=8, matrix=True, geometric=True)` for the matrix, `bt.tools.ccapply(kspace, matrix, channels=8, geometric=True)` to apply it (`svd=True` for SVD) |
 | Field-of-view rejection before compression | `bt.tools.rovir_fov(kspace, traj, coils)` (non-Cartesian), `bt.tools.rovir` |
 | Coil maps | `bt.apps.nlinv_maps(kspace, traj, size=24)` (default choice), `bt.tools.nlinv`; ESPIRiT `bt.tools.ecalib`; Walsh `bt.tools.walsh` |
 | Coil combination | `bt.rss(x, axes)` |
@@ -68,10 +68,10 @@ resolve, the installed API is right and this table is wrong: fix the table.
 | Shift and registration | `bt.tools.estimate_shift`, `bt.tools.fovshift`, `bt.tools.register_affine`, `bt.tools.register_nonrigid`, `bt.tools.warp` |
 | Image metrics | `bt.tools.nrmse`, `bt.tools.ssim`, `bt.tools.psnr`, `bt.tools.mse` |
 | Model-based reconstruction | `bt.apps.moba`, `bt.apps.mobafit`, `bt.nlop.*`, `bt.nlop.irgnm` |
-| Closed-form and EPG signals | `bs.spgr_sim`, `bs.bssfp_sim`, `bs.fse_sim`, `bs.mprage_sim`, `bs.mp2rage_sim`, `bs.mrf_sim` |
+| Closed-form and EPG signals | `bs.simulate` |
 | Sequence models | `bs.simulators.SPGRSimulator`, `FSESimulator`, `MPRAGESimulator`, `MOLLISimulator`, ...; any sequence through `bs.Simulator.from_pulseq` / `from_description` |
 | Derivatives of a signal | `Simulator.jacobian(diff, **tissue)` (autograd; never finite differences) |
-| RF pulse rotation | `bs.compose_spinor(drive, turn_z)` (Cayley-Klein pair) |
+| RF pulse rotation | `bs.sequence.compose_spinor(drive, turn_z)` (Cayley-Klein pair) |
 | Temporal subspace | `bs.Subspace.fit(signals, rank)`, then `.project`, `.expand` |
 | Dictionary matching | `bs.estimators.DictionaryMatcher(acquisition, ...)` |
 | Parameter estimation (PERK) | `bs.estimators.PERK(acquisition, ...)`; one unknown from a monotonic curve `bs.estimators.LookupTable` |
@@ -336,14 +336,15 @@ above govern docstrings.
 | `docs/misc/` | Licensing, related projects, contributors | |
 
 The prose style of one type is not carried into another. An explanation page
-is a TL;DR, a short introduction, *Capabilities* (a list, one
-bold line each, with its code and tests behind a toggle), *Division of
-responsibility* (what the scanner or the engines do), *Method* (a figure and
-a few short subsections) and *Examples*; every heading names a concept; `docs/developer-guide/documentation.md` states the layout.
-Explanations are conceptual:
-implementation design, file layouts, tolerances and test inventories go to
-`docs/developer-guide/internals/`. The explanations are one flat list, in the
-order of the data flow.
+teaches one concept from zero: a TL;DR of three or four bullets under the
+title, an opening that states the problem, sections in
+teaching order with every equation followed by its symbol list, a worked
+example, figures, one note box naming the API objects and one tip box naming
+the gallery example; every heading names a concept, and the index is a bare
+toctree. `docs/developer-guide/documentation.md` states the layout.
+Explanations are conceptual: implementation design, file layouts, tolerances
+and test inventories go to `docs/developer-guide/internals/`. The explanations
+are one flat list, in the order of the data flow.
 
 The IR is described in PulSeg's vocabulary: *base block*, *virtual segment*,
 *segment instance*, *execution stream*. *Repetition* is the period
@@ -361,11 +362,10 @@ applications, advanced branches or specialised workflows that are not
 necessary for that core competence. `docs/examples/index.md` carries a Course
 table and a Tours table, which `tests/test_docs.py` holds to the gallery.
 
-An explanation page with more than one `##` section opens with a TL;DR
-admonition (```` ```{admonition} TL;DR ```` with `:class: tldr`) directly
-under its title, at most three one-line bullets stating only what the page
-establishes; landing, API and
-example pages have none, and `tests/test_docs.py` holds both.
+`tests/test_docs.py` holds every explanation page to that layout: a TL;DR
+admonition under the title, no Capabilities list, no second person, one note
+and one tip; and every gallery script to a **Learning objectives** list in its
+opening.
 
 Figures take their typography, size and layout from `docs/figure_style.py`,
 which sphinx-gallery applies before each script: no script sets font sizes,
@@ -382,7 +382,8 @@ Mechanics:
   `docs/api_objects.py` collects those tables into an orphan page that writes
   the per-object stubs into `docs/generated/`, so the stubs stay out of the
   sidebar. `tests/test_docs.py` fails when a name in a subpackage's `__all__`
-  is missing from its page.
+  is missing from every API page; an object an interpreter calls is listed on
+  a Service internals page.
 - A gallery script is a `.py` file whose module docstring is the page's title
   and opening; `# %%` starts a text cell, and figure styling and print
   formatting go between `# sphinx_gallery_start_ignore` and

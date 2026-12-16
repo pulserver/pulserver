@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -11,6 +12,8 @@ import numpy as np
 
 if TYPE_CHECKING:
     import pypulseqpp as pp
+
+_log = logging.getLogger("pulserver.design")
 
 #: The name of the main sequence's repetition, whose period is the protocol's TR.
 MAIN = "main"
@@ -74,7 +77,7 @@ class GradShape:
     def heaviest(cls, sequence: pp.Sequence) -> GradShape:
         """Return the repetition of most gradient energy of ``sequence``, as a scanner chooses it.
 
-        The rule of :func:`pulserver.ir.heaviest_repetitions`, the one the
+        The rule of ``heaviest_repetitions``, the one the
         stretch a scanner evaluates its gradient-heating model on starts at;
         each block plays at its own duration.
 
@@ -87,7 +90,7 @@ class GradShape:
 
 
 def _heaviest(sequence: pp.Sequence) -> GradShape:
-    from ..ir import heaviest_repetitions
+    from ..ir._waves import heaviest_repetitions
 
     (found,) = heaviest_repetitions([sequence], sequence.system)
     return GradShape(
@@ -101,14 +104,10 @@ def _heaviest(sequence: pp.Sequence) -> GradShape:
 class GradRepetition:
     """A subsequence's heaviest repetition and the period it repeats at.
 
-    A period plays ``groups`` alike groups, each ``copies`` copies of
-    ``shape`` back to back and then no gradient until its share of the
-    period ends, such as the shots of a volume each closed by its own wait.
-    A scanner costs one group over ``period / groups``, as if it played
-    without end. The period of the repetition named ``main`` is the
-    protocol's TR, which a scanner can raise where it does not fit; any other
-    period is the design's own, such as a prescan's, which the design limits
-    it is made under set.
+    A period plays ``groups`` alike groups, each ``copies`` copies of ``shape``
+    back to back and then no gradient until its share of the period ends, such
+    as the shots of a volume each closed by its own wait. A scanner costs one
+    group over ``period / groups``, as if it played without end.
 
     Attributes
     ----------
@@ -128,6 +127,31 @@ class GradRepetition:
     ValueError
         If the name is not a token, ``copies`` or ``groups`` is below one, or
         the period is shorter than the copies of every group.
+
+    Notes
+    -----
+    - The period of the repetition named ``main`` is the protocol's TR, which a
+      scanner can raise where it does not fit.
+    - Any other period is the design's own, such as a prescan's, which the
+      design limits it is made under set.
+
+    Examples
+    --------
+    >>> import math
+    >>> import pypulseqpp as pp
+    >>> system = pp.Opts()
+    >>> seq = pp.Sequence(system)
+    >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+    >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+    >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+    ...     _ = seq.add_block(block)
+    >>> seq.set_definition("TR", [10e-3])
+    >>> from pulserver.design import GradRepetition
+    >>> repetition = GradRepetition.from_sequence(seq, "main", period=10e-3)
+    >>> repetition.name, repetition.period
+    ('main', 0.01)
+    >>> round(repetition.shape.peak)
+    1666667
     """
 
     name: str
@@ -153,23 +177,97 @@ class GradRepetition:
             )
 
     @classmethod
-    def of(
+    def from_sequence(
         cls,
         sequence: pp.Sequence,
         name: str,
+        period: float | None = None,
         *,
         copies: int = 1,
-        period: float | None = None,
         groups: int = 1,
-    ) -> GradRepetition:
-        """Return the heaviest repetition of ``sequence`` (:meth:`GradShape.heaviest`), ``groups`` groups of ``copies`` a period.
+        duration: float | None = None,
+    ) -> GradRepetition | None:
+        """Return the heaviest repetition of ``sequence`` (``GradShape.heaviest``), ``groups`` groups of ``copies`` a period.
 
-        ``period`` is the copies' duration where omitted.
+        A repetition that lasts up to one block raster more than its share of
+        the period, the rounding of the delay closing it, is costed over its
+        share where no gradient plays in that excess. On ``None``,
+        :meth:`GradLayout.from_repetitions` leaves the repetition out and the
+        check of the stored design costs its heating.
+
+        Parameters
+        ----------
+        sequence : pypulseqpp.Sequence
+            A designed sequence holding the repetition.
+        name : str
+            The subsequence: ``"main"`` for the main sequence, whose period is
+            the protocol's TR.
+        period : float, default=None
+            The period in seconds; the copies' duration where omitted.
+        copies, groups : int, default=1
+            The repetitions one group plays and the groups one period plays.
+        duration : float, default=None
+            The repetition's shortest duration in seconds, where ``sequence``
+            plays it longer and no gradient plays past it.
+
+        Returns
+        -------
+        GradRepetition or None
+            ``None`` (logged) where ``sequence`` cannot be segmented or the
+            period cannot hold the copies.
+
+        Examples
+        --------
+        >>> import math
+        >>> import pypulseqpp as pp
+        >>> system = pp.Opts()
+        >>> seq = pp.Sequence(system)
+        >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+        >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+        >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+        ...     _ = seq.add_block(block)
+        >>> seq.set_definition("TR", [10e-3])
+        >>> from pulserver.design import GradRepetition
+        >>> GradRepetition.from_sequence(seq, "main", period=10e-3, copies=1).shape.duration
+        0.00684
         """
-        shape = _heaviest(sequence)
-        if period is None:
-            period = groups * copies * shape.duration
-        return cls(name, shape, period, copies, groups)
+        from . import _costs
+
+        try:
+            shape = _heaviest(sequence)
+            if duration is not None:
+                shape = _shortened(shape, duration)
+            if period is None:
+                period = groups * copies * shape.duration
+            share = period / (groups * copies)
+            excess = shape.duration - share
+            if 0 < excess <= sequence.system.block_duration_raster * (1 + 1e-9) and (
+                shape.time.size == 0 or shape.time[-1] <= share
+            ):
+                shape = GradShape(shape.time, shape.gradient, share)
+            _costs.note_subsequence(sequence, name, share)
+            return cls(name, shape, period, copies, groups)
+        except ValueError as error:
+            _log.info("no gradient period is stated for %s: %s", name, error)
+            return None
+
+
+def _shortened(shape: GradShape, duration: float) -> GradShape:
+    """Return ``shape`` ending at ``duration``, the corners past it dropped.
+
+    Raises
+    ------
+    ValueError
+        If a gradient plays past ``duration``.
+    """
+    kept = shape.time <= duration * (1 + 1e-9)
+    if np.any(shape.gradient[~kept]) or (
+        kept.any() and np.any(shape.gradient[kept][-1])
+    ):
+        raise ValueError(
+            f"a gradient plays past the repetition's shortest duration, {duration!r} s"
+        )
+    return GradShape(shape.time[kept], shape.gradient[kept], duration)
 
 
 @dataclass(frozen=True)
@@ -185,6 +283,22 @@ class GradLayout:
     ------
     ValueError
         If two repetitions share a name.
+
+    Examples
+    --------
+    >>> import math
+    >>> import pypulseqpp as pp
+    >>> system = pp.Opts()
+    >>> seq = pp.Sequence(system)
+    >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+    >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+    >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+    ...     _ = seq.add_block(block)
+    >>> seq.set_definition("TR", [10e-3])
+    >>> from pulserver.design import GradLayout, GradRepetition
+    >>> layout = GradLayout.from_repetitions([GradRepetition.from_sequence(seq, "main", period=10e-3)])
+    >>> [repetition.name for repetition in layout.repetitions]
+    ['main']
     """
 
     repetitions: tuple[GradRepetition, ...]
@@ -199,7 +313,77 @@ class GradLayout:
         object.__setattr__(self, "repetitions", tuple(self.repetitions))
 
     @classmethod
-    def of(cls, repetitions: Sequence[GradRepetition | None]) -> GradLayout | tuple[()]:
-        """Return the layout of the repetitions given, ``None`` left out; empty where none is given."""
+    def from_repetitions(
+        cls, repetitions: Sequence[GradRepetition | None]
+    ) -> GradLayout | tuple[()]:
+        """Return the layout of the repetitions given, ``None`` left out; empty where none is given.
+
+        Parameters
+        ----------
+        repetitions : sequence of GradRepetition or None
+            Typically the results of :meth:`GradRepetition.from_sequence`, in chain order.
+
+        Returns
+        -------
+        GradLayout or tuple
+            ``()``, the layout that states no estimate, where every item is
+            ``None`` or none is given.
+
+        Examples
+        --------
+        >>> from pulserver.design import GradLayout
+        >>> GradLayout.from_repetitions([None])
+        ()
+        """
         kept = tuple(r for r in repetitions if r is not None)
         return cls(kept) if kept else ()
+
+    @classmethod
+    def from_sequence(
+        cls,
+        sequence: pp.Sequence,
+        tr: float | None = None,
+        *,
+        copies: int = 1,
+        groups: int = 1,
+    ) -> GradLayout | tuple[()]:
+        """Return the layout of a protocol whose only costed subsequence is the main sequence.
+
+        Parameters
+        ----------
+        sequence : pypulseqpp.Sequence
+            A designed sequence holding the heaviest repetition of the main
+            sequence.
+        tr : float, default=None
+            The protocol's TR in seconds; the copies' duration where omitted.
+        copies, groups : int, default=1
+            The repetitions one group plays and the groups one TR plays.
+
+        Returns
+        -------
+        GradLayout or tuple
+            ``()`` where ``sequence`` cannot be segmented or the TR cannot hold
+            the copies, as :meth:`GradRepetition.from_sequence` states.
+
+        Examples
+        --------
+        >>> import math
+        >>> import pypulseqpp as pp
+        >>> system = pp.Opts()
+        >>> seq = pp.Sequence(system)
+        >>> pulse = pp.make_block_pulse(flip_angle=math.pi / 2, duration=1e-3, system=system)
+        >>> readout = pp.make_trapezoid(channel="x", area=1000, system=system)
+        >>> for block in (pulse, readout, pp.make_delay(5e-3)):
+        ...     _ = seq.add_block(block)
+        >>> seq.set_definition("TR", [10e-3])
+        >>> from pulserver.design import GradLayout
+        >>> GradLayout.from_sequence(seq, 10e-3).repetitions[0].name
+        'main'
+        """
+        return cls.from_repetitions(
+            [
+                GradRepetition.from_sequence(
+                    sequence, "main", tr, copies=copies, groups=groups
+                )
+            ]
+        )

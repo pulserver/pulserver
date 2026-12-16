@@ -1,61 +1,85 @@
-"""pypulseqpp's stack-of-stars gradient echo bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's stack-of-stars gradient echo bound to the scanner UI, its partitions counted by the number of slices.
 
+One TR, in play order: the slab-selective excitation; the spoke with its
+partition encode; the partition rewinder and spoiler.
+"""
+
+import math
+
+import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.gre_stack_of_stars3D_sequence import (
     gre_stack_of_stars3d,
 )
 
 from pulserver.design import (
-    ChoiceParam,
-    Description,
+    Choice,
     Evaluation,
-    FloatParam,
+    Float,
     GradLayout,
-    IntParam,
+    Int,
+    RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
 )
-from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import (
+    Excitation,
+    ImagingMode,
+    TEPreset,
+    TRPreset,
+    UIParam,
+    UserKey,
+)
 from pulserver.tools import (
-    achieved,
-    axis_views,
-    dummies,
-    extremes,
-    first_readout,
-    grad_repetition,
-    nyquist_spokes,
+    dummy_count,
+    imaging_readout,
     pixel_bandwidth,
-    repetitions_of,
-    rf_layout,
-    turned,
+    readout_bandwidth,
 )
+
+#: The directions a readout turned about the slice axis is designed in: the
+#: physical axis an oblique prescription puts most of a readout on reads, of
+#: the nearest of them, the cosine of half their spacing, within 2 %.
+_DIRECTIONS = 8
 
 
 class GreStackOfStars3D(SequencePlugin):
-    app = gre_stack_of_stars3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.EXCITATION: Choice("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: Float(
+            "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.FLIP: FloatParam(
-            "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+        UIParam.TE: Float(
+            "te",
+            default=TEPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+        UIParam.TR: Float(
+            "tr",
+            default=TRPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=5000.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=2000, range_max=5_000_000, presets={TRPreset.MINIMUM: None}
+        UIParam.BANDWIDTH: Float(
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
-        UIParam.BANDWIDTH: FloatParam(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+        UIParam.FOV: Float(
+            "fov", default=220.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.FOV: FloatParam(
-            "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
-        ),
-        UIParam.NX: IntParam("n", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: Int("n", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_z", default=64, range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=2.0,
             unit="mm",
@@ -64,22 +88,36 @@ class GreStackOfStars3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: Int("rz", default=1, range_min=1, range_max=4),
+        UserKey.USER0: Int(
+            "n_dummy",
+            default=-1,
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER3: Float(
+            "partial_fourier_z",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER5: Int(
+            "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
         ),
+        UserKey.USER6: Float(
+            "readout_oversampling",
+            default=2.0,
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
@@ -89,27 +127,54 @@ class GreStackOfStars3D(SequencePlugin):
         # partition.
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        nyquist = nyquist_spokes(args["n"])
+        nyquist = math.ceil(math.pi / 2 * args["n"])
         spokes = len(range(0, nyquist, args["ry"]))
-        partitions = axis_views(
-            args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_z"],
+            args["rz"],
+            args["n_acs_z"],
+            partial_fourier=args["partial_fourier_z"],
         )
-        one = {"n_dummy": 0} | extremes(args, "z") | {"ry": turned(nyquist)}
-        main = gre_stack_of_stars3d(system, **(args | one))
-        _, tr = repetitions_of(main)
-        values = achieved(self, main)
+        partitions = len(calibrating) + len(imaging)
+        # Worst case: spokes in a few directions at the centre and edge
+        # partitions, without dummy scans, calibration partitions or partial Fourier.
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["rz"] = max(1, args["n_z"] // 2)
+        one["n_acs_z"] = 0
+        one["partial_fourier_z"] = 1.0
+        one["ry"] = max(1, nyquist // _DIRECTIONS)
+        main = gre_stack_of_stars3d(system, **one)
+        tr = main.definitions["TR"][0]
+        scan_time = (dummy_count(args, tr) + spokes * partitions) * tr
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
+        values = {
+            UIParam.TE: main.definitions["TE"][0],
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(main),
+            UIParam.SLICE_THICKNESS: main.definitions["FOV"][2]
+            / main.definitions["Matrix"][2],
+        }
         return Evaluation(
             protocol.replace(values),
-            (dummies(args, tr) + spokes * partitions) * tr,
-            rf_layout=rf_layout(main),
-            grad_layout=GradLayout.of(
-                [grad_repetition(main, "main", values[UIParam.TR])]
-            ),
+            scan_time,
+            rf_layout=RfLayout.from_sequence(main),
+            grad_layout=GradLayout.from_sequence(main, tr),
             sequence=main,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(main)),
+            pixel_bandwidth=pixel_bandwidth(main),
         )
 
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        return gre_stack_of_stars3d(system, **args)
+        main = gre_stack_of_stars3d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]

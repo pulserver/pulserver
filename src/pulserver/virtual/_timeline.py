@@ -911,9 +911,9 @@ def _spinor(
 
     ``bz_hz`` is ``(P, T)``, or ``(P, 1)`` held throughout, in Hz; each step
     of ``dt`` s turns right-handedly about ``(Re b1, Im b1, bz)``
-    (:func:`blochsim.compose_spinor`).
+    (:func:`blochsim.sequence.compose_spinor`).
     """
-    from blochsim import compose_spinor
+    from blochsim.sequence import compose_spinor
 
     drive = torch.from_numpy(2.0 * math.pi * dt * np.asarray(b1_hz, dtype=complex))
     turn = torch.from_numpy(2.0 * math.pi * dt * np.asarray(bz_hz, dtype=float))

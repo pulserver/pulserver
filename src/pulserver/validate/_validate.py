@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 import pypulseqpp as pp
 
+from ..ir._convert import cache_path
 from ._compare import (
     GAMMA_HZ_PER_T,
     ChannelAgreement,
@@ -47,7 +48,7 @@ def validate(
     second rendering: a recording of a machine playing it, where one is given
     or can be made, and otherwise the waveforms its own cache holds.
 
-    :attr:`Comparison.reference` says which was compared. A recording
+    ``Comparison.reference`` says which was compared. A recording
     establishes that the machine plays the sequence. The cache establishes only
     that the conversion kept it: a conversion and a playout that are wrong in
     the same way agree.
@@ -57,7 +58,7 @@ def validate(
     seq_path : Path | str
         The sequence file.
     vendor : str, default=None
-        Which machine ``played`` came from, one of :data:`VENDORS`. ``None``
+        Which machine ``played`` came from, one of ``VENDORS``. ``None``
         compares against the cache and ignores ``played``.
     played : Path | str, default=None
         A recording to compare against. Absent, and with a vendor named, one is
@@ -67,12 +68,10 @@ def validate(
         channel, in µs.
     rf_wait_us : float, default=0.0
         What the transmit channels run ahead by on top of ``dead_time_us``, in
-        µs; a machine drives transmit and gradients on separate timelines and
-        records each as driven.
+        µs; transmit and gradients are recorded on separate timelines.
     tolerance_mt_per_m : float, default=None
-        The largest gradient difference that still counts as agreement, in
-        mT/m. Three raster steps of the slew rate of ``system`` when given
-        (:func:`gradient_tolerance_mt_per_m`); 0.05 otherwise.
+        Largest gradient difference counted as agreement, in mT/m; None:
+        three raster steps of ``system``'s slew rate if given, else 0.05.
     rf_tolerance_percent : float, default=1.0
         The largest transmit difference, as a percentage of the peak.
     cache_ext : str, default='.pseg'
@@ -83,7 +82,7 @@ def validate(
 
     Returns
     -------
-    Comparison
+    ``Comparison``
 
     Raises
     ------
@@ -93,6 +92,22 @@ def validate(
         If ``vendor`` is known but nothing here reads its recordings.
     FileNotFoundError
         If no recording is given and none can be made.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pulserver.validate import validate
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+    >>> seq = pp.Sequence(system)
+    >>> _ = seq.add_block(pp.make_trapezoid("x", area=1000, system=system))
+    >>> with tempfile.TemporaryDirectory() as directory:
+    ...     path = Path(directory) / "trapezoid.seq"
+    ...     _ = pp.io.write(seq, path)
+    ...     comparison = validate(path, system=system)
+    >>> comparison.reference, comparison.agrees
+    ('ir', True)
     """
     seq_path = Path(seq_path)
     sequence = pp.io.read(seq_path)
@@ -175,9 +190,9 @@ def _gradients_of_cache(
     from .. import ir
     from ._compare import _HZ_PER_M_IN_MT_PER_M
 
-    cache = ir.cache_path(seq_path, cache_ext)
+    cache = cache_path(seq_path, cache_ext)
     if cache.is_file():
-        played = ir.play(seq_path, cache_ext, waveforms=True)
+        played = ir.played_blocks(seq_path, cache_ext, waveforms=True)
     else:
         # Converted beside a copy, not beside the sequence: checking a file is
         # not a reason to leave a cache in the directory it was found in.
@@ -187,7 +202,7 @@ def _gradients_of_cache(
             ir.convert(
                 copy, pp.Opts() if system is None else system, cache_ext=cache_ext
             )
-            played = ir.play(copy, cache_ext, waveforms=True)
+            played = ir.played_blocks(copy, cache_ext, waveforms=True)
 
     duration_us = np.asarray(played["duration_us"], dtype=np.float64)
     starts = np.concatenate(([0.0], np.cumsum(duration_us)))[:-1]

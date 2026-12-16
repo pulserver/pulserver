@@ -152,7 +152,7 @@ def gradient_unwarped(
     return corrected if isinstance(image, torch.Tensor) else corrected.cpu().numpy()
 
 
-#: Voxels the corrections a stream keeps (:func:`gradient_unwarped`'s
+#: Voxels the corrections a stream keeps (``gradient_unwarped``'s
 #: ``cache``) may span together, about two whole-head volumes; the oldest
 #: are dropped beyond it. A correction holds about 60 bytes a voxel, its
 #: displacement field and sample positions: some 0.7 GB for a 176 x 256 x 256
@@ -269,7 +269,7 @@ def fermi_filtered(image: Any, axes: tuple[int, ...] | None = None) -> np.ndarra
 
 
 def fermi_profile(extent: tuple[int, ...], axis: int) -> np.ndarray:
-    """Return the Fermi window of :func:`fermi_filtered` over ``extent`` along ``axis``, through the centre of the other axes."""
+    """Return the Fermi window of ``fermi_filtered`` over ``extent`` along ``axis``, through the centre of the other axes."""
     import bartorch
 
     window = bartorch.fermi_window(tuple(int(n) for n in extent))
@@ -291,7 +291,7 @@ SWITCH_WORDS = {
 
 
 def _stated(header: Any, name: str, default: bool) -> bool:
-    """Whether the recon parameter ``name`` of ``header`` turns its correction on; ``default`` where it is absent or neither a number nor one of :data:`SWITCH_WORDS`."""
+    """Whether the recon parameter ``name`` of ``header`` turns its correction on; ``default`` where it is absent or neither a number nor one of ``SWITCH_WORDS``."""
     from ..mrd._metadata import user_parameter
 
     value = user_parameter(header, name, None)
@@ -325,25 +325,12 @@ def _off(header: Any, name: str, argument: str) -> str:
 class Corrections:
     """The corrections a shipped reconstruction makes to the images of one stream.
 
-    In order:
-
-    1. the Fermi filter of the k-space of each complex image the solve returns
-       (:func:`fermi_filtered`), history ``FERMI``;
-    2. gradient nonlinearity correction (:func:`gradient_unwarped`), history
-       ``GRADUNWARP``, where the header states the coil's table;
-    3. the division of the magnitude images by the receive field
-       (:class:`IntensityCorrection`), history ``N4``; real, imaginary and
-       phase images are sent as reconstructed.
-
-    The header's recon parameter ``KSpaceFilter``, ``GradientUnwarp`` or
-    ``IntensityCorrection`` turns its step off where it is 0 or one of the
-    off words of :data:`SWITCH_WORDS`, and on where it is any other number or
-    an on word; where the header states none, or a value of neither kind, the
-    argument decides.
-    Which steps are on, and why any is off, is logged when the stream starts;
-    each step is logged when it runs, at ``INFO`` for the first image of the
-    stream and at ``DEBUG`` after. A step that fails leaves the image as it
-    is, and the log says why. Make one per stream.
+    In order: the Fermi filter of the k-space of each complex image the solve
+    returns (``fermi_filtered``, history ``FERMI``); gradient nonlinearity
+    correction where the header states the coil's table (``gradient_unwarped``,
+    history ``GRADUNWARP``); and the division of the magnitude images by the
+    receive field (``IntensityCorrection``, history ``N4``). Real, imaginary and
+    phase images are sent as reconstructed. Make one per stream.
 
     Parameters
     ----------
@@ -351,6 +338,32 @@ class Corrections:
         The stream's header.
     kspace_filter, gradient_unwarp, intensity_correction : bool, default=True
         Each step where the header states no recon parameter for it.
+
+    Notes
+    -----
+    - The header's recon parameter ``KSpaceFilter``, ``GradientUnwarp`` or
+      ``IntensityCorrection`` turns its step off where it is 0 or one of the off
+      words of ``SWITCH_WORDS``, and on where it is any other number or an on
+      word; where the header states none, or a value of neither kind, the argument
+      decides.
+    - Which steps are on, and why any is off, is logged when the stream starts;
+      each step is logged when it runs, at ``INFO`` for the first image of the
+      stream and at ``DEBUG`` after. A step that fails leaves the image as it is,
+      and the log says why.
+
+    Examples
+    --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> corrections.filtered(image).shape
+        (16, 16)
+        >>> corrections.applied()
+        ['FERMI']
     """
 
     def __init__(
@@ -396,7 +409,32 @@ class Corrections:
         )
 
     def filtered(self, image: Any, axes: tuple[int, ...] | None = None) -> Any:
-        """Return ``image`` Fermi filtered (:func:`fermi_filtered`) where the filter is on; ``image`` itself otherwise or where it fails."""
+        """Return ``image`` Fermi filtered (``fermi_filtered``) where the filter is on; ``image`` itself otherwise or where it fails.
+
+        Parameters
+        ----------
+        image : array_like
+            Complex image, the last axes the image plane or volume.
+        axes : tuple of int, default=None
+            Axes the filter acts over; ``None`` is ``fermi_filtered``'s default.
+
+        Returns
+        -------
+        array_like
+            The filtered image, of the shape of ``image``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> corrections.filtered(image).shape
+        (16, 16)
+        """
         if not self.kspace_filter:
             return image
         start = time.perf_counter()
@@ -414,7 +452,36 @@ class Corrections:
         return filtered
 
     def unwarped(self, image: Any, context: Any, data: Any, planes: Any = None) -> Any:
-        """Return ``image`` corrected for gradient nonlinearity (:func:`gradient_unwarped`, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream."""
+        """Return ``image`` corrected for gradient nonlinearity (``gradient_unwarped``, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream.
+
+        Parameters
+        ----------
+        image : array_like
+            Reconstructed image.
+        context : ReconContext
+            Scan context; its header states the coil table.
+        data : ReconData
+            The unit the image was reconstructed from, for its geometry.
+        planes : Any, default=None
+            Per-plane geometries of a stack of slices, as ``gradient_unwarped`` takes them.
+
+        Returns
+        -------
+        array_like
+            The corrected image; ``image`` itself where the correction is off.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> corrections.unwarped(image, None, None) is image
+        True
+        """
         if not self.gradient_unwarp:
             return image
         start = time.perf_counter()
@@ -431,23 +498,93 @@ class Corrections:
     def intensity_corrected(
         self, results: Any, data: Any, by_plane: bool = False
     ) -> Any:
-        """Return ``results`` with their magnitude images divided by the receive field (:class:`IntensityCorrection`, of each plane where ``by_plane``) where the correction is on."""
+        """Return ``results`` with their magnitude images divided by the receive field (``IntensityCorrection``, of each plane where ``by_plane``) where the correction is on.
+
+        Parameters
+        ----------
+        results : Any
+            :class:`~pulserver.recon.ReconResult` objects, or a sequence of them.
+        data : ReconData
+            The unit the results were reconstructed from.
+        by_plane : bool, default=False
+            Fit the field of each plane of a stack of slices on its own.
+
+        Returns
+        -------
+        Any
+            ``results`` with the magnitude images corrected; ``results`` itself
+            where the correction is off.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> results = [recon.ReconResult(np.ones((4, 4)))]
+        >>> corrections.intensity_corrected(results, None) is results
+        True
+        """
         if self.intensity is None:
             return results
         return self.intensity(results, data, by_plane)
 
     def applied(self) -> list[str]:
-        """Return the history tags of the steps applied since the last call, in order, and forget them."""
+        """Return the history tags of the steps applied since the last call, in order, and forget them.
+
+        Returns
+        -------
+        list of str
+            Each tag once, in the order first applied.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> _ = corrections.filtered(image)
+        >>> corrections.applied(), corrections.applied()
+        (['FERMI'], [])
+        """
         applied, self._applied = list(dict.fromkeys(self._applied)), []
         return applied
 
-    def ran(self, tag: str, message: str, *args: Any) -> None:
+    def record_step(self, tag: str, message: str, *args: Any) -> None:
         """Record a step a plugin made to the image itself, such as the EPI susceptibility correction.
 
         ``tag`` joins the history :meth:`applied` returns, and ``message``, a
         logging format with ``args``, is logged as each correction's own line
         is: at ``INFO`` the first time the tag runs in the stream, at
         ``DEBUG`` after.
+
+        Parameters
+        ----------
+        tag : str
+            History tag of the step.
+        message : str
+            Logging format string.
+        *args
+            Arguments of ``message``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace as NS
+        >>> import pulserver.recon as recon
+        >>> corrections = recon.Corrections(
+        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+        ... )
+        >>> image = np.ones((16, 16), dtype=np.complex64)
+        >>> corrections.record_step("EPI", "susceptibility corrected in %.1f s", 0.2)
+        >>> corrections.applied()
+        ['EPI']
         """
         self._ran(tag, message, *args)
 
@@ -853,7 +990,7 @@ class ReceiveFields:
         )
         self.planes[key] = field
 
-    def on(self, context: Any, unit: Any) -> np.ndarray | None:
+    def resample_to_unit(self, context: Any, unit: Any) -> np.ndarray | None:
         """Return the field of the plane of ``unit``'s slice on its reconstruction grid, mean 1; ``None`` where no plane is that close.
 
         Parameters
@@ -887,7 +1024,9 @@ class ReceiveFields:
                 best, nearest = field, distance
         if best is None:
             return None
-        values = np.asarray(best.on(context, unit, fill=np.nan), dtype=np.float64)
+        values = np.asarray(
+            best.resample_to_unit(context, unit, fill=np.nan), dtype=np.float64
+        )
         values = values.reshape(values.shape[-2:])
         covered = np.isfinite(values) & (values > 0)
         if not covered.any():

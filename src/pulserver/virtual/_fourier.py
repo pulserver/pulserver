@@ -193,7 +193,7 @@ class FourierPlayer:
     ----------
     seq_path : Path | str
         The first file of the sequence's chain, beside its cache.
-    tissue : Tissue
+    tissue : ``Tissue``
         The phantom's tissue. An entry wider than a quarter of the thinnest
         slab an excitation selects is played as :data:`_SLAB_SAMPLES` points
         across it.
@@ -267,7 +267,7 @@ class FourierPlayer:
         )
         events = _events(timeline)
         tissue = _across_slab(tissue, timeline)
-        everything = _Entries.of(tissue, self.device)
+        everything = _Entries.from_tissue(tissue, self.device)
         voxel = _voxel(timeline, everything, tissue.spacing)
         _warn_if_coarse(tissue, timeline.readouts.reach.max(axis=0, initial=0.0))
         spanned = _spanned(everything, tissue.axes, timeline.rotation, voxel)
@@ -288,9 +288,11 @@ class FourierPlayer:
             self._poses = _poses(timeline, echoes, self.device)
             if tissue.receive(np.zeros((1, 3))) is not None:
                 self._receiving = _coil_poses(*echoes)
-        at_rest = _Selection.of(pulses)
+        at_rest = _Selection.from_pulses(pulses)
         station_of_pulse, _ = _selectors(pulses, at_rest)
-        selection = at_rest if motion is None else _Selection.of(pulses, motion)
+        selection = (
+            at_rest if motion is None else _Selection.from_pulses(pulses, motion)
+        )
         selector_of, selectors = _selectors(pulses, selection)
         excitations = np.unique(selector_of[pulses.use == _EXCITATION])
         self._entries, groups, group_of = _grouped(
@@ -813,11 +815,58 @@ def simulate(
     noise: ReceiveNoise | None = None,
     physiology: PhysiologicalField | None = None,
 ) -> list[np.ndarray]:
-    """Return every readout the cache beside a sequence file acquires of a phantom's tissue.
+    r"""Return every readout the cache beside a sequence file acquires of a phantom's tissue.
 
     One ``(coils, samples)`` complex64 array per readout, in play order,
-    demodulated, as :class:`FourierPlayer` acquires them with the same
+    demodulated, as ``FourierPlayer`` acquires them with the same
     arguments.
+
+    Parameters
+    ----------
+    seq_path : Path | str
+        The first file of the sequence's chain, beside its cache.
+    tissue : ``Tissue``
+        The phantom's tissue.
+    cache_ext : str, default='.pseg'
+        The extension of the cache beside each file.
+    rotation : np.ndarray, default=None
+        ``(3, 3)`` rotation of the prescription from logical to physical axes;
+        the identity by default.
+    centre : np.ndarray, default=None
+        ``(3,)`` the prescription's centre along the physical axes, in m; the
+        isocentre by default.
+    device : torch.device | str, default=None
+        Where the engine runs.
+    motion : RigidMotion, default=None
+        How the subject moves.
+    girf : Girf, default=None
+        The gradients' impulse response.
+    noise : ReceiveNoise, default=None
+        Receive noise added to every readout.
+    physiology : PhysiologicalField, default=None
+        Frequency offset of the subject's physiology.
+
+    Returns
+    -------
+    list of np.ndarray
+        One ``(coils, samples)`` complex64 array per readout.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.host import DesignStore
+    >>> from pulserver.virtual import Console, Ellipse, Phantom
+    >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+    >>> store = tempfile.mkdtemp()
+    >>> block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"
+    >>> made = Console(plugins=[], limits=limits, store=store).design("generate", "gre2d", block)
+    >>> seq = DesignStore(store, made["scan"]).directory(made["design"]) / "sequence.seq"
+    >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)], coils=2)
+    >>> tissue = head.tissue(8e-3, field_t=3.0)
+    >>> from pulserver.virtual import simulate
+    >>> readouts = simulate(seq, tissue)
+    >>> len(readouts), readouts[0].shape[0], readouts[0].dtype
+    (48, 2, dtype('complex64'))
     """
     player = FourierPlayer(
         seq_path,
@@ -1007,7 +1056,7 @@ class _Entries:
     diffusion: torch.Tensor | None = None
 
     @classmethod
-    def of(cls, tissue: Tissue, device: torch.device) -> _Entries:
+    def from_tissue(cls, tissue: Tissue, device: torch.device) -> _Entries:
         def put(values, dtype=torch.float32):
             return torch.as_tensor(np.asarray(values), dtype=dtype, device=device)
 
@@ -1478,7 +1527,7 @@ class _Selection:
     tables: dict = field(default_factory=dict)
 
     @classmethod
-    def of(cls, pulses, motion: RigidMotion | None = None) -> _Selection:
+    def from_pulses(cls, pulses, motion: RigidMotion | None = None) -> _Selection:
         """Return what the pulses select, in a subject that moves as ``motion`` describes at each pulse's centre.
 
         A subject at ``R p + s`` sees a gradient ``g`` as ``R^T g`` and an
@@ -1527,7 +1576,7 @@ def _selectors(
     subject lies; the subject at rest by default.
     """
     if selection is None:
-        selection = _Selection.of(pulses)
+        selection = _Selection.from_pulses(pulses)
     keys = np.column_stack(
         [
             np.round(selection.gradients, 3),
@@ -1561,7 +1610,7 @@ def _profiles(
         device=entries.positions.device,
     )
     if selection is None:
-        selection = _Selection.of(pulses)
+        selection = _Selection.from_pulses(pulses)
     for at, pulse in enumerate(selectors):
         held[:, at] = _profile(entries, pulse, pulses, selection)
     return held
@@ -2643,7 +2692,7 @@ class _Grid:
         ).contiguous()
 
     def sensitivity(self, coarse: torch.Tensor, first: int, last: int) -> torch.Tensor:
-        """Return the sensitivities of coils ``first`` to before ``last`` on the grid, from those on its coarse points, ``coarse`` as :meth:`coils` gives them."""
+        """Return the sensitivities of coils ``first`` to before ``last`` on the grid, from those on its coarse points, ``coarse`` as ``coils`` gives them."""
         held = coarse[first:last]
         if held.shape[1:] == self.shape:
             return held

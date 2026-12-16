@@ -4,10 +4,11 @@ import pytest
 from pypulseqpp import sequences
 
 from pulserver import _plugins
-from pulserver.design import load_plugin
+from pulserver.design import load_sequence_plugin
 from pulserver.host import _b1_roles
 from pulserver.host import _service as service
-from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END, TEPreset, TRPreset, UIParam
+from pulserver.protocol import TEPreset, TRPreset, UIParam
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 COIL = {
     "B0": 7.0,
@@ -121,7 +122,7 @@ TYPED = {UIParam.TE: 60000, UIParam.TR: 3000000}
 
 
 def _plan(plugin, request=SHORTEST):
-    scanner = load_plugin(_plugins.SEQUENCES / f"{plugin}.py")
+    scanner = load_sequence_plugin(_plugins.SEQUENCES / f"{plugin}.py")
     limits = {**COIL, "design_b1_by_role": 0.5}
     return scanner, _b1_roles.plan(scanner, limits, request, None, False)
 

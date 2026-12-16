@@ -23,14 +23,15 @@ from _virtual import (
     water_and_fat,
 )
 from pypulseqpp import sequences
-from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
+from pypulseqpp.sequences import FAT_SHIFT_PPM
 from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 from pypulseqpp.sequences.sequence.se2D_sequence import se2d
 
 from pulserver import ir, virtual
 from pulserver.host import DesignStore
-from pulserver.mrd import read_chain
-from pulserver.protocol import FOV_OFFSET, FOV_ROTATION
+from pulserver.ir._convert import prescribe
+from pulserver.mrd._sequence import read_chain
+from pulserver.protocol._prescription import FOV_OFFSET, FOV_ROTATION
 from pulserver.proxy import ReconProxy, SequenceTable
 
 ROOT = Path(__file__).parents[1]
@@ -129,7 +130,7 @@ def _excited(acquired, ideal):
 def _fat_saturated_epi(path, system):
     """The main sequence of a 2D EPI that saturates fat before every shot, written to ``path`` and converted at ``system.B0``."""
     main = sequences.epi2D_sequence(n_x=32, n_y=16, n_dummy=0, fat_saturation=True)[-1]
-    sequences.write(path, main)
+    pp.io.write(main, path)
     ir.convert(path, system)
     design = pp.Sequence()
     design.read(str(path))
@@ -235,7 +236,7 @@ def test_the_enrichment_states_the_trajectory_the_scanner_plays(name, tmp_path):
 def test_every_spiral_interleave_plays_its_own_gradient_shape(tmp_path):
     seq = _copy("mprage_stack_of_spirals_3d.seq", tmp_path)
     ir.convert(seq, SYSTEM)
-    played = ir.play(seq, waveforms=True)
+    played = ir.played_blocks(seq, waveforms=True)
     design = next(iter(read_chain(seq)))[1]
     shapes = set()
     for block in np.flatnonzero(played["adc"]):
@@ -257,7 +258,7 @@ def test_the_scanner_plays_an_rf_pulse_at_the_centre_its_design_records(tmp_path
     path = tmp_path / "scan.seq"
     seq.write(str(path))
     ir.convert(path, SYSTEM)
-    played = ir.play(path, waveforms=True)
+    played = ir.played_blocks(path, waveforms=True)
     peak = float(np.asarray(rf.t)[np.argmax(np.abs(np.asarray(rf.signal)))])
     assert abs(peak - rf.center) > 1e-4
     assert played["rf_center_us"][0] == pytest.approx(
@@ -271,7 +272,7 @@ def test_an_object_posed_as_prescribed_is_acquired_as_at_the_isocentre(
     design, rotation, tmp_path
 ):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, design(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(design(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM, fov_offset=OFFSET)
     residual, gain = _residual(
         acquire(seq, posed(rotation), rotation=rotation),
@@ -305,14 +306,14 @@ def test_off_resonance_accrues_from_the_excitation_and_refocuses_at_the_echo(
     design, tmp_path
 ):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, design(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(design(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM)
     assert _precessed(seq) < 1e-4
 
 
 def test_fat_precesses_at_its_chemical_shift_at_the_field_of_the_magnet(tmp_path):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM)
     tissue = water_and_fat()
     acquired = acquire(seq, tissue, field_t=SYSTEM.B0)
@@ -325,7 +326,7 @@ def test_fat_precesses_at_its_chemical_shift_at_the_field_of_the_magnet(tmp_path
 
 def test_a_phantom_with_a_chemical_shift_is_scanned_at_a_field(tmp_path):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM)
     with pytest.raises(ValueError, match="field_t"):
         acquire(seq, water_and_fat())
@@ -342,7 +343,7 @@ def test_a_phantom_with_a_chemical_shift_is_scanned_at_a_field(tmp_path):
 def test_the_cache_plays_every_rf_pulse_as_its_design_draws_it(build, tmp_path):
     path = tmp_path / "scan.seq"
     design = build(path)
-    played = ir.play(path, waveforms=True)
+    played = ir.played_blocks(path, waveforms=True)
     pulses = np.flatnonzero(played["rf_amp_hz"])
     assert pulses.size
     for block in pulses:
@@ -464,7 +465,7 @@ def test_a_saturation_band_selected_in_space_is_refused(tmp_path):
 
 def test_an_object_off_the_prescription_is_not_acquired_centred(tmp_path):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM)
     residual, _ = _residual(acquire(seq, phantom(OFFSET)), _ideal(seq, phantom()))
     assert residual > 0.5
@@ -479,7 +480,7 @@ def test_an_object_turned_otherwise_than_prescribed_is_not_acquired_as_at_the_is
     rotation, turned, tmp_path
 ):
     seq = tmp_path / "scan.seq"
-    sequences.write(seq, gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX))
+    pp.io.write(gre2d(SYSTEM, n_x=MATRIX, n_y=MATRIX), seq)
     ir.convert(seq, SYSTEM, fov_offset=OFFSET)
     residual, _ = _residual(
         acquire(seq, phantom(rotation @ OFFSET, turned), rotation=rotation),
@@ -523,7 +524,7 @@ def test_the_proxy_curvature_is_the_modulation_the_shift_stores(tmp_path):
     table = SequenceTable.read(seq, fov_offset_m=OFFSET)
     designed = []
     for _, sequence in read_chain(seq):
-        ir.prescribe(sequence, OFFSET)
+        prescribe(sequence, OFFSET)
         designed += [
             np.asarray(block.adc.phase_modulation, dtype=float).ravel()
             for block in (sequence.get_block(i) for i in range(1, len(sequence) + 1))
@@ -543,7 +544,7 @@ def test_the_proxy_curvature_is_the_modulation_the_shift_stores(tmp_path):
 def test_the_cache_carries_no_phase_modulation(tmp_path):
     seq = _copy("epi_2d_main.seq", tmp_path)
     ir.convert(seq, SYSTEM, fov_offset=OFFSET)
-    assert ir.play(seq, waveforms=True)["adc_phase_modulation_rad"].size == 0
+    assert ir.played_blocks(seq, waveforms=True)["adc_phase_modulation_rad"].size == 0
 
 
 def test_a_phase_modulation_without_one_phase_per_sample_is_refused(tmp_path):
@@ -591,7 +592,7 @@ def _scan(proxy, tmp_path, rotation, readouts=None):
     design = generate(store, "gre2d", values, limits=ANY_ORIENTATION)
     seq = store.directory(design) / "sequence.seq"
     acquired = acquire(seq, posed(rotation), rotation=rotation)
-    received = virtual.send(
+    received = virtual.send_series(
         ("127.0.0.1", proxy.port),
         store.scan,
         design,
@@ -650,7 +651,7 @@ def test_a_series_streamed_as_it_is_acquired_is_reconstructed_as_one_sent_whole(
     whole = virtual.simulate(seq, phantom().tissue(2e-3))
     images = []
     for readouts in (streamed, whole):
-        received = virtual.send(
+        received = virtual.send_series(
             ("127.0.0.1", proxy.port),
             store.scan,
             design,

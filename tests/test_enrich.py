@@ -93,7 +93,7 @@ def enriched_encoding(table):
 
 def designed(tmp_path, result):
     path = tmp_path / "designed.seq"
-    sequences.write(path, result)
+    pp.io.write(result, path)
     return SequenceTable.read(path)
 
 
@@ -728,14 +728,14 @@ def test_a_design_whose_table_cannot_be_read_enriches_without_one(tmp_path, capl
 def test_recon_parameters_a_sequence_states_reach_the_header_as_user_strings(
     tmp_path,
 ):
-    from pulserver.design import recon_parameters
+    from pulserver.design import set_recon_parameters
     from pulserver.mrd import user_parameter
 
     seq = pp.Sequence(pp.Opts())
     seq.set_definition("Matrix", [32, 3, 1])
     for lin in range(3):
         add_readout(seq, pp.make_label("LIN", "SET", lin))
-    recon_parameters(seq, QsmAnatomy=1, Lambda=2.5)
+    set_recon_parameters(seq, QsmAnatomy=1, Lambda=2.5)
     table = written(seq, tmp_path)
     assert table.recon_parameters == {"QsmAnatomy": "1", "Lambda": "2.5"}
     enriched = header()
@@ -916,7 +916,8 @@ def test_a_slab_at_r_4_by_2_is_accelerated_8_fold_with_or_without_a_caipi_shift(
 
 
 def test_the_header_states_the_acceleration_per_solve_of_the_main_sequence(tmp_path):
-    from pulserver.mrd import ACCELERATION_PER_SOLVE, user_parameter
+    from pulserver.mrd import user_parameter
+    from pulserver.mrd._metadata import ACCELERATION_PER_SOLVE
 
     seq = pp.Sequence(pp.Opts())
     for lin in (0, 3, 6, 9):

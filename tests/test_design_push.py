@@ -14,7 +14,7 @@ import threading
 import pytest
 from _host import FIXTURE_LIMITS, FIXTURES, LIMITS, PLUGINS, generate
 
-from pulserver.host import DesignStore, call, prune
+from pulserver.host import DesignStore, answer_design_call, prune
 from pulserver.host._blocks import format_import
 from pulserver.host._push import push
 from pulserver.proxy import DesignIntake
@@ -81,7 +81,7 @@ def test_a_bundle_carries_a_design_to_another_store_unchanged(host, tmp_path):
 
 
 def test_an_imported_design_keeps_its_link_through_a_bundle(host, tmp_path):
-    status, reply = call(
+    status, reply = answer_design_call(
         "import",
         limits=FIXTURE_LIMITS,
         block=format_import(FIXTURES / "dedup_gre_pair.seq"),
@@ -235,7 +235,7 @@ def test_a_design_pushed_for_another_scan_is_held_for_that_scan(host, intake, tm
 
 
 def test_a_generation_pushes_the_design_it_replies(host, intake):
-    status, reply = call(
+    status, reply = answer_design_call(
         "generate",
         plugins=PLUGINS,
         plugin="tiny",
@@ -267,14 +267,14 @@ def test_a_design_that_cannot_be_pushed_is_an_error_and_stays_stored(host, tmp_p
         "block": block,
         "store": host,
     }
-    status, reply = call("generate", **inputs, push=unreachable)
+    status, reply = answer_design_call("generate", **inputs, push=unreachable)
     assert status == 1
     assert "is stored but not pushed" in reply
     (design,) = list(host)
     intake = DesignIntake(tmp_path / "recon")
     intake.start()
     try:
-        status, reply = call("generate", **inputs, push=url(intake))
+        status, reply = answer_design_call("generate", **inputs, push=url(intake))
         assert (status, reply) == (0, f"GENERATED {design}\n")
         assert (held(intake, design) / "manifest.json").is_file()
     finally:

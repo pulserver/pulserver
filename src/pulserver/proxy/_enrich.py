@@ -1,6 +1,6 @@
 """Enrichment of an MRD stream from the sequence that produced it.
 
-The chain's :class:`~pulserver.mrd.ReadoutTable` rows are mapped onto MRD
+The chain's ``ReadoutTable`` rows are mapped onto MRD
 counters, flags and encoding spaces, and acquisitions are matched to rows in
 stream order.
 """
@@ -136,60 +136,72 @@ class SequenceTable:
     """The readouts of a sequence chain as MRD describes them, in play order.
 
     k-space is not tabulated: :meth:`readout_k` integrates a readout's when
-    asked, through the :class:`~pulserver.mrd.ReadoutTable` of its chain file.
+    asked, through the ``ReadoutTable`` of its chain file. A counter no file of
+    the chain writes is absent from ``counters`` and 0 on every readout.
 
     Attributes
     ----------
-    counters : dict of str to ndarray
-        Every label of ``MRD_COUNTERS`` some file of the chain writes, one
-        ``int32`` value per readout, 0 in a file that never writes it. A
-        counter no file writes is absent, and 0 on every readout.
+    counters : dict[str, ndarray]
+        Every label of ``MRD_COUNTERS`` some file writes, one ``int32`` per
+        readout, 0 in a file that never writes it.
     flags : ndarray
-        ``uint64`` ISMRMRD flag masks: the non-boundary flags the sequence
-        sets, first/last flags of every counter the sequence writes, and
-        ``LAST_IN_MEASUREMENT`` on the final readout of the chain. A boundary
-        is read within its encoding space and the other image-selecting
-        counters, so a slice closes once per echo.
+        ``uint64`` ISMRMRD flag masks: the sequence's non-boundary flags,
+        first/last flags of each counter, ``LAST_IN_MEASUREMENT`` on the last.
     center_sample, num_samples : ndarray
-        As :class:`~pulserver.mrd.ReadoutTable` states them, over the chain.
+        As ``ReadoutTable`` states them, over the chain.
     trajectory_dimensions : ndarray
-        ``int8`` axes of k a readout carries as its trajectory: every axis its
-        encoding space varies along, up to the last, including those constant
-        across the readout; 0 for a readout whose k does not move and for
-        every readout of a Cartesian space not :attr:`TableSpace.ramp_sampled`.
+        ``int8`` axes of k a readout carries as trajectory; 0 where k does
+        not move and in a Cartesian space not ``TableSpace.ramp_sampled``.
     sample_time_us : ndarray
         ``float32`` dwell, in µs.
     encoding_space : ndarray
         ``int32`` index into :attr:`spaces`.
     slice_offset_m : ndarray
-        ``float64`` centre of each readout's slice along the logical slice
-        axis from the field-of-view centre, in m: the ``SlicePositions`` entry
-        its ``SLC`` indexes, in a file whose readouts are slices of a stack
-        (:class:`TableSpace`), and 0 elsewhere.
+        ``float64`` slice centre along the logical slice axis from the
+        field-of-view centre, in m (``SlicePositions``); 0 outside a stack.
     spaces : tuple of TableSpace
         Numbered in chain order: each subsequence's primary space, then its
-        navigator space when it has ``NAV`` readouts.
-    sequence_parameters : dict of str to list of float
-        From the :class:`~pulserver.mrd.SequenceDefinitions` of the main
-        sequence, the last of the chain, so that a prescan, such as the
-        gradient-echo calibration ahead of an accelerated EPI, does not
-        annotate the images: the ``TR`` and ``TI`` minima and every distinct
-        ``TE`` in ascending order, in ms, and every distinct ``FlipAngle`` in
-        ascending order, in degrees. A parameter the main sequence neither
-        defines nor measures is taken over the whole chain; keys no file
-        defines or measures are absent.
+        navigator space when it has ``NAV`` readouts; a noise prescan has none.
+    sequence_parameters : dict[str, list[float]]
+        ``TR`` and ``TI`` minima and every distinct ``TE`` ascending, in ms,
+        and every distinct ``FlipAngle`` ascending, in degrees.
     fov_offset_m : tuple of float
-        The field-of-view shift the scanner plays the chain at, in m, along
-        the axes the design's blocks are rotated onto, as
-        :func:`pulserver.ir.prescribe` takes it.
+        Field-of-view shift the chain is played at, in m, as ``prescribe``
+        takes it.
     diffusion : tuple of ndarray or None
-        ``(b, g)`` read from the table file the first file of the chain to
-        name one names (:func:`pypulseqpp.io.get_diffusion_table`); None when
-        no file names one or the table cannot be read.
-    recon_parameters : dict of str to str
-        The definitions the chain's files list in ``ReconParameters``
-        (:func:`pulserver.design.recon_parameters`), by name, their values as
-        written; a later file's value replaces an earlier one's.
+        ``(b, g)`` from the first chain file's diffusion table
+        (:func:`pypulseqpp.io.get_diffusion_table`); None if none or unreadable.
+    recon_parameters : dict[str, str]
+        ``ReconParameters`` definitions as written
+        (:func:`pulserver.design.set_recon_parameters`); a later file wins.
+
+    Notes
+    -----
+    - ``flags`` boundaries are read within the readout's encoding space and the
+      other image-selecting counters, so a slice closes once per echo.
+    - ``trajectory_dimensions`` counts every axis the encoding space varies along,
+      up to the last, including those constant across the readout.
+    - ``sequence_parameters`` come from the main sequence, the last of the chain,
+      so that a prescan, such as the gradient-echo calibration ahead of an
+      accelerated EPI, does not annotate the images; a parameter the main sequence
+      neither defines nor measures is taken over the whole chain, and keys no file
+      defines or measures are absent.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver.proxy import SequenceTable
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+    >>> table = SequenceTable.read(path)
+    >>> len(table), table.spaces[0].matrix
+    (8, (32, 8, 1))
+    >>> directory.cleanup()
     """
 
     counters: dict[str, np.ndarray]
@@ -215,6 +227,31 @@ class SequenceTable:
         """Return the k-space position of each sample of one readout, in 1/m.
 
         ``(3, num_samples)``, absolute, with block rotations applied.
+
+        Parameters
+        ----------
+        index : int
+            Readout, in play order.
+
+        Returns
+        -------
+        numpy.ndarray
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import pypulseqpp as pp
+        >>> from pypulseqpp import sequences
+        >>> from pulserver.proxy import SequenceTable
+        >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+        >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+        >>> directory = tempfile.TemporaryDirectory()
+        >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+        >>> table = SequenceTable.read(path)
+        >>> table.readout_k(0).shape
+        (3, 64)
+        >>> directory.cleanup()
         """
         last = self._last_k
         if last and last[0] == index:
@@ -275,10 +312,39 @@ class SequenceTable:
         ``n``-voxel axis. The grid is centred instead, its voxel centres
         symmetric about the field-of-view centre, which puts voxel ``n // 2``
         half a voxel past it along each axis of even ``n``: ``FOV / (2 n)``,
-        and 0 along an axis of odd ``n`` or one voxel. A navigator space that
-        states no matrix size or field of view is on the grid of its file's
-        imaging space, so its readouts carry the phase of the readouts they
-        navigate; any other such space is at zero.
+        and 0 along an axis of odd ``n`` or one voxel.
+
+        Parameters
+        ----------
+        index : int
+            Readout, in play order.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(3,)`` offset along the logical readout, phase and slice axes.
+
+        Notes
+        -----
+        - A navigator space that states no matrix size or field of view is on the grid
+          of its file's imaging space, so its readouts carry the phase of the readouts
+          they navigate; any other such space is at zero.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import pypulseqpp as pp
+        >>> from pypulseqpp import sequences
+        >>> from pulserver.proxy import SequenceTable
+        >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+        >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+        >>> directory = tempfile.TemporaryDirectory()
+        >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+        >>> table = SequenceTable.read(path)
+        >>> table.grid_offset_m(0).shape
+        (3,)
+        >>> directory.cleanup()
         """
         return self._grid_offsets[int(self.encoding_space[index])]
 
@@ -304,13 +370,47 @@ class SequenceTable:
         What the shift :attr:`fov_offset_m` the cache was converted at adds
         beyond the frequency and phase offsets the scanner plays: the
         curvature about the line through the middle of the sampling window,
-        computed from this table's k-space. ``fov_offset_m``, in m along the
-        logical axes, is the position the object is at when it differs from
-        that shift: the difference is applied in full, as
-        ``2 pi (fov_offset_m - self.fov_offset_m) . k``. A phase modulation
-        the sequence file stores is not applied: Pulseq carries a shift
-        computed at design time there, and the shift applied is the
-        converted one. None when nothing is applied.
+        computed from this table's k-space. None when nothing is applied.
+
+        Parameters
+        ----------
+        index : int
+            Readout, in play order.
+        fov_offset_m : array_like, default=None
+            Position of the object along the logical readout, phase and slice
+            axes, in m; the converted shift when None.
+
+        Returns
+        -------
+        numpy.ndarray or None
+            One phase per sample, in rad.
+
+        Notes
+        -----
+        - ``fov_offset_m``, in m along the logical axes, is the position the object is
+          at when it differs from the converted shift: the difference is applied in
+          full, as ``2 pi (fov_offset_m - self.fov_offset_m) . k``.
+        - A phase modulation the sequence file stores is not applied: Pulseq carries a
+          shift computed at design time there, and the shift applied is the converted
+          one.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import pypulseqpp as pp
+        >>> from pypulseqpp import sequences
+        >>> from pulserver.proxy import SequenceTable
+        >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+        >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+        >>> directory = tempfile.TemporaryDirectory()
+        >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+        >>> table = SequenceTable.read(path)
+        >>> table.readout_phase_modulation(0) is None
+        True
+        >>> table.readout_phase_modulation(0, (0.0, 0.0, 0.01)).shape
+        (64,)
+        >>> directory.cleanup()
         """
         converted = np.asarray(self.fov_offset_m, dtype=np.float64)
         moved = (
@@ -330,12 +430,40 @@ class SequenceTable:
     ) -> SequenceTable:
         """Tabulate the ``NextSequence`` chain starting at a sequence file.
 
+        Parameters
+        ----------
+        path : Path | str
+            The first file of the chain.
+        fov_offset_m : tuple of float, default=(0.0, 0.0, 0.0)
+            Field-of-view shift the chain was converted at, in m, recorded as
+            :attr:`fov_offset_m`.
+
+        Returns
+        -------
+        SequenceTable
+
         Raises
         ------
         FileNotFoundError
             If a file of the chain does not exist.
         ValueError
             If the chain names a file it has already played.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import pypulseqpp as pp
+        >>> from pypulseqpp import sequences
+        >>> from pulserver.proxy import SequenceTable
+        >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+        >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+        >>> directory = tempfile.TemporaryDirectory()
+        >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+        >>> table = SequenceTable.read(path)
+        >>> table.sequence_parameters["TE"]
+        [8.0]
+        >>> directory.cleanup()
         """
         parts: list[dict[str, Any]] = []
         files: list[ReadoutTable] = []
@@ -374,8 +502,12 @@ class SequenceTable:
         encoding_space = joined("encoding_space", np.int32)
         moving = joined("trajectory_dimensions", np.int8)
         widest = np.zeros(len(spaces), dtype=np.int8)
-        np.maximum.at(widest, encoding_space, moving)
-        widest[[not (space.trajectory or space.ramp_sampled) for space in spaces]] = 0
+        if spaces:
+            np.maximum.at(widest, encoding_space, moving)
+            widest[
+                [not (space.trajectory or space.ramp_sampled) for space in spaces]
+            ] = 0
+            moving = np.where(moving > 0, widest[encoding_space], 0)
 
         # The main sequence's, where it states them, else the whole chain's.
         tr, te, ti, flip = (
@@ -410,7 +542,7 @@ class SequenceTable:
             },
             flags=flags,
             center_sample=joined("center_sample", np.int32),
-            trajectory_dimensions=np.where(moving > 0, widest[encoding_space], 0),
+            trajectory_dimensions=moving,
             sample_time_us=joined("sample_time_us", np.float32),
             encoding_space=encoding_space,
             num_samples=joined("num_samples", np.int32),
@@ -561,21 +693,65 @@ def enrich_header(header: Any, table: SequenceTable) -> None:
     """Write the table's encoding spaces and sequence parameters into an MRD header, in place.
 
     For every space, sets ``reconSpace`` from the sequence's matrix and field
-    of view when defined, and ``encodedSpace`` from them with the readout of a
-    Cartesian space widened to the samples of its full echo
-    (:attr:`TableSpace.readout_samples`) and its partitions to those its
-    readouts encode where they exceed the matrix (:attr:`TableSpace.partitions`),
-    the field of view along each growing in proportion, so that the ratio of
-    the encoded to the reconstructed field of view is the oversampling. ``encodingLimits`` are the extremes of
-    the counters of its readouts, with the centre the sequence defines for
-    ``kspace_encoding_step_1`` and ``_2`` and the middle of the range for the
-    others, and ``trajectory`` is ``OTHER`` or ``CARTESIAN``. Other fields of
-    an existing encoding are kept; missing encodings are appended. Sequence
-    parameters the table holds replace the header's, and its diffusion table
-    becomes the ``diffusion_table`` user parameter string, one ``x y z b`` row
-    per volume (:func:`pulserver.mrd.diffusion_table`). Each recon parameter
-    of the table becomes a user parameter string of its name, and
-    :func:`acceleration_per_solve` the ``ACCELERATION_PER_SOLVE`` one.
+    of view when defined, and ``encodedSpace``, ``encodingLimits`` and
+    ``trajectory`` (``OTHER`` or ``CARTESIAN``). Other fields of an existing
+    encoding are kept; missing encodings are appended. Sequence parameters the
+    table holds replace the header's.
+
+    Parameters
+    ----------
+    header : ismrmrd.xsd.ismrmrdHeader
+        Parsed MRD header; modified in place.
+    table : SequenceTable
+        Readouts of the chain the series was played from.
+
+    Notes
+    -----
+    - ``encodedSpace`` is set from the matrix and field of view with the readout
+      of a Cartesian space widened to the samples of its full echo
+      (``TableSpace.readout_samples``) and its partitions to those its readouts
+      encode where they exceed the matrix (``TableSpace.partitions``), the field
+      of view along each growing in proportion, so that the ratio of the encoded
+      to the reconstructed field of view is the oversampling.
+    - ``encodingLimits`` are the extremes of the counters of its readouts, with
+      the centre the sequence defines for ``kspace_encoding_step_1`` and
+      ``kspace_encoding_step_2`` and the middle of the range for the others.
+    - The diffusion table becomes the ``diffusion_table`` user parameter string,
+      one ``x y z b`` row per volume (:func:`pulserver.mrd.diffusion_table`). Each
+      recon parameter of the table becomes a user parameter string of its name,
+      and ``acceleration_per_solve`` the ``ACCELERATION_PER_SOLVE`` one.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver.proxy import SequenceTable
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+    >>> table = SequenceTable.read(path)
+    >>> import ismrmrd.xsd
+    >>> space = (
+    ...     "<matrixSize><x>1</x><y>1</y><z>1</z></matrixSize>"
+    ...     "<fieldOfView_mm><x>1</x><y>1</y><z>1</z></fieldOfView_mm>"
+    ... )
+    >>> document = (
+    ...     '<ismrmrdHeader xmlns="http://www.ismrm.org/ISMRMRD">'
+    ...     "<experimentalConditions><H1resonanceFrequency_Hz>123200000"
+    ...     "</H1resonanceFrequency_Hz></experimentalConditions>"
+    ...     f"<encoding><encodedSpace>{space}</encodedSpace>"
+    ...     f"<reconSpace>{space}</reconSpace><encodingLimits/>"
+    ...     "<trajectory>cartesian</trajectory></encoding></ismrmrdHeader>"
+    ... )
+    >>> header = ismrmrd.xsd.CreateFromDocument(document)
+    >>> from pulserver.proxy import enrich_header
+    >>> enrich_header(header, table)
+    >>> header.encoding[0].encodedSpace.matrixSize.y
+    8
+    >>> directory.cleanup()
     """
     _set_user_string(header, ENRICHED, "1")
     _set_user_string(
@@ -681,29 +857,64 @@ def enrich_acquisition(
     ``encoding_space_ref``, and ``center_sample`` unless k does not move
     across the readout, in which case the received value stays. A readout
     whose k moves gets it as ``traj``, trailing constant axes dropped, unless
-    it is a Cartesian readout sampled on its flat top alone. The received
-    ``position``, the field-of-view centre, is moved along ``slice_dir`` to
-    the centre of the readout's slice (:attr:`SequenceTable.slice_offset_m`),
-    and along each axis to the centre of the voxel an FFT reconstructs there,
-    :meth:`SequenceTable.grid_offset_m`, so that the reconstruction grid is
-    centred on the field of view.
+    it is a Cartesian readout sampled on its flat top alone. A readout shorter
+    than the scanner's frame, the longest readout of the scan, arrives padded
+    to it with its own samples first: it is cut to the row's count.
 
-    The samples are left as received, except where
-    :meth:`SequenceTable.readout_phase_modulation` gives a phase, with the
-    object at ``fov_offset_m`` when given, moved by the grid offset. That is
-    the part of a shifted field of view a receiver cannot apply itself: under a
-    gradient that holds one value, a shift is a phase and a frequency offset,
-    but under one that does not, the phase curves over the readout and is
-    applied here; and the half voxel that centres the grid.
-
-    A readout shorter than the scanner's frame arrives padded to the frame,
-    the longest readout of the scan, its own samples first: it is cut to the
-    row's count.
+    Parameters
+    ----------
+    acquisition : ismrmrd.Acquisition
+        A received readout; modified in place.
+    table : SequenceTable
+        Readouts of the chain the series was played from.
+    index : int
+        Row of ``table`` the acquisition is, in play order.
+    fov_offset_m : array_like, default=None
+        Position of the object along the logical readout, phase and slice
+        axes, in m, as for :meth:`SequenceTable.readout_phase_modulation`.
 
     Raises
     ------
     ValueError
         If the acquisition has fewer samples than the row.
+
+    Notes
+    -----
+    - The received ``position``, the field-of-view centre, is moved along
+      ``slice_dir`` to the centre of the readout's slice
+      (:attr:`SequenceTable.slice_offset_m`), and along each axis to the centre of
+      the voxel an FFT reconstructs there, :meth:`SequenceTable.grid_offset_m`, so
+      that the reconstruction grid is centred on the field of view.
+    - The samples are left as received, except where
+      :meth:`SequenceTable.readout_phase_modulation` gives a phase, with the
+      object at ``fov_offset_m`` when given, moved by the grid offset. That is the
+      part of a shifted field of view a receiver cannot apply itself: under a
+      gradient that holds one value, a shift is a phase and a frequency offset,
+      but under one that does not, the phase curves over the readout and is
+      applied here; and the half voxel that centres the grid.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver.proxy import SequenceTable
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+    >>> table = SequenceTable.read(path)
+    >>> import ismrmrd
+    >>> import numpy as np
+    >>> from pulserver.proxy import enrich_acquisition
+    >>> acquisition = ismrmrd.Acquisition.from_array(
+    ...     np.ones((2, int(table.num_samples[0])), np.complex64)
+    ... )
+    >>> enrich_acquisition(acquisition, table, 0)
+    >>> acquisition.sample_time_us, acquisition.center_sample
+    (10.0, 32)
+    >>> directory.cleanup()
     """
     count = int(table.num_samples[index])
     if int(acquisition.number_of_samples) > count:
@@ -822,7 +1033,10 @@ def _map_readouts(
     subsequence: int,
     first_space: int,
 ) -> tuple[dict[str, Any], list[TableSpace]]:
-    """Rows and encoding spaces of one subsequence, spaces numbered from ``first_space``."""
+    """Rows and encoding spaces of one subsequence, spaces numbered from ``first_space``.
+
+    A subsequence whose every readout is a noise measurement has no space.
+    """
     count = len(readouts)
     labels = readouts.labels
     counters = {name: labels[name] for name in MRD_COUNTERS if name in labels}
@@ -835,6 +1049,21 @@ def _map_readouts(
     reverse = (flags & np.uint64(_F.IS_REVERSE.value)) != 0
     local_space = navigator.astype(np.int32)
     _mark_boundaries(flags, counters, local_space, set(labels))
+    noise = (flags & np.uint64(_F.IS_NOISE_MEASUREMENT.value)) != 0
+    if count and noise.all():
+        # A noise prescan encodes nothing: its readouts refer to space 0, as
+        # ISMRMRD noise acquisitions do, and it adds no encoding space.
+        part = {
+            "counters": counters,
+            "flags": flags,
+            "center_sample": readouts.center_sample,
+            "trajectory_dimensions": np.zeros(count, dtype=np.int8),
+            "sample_time_us": 1e6 * readouts.dwell,
+            "encoding_space": np.zeros(count, dtype=np.int32),
+            "num_samples": readouts.num_samples,
+            "slice_offset_m": np.zeros(count),
+        }
+        return part, []
 
     stack = _is_slice_stack(labels, definitions)
     bands = _multiband_stack(labels, definitions)
@@ -903,7 +1132,7 @@ def _map_readouts(
 def _encoded_partitions(
     partitions: np.ndarray | None, members: Any, centre: int | None
 ) -> int | None:
-    """Return :attr:`TableSpace.partitions` of the readouts ``members``."""
+    """Return ``TableSpace.partitions`` of the readouts ``members``."""
     if partitions is None or centre is None:
         return None
     written = np.asarray(partitions)[members]
@@ -1116,7 +1345,7 @@ def _encoding_space(space: TableSpace, current: Any, *, widened: bool = False) -
 
     With ``widened``, a defined matrix has as many samples along the readout as
     the space's full echo, and as many partitions as its readouts encode where
-    those are more than it states (:attr:`TableSpace.partitions`); a defined
+    those are more than it states (``TableSpace.partitions``); a defined
     field of view grows along each axis in the same proportion.
     """
     grown = 1.0

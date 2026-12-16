@@ -19,11 +19,11 @@ PASSES = 3
 #: predicts is not the response the design then plays.
 TARGET = 0.95
 
-#: The readings of :func:`pulserver.ir.check` a lower slew rate eases.
+#: The readings of :func:`pulserver.ir.check_limits` a lower slew rate eases.
 READINGS = ("pns", "slew", "vector_slew")
 
 
-#: The readings of :func:`pulserver.ir.check` no slew rate eases.
+#: The readings of :func:`pulserver.ir.check_limits` no slew rate eases.
 AMPLITUDES = ("grad", "vector_grad")
 
 # The entries of :mod:`pulserver.host._memo` the remembered slew rates are.

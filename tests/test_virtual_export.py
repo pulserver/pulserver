@@ -11,9 +11,9 @@ import pytest
 from _analytic import trajectory
 from _virtual import ORIENTATIONS
 from _zoo import SMALL, designed
-from pypulseqpp import sequences
 
-from pulserver import ir, virtual
+from pulserver import ir
+from pulserver.virtual._export import export
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 SYSTEM = pp.Opts(B0=3.0)
@@ -40,7 +40,7 @@ STANDARD_SECTIONS = {
 def _exported(path, target, rotation=None):
     """Convert ``path``, export its cache to ``target`` and read the file back."""
     ir.convert(path, SYSTEM)
-    phases = virtual.export(path, target, SYSTEM, rotation=rotation)
+    phases = export(path, target, SYSTEM, rotation=rotation)
     back = pp.Sequence(SYSTEM)
     back.read(str(target))
     return back, phases
@@ -79,7 +79,7 @@ def _fixture(name, tmp_path):
 def design(request, tmp_path_factory):
     name = request.param
     path = tmp_path_factory.mktemp(name) / "scan.seq"
-    sequences.write(path, designed(name))
+    pp.io.write(designed(name), path)
     return path
 
 
@@ -110,7 +110,7 @@ def test_every_shipped_sequence_exports_each_block_as_long_as_its_cache_plays_it
 ):
     back, _ = _exported(design, tmp_path / "exported.seq")
 
-    played = ir.play(design)["duration_us"]
+    played = ir.played_blocks(design)["duration_us"]
     exported = [back.block_durations[i] for i in range(1, len(back.block_events) + 1)]
     np.testing.assert_allclose(1e6 * np.array(exported), played, atol=1e-6)
 

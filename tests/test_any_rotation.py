@@ -10,7 +10,7 @@ from _host import LIMITS
 from pulserver import ir
 from pulserver.host import DesignStore
 from pulserver.host import _service as service
-from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 #: Each logical axis at full scale for the prescribed rotation, at 1/sqrt(3)
 #: of it for any rotation.
@@ -24,30 +24,14 @@ SITE = {
 
 #: Three axes at nine tenths of the design's limit at once: within every
 #: axis's own limit whatever the limits, but summed over the axes past them
-#: unless designed for every rotation. ``{wrap}`` decides whether the
-#: function states, before designing, that it sets EnablePmc.
+#: unless designed for every rotation. ``{pmc}`` decides whether the
+#: plugin states, before designing, that it sets EnablePmc.
 PLUGIN = '''"""Three gradient axes at once{doc}."""
-
-import functools
 
 import pypulseqpp as pp
 
-from pulserver.design import IntParam, SequencePlugin
+from pulserver.design import Int, SequencePlugin
 from pulserver.protocol import UIParam
-
-
-def navigated(app):
-    """Return ``app`` playing its navigators, its main sequence setting ``EnablePmc``, and stating it by ``enable_pmc``."""
-
-    @functools.wraps(app)
-    def design(*args, **kwargs):
-        designed = app(*args, **kwargs, navigator=True)
-        main = designed if isinstance(designed, pp.Sequence) else designed[-1]
-        main.set_definition(key="EnablePmc", value=1)
-        return designed
-
-    design.enable_pmc = True
-    return design
 
 
 def lobes(system, nx=8, navigator=False):
@@ -56,14 +40,17 @@ def lobes(system, nx=8, navigator=False):
     lobe = [pp.make_trapezoid(axis, amplitude=amplitude, flat_time=1e-3, system=system) for axis in "xyz"]
     seq.add_block(*lobe)
     seq.add_block(*[pp.scale_grad(g, -1.0) for g in lobe])
-    if {sets}:
+    if {sets} or navigator:
         seq.set_definition(key="EnablePmc", value=1)
     return seq
 
 
 class Lobes(SequencePlugin):
-    app = {wrap}
-    protocol = {{UIParam.NX: IntParam("nx", range_max=100)}}
+    enable_pmc = {pmc}
+    protocol = {{UIParam.NX: Int("nx", default=8, range_max=100)}}
+
+    def generate(self, system, protocol):
+        return lobes(system, **protocol.arguments{navigate})
 '''
 
 
@@ -72,12 +59,19 @@ def plugins(tmp_path):
     folder = tmp_path / "plugins"
     folder.mkdir()
     (folder / "navigated.py").write_text(
-        PLUGIN.format(doc=", navigated", sets="False", wrap="navigated(lobes)")
+        PLUGIN.format(
+            doc=", navigated", sets="False", pmc="True", navigate=", navigator=True"
+        )
     )
-    (folder / "plain.py").write_text(PLUGIN.format(doc="", sets="False", wrap="lobes"))
+    (folder / "plain.py").write_text(
+        PLUGIN.format(doc="", sets="False", pmc="False", navigate="")
+    )
     (folder / "undeclared.py").write_text(
         PLUGIN.format(
-            doc=", setting EnablePmc without saying so", sets="True", wrap="lobes"
+            doc=", setting EnablePmc without saying so",
+            sets="True",
+            pmc="False",
+            navigate="",
         )
     )
     return folder
@@ -85,7 +79,7 @@ def plugins(tmp_path):
 
 def _generate(tmp_path, plugins, plugin, pmc):
     store = DesignStore(tmp_path / "designs", f"scan-{plugin}-{pmc}")
-    status, text = service.call(
+    status, text = service.answer_design_call(
         "generate",
         plugins=plugins,
         plugin=plugin,
@@ -176,7 +170,7 @@ def test_the_vector_is_held_to_the_axis_limit_only_where_poses_may_turn_the_scan
     seq = _three_axes(enable_pmc)
     path = tmp_path / "three.seq"
     seq.write(str(path))
-    problems = ir.check(
+    problems = ir.check_limits(
         path, pp.Opts(**LIMITS), limits=ir.CheckLimits(follows_poses=follows_poses)
     )
     summed = [p for p in problems if "summed over the axes" in p]

@@ -60,7 +60,25 @@ def design_identity(
 
 
 def design_id(identity: str) -> str:
-    """Return the identifier of a design: the first ``ID_DIGITS`` digits of its identity."""
+    """Return the identifier of a design: the first ``ID_DIGITS`` digits of its identity.
+
+    Parameters
+    ----------
+    identity : str
+        SHA-256 of what the design depends on, in hexadecimal.
+
+    Returns
+    -------
+    str
+        18 hexadecimal digits; the identifier a series header carries as three
+        24-bit integers.
+
+    Examples
+    --------
+    >>> from pulserver.host import design_id
+    >>> design_id("0123456789abcdef" * 4)
+    '0123456789abcdef01'
+    """
     return identity[:ID_DIGITS]
 
 
@@ -74,16 +92,11 @@ def _umask() -> int:
 class DesignStore:
     """The designs of one scan, each in ``<root>/<scan>/<id>/`` and immutable once written.
 
-    A store root holds one directory per scan, named by whatever plays it: a
-    scanner names it after the scan, and the reconstruction finds a series'
-    design from the scan and the identifier its header carries. A design
-    directory holds the Pulseq files of its chain, its IR cache and
-    :data:`MANIFEST`. It is written in a stage and renamed into place, so a
-    reader sees a design whole or not at all, and two processes writing one
-    design leave one directory. A scan plays one design, so committing a
-    design removes the scan's others. A design whose sequence sets
-    ``EnablePmc`` is published with its scan's empty pose file,
-    ``<root>/<scan>/motion.buf``.
+    A store root holds one directory per scan, named by whatever plays it; the
+    reconstruction finds a series' design from the scan and the identifier its
+    header carries. A design directory holds the Pulseq files of its chain, its IR
+    cache and ``MANIFEST``. A scan plays one design, so committing a design
+    removes the scan's others.
 
     Parameters
     ----------
@@ -97,6 +110,33 @@ class DesignStore:
     ------
     ValueError
         If ``scan`` is not a directory name.
+
+    Notes
+    -----
+    - A design is written in a stage and renamed into place, so a reader sees a
+      design whole or not at all, and two processes writing one design leave one
+      directory.
+    - A design whose sequence sets ``EnablePmc`` is published with its scan's empty
+      pose file, ``<root>/<scan>/motion.buf``.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.host import DesignStore
+    >>> root = tempfile.TemporaryDirectory()
+    >>> store = DesignStore(root.name, "scan")
+    >>> identity = "ab" * 32
+    >>> staged = store.stage()
+    >>> _ = (staged / "sequence.seq").write_text("[VERSION]")
+    >>> design = store.commit(identity, staged, {"plugin": "demo"})
+    >>> design
+    'ababababababababab'
+    >>> store.find(identity) == design, list(store) == [design]
+    (True, True)
+    >>> bundle = store.pack(design)
+    >>> DesignStore(root.name, "copy").receive(bundle, design) == design
+    True
+    >>> root.cleanup()
     """
 
     def __init__(self, root: Path | str, scan: str) -> None:
@@ -108,7 +148,26 @@ class DesignStore:
         self.path.mkdir(parents=True, exist_ok=True)
 
     def directory(self, design: str) -> Path:
-        """Return the directory of a design, whether or not it exists."""
+        """Return the directory of a design, whether or not it exists.
+
+        Parameters
+        ----------
+        design : str
+            Design identifier.
+
+        Returns
+        -------
+        Path
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> root = tempfile.TemporaryDirectory()
+        >>> DesignStore(root.name, "scan").directory("0123").parts[-2:]
+        ('scan', '0123')
+        >>> root.cleanup()
+        """
         return self.path / design
 
     def find(self, identity: str) -> str | None:
@@ -116,10 +175,35 @@ class DesignStore:
 
         A design found is marked as used, for :meth:`prune`.
 
+        Parameters
+        ----------
+        identity : str
+            Identity of the design, as ``design_identity`` returns it.
+
+        Returns
+        -------
+        str or None
+
         Raises
         ------
         ValueError
             If the directory of the identifier holds a design of another identity.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> root = tempfile.TemporaryDirectory()
+        >>> store = DesignStore(root.name, "scan")
+        >>> identity = "ab" * 32
+        >>> staged = store.stage()
+        >>> _ = (staged / "sequence.seq").write_text("[VERSION]")
+        >>> design = store.commit(identity, staged, {})
+        >>> store.find(identity) == design
+        True
+        >>> store.find("cd" * 32) is None
+        True
+        >>> root.cleanup()
         """
         design = design_id(identity)
         manifest = self.path / design / MANIFEST
@@ -135,10 +219,35 @@ class DesignStore:
     def manifest(self, design: str) -> dict[str, Any]:
         """Return a stored design's manifest.
 
+        Parameters
+        ----------
+        design : str
+            Design identifier.
+
+        Returns
+        -------
+        dict
+            The manifest as written by :meth:`commit`: the caller's entries,
+            ``id``, ``identity`` and the SHA-256 of each file under ``files``.
+
         Raises
         ------
         FileNotFoundError
             If the store holds no design with this identifier.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> root = tempfile.TemporaryDirectory()
+        >>> store = DesignStore(root.name, "scan")
+        >>> identity = "ab" * 32
+        >>> staged = store.stage()
+        >>> _ = (staged / "sequence.seq").write_text("[VERSION]")
+        >>> design = store.commit(identity, staged, {})
+        >>> sorted(store.manifest(design)["files"])
+        ['sequence.seq']
+        >>> root.cleanup()
         """
         path = self.path / design / MANIFEST
         if not path.is_file():
@@ -146,7 +255,25 @@ class DesignStore:
         return json.loads(path.read_text())
 
     def stage(self) -> Path:
-        """Create an empty directory to write a design into."""
+        """Create an empty directory to write a design into.
+
+        Returns
+        -------
+        Path
+            A fresh directory in the scan's directory, hidden by its name until
+            :meth:`commit` renames it.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> root = tempfile.TemporaryDirectory()
+        >>> store = DesignStore(root.name, "scan")
+        >>> staged = store.stage()
+        >>> staged.is_dir(), list(store)
+        (True, [])
+        >>> root.cleanup()
+        """
         return Path(tempfile.mkdtemp(prefix=".stage-", dir=self.path))
 
     def commit(self, identity: str, staged: Path, manifest: Mapping[str, Any]) -> str:
@@ -156,6 +283,35 @@ class DesignStore:
         SHA-256 of every file of the stage. A design another process committed
         first is kept and the stage discarded. The scan's other designs are
         removed.
+
+        Parameters
+        ----------
+        identity : str
+            Identity of the design, as ``design_identity`` returns it.
+        staged : Path
+            Directory from :meth:`stage`, holding the design's files.
+        manifest : Mapping
+            Entries recorded in the manifest beside ``id``, ``identity`` and
+            ``files``.
+
+        Returns
+        -------
+        str
+            The design identifier.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> root = tempfile.TemporaryDirectory()
+        >>> store = DesignStore(root.name, "scan")
+        >>> identity = "ab" * 32
+        >>> staged = store.stage()
+        >>> _ = (staged / "sequence.seq").write_text("[VERSION]")
+        >>> design = store.commit(identity, staged, {})
+        >>> len(design), staged.exists()
+        (18, False)
+        >>> root.cleanup()
         """
         design = design_id(identity)
         files = {
@@ -177,10 +333,34 @@ class DesignStore:
         The bundle holds each file of the design directory under its name, the
         manifest among them, and each symbolic link as a link.
 
+        Parameters
+        ----------
+        design : str
+            Design identifier.
+
+        Returns
+        -------
+        bytes
+
         Raises
         ------
         FileNotFoundError
             If the store holds no design with this identifier.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> root = tempfile.TemporaryDirectory()
+        >>> store = DesignStore(root.name, "scan")
+        >>> identity = "ab" * 32
+        >>> staged = store.stage()
+        >>> _ = (staged / "sequence.seq").write_text("[VERSION]")
+        >>> design = store.commit(identity, staged, {})
+        >>> bundle = store.pack(design)
+        >>> bundle.startswith(bytes([0x1F, 0x8B]))
+        True
+        >>> root.cleanup()
         """
         self.manifest(design)
         buffer = io.BytesIO()
@@ -190,7 +370,7 @@ class DesignStore:
         return buffer.getvalue()
 
     def receive(self, bundle: bytes, design: str | None = None) -> str:
-        """Store a bundle :meth:`pack` made, after checking it; return its identifier.
+        """Store a bundle :meth:`~pulserver.host.DesignStore.pack` made, after checking it; return its identifier.
 
         The bundle's manifest must name a SHA-256 identity and the identifier
         of that identity, which must be ``design`` when one is given; every
@@ -198,11 +378,38 @@ class DesignStore:
         a symbolic link must name a file of the bundle. Nothing is written
         before these checks pass. A design already stored is kept.
 
+        Parameters
+        ----------
+        bundle : bytes
+            Output of :meth:`~pulserver.host.DesignStore.pack`.
+        design : str, default=None
+            Identifier the bundle must hold.
+
+        Returns
+        -------
+        str
+            The design identifier.
+
         Raises
         ------
         ValueError
-            If the bundle is not a design :meth:`pack` makes, is not
+            If the bundle is not a design :meth:`~pulserver.host.DesignStore.pack` makes, is not
             ``design``, or a file differs from its manifest.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> root = tempfile.TemporaryDirectory()
+        >>> store = DesignStore(root.name, "scan")
+        >>> identity = "ab" * 32
+        >>> staged = store.stage()
+        >>> _ = (staged / "sequence.seq").write_text("[VERSION]")
+        >>> design = store.commit(identity, staged, {})
+        >>> copy = DesignStore(root.name, "copy")
+        >>> copy.receive(store.pack(design), design) == design
+        True
+        >>> root.cleanup()
         """
         files, links = _read_bundle(bundle)
         try:
@@ -266,6 +473,25 @@ class DesignStore:
 
     @staticmethod
     def discard(staged: Path) -> None:
+        """Remove a staged directory, whether or not it exists.
+
+        Parameters
+        ----------
+        staged : Path
+            Directory from :meth:`stage`.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> root = tempfile.TemporaryDirectory()
+        >>> store = DesignStore(root.name, "scan")
+        >>> staged = store.stage()
+        >>> store.discard(staged)
+        >>> staged.exists()
+        False
+        >>> root.cleanup()
+        """
         shutil.rmtree(staged, ignore_errors=True)
 
     def __iter__(self) -> Iterator[str]:
@@ -325,6 +551,35 @@ def prune(
     whatever the limits, since it may still be playing or reconstructing.
     Stages older than an hour, left by a process that ended mid-design, are
     removed as well.
+
+    Parameters
+    ----------
+    root : Path | str
+        Store root.
+    max_age : float, default=None
+        Longest time since last use, in s.
+    max_bytes : int, default=None
+        Largest total size of the root's scans, in bytes.
+    now : float, default=None
+        Time in s since the epoch to measure use against; the current time
+        when None.
+
+    Returns
+    -------
+    list of str
+        Names of the scans removed.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.host import DesignStore, prune
+    >>> root = tempfile.TemporaryDirectory()
+    >>> _ = DesignStore(root.name, "scan")
+    >>> prune(root.name, max_age=0.0)
+    []
+    >>> prune(root.name, max_age=0.0, now=2e9)
+    ['scan']
+    >>> root.cleanup()
     """
     root = Path(root)
     now = time.time() if now is None else now

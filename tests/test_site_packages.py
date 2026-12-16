@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from pulserver import _site_packages as packages
-from pulserver.recon import load_plugin
+from pulserver.recon import load_recon_plugin
 
 
 @pytest.fixture(autouse=True)
@@ -51,7 +51,7 @@ def test_missing_requirements_fail_before_plugin_side_effects(tmp_path):
         'REQUIRES = ("nonexistent-site-test-package>=1.2",)\nraise RuntimeError("executed")\n'
     )
     with pytest.raises(ValueError, match=r"recon50\.py needs .*not installed"):
-        load_plugin(plugin)
+        load_recon_plugin(plugin)
 
 
 def test_requirement_versions_markers_and_extras_are_checked(tmp_path):

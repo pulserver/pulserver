@@ -5,49 +5,70 @@ from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
 from pulserver.design import (
     Evaluation,
-    FloatParam,
-    IntParam,
+    Float,
+    Int,
     SequencePlugin,
-    TimeParam,
 )
 from pulserver.protocol import TEPreset, TRPreset, UIParam
 
 
 class Gre2D(SequencePlugin):
-    app = gre2d
     protocol = {
-        UIParam.TE: TimeParam(
+        UIParam.TE: Float(
             "te",
-            range_min=1000,
-            range_max=80000,
-            range_incr=10,
-            options=(5000, 8000),
+            default=8.0,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            range_incr=0.01,
+            options=(5.0, 8.0),
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: Float(
             "tr",
-            range_min=1000,
-            range_max=5_000_000,
+            default=250.0,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+        UIParam.BANDWIDTH: Float(
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
-        UIParam.FOV: FloatParam(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        UIParam.FOV: Float(
+            "fov_x",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.PHASE_FOV: FloatParam(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        UIParam.PHASE_FOV: Float(
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=128, range_min=32, range_max=512, range_incr=2),
     }
 
     def evaluate(self, system, protocol):
-        seq = self.app(system, **protocol.arguments)
+        seq = gre2d(system, **protocol.arguments)
         achieved = {
             UIParam.TE: seq.definitions["TE"][0],
             UIParam.TR: seq.definitions["TR"][0],
             UIParam.BANDWIDTH: 1.0 / seq.libraries().adc[0, 1],
         }
-        return Evaluation(protocol.replace(achieved), sequences.duration(seq))
+        return Evaluation(protocol.replace(achieved), sequences.chain_duration(seq))
+
+    def generate(self, system, protocol):
+        return gre2d(system, **protocol.arguments)

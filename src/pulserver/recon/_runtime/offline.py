@@ -51,7 +51,7 @@ class _FileConnection:
             for index in range(_count(self._dataset.number_of_waveforms))
         ]
         if self._design is not None and not any(map(is_description, stored)):
-            yield from self._design.description
+            yield from self._design.sequence_waveforms
         yield from stored
         yield from _acquisitions(self._dataset)
 
@@ -104,7 +104,7 @@ def reconstruct_file(
 ) -> list[Any]:
     """Drive ``plugin`` over one ISMRMRD HDF5 file and return what it emitted.
 
-    Implements :meth:`pulserver.recon.ReconPlugin.run`, which documents the
+    Implements :meth:`pulserver.recon.ReconPlugin.reconstruct_file`, which documents the
     parameters and exceptions.
     """
     dataset = ismrmrd.Dataset(path, group, create_if_needed=False, mode="r")

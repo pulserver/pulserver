@@ -2,57 +2,34 @@
 
 # The protocol names a plugin's ``protocol`` is written with, so that a plugin
 # imports from one module. Documented with :mod:`pulserver.protocol`.
-from ..protocol import DesignPeriod, TEPreset, TRPreset, UIParam
-from ._entries import (
-    AveragesParam,
-    BoolParam,
-    ChoiceParam,
-    ConfigParam,
-    Description,
-    FloatParam,
-    FrequencyDirectionParam,
-    IntParam,
-    OptionParam,
-    Protocol,
-    StatedParam,
-    TimeParam,
-)
-from ._grad import GradLayout, GradRepetition, GradShape
-from ._options import OptionError, option
+from ..protocol import TEPreset, TRPreset, UIParam
+from ..protocol._wire import DesignPeriod
+from ._entries import Choice, Flag, Float, Int, Protocol
+from ._grad import GradLayout, GradRepetition
 from ._plugin import (
     Evaluation,
     SequencePlugin,
     design_period,
     load_exam,
-    load_plugin,
+    load_sequence_plugin,
 )
-from ._recon_parameters import RECON_PARAMETERS, recon_parameters
+from ._recon_parameters import set_recon_parameters
 from ._rf import RfLayout
 
 __all__ = [
-    "RECON_PARAMETERS",
-    "AveragesParam",
-    "BoolParam",
-    "ChoiceParam",
-    "ConfigParam",
-    "Description",
+    "Choice",
+    "DesignPeriod",
     "Evaluation",
-    "FloatParam",
-    "FrequencyDirectionParam",
+    "Flag",
+    "Float",
     "GradLayout",
     "GradRepetition",
-    "GradShape",
-    "IntParam",
-    "OptionError",
-    "OptionParam",
+    "Int",
     "Protocol",
     "RfLayout",
     "SequencePlugin",
-    "StatedParam",
-    "TimeParam",
     "design_period",
     "load_exam",
-    "load_plugin",
-    "option",
-    "recon_parameters",
+    "load_sequence_plugin",
+    "set_recon_parameters",
 ]

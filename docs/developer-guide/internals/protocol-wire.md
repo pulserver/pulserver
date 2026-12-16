@@ -3,7 +3,7 @@
 The text blocks in which the design calls and the interpreter exchange
 protocols and the RF and gradient descriptions of a protocol
 ({doc}`../../explanations/protocol`). The
-grammar is implemented in {mod}`pulserver.protocol` for the host and in
+grammar is implemented by the functions of {doc}`Wire blocks <../../api/host>` for the host and in
 `pulseg_protocol.h` for the interpreter.
 
 (rf-layout)=
@@ -30,10 +30,8 @@ that change, so that the product of the amplitude and the listed `peak_hz` is th
 peak RF amplitude the instance plays.
 
 A layout is one TR: the instances one TR plays, and the TR as its `period`,
-over which a scanner averages their RF. Its size does not depend on the matrix.
-The shipped plugins state the first TR of the repetition they design, its shot
-repeated once per slice of the largest packet, and a balanced steady state the
-TR after its half-angle pulse. A definition is named by its number in the
+over which a scanner averages their RF. Its size does not depend on the matrix;
+the TR the shipped plugins state is in {doc}`design-calls`. A definition is named by its number in the
 sequence the evaluation builds, in the order of first play. The listing carries
 the definitions of the evaluation at the default protocol, and a layout names
 the pulses of the listing only where the protocol does not change which pulses
@@ -44,15 +42,13 @@ them without listing again: the listing's evaluation places every band the
 plugin offers and its fat saturation, and the shipped plugins number the
 saturation pulses after the others, so one placed or removed changes no other
 number. The layout is always one TR of the main sequence, the last of the
-chain, which the console's entries set. A prescan of the chain that repeats at
-its own TR, such as the calibration or the field pair of the EPI plugins, is
-costed by a scanner over its own repetition when the design is checked, never
-on the TR; a period of its own that the scanner may lengthen is stated in the
-`[Padding]` block ({ref}`padding-block`).
+chain, which the console's entries set. A prescan that repeats at its own TR
+is costed over its own repetition when the design is checked; a period of its
+own that the scanner may lengthen is stated in the `[Padding]` block
+({ref}`padding-block`).
 
-The layout is an estimate for the prescription. An evaluation that states none
-states no estimate and is valid, and what the scanner checks before the scan is
-the stored design ({doc}`../../explanations/architecture`).
+The layout is optional; what the scanner checks before the scan is the stored
+design.
 
 (grad-layout)=
 ## Gradient layout
@@ -66,7 +62,7 @@ period plays, in how many alike groups, and the period.
 
 The repetition is chosen by the rule the scanner's check of the stored design
 starts its second stretch at ({ref}`heaviest-repetition`):
-{func}`~pulserver.ir.heaviest_repetitions` segments the sequences an
+`heaviest_repetitions` segments the sequences an
 evaluation designed, writing no cache, and returns the corner points of that
 repetition along the logical axes, each block at its own duration. A period
 plays `groups` alike groups, each `copies` copies of it back to back and then
@@ -99,21 +95,21 @@ repetitions that print alike sent once.
 ## Keys and values
 
 The keys of a protocol are members of the key enums of
-{mod}`pulserver.protocol`, of which {data}`~pulserver.protocol.ProtocolKey` is
+{doc}`pulserver.protocol <../../api/protocol>`, of which `ProtocolKey` is
 the union. A key is a `str` that equals and hashes as its wire name, so a plain
 string indexes a mapping of keys, and a scanner sequence stores a plain string
 in `protocol` as the member it names. A {class}`~pulserver.design.Protocol`
 maps each key to its value in the units of the sequence function's argument: seconds for a
 time, the argument's unit for a float, a member of the enum for a
-{class}`~pulserver.design.ChoiceParam`. The prescription entries bind no
+{class}`~pulserver.design.Choice`. The prescription entries bind no
 argument and keep the units of the wire.
 
 The wire carries the same protocol as integer microseconds, values in the
 entry's UI unit and, for a choice, the index of the chosen option.
 {meth}`~pulserver.design.Protocol.from_wire` and
 {meth}`~pulserver.design.Protocol.to_wire` are the only conversions between
-the two, and the formatting and parsing functions of
-{mod}`pulserver.protocol` are the only conversions between keys and values and
+the two, and the functions of
+{doc}`Wire blocks <../../api/host>` are the only conversions between keys and values and
 the text of a block. A value block that names no option of a choice is refused
 when it is parsed, and a request that names none is invalid when it is given
 to {meth}`~pulserver.design.SequencePlugin.validate` as a mapping.
@@ -139,12 +135,12 @@ imaging_mode: stringlist|1|2d|3d
 A value block carries `name: value` lines only, a string list as the index of
 its chosen option.
 
-An option ({ref}`plugin-options`) is an integer user entry, the index of its
-choice. Its mode, `dropdown` with the indices as options (`0|1` for a flag),
-marks it as an option; an interpreter shows it as a number, like any user entry:
+An option ({ref}`plugin-options`) is a type-in integer user entry, the index of
+its choice, named by its description; an interpreter shows it like any user
+entry:
 
 ```text
-user36_value: int|dropdown|0|0|1|1||0|1
+user36_value: int|typein|0|0|1|1|
 user36_name: description|Navigator: 0 off, 1 on
 ```
 
@@ -236,7 +232,7 @@ carry nine significant digits and the shapes' values seven, a float32's. A
 reader that allocates from the counts can read the block one token at a time:
 the corner stream it costs for a repetition is the shape's corners repeated
 `copies` times, each copy `duration_us` after the last, then zero until
-`period_us / groups` ({meth}`~pulserver.protocol.GradLayoutRecord.corner_points`);
+`period_us / groups` (`GradLayoutRecord.corner_points`);
 the least TR is `groups` times the least group period that fits.
 
 The layout is a proxy made at the slew rate of the evaluation, and the
@@ -285,7 +281,7 @@ process and, under a warm server, for every call after the first that asks.
 A design may also state periods a scanner may lengthen without changing the
 TR: the repetition period of a prescan subsequence, such as the spin-echo
 field pair of an EPI chain, whose RF power is costed on its own span and not
-on the scan TR ({class}`~pulserver.protocol.DesignPeriod`). Each is one line
+on the scan TR (`DesignPeriod`). Each is one line
 after `tr_padding`:
 
 ```text
@@ -301,7 +297,7 @@ the period in µs as the protocol prescribes it, its shortest where it
 prescribes none, as a Minimum TR is the plugin's own. A scanner that lengthens
 one sends the longer period back as the design limit `design_period_<name>_us`,
 scaling from the stated period; the plugin reads it with
-{func}`~pulserver.design.design_period`, the design records it as
+`design_period`, the design records it as
 `DesignPeriod<Name>` in s, and the evaluation states the same period and TR and
 a longer scan.
 
@@ -309,7 +305,7 @@ a longer scan.
 ## Display figures
 
 An evaluation may state figures of its design that a console shows and the
-operator does not set ({class}`~pulserver.protocol.Display`): the echo spacing
+operator does not set (`Display`): the echo spacing
 of an EPI or FSE train, the receive bandwidth across one pixel of the readout
 field of view, and the time one frame of a time series or cine takes. A valid
 `validate` reply that states any ends with a `[Display]` block, one line per
@@ -328,4 +324,3 @@ falls back on what it computes itself: the bandwidth over the readout matrix
 for the pixel bandwidth, the scan time for the frame time. The pixel
 bandwidth is stated where the readout is oversampled, where that fallback
 would be too large by the oversampling factor.
-

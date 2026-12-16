@@ -3,8 +3,9 @@
 import pytest
 from conftest import exam_header
 
-import pulserver.recon as recon
+import pulserver.recon.plugin as recon_plugin
 from pulserver.recon._runtime.exam import DEFAULT_EXAM_DIRECTORY, ExamCacheManager
+from pulserver.recon.plugin import B0_MAP, B1_MAP
 
 
 def test_two_proxies_on_one_exam_read_each_others_maps(tmp_path):
@@ -12,9 +13,9 @@ def test_two_proxies_on_one_exam_read_each_others_maps(tmp_path):
     first = ExamCacheManager(directory=tmp_path)
     second = ExamCacheManager(directory=tmp_path)
     with first.lease(exam_header("exam-1")) as cache:
-        cache[recon.B1_MAP] = [1.0, 0.9, 0.8]
+        cache[B1_MAP] = [1.0, 0.9, 0.8]
     with second.lease(exam_header("exam-1")) as cache:
-        assert cache[recon.B1_MAP] == [1.0, 0.9, 0.8]
+        assert cache[B1_MAP] == [1.0, 0.9, 0.8]
     first.close()
     second.close()
 
@@ -24,14 +25,14 @@ def test_a_proxy_moving_on_does_not_take_the_exam_from_one_still_on_it(tmp_path)
     staying = ExamCacheManager(directory=tmp_path)
     moving = ExamCacheManager(directory=tmp_path)
     with moving.lease(exam_header("exam-1")) as cache:
-        cache[recon.B0_MAP] = [7.0]
+        cache[B0_MAP] = [7.0]
 
     with staying.lease(exam_header("exam-1")) as held:
         # The other proxy's next series is a different exam, which retires the
         # first -- while this one is still reconstructing under it.
         with moving.lease(exam_header("exam-2")):
             pass
-        assert held[recon.B0_MAP] == [7.0]
+        assert held[B0_MAP] == [7.0]
         directory = held.directory
     assert directory.is_dir()
 
@@ -44,7 +45,7 @@ def test_the_last_proxy_off_an_exam_takes_its_artifacts_with_it(tmp_path):
     """Nothing holds the exam, so nothing wants what was measured under it."""
     manager = ExamCacheManager(directory=tmp_path)
     with manager.lease(exam_header("exam-1")) as cache:
-        cache[recon.B1_MAP] = [1.0]
+        cache[B1_MAP] = [1.0]
         directory = cache.directory
     assert directory.is_dir()
     with manager.lease(exam_header("exam-2")):
@@ -57,11 +58,11 @@ def test_an_exam_in_memory_is_nobody_elses(tmp_path):
     """Without a directory there is nothing to share and nothing to lock."""
     manager = ExamCacheManager()
     with manager.lease(exam_header("exam-1")) as cache:
-        cache[recon.B1_MAP] = [1.0]
+        cache[B1_MAP] = [1.0]
         assert cache.directory is None
     other = ExamCacheManager()
     with other.lease(exam_header("exam-1")) as cache:
-        assert recon.B1_MAP not in cache
+        assert B1_MAP not in cache
     manager.close()
     other.close()
 
@@ -80,9 +81,9 @@ def test_a_shared_name_survives_the_crossing(tmp_path, name):
     writer = ExamCacheManager(directory=tmp_path)
     reader = ExamCacheManager(directory=tmp_path)
     with writer.lease(exam_header("exam-9")) as cache:
-        cache[getattr(recon, name)] = value
+        cache[getattr(recon_plugin, name)] = value
     with reader.lease(exam_header("exam-9")) as cache:
-        assert cache[getattr(recon, name)] == value
+        assert cache[getattr(recon_plugin, name)] == value
     writer.close()
     reader.close()
 
@@ -136,7 +137,7 @@ def test_an_exam_nothing_has_leased_for_a_while_is_flushed(tmp_path):
     """No message ends an exam, so going unused for long enough does."""
     manager = ExamCacheManager(directory=tmp_path)
     with manager.lease(exam_header("exam-1")) as cache:
-        cache[recon.B1_MAP] = [1.0]
+        cache[B1_MAP] = [1.0]
         directory = cache.directory
     manager.expire()
     assert directory.is_dir(), "an exam between two series was flushed"
@@ -149,10 +150,10 @@ def test_an_exam_nothing_has_leased_for_a_while_is_flushed(tmp_path):
 def test_an_exam_is_not_flushed_under_a_series_still_reconstructing(tmp_path):
     manager = ExamCacheManager(directory=tmp_path)
     with manager.lease(exam_header("exam-1")) as cache:
-        cache[recon.B0_MAP] = [7.0]
+        cache[B0_MAP] = [7.0]
         manager.expire(idle=0.0)
         assert cache.directory.is_dir()
-        assert cache[recon.B0_MAP] == [7.0]
+        assert cache[B0_MAP] == [7.0]
     manager.close()
 
 
@@ -161,7 +162,7 @@ def test_an_idle_exam_is_left_to_the_proxy_still_on_it(tmp_path):
     staying = ExamCacheManager(directory=tmp_path)
     sweeping = ExamCacheManager(directory=tmp_path)
     with staying.lease(exam_header("exam-1")) as cache:
-        cache[recon.B1_MAP] = [1.0]
+        cache[B1_MAP] = [1.0]
         directory = cache.directory
     sweeping.expire(idle=0.0, now=float("inf"))
     assert directory.is_dir()

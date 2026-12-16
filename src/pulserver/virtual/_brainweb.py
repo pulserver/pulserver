@@ -109,22 +109,13 @@ _FIRST_VOXEL_MM = {"x": -90.0, "y": -126.0, "z": -72.0}
 class BrainWeb:
     """BrainWeb's normal brain, received by one coil or several.
 
-    The fuzzy tissue model of BrainWeb's normal brain (Collins et al., IEEE
-    Trans Med Imaging 17:463, 1998) gives each 1 mm voxel the fraction of it
-    each tissue class fills. brainweb-dl downloads it on first use into its
-    cache. The brain is oriented as a subject
-    lying head first and supine, with the origin of its MNI coordinates, the
-    anterior commissure, at the isocentre: the physical x axis points to the
-    subject's left, y posterior and z superior. Each tissue class relaxes with
-    the T1, T2 and T2' :meth:`relaxation` gives it at the field it is scanned
-    at, from in vivo measurements across fields where they exist and from the
-    parameters BrainWeb's simulator gives it at 1.5 T (Kwan et al., IEEE Trans
-    Med Imaging 18:1085, 1999) elsewhere, and has the proton density the
-    simulator gives it. Fat precesses at pypulseqpp's fat shift, or at each
-    peak of ``fat_peaks``, and every
-    voxel at the field :attr:`field_ppm` its head adds. The coils are those of
-    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also
-    while a :class:`~pulserver.virtual.RigidMotion` moves the head.
+    The fuzzy tissue model of BrainWeb's normal brain gives each 1 mm voxel the
+    fraction each tissue class fills. The brain lies head first and supine,
+    with the origin of its MNI coordinates, the anterior commissure, at the
+    isocentre: the physical x axis points to the subject's left, y posterior
+    and z superior. The coils are those of
+    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also while a
+    :class:`~pulserver.virtual.RigidMotion` moves the head.
 
     Parameters
     ----------
@@ -146,11 +137,38 @@ class BrainWeb:
         Isotropic diffusion coefficient, in m²/s, by tissue class, as
         :attr:`DIFFUSION` gives them; a class without one does not diffuse.
     fat_peaks : Sequence[tuple[float, float]], default=None
-        Fat's spectrum, ``(shift_ppm, fraction)`` per peak, the shift
-        relative to water: each fat entry is split into one entry per peak
-        holding that fraction of its density (the fractions scaled to sum to
-        one), as :attr:`FAT_PEAKS` gives them;
-        a single peak at pypulseqpp's fat shift without one.
+        Fat's spectrum, ``(shift_ppm, fraction)`` per peak, the shift relative
+        to water, as :attr:`FAT_PEAKS`; None: one peak at pypulseqpp's fat shift.
+
+    Raises
+    ------
+    ValueError
+        If ``t2_prime`` or ``diffusion`` names a class BrainWeb lacks, or
+        ``fat_peaks`` has no positive fraction.
+
+    Notes
+    -----
+    - The tissue model is Collins et al., IEEE Trans Med Imaging 17:463, 1998;
+      brainweb-dl downloads it on first use into its cache.
+    - Each tissue class relaxes with the T1, T2 and T2' :meth:`relaxation` gives it
+      at the field it is scanned at, from in vivo measurements across fields where
+      they exist and from the parameters BrainWeb's simulator gives it at 1.5 T
+      (Kwan et al., IEEE Trans Med Imaging 18:1085, 1999) elsewhere, and has the
+      proton density the simulator gives it.
+    - Fat precesses at pypulseqpp's fat shift, or at each peak of ``fat_peaks``,
+      and every voxel at the field :attr:`field_ppm` its head adds. With
+      ``fat_peaks``, each fat entry is split into one entry per peak holding that
+      fraction of its density, the fractions scaled to sum to one.
+
+    Examples
+    --------
+    The model is downloaded on first use of :attr:`fractions`, not on
+    construction:
+
+    >>> from pulserver.virtual import BrainWeb
+    >>> brain = BrainWeb(coils=2)
+    >>> brain.coils, brain.susceptibility
+    (2, True)
     """
 
     #: The six-peak spectrum of fat, ``(shift_ppm, fraction)`` relative to
@@ -254,27 +272,48 @@ class BrainWeb:
     def relaxation(self, field_t: float) -> dict[str, tuple[float, float, float]]:
         """Return the T1, T2 and T2', in s, of each tissue class at ``field_t`` T.
 
-        T1 of white, grey, glial matter and connective tissue is Rooney et al.'s
-        fit (:data:`T1_FITS`); of CSF and skin, :data:`CSF_T1` at every field;
-        of muscle and fat, BrainWeb's at 1.5 T times ``(field_t / 1.5)**b``
-        (:data:`T1_EXPONENTS`). T2 of the brain's tissue classes is Cox and
-        Gowland's, interpolated linearly in field between the fields they
-        measured at and held at the nearer end outside them
-        (:data:`T2_MEASURED`); of CSF, Daoust et al.'s, interpolated alike
-        (:data:`CSF_T2_MEASURED`); of the other classes, BrainWeb's. T2' of the
-        brain's tissue classes is the one their T2 and Peters et al.'s T2*
-        leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is
-        (:data:`T2_STAR_MEASURED`); CSF has no mesoscopic inhomogeneity, so
-        its T2' is infinite; of the other classes, the one BrainWeb's T2 and
-        T2* leave at 1.5 T times ``1.5 / field_t``, as the static dephasing
-        regime makes R2' proportional to the field (Yablonskiy and Haacke,
-        Magn Reson Med 32:749, 1994). :attr:`t2_prime` overrides any class;
-        T2' is infinite for a class without T2 or T2*.
+        In vivo measurements across field strength are used where they exist,
+        BrainWeb's values at 1.5 T elsewhere. ``t2_prime`` overrides any class; T2' is
+        infinite for a class without T2 or T2*.
+
+        Parameters
+        ----------
+        field_t : float
+            Field, in T.
+
+        Returns
+        -------
+        dict[str, tuple[float, ...]]
+            ``(T1, T2, T2')`` in s, by tissue class.
 
         Raises
         ------
         ValueError
             If ``field_t`` is not above zero.
+
+        Notes
+        -----
+        - T1 of white, grey, glial matter and connective tissue is Rooney et al.'s fit
+          (``T1_FITS``); of CSF and skin, ``CSF_T1`` at every field; of muscle and fat,
+          BrainWeb's at 1.5 T times ``(field_t / 1.5)**b`` (``T1_EXPONENTS``).
+        - T2 of the brain's tissue classes is Cox and Gowland's, interpolated linearly
+          in field between the fields they measured at and held at the nearer end
+          outside them (``T2_MEASURED``); of CSF, Daoust et al.'s, interpolated alike
+          (``CSF_T2_MEASURED``); of the other classes, BrainWeb's.
+        - T2' of the brain's tissue classes is the one their T2 and Peters et al.'s T2*
+          leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is
+          (``T2_STAR_MEASURED``); CSF has no mesoscopic inhomogeneity, so its T2' is
+          infinite; of the other classes, the one BrainWeb's T2 and T2* leave at 1.5 T
+          times ``1.5 / field_t``, as the static dephasing regime makes R2'
+          proportional to the field (Yablonskiy and Haacke, Magn Reson Med 32:749,
+          1994).
+
+        Examples
+        --------
+        >>> from pulserver.virtual import BrainWeb
+        >>> t1, t2, _ = BrainWeb().relaxation(3.0)["white matter"]
+        >>> round(t1, 2), round(t2, 3)
+        (0.89, 0.071)
         """
         if not field_t > 0.0:
             raise ValueError(f"tissues relax at a field above zero, not {field_t} T")
@@ -312,6 +351,29 @@ class BrainWeb:
 
         The density is each tissue's times the fraction of the nearest voxel it
         fills, averaged in 1 mm steps across the slab; zero outside the model.
+
+        Parameters
+        ----------
+        points : np.ndarray
+            ``(n, 3)`` physical points, in m.
+        normal : np.ndarray
+            ``(3,)`` slab normal.
+        thickness : float
+            Slab thickness, in m.
+
+        Returns
+        -------
+        np.ndarray
+            ``(n,)`` density.
+
+        Examples
+        --------
+        The model is downloaded on first use:
+
+        >>> import numpy as np
+        >>> from pulserver.virtual import BrainWeb
+        >>> points = np.zeros((1, 3))
+        >>> BrainWeb().proton_density(points, normal=np.array([0.0, 0.0, 1.0]), thickness=5e-3)  # doctest: +SKIP
         """
         return _slab_density(
             self.fractions, np.asarray(points, dtype=float), normal, thickness
@@ -342,6 +404,32 @@ class BrainWeb:
             If ``spacing`` is neither a whole number nor a whole fraction of a
             millimetre, ``field_t`` is not given, or the brain has coils of
             its own and ``coil`` is given.
+
+        Parameters
+        ----------
+        spacing : float, default=1e-3
+            Cube width, in m.
+        field_t : float, default=None
+            Field, in T; required.
+        off_resonance_hz : float, default=0.0
+            Frequency offset added to every entry, in Hz.
+        region : Callable[[np.ndarray, np.ndarray], np.ndarray], default=None
+            ``region(positions, frequency_hz)`` returning an ``(n,)`` boolean
+            mask of the entries to keep.
+        coil : Coil, default=None
+            RF coil the tissue is transmitted and received by.
+
+        Returns
+        -------
+        ``Tissue``
+            One entry per tissue of each cube holding any.
+
+        Examples
+        --------
+        The model is downloaded on first use:
+
+        >>> from pulserver.virtual import BrainWeb
+        >>> tissue = BrainWeb().tissue(4e-3, field_t=3.0)  # doctest: +SKIP
         """
         from ._tissue import Tissue, transmitted
 
@@ -378,7 +466,7 @@ class BrainWeb:
         region: Callable[[np.ndarray, np.ndarray], np.ndarray] | None,
     ) -> tuple[np.ndarray, ...]:
         """Return the centres, proton densities, T1, T2, frequencies, T2' and diffusion coefficients of the tissues of the cubes ``spacing`` wide."""
-        from pypulseqpp.sequences.preparation.fatsat import FAT_SHIFT_PPM
+        from pypulseqpp.sequences import FAT_SHIFT_PPM
 
         if field_t is None:
             raise ValueError(

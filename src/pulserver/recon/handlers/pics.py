@@ -10,16 +10,23 @@ from typing import Any
 
 import numpy as np
 
-from ...mrd._acquisitions import AcquisitionFlag
-from ...mrd._images import center_crop
-from .._buffers import ReconBuffer, ReconData
-from .._calibration import CoilCompression, MissingCalibration, _id, coil_maps
-from .._correct import RECEIVE_FIELDS, Corrections
+from pulserver.mrd import AcquisitionFlag
+from pulserver.recon import (
+    CoilCompression,
+    Corrections,
+    MissingCalibration,
+    ReconBuffer,
+    ReconData,
+    coil_maps,
+)
+
+from .._calibration import _id
+from .._correct import RECEIVE_FIELDS
 from ..gadgets import (
-    AsymmetricEcho,
     CompressChannels,
     Prewhiten,
     RemoveReadoutOversampling,
+    ZeroFillAsymmetricEcho,
 )
 from ..plugin import ReconContext, ReconPlugin, ReconResult
 
@@ -102,7 +109,7 @@ class PicsRecon(ReconPlugin):
     (:class:`~pulserver.recon.Prewhiten`), compressed to ``virtual_coils``
     virtual channels by a basis from the calibration readouts that lead the
     scan (:class:`~pulserver.recon.CompressChannels`), completed to a full echo
-    (:class:`~pulserver.recon.AsymmetricEcho`), has its readout oversampling
+    (:class:`~pulserver.recon.ZeroFillAsymmetricEcho`), has its readout oversampling
     removed (:class:`~pulserver.recon.RemoveReadoutOversampling`) and is placed
     by its echo along the readout and by the offset of its lines from the
     k-space centre, so the k-space is at the reconstruction matrix when its
@@ -188,13 +195,14 @@ class PicsRecon(ReconPlugin):
             axes=("average",),
             reject_flags=AcquisitionFlag.IS_PHASECORR_DATA,
         )
-        compression = (
-            () if virtual_coils is None else (CompressChannels(virtual_coils),)
-        )
+        if virtual_coils is None:
+            compression = ()
+        else:
+            compression = (CompressChannels(virtual_coils),)
         self.gadgets = (
             Prewhiten(),
             *compression,
-            AsymmetricEcho(),
+            ZeroFillAsymmetricEcho(),
             RemoveReadoutOversampling(),
         )
         self.wavelet = wavelet
@@ -310,6 +318,7 @@ class PicsRecon(ReconPlugin):
         Fermi filtered over its axes of more than one point where the
         stream's :attr:`corrections` say so.
         """
+        import bartorch
         import torch
         from bartorch import apps
 
@@ -335,7 +344,9 @@ class PicsRecon(ReconPlugin):
         image = image.numpy()
         if kspace.ndim == 3:
             image = image[0]
-        return self._filtered(np.array(center_crop(image, shape[-image.ndim :])))
+        resized_shape = shape[-image.ndim :]
+        image = bartorch.resize(torch.as_tensor(image), resized_shape).numpy()
+        return self._filtered(image)
 
     def unit_maps(self, context: ReconContext, data: ReconData, volume: Any) -> Any:
         """Return the coil sensitivities of the unit, ``(coils, z, y, x)`` as ``volume``: the calibrated maps of :func:`~pulserver.recon.coil_maps`, else those fitted to the centre of the first unit of its slice and set."""
@@ -345,16 +356,16 @@ class PicsRecon(ReconPlugin):
             )
         except MissingCalibration as missing:
             reason = missing
+            key = (
+                "pics own maps",
+                int(data.counters.get("slice", 0)),
+                int(data.counters.get("set", 0)),
+                _id(context.noise),
+                _id(context.coil_compression),
+                tuple(volume.shape),
+            )
             return context.memoized(
-                (
-                    "pics own maps",
-                    int(data.counters.get("slice", 0)),
-                    int(data.counters.get("set", 0)),
-                    _id(context.noise),
-                    _id(context.coil_compression),
-                    tuple(volume.shape),
-                ),
-                lambda: self._own_maps(context, data, reason, volume),
+                key, lambda: self._own_maps(context, data, reason, volume)
             )
 
     def _own_maps(
@@ -412,7 +423,7 @@ def _prescribe_exam_field(context: ReconContext, data: ReconData, intensity) -> 
     fields = context.exam.get(RECEIVE_FIELDS)
     if fields is None:
         return
-    field = fields.on(context, data)
+    field = fields.resample_to_unit(context, data)
     if field is not None:
         intensity.prescribe(int(data.counters.get("slice", 0)), field)
 
@@ -450,6 +461,12 @@ def nlinv_estimate(
     image = kspace.shape[1:] if traj is None else (shape or ())
     grid = [min(CALIBRATION_LINES, n) for n in image if n > 1]
     detectable = phase_pole and (not grid or min(grid) > math.ceil(max(grid) / 20))
+    options = {}
+    if sobolev is not None:
+        options["sobolev"] = sobolev
+    if crop is not None:
+        options["crop"] = crop
+        options["margin"] = margin
     return apps.nlinv_maps(
         kspace,
         traj,
@@ -457,8 +474,7 @@ def nlinv_estimate(
         radius=CALIBRATION_LINES / 2,
         shape=shape,
         phase_pole=PHASE_POLE_STEP if detectable else None,
-        **({} if sobolev is None else {"sobolev": sobolev}),
-        **({} if crop is None else {"crop": crop, "margin": margin}),
+        **options,
     )
 
 
@@ -527,20 +543,24 @@ def pics_image(
         shifted.reshape(kspace.shape[0], *grid).to(on), A=encoding
     )
     scaling = scaling or 1.0
+    data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid).to(on)
+    start = {} if x0 is None else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on)}
     if wavelet > 0:
         axes = wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1)))
-        solve = optim.FISTA(
-            priors.Wavelet(axes, wavelet), step=FISTA_STEP, maxiter=iterations
-        )
-    elif phase is not None:
-        solve = optim.CG(
-            lambda_=max(float(l2), REAL_SOLVE_MIN_L2), maxiter=int(iterations)
+        image = optim.fista(
+            data,
+            encoding,
+            priors.Wavelet(axes, wavelet),
+            step=FISTA_STEP,
+            maxiter=iterations,
+            **start,
         )
     else:
-        solve = optim.CG(lambda_=max(float(l2), CG_MIN_L2), maxiter=int(iterations))
-    data = (measured * (1.0 / scaling)).reshape(kspace.shape[0], *grid)
-    start = {} if x0 is None else {"x0": (x0 * (1.0 / scaling)).reshape(grid).to(on)}
-    image = scaling * solve(data.to(on), encoding, **start)
+        floor = REAL_SOLVE_MIN_L2 if phase is not None else CG_MIN_L2
+        image = optim.cg(
+            data, encoding, max(float(l2), floor), maxiter=int(iterations), **start
+        )
+    image = scaling * image
     image = image.to(kspace.device).reshape(kspace.shape[1:])
     if phase is None:
         return image
@@ -586,9 +606,8 @@ def pics_echoes(
     on = torch.device(device) if device is not None else kspace.device
     pattern = sampled.reshape(grid).to(torch.complex64)
     measured = kspace * sampled
-    scaling = optim.data_scaling(
-        bartorch.fftmod(measured[0], axes=(-1, -2, -3), inverse=True)
-    )
+    first_echo = bartorch.fftmod(measured[0], axes=(-1, -2, -3), inverse=True)
+    scaling = optim.data_scaling(first_echo)
     scaling = scaling or 1.0
     encoding = linop.CartesianSense(
         maps.reshape(coils, *grid).to(on),
@@ -597,17 +616,16 @@ def pics_echoes(
         device=device,
         coil_batch=sense_coil_batch(coils, shape),
     )
-    solve = optim.FISTA(
-        priors.Wavelet(
-            wavelet_axes(grid, tuple(range(-1, -len(grid) - 1, -1))),
-            joint_weight(wavelet, echoes),
-            joint_axes=(-len(grid) - 1,),
-        ),
-        step=FISTA_STEP,
-        maxiter=iterations,
-    )
     data = (measured * (1.0 / scaling)).reshape(echoes, coils, *grid)
-    image = scaling * solve(data.to(on), encoding)
+    image_axes = tuple(range(-1, -len(grid) - 1, -1))
+    term = priors.Wavelet(
+        wavelet_axes(grid, image_axes),
+        joint_weight(wavelet, echoes),
+        joint_axes=(-len(grid) - 1,),
+    )
+    image = scaling * optim.fista(
+        data.to(on), encoding, term, step=FISTA_STEP, maxiter=iterations
+    )
     return image.to("cpu").reshape(kspace.shape[:1] + kspace.shape[2:])
 
 

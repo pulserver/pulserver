@@ -104,7 +104,7 @@ class _Listener:
         return int(server.getsockname()[1])
 
     def serve(self) -> None:
-        """Accept clients until :meth:`stop`, :meth:`close`, or nothing comes.
+        """Accept clients until :meth:`~pulserver.proxy.ReconServer.stop`, :meth:`~pulserver.proxy.ReconServer.close`, or nothing comes.
 
         A server started for one scan outlives it: whoever started it has gone
         by the time the last series is reconstructed, and nothing is left to
@@ -159,7 +159,7 @@ class _Listener:
         return int(self._server.getsockname()[1])
 
     def stop(self) -> None:
-        """Make :meth:`serve` return within one accept poll.
+        """Make :meth:`~pulserver.proxy.ReconServer.serve` return within one accept poll.
 
         Sets a flag and takes no lock, so a signal handler may call it.
         """
@@ -232,68 +232,16 @@ class ReconProxy(_Listener):
     A client connection carries one series and is served by a thread of its
     own: an optional config text, the header, one acquisition per readout of
     the chain and a ``CLOSE``. The header's ``pulserver_design`` user parameter
-    names the design of the store the series was played from. Its readout
-    table enriches the header and every acquisition; the samples are passed on
-    as received, demodulated to the prescribed field-of-view centre by the
-    playout (:func:`pulserver.ir.prescribe`). The reconstruction receives the
-    chain's sequence description as ISMRMRD waveforms, after the header and
-    before the first acquisition
-    (:func:`~pulserver.proxy._seqdesc.waveforms`); they are not sent back to
-    the client. The reconstruction plugin is the one the client's config
-    text names. A series that breaks these rules, or whose stream ends without
-    its ``CLOSE`` or an acquisition flagged ``LAST_IN_MEASUREMENT``, is refused
-    with a text naming the reason and a ``CLOSE``, and what the client still
-    sends is discarded until it closes the connection.
-
-    The series is reconstructed by a local worker or, with ``forward``, by the
-    MRD server at that address, which is sent a config file message naming
-    ``forward_config`` or else the series' plugin (the client's config text is
-    not forwarded) and decides by its own slots and queue when the series
-    runs. Images, DICOM and text go back to the client as they arrive, once
-    the client's stream has ended whole: what arrives before is held until
-    then, and dropped with a series that is refused. The client's close closes
-    the reconstruction's stream, and the reconstruction's close closes the
-    client. A message the proxy has no reader for ends what goes back, with a
-    text naming its type. Once the client's stream ends, the proxy waits for
-    the reconstruction to close unless ``recon_timeout`` caps it.
-
-    A local series holds a slot while it runs. On a host with GPUs, found
-    through ``CUDA_VISIBLE_DEVICES`` or ``nvidia-smi``, each slot holds one GPU,
-    ``gpu_slots`` slots per GPU, and the reconstruction reads it as
-    ``context.device``. A series that finds every slot busy, or the host's
-    available memory short of one reconstruction's budget while another series
-    of this proxy runs, is queued: its enriched stream is written to a file of
-    ``queue`` while it arrives, its client stays connected, and the file is
-    replayed to a worker and deleted once a slot and the memory are free.
-
-    The series of one exam share a directory under the system's temporary
-    directory, through which a reconstruction reads what an earlier series of
-    the exam stored in its :class:`~pulserver.recon.ExamCache`. The directory
-    is deleted once a header names another exam, or nothing has leased it for
-    :data:`~pulserver.recon._runtime.exam.EXAM_IDLE` seconds, and no series of
-    the exam still runs on any proxy.
-
-    A series whose sequence sets ``EnablePmc`` is corrected for motion while it
-    plays: the poses its reconstruction states are published into the pose
-    file the scan reads, ``motion.buf`` in the scan's directory of the store,
-    rather than sent to the client. A forwarded series publishes the poses the server
-    passes back.
-
-    What goes back to a client is also written to a directory under the
-    system's temporary directory, shared with every other proxy on this host,
-    and removed once the client has had all of it. When the client has gone, it
-    is kept: a client opening a series with the same ``measurementID`` is sent
-    it, once complete, in place of a new reconstruction. Kept output nobody
-    takes up is removed after a day. With ``dicom_receiver``, the DICOM images
-    of a series whose client has gone are stored to that receiver once the
-    reconstruction ends, and the output is kept only if it did not store them
-    all.
+    names the design of the store the series was played from, whose readout
+    table enriches the header and every acquisition. The series is reconstructed
+    by a local worker or, with ``forward``, by the MRD server at that address.
+    Images, DICOM and text go back to the client as they arrive.
 
     Parameters
     ----------
     store : Path | str
         Design store, one directory per scan, as the design calls write it.
-    plugins : PluginPath, default=None
+    plugins : ``PluginPath``, default=None
         Directories of reconstruction plugin files, ``<plugin>.py``, in search
         order; required unless the proxy forwards.
     slots : int, default=None
@@ -305,24 +253,16 @@ class ReconProxy(_Listener):
         Warm worker processes waiting for a series.
     recon_timeout : float, default=None
         Seconds a reconstruction may take after the stream ends before it is
-        stopped and the client told so; ``None`` waits for its close. A local
-        worker is terminated; a forwarded series' connection is closed.
+        stopped and the client told so; ``None`` waits for its close.
     queue : Path | str, default=None
         Directory the queued series are written to; a temporary directory,
-        removed on :meth:`close`, when ``None``.
+        removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.
     slot_directory : Path | str, default=None
-        Directory the slots are held in, shared with every other proxy on this
-        host so they count against one set;
-        :data:`~pulserver.recon._runtime.concurrency.DEFAULT_SLOT_DIRECTORY`
-        when ``None``.
+        Directory the slots are held in; ``DEFAULT_SLOT_DIRECTORY`` when
+        ``None``.
     exam_directory : Path | str, default=None
-        Directory the caches of an exam are held in, shared with every other
-        proxy on this host so a map one series measures reaches a series on
-        another;
-        :data:`~pulserver.recon._runtime.exam.DEFAULT_EXAM_DIRECTORY` when
-        ``None``. A directory the proxy creates is readable by its owner alone;
-        one that exists is used with the permissions it has. An exam's
-        directory is removed when the last proxy on that exam lets go of it.
+        Directory the caches of an exam are held in;
+        ``DEFAULT_EXAM_DIRECTORY`` when ``None``.
     forward : tuple[str, int], default=None
         ``(host, port)`` of the MRD server that reconstructs every series;
         local workers when ``None``.
@@ -330,15 +270,12 @@ class ReconProxy(_Listener):
         Config name sent to that server instead of the reconstruction plugin.
     dicom : bool, default=False
         Convert each image to DICOM, from the enriched header, before it is
-        relayed, whatever reconstructed it. Needed by a client that reads
-        DICOM alone, with a plugin that emits images.
+        relayed; for a client that reads DICOM alone.
     save_to : Path | str, default=None
-        Directory each series is kept in, as the scanner sent it, so that it
-        can be reconstructed again offline; not kept when ``None``. A series
-        is written to ``mrd_<time>.h5.part`` and renamed ``mrd_<time>.h5``
-        once its stream has ended.
+        Directory each series is kept in, as the scanner sent it, for offline
+        reconstruction; not kept when ``None``.
     idle_timeout : float, default=None
-        Seconds without a client after which :meth:`serve` returns, counted
+        Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns, counted
         from the last client to leave; never when ``None``.
     dicom_receiver : DicomReceiver, default=None
         Where the DICOM images of a series whose client has gone are stored;
@@ -357,6 +294,76 @@ class ReconProxy(_Listener):
     ------
     ValueError
         If the proxy neither forwards nor has a plugin directory.
+
+    Notes
+    -----
+    - The samples are passed on as received, demodulated to the prescribed
+      field-of-view centre by the playout (``prescribe``).
+    - The reconstruction receives the chain's sequence description as ISMRMRD
+      waveforms, after the header and before the first acquisition
+      (``waveforms``); they are not sent back to the client. The reconstruction
+      plugin is the one the client's config text names.
+    - A series that breaks these rules, or whose stream ends without its
+      ``CLOSE`` or an acquisition flagged ``LAST_IN_MEASUREMENT``, is refused with
+      a text naming the reason and a ``CLOSE``, and what the client still sends is
+      discarded until it closes the connection.
+    - With ``forward``, the server is sent a config file message naming
+      ``forward_config`` or else the series' plugin (the client's config text is
+      not forwarded) and decides by its own slots and queue when the series runs.
+    - What goes back to the client is held until the client's stream has ended
+      whole, and dropped with a series that is refused. The client's close closes
+      the reconstruction's stream, and the reconstruction's close closes the
+      client. A message the proxy has no reader for ends what goes back, with a
+      text naming its type. Once the client's stream ends, the proxy waits for the
+      reconstruction to close unless ``recon_timeout`` caps it; a local worker over
+      ``recon_timeout`` is terminated, a forwarded series' connection is closed.
+    - A local series holds a slot while it runs. On a host with GPUs, found
+      through ``CUDA_VISIBLE_DEVICES`` or ``nvidia-smi``, each slot holds one GPU,
+      ``gpu_slots`` slots per GPU, and the reconstruction reads it as
+      ``context.device``. A series that finds every slot busy, or the host's
+      available memory short of one reconstruction's budget while another series
+      of this proxy runs, is queued: its enriched stream is written to a file of
+      ``queue`` while it arrives, its client stays connected, and the file is
+      replayed to a worker and deleted once a slot and the memory are free.
+    - The series of one exam share a directory under the system's temporary
+      directory, through which a reconstruction reads what an earlier series of
+      the exam stored in its :class:`~pulserver.recon.ExamCache`. The directory is
+      deleted once a header names another exam, or nothing has leased it for
+      ``EXAM_IDLE`` seconds, and no series of the exam still runs on any proxy.
+      ``exam_directory`` and ``slot_directory`` are shared with every other proxy
+      on this host, so a map one series measures reaches a series on another and
+      the slots count against one set. A directory the proxy creates for an exam
+      is readable by its owner alone; one that exists is used with the
+      permissions it has.
+    - A series kept by ``save_to`` is written to ``mrd_<time>.h5.part`` and
+      renamed ``mrd_<time>.h5`` once its stream has ended.
+    - A series whose sequence sets ``EnablePmc`` is corrected for motion while it
+      plays: the poses its reconstruction states are published into the pose file
+      the scan reads, ``motion.buf`` in the scan's directory of the store, rather
+      than sent to the client. A forwarded series publishes the poses the server
+      passes back.
+    - What goes back to a client is also written to a directory under the system's
+      temporary directory, shared with every other proxy on this host, and removed
+      once the client has had all of it. When the client has gone, it is kept: a
+      client opening a series with the same ``measurementID`` is sent it, once
+      complete, in place of a new reconstruction. Kept output nobody takes up is
+      removed after a day. With ``dicom_receiver``, the DICOM images of a series
+      whose client has gone are stored to that receiver once the reconstruction
+      ends, and the output is kept only if it did not store them all.
+
+    Examples
+    --------
+    A proxy that forwards starts no worker; one that reconstructs locally
+    starts a warm worker process.
+
+    >>> import tempfile
+    >>> from pulserver.proxy import ReconProxy
+    >>> with tempfile.TemporaryDirectory() as store:
+    ...     proxy = ReconProxy(store, forward=("127.0.0.1", 9100))
+    ...     workers = proxy.workers
+    ...     proxy.close()
+    >>> workers is None
+    True
     """
 
     def __init__(
@@ -404,7 +411,16 @@ class ReconProxy(_Listener):
         self.workers, self.exams, self.queue = local.workers, local.exams, local.queue
 
     def close(self) -> None:
-        """Stop accepting clients, wait for running series and release the spares."""
+        """Stop accepting clients, wait for running series and release the spares.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.proxy import ReconProxy
+        >>> with tempfile.TemporaryDirectory() as store:
+        ...     proxy = ReconProxy(store, forward=("127.0.0.1", 9100))
+        ...     proxy.close()
+        """
         self._close_listener()
         self._reconstruction.close()
 
@@ -419,7 +435,7 @@ class ReconProxy(_Listener):
         enriched = self._kept(
             header,
             itertools.chain(
-                design.description,
+                design.sequence_waveforms,
                 _enriched(_received(client), design, header_fov_offset_m(header)),
             ),
         )
@@ -455,7 +471,7 @@ class ReconServer(_Listener):
 
     Parameters
     ----------
-    plugins : PluginPath
+    plugins : ``PluginPath``
         Directories of reconstruction plugin files, ``<plugin>.py``, in search
         order.
     slots : int, default=None
@@ -470,24 +486,17 @@ class ReconServer(_Listener):
         terminated and the client told so; ``None`` waits for its close.
     queue : Path | str, default=None
         Directory the queued series are written to; a temporary directory,
-        removed on :meth:`close`, when ``None``.
+        removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.
     slot_directory : Path | str, default=None
-        Directory the slots are held in, shared with every other proxy on this
-        host so they count against one set;
-        :data:`~pulserver.recon._runtime.concurrency.DEFAULT_SLOT_DIRECTORY`
-        when ``None``.
+        Directory the slots are held in, as for :class:`ReconProxy`;
+        ``DEFAULT_SLOT_DIRECTORY`` when ``None``.
     exam_directory : Path | str, default=None
-        Directory the caches of an exam are held in, shared with every other
-        proxy on this host so a map one series measures reaches a series on
-        another;
-        :data:`~pulserver.recon._runtime.exam.DEFAULT_EXAM_DIRECTORY` when
-        ``None``. A directory the proxy creates is readable by its owner alone;
-        one that exists is used with the permissions it has. An exam's
-        directory is removed when the last proxy on that exam lets go of it.
+        Directory the caches of an exam are held in, as for
+        :class:`ReconProxy`; ``DEFAULT_EXAM_DIRECTORY`` when ``None``.
     save_to : Path | str, default=None
         Directory each series is kept in, as received; not kept when ``None``.
     idle_timeout : float, default=None
-        Seconds without a client after which :meth:`serve` returns; never when
+        Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns; never when
         ``None``.
 
     Attributes
@@ -498,6 +507,15 @@ class ReconServer(_Listener):
         The current exam and its directory.
     queue : Path
         The queue directory.
+
+    Examples
+    --------
+    The constructor starts a warm worker process, which a doctest does not.
+
+    >>> from pulserver.proxy import ReconServer
+    >>> server = ReconServer("/opt/pulserver/recon", slots=2)  # doctest: +SKIP
+    >>> port = server.bind()  # doctest: +SKIP
+    >>> server.close()  # doctest: +SKIP
     """
 
     def __init__(
@@ -528,7 +546,14 @@ class ReconServer(_Listener):
         self.workers, self.exams, self.queue = local.workers, local.exams, local.queue
 
     def close(self) -> None:
-        """Stop accepting clients, wait for running series and release the spares."""
+        """Stop accepting clients, wait for running series and release the spares.
+
+        Examples
+        --------
+        >>> from pulserver.proxy import ReconServer
+        >>> server = ReconServer("/opt/pulserver/recon")  # doctest: +SKIP
+        >>> server.close()  # doctest: +SKIP
+        """
         self._close_listener()
         self._reconstruction.close()
 

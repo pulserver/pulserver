@@ -1,105 +1,110 @@
-"""pypulseqpp's 3D multi-echo gradient echo bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's 3D multi-echo gradient echo bound to the scanner UI, its partitions counted by the number of slices.
+
+One TR, in play order: the slab-selective excitation; the read prephaser with
+the phase and partition encodes; the echoes, each a readout followed by the
+read gradient to the next echo; the spoiler with both rewinders after the last
+echo.
+"""
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.gre_multiecho3D_sequence import (
-    SAMPLINGS,
+    Sampling,
     gre_multiecho3d,
 )
 
 from pulserver.design import (
-    ChoiceParam,
-    Description,
+    Choice,
     Evaluation,
-    FloatParam,
+    Float,
     GradLayout,
-    IntParam,
+    Int,
+    RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    option,
-    recon_parameters,
+    set_recon_parameters,
 )
-from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import (
+    Excitation,
+    ImagingMode,
+    TEPreset,
+    TRPreset,
+    UIParam,
+    UserKey,
+)
 from pulserver.tools import (
-    OPTIONS,
-    OWN,
-    achieved,
-    dummies,
-    extremes,
-    first_readout,
-    grad_repetition,
+    dummy_count,
+    imaging_readout,
     pixel_bandwidth,
-    repetitions_of,
-    rf_layout,
-    waved,
+    readout_bandwidth,
 )
 
-#: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
-#: during each readout, the calibration region acquired first without them;
-#: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, **OPTIONS["wave"])
+#: Views outside the calibration region, by the value of the ``sampling``
+#: option: ``"lattice"``, the CAIPIRINHA lattice, or ``"poisson"``, a
+#: variable-density Poisson-disc draw at the undersampling ``ry * rz``, for the
+#: compressed-sensing ``pics`` solve.
+SAMPLINGS = tuple(choice.value for choice in Sampling)
 
-#: Sample only the phase encodes inside the ky-kz ellipse.
-ELLIPTICAL = option("elliptical", True, **OPTIONS["elliptical"])
-
-#: Monopolar echo train, each echo rewound; bipolar, with even echoes read
-#: backwards, otherwise.
-FLYBACK = option("flyback", True, **OPTIONS["flyback"])
-
-#: Views outside the calibration region: ``"lattice"``, the CAIPIRINHA
-#: lattice, or ``"poisson"``, a variable-density Poisson-disc draw at the
-#: undersampling ``ry * rz``, for the compressed-sensing ``pics`` solve. This
-#: plugin's own, at its first own user entry: the shared options fill user36
-#: to user44, and user45 reaches no console entry on a GE scanner.
-SAMPLING = option(
-    "sampling", "lattice", choices=SAMPLINGS, user=OWN, label="View sampling"
-)
-
-#: The object the ``qsm`` reconstruction maps, each with T2* and SWI:
+#: The object the ``qsm`` reconstruction maps, chosen by the ``qsm_anatomy`` option, each with T2* and SWI:
 #: ``"phantom"`` (a MEDI+0 QSM of the whole object), ``"brain"`` (QSM in the
 #: brain and DECOMPOSE) or ``"body"``. The sequence states its index among
 #: these in its ``QsmAnatomy`` definition, which reaches the reconstruction in
 #: the MRD header.
 QSM_ANATOMIES = ("phantom", "brain", "body")
-QSM_ANATOMY = option(
-    "qsm_anatomy",
-    "phantom",
-    choices=QSM_ANATOMIES,
-    user=OWN + 1,
-    label="QSM anatomy",
-)
 
 
 class GreMultiecho3D(SequencePlugin):
-    app = gre_multiecho3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.EXCITATION: Choice("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: Float(
+            "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.FLIP: FloatParam(
-            "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+        UIParam.TE: Float(
+            "te",
+            default=TEPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
+        UIParam.TR: Float(
+            "tr",
+            default=TRPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=5.0,
+            range_max=5000.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=5000, range_max=5_000_000, presets={TRPreset.MINIMUM: None}
+        UIParam.NUM_ECHOES: Int("n_echoes", default=4, range_min=1, range_max=16),
+        UIParam.BANDWIDTH: Float(
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
-        UIParam.NUM_ECHOES: IntParam("n_echoes", range_min=1, range_max=16),
-        UIParam.BANDWIDTH: FloatParam(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+        UIParam.FOV: Float(
+            "fov_x",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.FOV: FloatParam(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        UIParam.PHASE_FOV: Float(
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.PHASE_FOV: FloatParam(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
-        ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_z", default=64, range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=2.0,
             unit="mm",
@@ -108,49 +113,122 @@ class GreMultiecho3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: Int("rz", default=1, range_min=1, range_max=4),
+        UserKey.USER0: Int(
+            "n_dummy",
+            default=-1,
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(1): Description("Partial echo"),
-        UIParam.user_value(1): FloatParam(
-            "partial_fourier_x", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER1: Float(
+            "partial_fourier_x",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial echo",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: Float(
+            "partial_fourier_y",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER3: Float(
+            "partial_fourier_z",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER4: Int(
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
-        UIParam.user_name(7): Description("Echo spacing, 0 the shortest"),
-        UIParam.user_value(7): FloatParam(
+        UserKey.USER5: Int(
+            "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
+        ),
+        UserKey.USER6: Float(
+            "readout_oversampling",
+            default=2.0,
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UserKey.USER7: Float(
             "echo_spacing",
             default=0.0,
             unit="ms",
             scale=0.001,
             range_max=100.0,
             range_incr=0.01,
+            description="Echo spacing, 0 the shortest",
         ),
-        UIParam.user_name(9): Description("CAIPI shift"),
-        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UserKey.USER9: Int(
+            "caipi_shift",
+            default=0,
+            range_min=0,
+            range_max=3,
+            description="CAIPI shift",
+        ),
+        # Wave-CAIPI plays sinusoidal gradients on the phase- and
+        # partition-encoding axes during each readout, the calibration region
+        # acquired first without them; it adds their amplitude and cycles as
+        # user entries.
+        UserKey.USER37: Int(
+            "wave",
+            range_min=0,
+            range_max=1,
+            default=0,
+            reload=True,
+            description="Wave-CAIPI: 0 off, 1 on",
+        ),
+        UserKey.USER40: Int(
+            "elliptical_sampling",
+            range_min=0,
+            range_max=1,
+            default=1,
+            description="Elliptical sampling: 0 off, 1 on",
+        ),
+        # Monopolar echo train, each echo rewound; bipolar, with even echoes
+        # read backwards, otherwise.
+        UserKey.USER41: Int(
+            "flyback",
+            range_min=0,
+            range_max=1,
+            default=1,
+            reload=True,
+            description="Flyback: 0 off, 1 on",
+        ),
+        UserKey.USER12: Int(
+            "sampling",
+            range_min=0,
+            range_max=len(SAMPLINGS) - 1,
+            default=SAMPLINGS.index("lattice"),
+            reload=True,
+            description="View sampling: 0 lattice, 1 poisson",
+        ),
+        UserKey.USER13: Int(
+            "qsm_anatomy",
+            range_min=0,
+            range_max=len(QSM_ANATOMIES) - 1,
+            default=0,
+            reload=True,
+            description="QSM anatomy: 0 phantom, 1 brain, 2 body",
+        ),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
-    if WAVE:
-        protocol |= {
-            UIParam.user_name(10): Description("Wave amplitude"),
-            UIParam.user_value(10): FloatParam(
+    def protocol_entries(self, options):
+        entries = dict(self.protocol)
+        if options["wave"]:
+            entries[UserKey.USER10] = Float(
                 "wave_amplitude",
                 unit="mT/m",
                 scale=0.001,
@@ -158,12 +236,16 @@ class GreMultiecho3D(SequencePlugin):
                 range_max=40.0,
                 range_incr=0.1,
                 default=6.0,
-            ),
-            UIParam.user_name(11): Description("Wave cycles"),
-            UIParam.user_value(11): IntParam(
-                "wave_cycles", range_min=1, range_max=32, default=8
-            ),
-        }
+                description="Wave amplitude",
+            )
+            entries[UserKey.USER11] = Int(
+                "wave_cycles",
+                range_min=1,
+                range_max=32,
+                default=8,
+                description="Wave cycles",
+            )
+        return entries
 
     def evaluate(self, system, protocol):
         # A TR plays one view. The centre and edge views of both phase-encoding axes are
@@ -172,9 +254,8 @@ class GreMultiecho3D(SequencePlugin):
         # them under the wave.
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        args["elliptical_sampling"] = ELLIPTICAL
-        args["flyback"] = FLYBACK
-        args["sampling"] = SAMPLING
+        args["flyback"] = bool(self.options["flyback"])
+        args["sampling"] = SAMPLINGS[self.options["sampling"]]
         if args["echo_spacing"] == 0:
             args["echo_spacing"] = None
         calibrating, imaging = pp.count_cartesian_plane_sampling(
@@ -186,31 +267,61 @@ class GreMultiecho3D(SequencePlugin):
             elliptical=args["elliptical_sampling"],
             sampling=args["sampling"],
         )
-        views = (calibrating if waved(args) else 0) + calibrating + imaging
-        one = {"n_dummy": 0} | extremes(args, "y", "z")
-        main = gre_multiecho3d(system, **(args | one))
-        _, tr = repetitions_of(main)
-        values = achieved(self, main)
+        if self.options["wave"]:
+            views = 2 * calibrating + imaging
+        else:
+            views = calibrating + imaging
+        # Worst case: the centre and edge views of both phase-encoding axes (the
+        # largest phase encodes), without dummy scans, calibration views, partial
+        # Fourier or CAIPI shift.
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["ry"] = max(1, args["n_y"] // 2)
+        one["n_acs_y"] = 0
+        one["partial_fourier_y"] = 1.0
+        one["rz"] = max(1, args["n_z"] // 2)
+        one["n_acs_z"] = 0
+        one["partial_fourier_z"] = 1.0
+        one["caipi_shift"] = 0
+        one["sampling"] = "lattice"
+        main = gre_multiecho3d(system, **one)
+        tr = main.definitions["TR"][0]
+        scan_time = (dummy_count(args, tr) + views) * tr
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
+        values = {
+            UIParam.TE: main.definitions["TE"][0],
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(main),
+            UIParam.SLICE_THICKNESS: main.definitions["FOV"][2]
+            / main.definitions["Matrix"][2],
+        }
         return Evaluation(
             protocol.replace(values),
-            (dummies(args, tr) + views) * tr,
-            rf_layout=rf_layout(main),
-            grad_layout=GradLayout.of(
-                [grad_repetition(main, "main", values[UIParam.TR])]
-            ),
+            scan_time,
+            rf_layout=RfLayout.from_sequence(main),
+            grad_layout=GradLayout.from_sequence(main, tr),
             sequence=main,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(main)),
+            pixel_bandwidth=pixel_bandwidth(main),
         )
 
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        args["elliptical_sampling"] = ELLIPTICAL
-        args["flyback"] = FLYBACK
-        args["sampling"] = SAMPLING
+        args["flyback"] = bool(self.options["flyback"])
+        args["sampling"] = SAMPLINGS[self.options["sampling"]]
         if args["echo_spacing"] == 0:
             args["echo_spacing"] = None
         designed = gre_multiecho3d(system, **args)
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
-        recon_parameters(main, QsmAnatomy=QSM_ANATOMIES.index(QSM_ANATOMY))
-        return designed
+        set_recon_parameters(main, QsmAnatomy=self.options["qsm_anatomy"])
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        chain = designed if isinstance(designed, list) else [designed]
+        return [noise, *chain]

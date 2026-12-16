@@ -33,7 +33,7 @@ def export(
 ) -> list[np.ndarray]:
     """Write the blocks the cache beside a sequence file plays as one Pulseq 1.5.1 file.
 
-    Every block :func:`pulserver.ir.play` walks, across the files of a chain,
+    Every block :func:`pulserver.ir.played_blocks` walks, across the files of a chain,
     is one block of ``target`` of the duration it plays, holding what the
     cache plays in it:
 
@@ -45,7 +45,7 @@ def export(
       logical axes, the block's own rotation included, turned, except in a
       block labelled ``NOROT``, by the prescription's ``rotation`` from
       logical to physical axes, as
-      :class:`~pulserver.virtual.FourierPlayer` turns them, each as a time-shaped
+      ``FourierPlayer`` turns them, each as a time-shaped
       gradient through the corners the cache plays, a step from or to zero
       as a ramp 10 ns wide;
     - its ADC window, without frequency or phase offsets.
@@ -73,7 +73,7 @@ def export(
         The receiver phase of every readout, in play order, in radians, one
         per sample: the ADC phase offset at the ADC's start, advancing at its
         frequency offset; the cache carries no phase modulation. The playout
-        demodulates by it, as :class:`~pulserver.virtual.FourierPlayer` does, and
+        demodulates by it, as ``FourierPlayer`` does, and
         ``target`` leaves it out.
     """
     played = ir.playout(seq_path, waveforms=True, cache_ext=cache_ext)["blocks"]

@@ -1,14 +1,7 @@
 import pytest
 
 from pulserver.protocol import (
-    PROTOCOL_BEGIN,
-    PROTOCOL_END,
-    Display,
-    InputMode,
-    Kind,
-    Parameter,
     TEPreset,
-    Validation,
     format_listing,
     format_validation,
     format_values,
@@ -16,6 +9,8 @@ from pulserver.protocol import (
     parse_validation,
     parse_values,
 )
+from pulserver.protocol._schema import InputMode, Kind, Parameter
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END, Display, Validation
 
 LISTING = {
     "TE": Parameter(

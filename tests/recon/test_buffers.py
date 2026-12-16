@@ -17,12 +17,8 @@ import ismrmrd
 import numpy as np
 import pytest
 
-from pulserver.mrd import (
-    LOOP_COUNTERS,
-    AcquisitionBucket,
-    EncodingSpace,
-    has_acquisition_flag,
-)
+from pulserver.mrd import AcquisitionBucket, EncodingSpace, has_acquisition_flag
+from pulserver.mrd._header import LOOP_COUNTERS
 from pulserver.recon import (
     ReconBuffer,
     ReconContext,

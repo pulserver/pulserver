@@ -16,7 +16,7 @@ from _host import LIMITS
 from pulserver.host import DesignStore, _memo, _slew
 from pulserver.host import _service as service
 from pulserver.host._blocks import format_limits
-from pulserver.protocol import PROTOCOL_BEGIN, PROTOCOL_END
+from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 #: A nerve model under which a 36 mT/m step ramped at the design's full slew
 #: rate stimulates past the limit, and ramped at about a third of it does not.
@@ -39,7 +39,7 @@ import os
 
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, IntParam, RfLayout, SequencePlugin
+from pulserver.design import Evaluation, Int, RfLayout, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -57,8 +57,10 @@ def lobes(system, nx=8, scale=1.0):
 
 
 class Lobes(SequencePlugin):
-    app = lobes
-    protocol = {{UIParam.NX: IntParam("nx", range_max=100)}}
+    protocol = {{UIParam.NX: Int("nx", default=8, range_max=100)}}
+
+    def generate(self, system, protocol):
+        return lobes(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
         with open(os.environ["PULSERVER_EVALUATIONS"], "a") as log:
@@ -115,7 +117,7 @@ def serving():
 
 def _call(name, plugins, plugin="bound", **inputs):
     _child()
-    status, reply = service.call(
+    status, reply = service.answer_design_call(
         name, plugins=plugins, plugin=plugin, limits=SITE, **inputs
     )
     assert status == 0, reply
@@ -349,7 +351,9 @@ def delay(system):
 
 
 class Examined(SequencePlugin):
-    app = delay
+
+    def generate(self, system, protocol):
+        return delay(system)
 
     def evaluate(self, system, protocol, exam=None):
         files = 0 if exam is None else len(list(exam.glob("*")))

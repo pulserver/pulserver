@@ -12,10 +12,10 @@ from typing import Any
 
 import numpy as np
 
+from pulserver.mrd import user_parameter
+from pulserver.recon import ReconData
+
 from ... import _site_packages
-from ...mrd._images import center_crop
-from ...mrd._metadata import user_parameter
-from .._buffers import ReconData
 from ..plugin import ReconContext, ReconResult
 from .pics import (
     IMAGINARY_SERIES,
@@ -75,6 +75,12 @@ SWI_TE_3T = 20e-3
 
 class QsmRecon(WaveCaipi, PicsRecon):
     """Once the last echo of a volume is in, the maps of the anatomy the sequence states; the echoes themselves are not sent.
+
+    From :class:`~pulserver.recon.handlers.pics_wave.WaveCaipi` and
+    :class:`~pulserver.recon.handlers.pics.PicsRecon` it keeps the per-echo image,
+    wave-CAIPI or Cartesian; it overrides ``recon`` and ``maps`` to turn the
+    echoes of a volume into maps, and ``spawn`` to give each series its own echo
+    store.
 
     The anatomy is the ``QsmAnatomy`` recon parameter of the header (0
     phantom, 1 brain, 2 body), as ``gre_multiecho3d`` states it. Each echo
@@ -251,7 +257,10 @@ class QsmRecon(WaveCaipi, PicsRecon):
         if units[0][0].ndim == 3:
             images = images[:, 0]
         shape = buffer.image_shape[-images.ndim + 1 :]
-        return np.stack([np.array(center_crop(image, shape)) for image in images])
+        import bartorch
+
+        cropped = bartorch.resize(torch.as_tensor(images), (len(images), *shape))
+        return cropped.numpy()
 
     def _wave_echo(
         self, context: ReconContext, data: ReconData, te: list[float]
@@ -435,9 +444,10 @@ class QsmRecon(WaveCaipi, PicsRecon):
         device = context.device or ("cuda" if torch.cuda.is_available() else "cpu")
 
         def back(volume: Any) -> np.ndarray:
-            array = (
-                volume.detach().cpu().numpy() if hasattr(volume, "detach") else volume
-            )
+            if hasattr(volume, "detach"):
+                array = volume.detach().cpu().numpy()
+            else:
+                array = volume
             return np.ascontiguousarray(
                 np.transpose(np.asarray(array, np.float32), (2, 1, 0))
             )
@@ -493,27 +503,33 @@ class QsmRecon(WaveCaipi, PicsRecon):
             out.append(result("swi", sw.mip, "SWI_MINIP"))
             out.append(result("pcs", run.maps["pcs"], "PCS"))
             out.append(result("dcs", run.maps["dcs"], "DCS"))
+        swi_note = ""
+        if anatomy != "phantom":
+            swi_note = f", SWI from echo {nearest} (TE {1e3 * te[nearest]:.1f} ms)"
         _log.info(
             "qsm: %s maps in %s s on %s%s",
             anatomy,
             run.info.get("total_s"),
             device,
-            ""
-            if anatomy == "phantom"
-            else f", SWI from echo {nearest} (TE {1e3 * te[nearest]:.1f} ms)",
+            swi_note,
         )
         return sorted(out, key=lambda map_: map_.series_index)
 
 
 def _rss(echoes: np.ndarray, magnitudes: list[ReconResult] | None) -> ReconResult:
     """Return the root sum of squares over echoes, of ``magnitudes`` with their attributes where given."""
+    import bartorch as bt
+    import torch
+
     if magnitudes is None:
         stack = np.abs(echoes)
         attributes = {"ImageProcessingHistory": ["PULSERVER", "PYTHON"]}
     else:
         stack = np.stack([np.asarray(m.data) for m in magnitudes])
         attributes = dict(magnitudes[0].attributes)
-    rss = np.sqrt((stack.astype(np.float64) ** 2).sum(0)).astype(np.float32)
+    rss = (
+        bt.rss(torch.from_numpy(stack.astype(np.float64)), 0).numpy().astype(np.float32)
+    )
     return ReconResult(
         rss,
         series_index=SERIES["rss"],
@@ -527,7 +543,11 @@ def synthstrip_weights() -> str | None:
     if named:
         return named
     library = _site_packages.directory()
-    for root in ([library] if library is not None else []) + [Path(sys.prefix)]:
+    roots = []
+    if library is not None:
+        roots.append(library)
+    roots.append(Path(sys.prefix))
+    for root in roots:
         shipped = root / SYNTHSTRIP_WEIGHTS
         if shipped.is_file():
             return str(shipped)
@@ -621,12 +641,13 @@ def _voxel_size(header: Any) -> tuple[float, float, float]:
 
 def _t2star_ms(magnitude: np.ndarray, phase: np.ndarray, te: list[float]) -> np.ndarray:
     """Return T2* in ms over the object fast-qsm finds from the magnitude, 0 elsewhere and where R2* < :data:`R2STAR_FLOOR`."""
+    import bartorch as bt
     import fastqsm
     import torch
     from fastqsm.lab.compartments import object_mask
     from fastqsm.lab.fieldfit import core_fit_field, echo_difference
 
-    rss = np.sqrt((magnitude.astype(np.float64) ** 2).sum(0))
+    rss = bt.rss(torch.from_numpy(magnitude.astype(np.float64)), 0).numpy()
     obj = torch.from_numpy(object_mask(rss))
     mag, pha = torch.from_numpy(magnitude), torch.from_numpy(phase)
     dphi = fastqsm.unwrap(echo_difference(mag[:2], pha[:2]), mag[0], obj)

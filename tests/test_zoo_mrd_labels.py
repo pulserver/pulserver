@@ -83,6 +83,11 @@ def test_every_zoo_file_states_in_mrd_the_encoding_its_labels_write(
         count = len(table)
         if not count:
             continue
+        if not table.spaces:
+            # The noise prescan encodes nothing: every readout is noise.
+            noise = np.uint64(ismrmrd.ACQ_IS_NOISE_MEASUREMENT)
+            assert (table.flags & np.uint64(1 << (int(noise) - 1))).all(), index
+            continue
         labels = _labels(seq, count)
         navigator = labels.get("NAV", np.zeros(count)) != 0
         imaging = ~navigator

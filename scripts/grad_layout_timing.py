@@ -18,9 +18,9 @@ import time
 from contextlib import contextmanager
 
 from pulserver import _plugins
-from pulserver.design import _grad, load_plugin
+from pulserver.design import _grad, load_sequence_plugin
 from pulserver.host._limits import design_system
-from pulserver.protocol import format_grad_layout
+from pulserver.protocol._wire import format_grad_layout
 
 #: A plausible 7 T gradient coil; the cost is what is being measured.
 LIMITS = {
@@ -70,7 +70,7 @@ class _Clock:
 
 
 def measure(name: str, runs: int) -> dict:
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
     listing = plugin.listing()
     request = {key: p.value for key, p in listing.items() if p.editable}
     system = design_system(LIMITS)

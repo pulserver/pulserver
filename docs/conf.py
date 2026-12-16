@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import re
@@ -66,6 +67,8 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
     "pypulseqpp": ("https://pulserver.github.io/pypulseqpp/latest/", None),
+    "bartorch": ("https://pulserver.github.io/bartorch/latest/", None),
+    "blochsim": ("https://pulserver.github.io/blochsim/latest/", None),
 }
 
 
@@ -108,6 +111,19 @@ sphinx_gallery_conf = {
 # configuration cache. The cache is an optimisation, and the build runs under
 # `-W`, so the note it emits would otherwise fail it.
 suppress_warnings = ["config.cache"]
+
+# Parameter types written as prose or defaults in numpy docstrings
+# ("default=None", "array_like", "optional") and types of other projects
+# whose inventory is not mapped are not link targets.
+nitpick_ignore_regex = [
+    (r"py:class", r"default=.*"),
+    (r"py:class", r"(optional|array_like|mapping|callable|ndarray|np\.ndarray|Path|torch\.Tensor|\d+(\.\d+)?)"),
+    (r"py:class", r"(ismrmrd|torch|pydicom)\..*"),
+    (r"py:class", r"(StrEnum|enum\.StrEnum)"),
+    # Annotations of public dataclass fields and enum members that name a type
+    # kept in a private module.
+    (r"py:class", r"pulserver\.[a-z_.]*\._[a-z_]+\.\w+"),
+]
 
 
 class _InventoryOutageFilter(logging.Filter):
@@ -192,6 +208,45 @@ def _public_bases(_app, _name, _obj, _options, bases):
     ]
 
 
+def _own_members(module, cls, names):
+    """The members of ``module.cls`` among ``names`` not inherited from ``collections.abc``.
+
+    Their docstrings are written in the dict idiom (``D[k]``, ``d``), which is
+    not a type expression to the NumPy parser, and they carry nothing specific
+    to the class.
+    """
+    klass = getattr(importlib.import_module(module), cls)
+    inherited = {"collections.abc", "_collections_abc"}
+    return [
+        name
+        for name in names
+        if getattr(getattr(klass, name, None), "__module__", None) not in inherited
+    ]
+
+
+#: Objects nearly every gallery example uses: their pages list no examples.
+EVERYWHERE = {"pulserver.design.SequencePlugin", "pulserver.recon.ReconPlugin"}
+
+#: Methods the design calls and the reconstruction proxy call on a plugin, which
+#: a plugin does not override: its page lists them apart from the hooks.
+SERVICE_MEMBERS = {
+    "pulserver.design.SequencePlugin": ("listing", "validate", "design", "reads_exam"),
+    "pulserver.recon.ReconPlugin": (
+        "spawn",
+        "startup",
+        "receive",
+        "receive_waveform",
+        "flush",
+    ),
+}
+
+autosummary_context = {
+    "own_members": _own_members,
+    "everywhere": EVERYWHERE,
+    "service_members": SERVICE_MEMBERS,
+}
+
+
 def _hide_ignored_code_from_the_page_only() -> None:
     """Strip an example's hidden blocks from the page and from nothing else.
 
@@ -261,6 +316,21 @@ def _write_api_object_index(app) -> None:
     write(app.srcdir)
 
 
+def _write_plugin_pages(app) -> None:
+    """Write the reference page of every shipped plugin from its declarations."""
+    from plugin_pages import write
+
+    write(app.srcdir)
+
+
+def _object_toctree(_app, docname, source) -> None:
+    """Place the stubs of an API page's objects under it in the sidebar."""
+    if docname.startswith("api/"):
+        from api_objects import page_toctree
+
+        source[0] += page_toctree(source[0])
+
+
 def _colab_badge(_app, docname, source) -> None:
     """Put the *Open in Colab* badge under an example page's title."""
     source[0] = colab.with_badge(source[0], docname, DOCS_RELEASE)
@@ -280,11 +350,13 @@ def setup(app):
     app.connect("source-read", _local_readme_assets)
     app.connect("include-read", _included_readme_assets)
     app.connect("source-read", _colab_badge)
+    app.connect("source-read", _object_toctree)
     app.connect("build-finished", _colab_notebooks)
     # Ahead of autosummary's own handler, which reads the sources for the
     # objects it writes stubs for: a page written after it would only be read
     # on the next build, and its stubs would be a build behind the templates.
     app.connect("builder-inited", _write_api_object_index, priority=100)
+    app.connect("builder-inited", _write_plugin_pages, priority=100)
     handlers = logging.getLogger("sphinx").handlers
     if not handlers:
         print("conf.py: no Sphinx log handler; an inventory outage will fail the build")

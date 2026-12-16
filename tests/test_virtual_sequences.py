@@ -6,7 +6,6 @@ import pytest
 from _analytic import acquire, trajectory
 from _virtual import OFF_RESONANCE_HZ, OFFSET, ORIENTATIONS, phantom, posed, precession
 from _zoo import SMALL, designed
-from pypulseqpp import sequences
 
 from pulserver import ir
 from pulserver.proxy import SequenceTable
@@ -20,7 +19,7 @@ def design(request, tmp_path_factory):
     """The design as its file holds it, which keeps six significant digits of an amplitude."""
     name = request.param
     path = tmp_path_factory.mktemp(name) / "scan.seq"
-    sequences.write(path, designed(name))
+    pp.io.write(designed(name), path)
     sequence = pp.Sequence()
     sequence.read(str(path))
     return name, sequence, path

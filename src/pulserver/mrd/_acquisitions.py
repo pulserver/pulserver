@@ -24,7 +24,7 @@ class AcquisitionFlag(Flag):
 
     Members are named as the ``ismrmrd.ACQ_*`` constants without the prefix.
     Values are masks, whereas the ``ismrmrd`` constants are 1-based bit
-    positions; :attr:`position` and :attr:`flag` give those back. The class does
+    positions; :attr:`position` and :attr:`ismrmrd_name` give those back. The class does
     not import ``ismrmrd``.
 
     Examples
@@ -32,7 +32,7 @@ class AcquisitionFlag(Flag):
     >>> import pulserver.mrd as mrd
     >>> mrd.AcquisitionFlag.LAST_IN_SLICE.position
     8
-    >>> mrd.AcquisitionFlag.IS_NOISE_MEASUREMENT.flag
+    >>> mrd.AcquisitionFlag.IS_NOISE_MEASUREMENT.ismrmrd_name
     'ACQ_IS_NOISE_MEASUREMENT'
     >>> either = mrd.AcquisitionFlag.LAST_IN_SEGMENT | mrd.AcquisitionFlag.LAST_IN_SLICE
     >>> mrd.AcquisitionFlag.LAST_IN_SLICE in either
@@ -84,7 +84,7 @@ class AcquisitionFlag(Flag):
     USER8 = 1 << 63
 
     @property
-    def flag(self) -> str:
+    def ismrmrd_name(self) -> str:
         """The ``ismrmrd`` constant name of a single flag."""
         return f"ACQ_{self.name}"
 
@@ -94,11 +94,11 @@ class AcquisitionFlag(Flag):
         return int(self.value).bit_length()
 
     @classmethod
-    def of(cls, acquisition: Any) -> AcquisitionFlag:
+    def from_acquisition(cls, acquisition: Any) -> AcquisitionFlag:
         """Return every flag the acquisition carries."""
         found = cls(0)
         for member in cls:
-            if has_acquisition_flag(acquisition, member.flag):
+            if has_acquisition_flag(acquisition, member.ismrmrd_name):
                 found |= member
         return found
 
@@ -126,8 +126,8 @@ class AcquisitionBucketStats:
 
     Examples
     --------
-    >>> import pulserver.mrd as mrd
-    >>> stats = mrd.AcquisitionBucketStats(kspace_encode_step_1=frozenset({0, 1, 2}))
+    >>> from pulserver.mrd._acquisitions import AcquisitionBucketStats
+    >>> stats = AcquisitionBucketStats(kspace_encode_step_1=frozenset({0, 1, 2}))
     >>> sorted(stats.kspace_encode_step_1)
     [0, 1, 2]
     """
@@ -152,18 +152,17 @@ class AcquisitionBucket:
     data
         Imaging acquisitions.
     datastats
-        One :class:`AcquisitionBucketStats` per encoding space in ``data``.
+        One ``AcquisitionBucketStats`` per encoding space in ``data``.
     ref
         Parallel-imaging calibration acquisitions. One flagged as calibration and
         imaging appears in both ``data`` and ``ref``.
     refstats
-        One :class:`AcquisitionBucketStats` per encoding space in ``ref``.
+        One ``AcquisitionBucketStats`` per encoding space in ``ref``.
     waveforms
         Waveforms received with the stream.
     acquisitions
         Every acquisition in arrival order; the last one closed the bucket.
-        Empty derives it as ``data`` followed by the ``ref`` entries not in
-        ``data``.
+        Empty: ``data``, then the ``ref`` entries not in ``data``.
 
     Examples
     --------
@@ -202,7 +201,7 @@ class AcquisitionBucket:
         """
         if not self.acquisitions:
             return AcquisitionFlag(0)
-        return AcquisitionFlag.of(self.acquisitions[-1]) & BOUNDARIES
+        return AcquisitionFlag.from_acquisition(self.acquisitions[-1]) & BOUNDARIES
 
     @classmethod
     def from_arrays(
@@ -238,6 +237,23 @@ class AcquisitionBucket:
         ValueError
             If ``data`` has no leading axis, or ``trajectory`` has a different
             number of acquisitions.
+
+        Returns
+        -------
+        AcquisitionBucket
+            ``data`` holds one acquisition per leading index of ``data``;
+            ``ref`` holds those of ``reference``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.mrd import AcquisitionBucket
+        >>> bucket = AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), np.complex64),
+        ...     reference=np.ones((3, 2, 8), np.complex64),
+        ... )
+        >>> len(bucket.data), len(bucket.ref)
+        (4, 3)
         """
         arrays = _split_leading(data)
         trajectories = _split_optional_leading(trajectory, len(arrays))
@@ -270,15 +286,56 @@ class AcquisitionBucket:
 
         Torch tensors stack with Torch. Readouts of unequal shape come back as a
         tuple, and no acquisitions as an empty complex array.
+
+        Parameters
+        ----------
+        reference : bool, default=False
+            Stack the calibration acquisitions ``ref`` instead of ``data``.
+
+        Returns
+        -------
+        numpy.ndarray or torch.Tensor or tuple
+            ``(acquisitions, coils, samples)``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.mrd import AcquisitionBucket
+        >>> bucket = AcquisitionBucket.from_arrays(np.ones((4, 2, 8), np.complex64))
+        >>> bucket.kspace().shape
+        (4, 2, 8)
         """
         acquisitions = self.ref if reference else self.data
         return _stack_or_tuple(tuple(acquisition.data for acquisition in acquisitions))
 
     def trajectory(self, *, reference: bool = False) -> Any | None:
-        """Stack trajectories as :meth:`kspace` stacks data.
+        """Stack trajectories as :meth:`~pulserver.mrd.AcquisitionBucket.kspace` stacks data.
 
         ``None`` when no acquisition carries one; a tuple holding ``None`` entries
         when only some do.
+
+        Parameters
+        ----------
+        reference : bool, default=False
+            Read the calibration acquisitions ``ref`` instead of ``data``.
+
+        Returns
+        -------
+        numpy.ndarray or torch.Tensor or tuple or None
+            ``(acquisitions, ...)`` with the shape of one trajectory after the
+            first axis.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.mrd import AcquisitionBucket
+        >>> bucket = AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), np.complex64), np.zeros((4, 8, 2))
+        ... )
+        >>> bucket.trajectory().shape
+        (4, 8, 2)
+        >>> bucket.trajectory(reference=True) is None
+        True
         """
         acquisitions = self.ref if reference else self.data
         values = tuple(_trajectory(acquisition) for acquisition in acquisitions)
@@ -289,7 +346,31 @@ class AcquisitionBucket:
         return _stack_or_tuple(values)
 
     def labels(self, name: str, *, reference: bool = False) -> np.ndarray:
-        """Return one encoding counter per acquisition, 0 where absent."""
+        """Return one encoding counter per acquisition, 0 where absent.
+
+        Parameters
+        ----------
+        name : str
+            MRD field name of the counter, such as ``"kspace_encode_step_1"``.
+        reference : bool, default=False
+            Read the calibration acquisitions ``ref`` instead of ``data``.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(acquisitions,)``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.mrd import AcquisitionBucket
+        >>> bucket = AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> bucket.labels("kspace_encode_step_1")
+        array([0, 1, 2, 3])
+        """
         acquisitions = self.ref if reference else self.data
         return np.asarray(
             [_acquisition_label(acquisition, name) for acquisition in acquisitions]

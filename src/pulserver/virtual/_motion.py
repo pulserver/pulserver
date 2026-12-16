@@ -14,15 +14,13 @@ import numpy as np
 class RigidMotion:
     """A subject moving as a rigid body.
 
-    At time ``t``, in s from the start of the scan, the point ``p`` of the
-    subject at rest lies at ``R(u) (p - centre) + centre + offset(u)``, with
+    At time ``t``, in s from the start of the scan, the point ``p`` of the subject
+    at rest lies at ``R(u) (p - centre) + centre + offset(u)``, with
     ``u = t - start``, from ``start`` on, and at ``p`` before it; every vector
-    along the physical axes, in m. The pose is continuous at ``start`` where
-    the model is at rest at ``u = 0``, as :meth:`jumps` and the virtual
-    scanner's ``--nod``, ``--drift`` and ``--jumps`` options are. The receive
-    coils stay fixed in the
-    physical frame while the subject moves: the virtual scanner receives each
-    point at the place its pose moves it to.
+    along the physical axes, in m. The pose is continuous at ``start`` where the
+    model is at rest at ``u = 0``, as :meth:`jumps` and the virtual scanner's
+    ``--nod``, ``--drift`` and ``--jumps`` options are. The receive coils stay
+    fixed in the physical frame while the subject moves.
 
     Parameters
     ----------
@@ -33,18 +31,21 @@ class RigidMotion:
     centre : Sequence[float], default=(0.0, 0.0, 0.0)
         The point ``rotation`` turns about, in m; the origin by default.
     start : float | Literal['imaging'], default=0.0
-        When the subject starts moving, in s from the start of the scan.
-        ``'imaging'`` is the first imaging excitation of the sequence the
-        virtual scanner plays: the last excitation at or before the first
-        readout of the chain's last file that reads out, within that file, or
-        that readout's start where none precedes it.
-        :class:`~pulserver.virtual.FourierPlayer` takes it from the sequence's
-        timeline; :meth:`transform` refuses it.
+        When the subject starts moving, in s from the start of the scan, or
+        ``'imaging'`` (the first imaging excitation; see above).
 
     Raises
     ------
     ValueError
         If ``start`` is a string other than ``'imaging'``.
+
+    Notes
+    -----
+    - ``start='imaging'`` is the first imaging excitation of the sequence the
+      virtual scanner plays: the last excitation at or before the first readout of
+      the chain's last file that reads out, within that file, or that readout's
+      start where none precedes it. ``FourierPlayer`` takes it from the sequence's
+      timeline; :meth:`transform` refuses it.
 
     Examples
     --------
@@ -104,6 +105,35 @@ class RigidMotion:
         ``duration_s``, so the pose is a Markov jump process. Each move adds
         to the pose a translation and a rotation vector whose components are
         normal, of standard deviations ``translation_m`` and ``rotation_rad``.
+
+        Parameters
+        ----------
+        rate_hz : float
+            Mean number of moves a second.
+        translation_m : float
+            Standard deviation of each translation component, in m.
+        rotation_rad : float
+            Standard deviation of each rotation-vector component, in rad.
+        duration_s : float
+            Time over which moves are drawn, in s; the subject
+            holds its last pose after it.
+        centre : Sequence[float], default=(0.0, 0.0, 0.0)
+            The point the rotations turn about, in m.
+        seed : int, default=0
+            Seed of the moves.
+
+        Returns
+        -------
+        RigidMotion
+            Starting at 0 s.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import RigidMotion
+        >>> motion = RigidMotion.jumps(1.0, 1e-3, 0.01, duration_s=10.0, seed=1)
+        >>> rotation, shift = motion.transform(5.0)
+        >>> rotation.shape, shift.shape
+        ((3, 3), (3,))
         """
         rng = np.random.default_rng(seed)
         times = np.cumsum(rng.exponential(1.0 / rate_hz, int(rate_hz * duration_s) + 8))
@@ -122,11 +152,31 @@ class RigidMotion:
     def transform(self, t: float) -> tuple[np.ndarray, np.ndarray]:
         """Return ``(R, shift)``, with which the point ``p`` at rest lies at ``R @ p + shift`` at ``t``.
 
+        Parameters
+        ----------
+        t : float
+            Time, in s from the start of the scan.
+
+        Returns
+        -------
+        R : np.ndarray
+            ``(3, 3)`` rotation.
+        shift : np.ndarray
+            ``(3,)`` translation, in m.
+
         Raises
         ------
         ValueError
             If ``start`` is ``'imaging'``, or ``R`` is not a ``(3, 3)``
             rotation.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import RigidMotion
+        >>> drift = RigidMotion(offset=lambda t: [0.0, 0.0, 1e-3 * t])
+        >>> rotation, shift = drift.transform(2.0)
+        >>> shift.tolist()
+        [0.0, 0.0, 0.002]
         """
         if isinstance(self.start, str):
             raise ValueError(

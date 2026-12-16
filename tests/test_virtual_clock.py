@@ -12,7 +12,7 @@ import pytest
 from _virtual import ORIENTATIONS
 
 from pulserver import ir, virtual
-from pulserver.mrd import read_chain
+from pulserver.mrd._sequence import read_chain
 from pulserver.virtual import _fourier
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"

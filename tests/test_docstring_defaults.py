@@ -92,6 +92,21 @@ def _value(text):
             return text
 
 
+def _expression(text):
+    """A default as its syntax tree, so that two lambdas written alike compare equal."""
+    try:
+        return ast.dump(ast.parse(text, mode="eval"))
+    except SyntaxError:
+        return None
+
+
+def _same_default(stated, expected):
+    if _value(stated) == _value(expected):
+        return True
+    tree = _expression(stated)
+    return tree is not None and tree == _expression(expected)
+
+
 def _signature(node):
     positional = node.args.posonlyargs + node.args.args
     defaults = [None] * (len(positional) - len(node.args.defaults)) + list(
@@ -140,7 +155,7 @@ def test_documented_parameters_match_the_signature(path, owner, function, doc):
         stated, expected = match.group(1).strip(), defaults[name]
         if expected is None:
             errors.append(f"{name} is required but documents default={stated}")
-        elif _value(stated) != _value(expected):
+        elif not _same_default(stated, expected):
             errors.append(
                 f"{name} documents default={stated}; the signature has {expected}"
             )
@@ -164,3 +179,9 @@ def f(x, *, step=0.5):
     defaults, _ = _signature(function)
     documented = _documented(doc)
     assert set(documented) - set(defaults) == {"steps"}
+
+
+@pytest.mark.parametrize("spacing", ["lambda: False", "lambda : False"])
+def test_a_lambda_default_matches_however_the_signature_renders_it(spacing):
+    assert _same_default("lambda: False", spacing)
+    assert not _same_default("lambda: True", spacing)

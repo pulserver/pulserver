@@ -1,22 +1,18 @@
 # Explanations
 
-The concepts behind pulserver, one page each, in the order of a scan.
-Interfaces are in the {doc}`API reference <../api/index>`, procedures in the
-{doc}`user guide <../user-guide/index>`.
+pulserver runs a Pulseq sequence on a clinical scanner as a product sequence runs. The console's protocol resolves to what the design achieves, and the design is checked against the scanner's limits and converted into what the scanner plays. The raw data it sends are completed from the stored design and reconstructed slice by slice, with calibration shared across the exam. A virtual scanner runs the same exam without hardware, with the scanner replaced by a signal model.
 
-| Page | Contents |
+| Page | Question it answers |
 | --- | --- |
-| {doc}`architecture` | Design calls, reconstruction proxy and the design store |
-| {doc}`protocol` | Prescription, resolved protocol, units and wire precision |
-| {doc}`safety-checks` | Checks run before a design is stored, and those computed by the vendor's routines |
-| {doc}`scanner-representation` | Base blocks, virtual segments, segment instances and the execution stream |
-| {doc}`raw-data` | Counters, flags, encoding spaces, trajectory and field-of-view phase |
-| {doc}`reconstruction-session` | MRD streaming, design lookup, workers and slots, forwarding and DICOM |
-| {doc}`reconstruction` | Reconstruction units, results and the exam's calibration context |
-| {doc}`virtual-scanner` | Virtual interpreter, Fourier engine and reconstruction client |
-
-Layouts, wire formats and numerical methods are in the
-{doc}`internals <../developer-guide/internals/index>`.
+| {doc}`architecture` | Where does each stage of the exam run, and how does the reconstruction find the design? |
+| {doc}`protocol` | What echo time does *Minimum* resolve to? |
+| {doc}`safety-checks` | May the scanner play that design at a 45° prescription? |
+| {doc}`scanner-representation` | How does the scanner play a design of thousands of blocks from a few waveforms? |
+| {doc}`raw-data` | Which line and slice does each readout the scanner sends encode? |
+| {doc}`reconstruction-session` | How are the exam's series reconstructed as they arrive? |
+| {doc}`reconstruction` | How does each slice become an image before the series ends? |
+| {doc}`calibration-context` | Where do the coil maps of a slice come from? |
+| {doc}`virtual-scanner` | How does the exam run without a scanner? |
 
 ```{toctree}
 :hidden:
@@ -28,5 +24,6 @@ scanner-representation
 raw-data
 reconstruction-session
 reconstruction
+calibration-context
 virtual-scanner
 ```

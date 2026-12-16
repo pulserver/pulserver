@@ -1,17 +1,13 @@
-# Reconstruction client
+# Reconstruction client messages
 
-The reconstruction client is the scanner-side program that streams the raw
-data of each series to the reconstruction proxy and returns the images to the
-console. It connects to the proxy's TCP port ({doc}`running`), sends one series
-per connection as MRD messages with the message identifiers of Gadgetron's
-streaming protocol, and reads what the reconstruction returns on the same
-connection.
+The reconstruction client is the scanner-side program that streams each
+series to the proxy's TCP port ({doc}`../../user-guide/running`), one series
+per connection, as Gadgetron MRD streaming messages, and returns the images to
+the console.
 
-The proxy replaces the encoding counters, flags, encoding spaces and trajectory
-of the series with those the sequence states ({doc}`../explanations/raw-data`).
-Your client therefore sends what the scanner measured, the identifier of the
-design the series was played from and the reconstruction plugin to run, and
-leaves the Pulseq structure of the scan to the proxy.
+The proxy replaces counters, flags, encoding spaces and trajectory from the
+design ({doc}`../../explanations/raw-data`). A client sends what the scanner
+measured, the design identifier and the recon plugin's name.
 
 ## Messages
 
@@ -64,6 +60,13 @@ refused and nothing it produced is returned, even when every readout arrived.
 A header that the ISMRMRD schema does not accept, or that names no design the
 store holds for its scan, is refused before any acquisition is read.
 
+(viewer-message)=
+### Viewer message
+
+With `--viewer-port`, the proxy sends each image stored at `--dicom-receiver`
+to the viewer on the receiver's host as an `AVR1` message: the four bytes
+`AVR1`, three -1 and the file length as a big-endian int32, then the file.
+
 (dicom-attributes)=
 ### DICOM attributes
 
@@ -98,7 +101,7 @@ series replayed where the header's is not.
 ## Acquisitions
 
 The proxy matches acquisitions to readouts by their position in the stream, so
-your client sends every readout the sequence chain plays, those of dummy scans,
+a client sends every readout the sequence chain plays, those of dummy scans,
 noise scans and navigators included, and no other.
 
 | Field | Client | Proxy |
@@ -132,8 +135,8 @@ when it ends without a `CLOSE` or a last acquisition flagged
 
 ## See also
 
-* {doc}`running`: starting the proxy.
-* {doc}`../explanations/raw-data`: MRD enrichment.
-* {doc}`../explanations/reconstruction-session`: the messages, workers and forwarding.
-* {doc}`../explanations/architecture`: the design store and the identifier of a design.
+* {doc}`../../user-guide/running`: starting the proxy.
+* {doc}`../../explanations/raw-data`: MRD enrichment.
+* {doc}`../../explanations/reconstruction-session`: the messages, workers and forwarding.
+* {doc}`../../explanations/architecture`: the design store and the identifier of a design.
 * {class}`~pulserver.proxy.ReconProxy`: the proxy.

@@ -4,7 +4,7 @@ A call returns the reply the interpreter parses: the text blocks of
 :mod:`pulserver.protocol` and one status line. Nothing outlives a call but
 the designs it adds to a :class:`~pulserver.host.DesignStore` and, under a
 warm server, what the server keeps for the calls after it
-(:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the
+(``_memo``): the replies of ``list`` and ``validate``, the
 RF a plugin lists, the slew rate each request was lowered to, whether a
 plugin's TR may be padded, the module-role plans of a derated peak B1, what
 a plugin keeps of its own, such as the effective TE and RMS angle of a solved
@@ -15,9 +15,7 @@ from __future__ import annotations
 
 import copy
 import datetime
-import functools
 import hashlib
-import inspect
 import json
 import logging
 import math
@@ -36,36 +34,34 @@ from pypulseqpp import safety
 from .. import __version__, _plugins, ir
 from .._accelerators import require
 from .._plugins import PluginPath
-from ..design import (
-    OptionError,
-    OptionParam,
-    SequencePlugin,
-    load_plugin,
-)
-from ..design._plugin import requested_options
+from ..design import SequencePlugin, load_sequence_plugin
+from ..design._entries import is_option
+from ..design._plugin import OptionError, requested_options
+from ..ir._calibration import receive_calibration_sequence
 from ..ir._checks import (
     _RASTERS,
     RESONANCE_WINDOW,
+    SplLevels,
     _resonance,
     enables_pmc,
     played_over,
+    sar_ratios,
+    spl_levels,
 )
-from ..ir._convert import _payload, _played_time, _read_chain, _write_cache
+from ..ir._convert import _payload, _played_time, _read_chain, _write_cache, played_time
 from ..mrd._sequence import designed_chain
 from ..protocol import (
-    Parameter,
-    ProtocolKey,
     TRPreset,
     UIParam,
-    Validation,
     format_listing,
-    format_rf_definitions,
     format_validation,
     format_values,
     parse_values,
-    prescribed_offset,
-    prescribed_rotation,
 )
+from ..protocol._keys import ProtocolKey
+from ..protocol._prescription import prescribed_offset, prescribed_rotation
+from ..protocol._schema import Parameter
+from ..protocol._wire import Validation, format_rf_definitions
 from . import _b1_roles, _memo, _slew
 from ._blocks import import_averages, parse_import
 from ._limits import design_system, follows_poses, split_limits
@@ -139,7 +135,7 @@ def _variant(plugins: PluginPath, plugin: str, block: str = "") -> _Variant:
     entries = {
         key: parameter
         for key, parameter in default.listing().items()
-        if isinstance(default.protocol.get(key), OptionParam)
+        if is_option(default.protocol.get(key))
     }
     try:
         values = parse_values(block, entries, unlisted="skip")
@@ -147,11 +143,6 @@ def _variant(plugins: PluginPath, plugin: str, block: str = "") -> _Variant:
     except ValueError as error:
         raise CallError(str(error)) from None
     changed = {n: v for n, v in options.items() if v != default.options[n]}
-    # An option's default may follow another option's value: hold each stated
-    # option against the defaults of the variant the changed ones select.
-    if changed:
-        chosen = _plugin(_Variant(path, tuple(sorted(changed.items())), content))
-        changed |= {n: v for n, v in options.items() if v != chosen.options[n]}
     return _Variant(path, tuple(sorted(changed.items())), content)
 
 
@@ -236,12 +227,12 @@ def validate(
     call that asks, and kept in this process and, under a warm server, for
     the calls after it. ``exam`` is the directory of the current
     exam's cache, which the plugin's hooks read where they take it. The
-    plugin is loaded at the options of ``block``, as :func:`list_protocol`
+    plugin is loaded at the options of ``block``, as ``list_protocol``
     loads it, and the block is read against that listing. Where the
     evaluation states a representative sequence and the plugin is not strict,
     the request is evaluated again at a lower slew rate while that sequence
-    exceeds the nerve-stimulation or slew-rate limit, as :func:`generate`
-    designs it, and the slew rate it ends at is where :func:`generate` starts.
+    exceeds the nerve-stimulation or slew-rate limit, as ``generate``
+    designs it, and the slew rate it ends at is where ``generate`` starts.
     A derated peak B1 is split across module roles by the last plan of the
     plugin variant (:func:`_by_role`); with ``plan_b1_roles`` set among the
     limits, the request is planned afresh and no kept reply answers it, as an
@@ -250,7 +241,7 @@ def validate(
     Under a warm server the reply is kept, and replied again to the same call
     while the plugin file, what it holds and the files the limits name are
     unchanged, the request is still remembered at the slew rate the reply was
-    evaluated under, which a :func:`generate` that lowers it further changes,
+    evaluated under, which a ``generate`` that lowers it further changes,
     and, for a plugin whose hooks take ``exam``, the files of the exam's
     cache are.
     """
@@ -300,7 +291,7 @@ def _by_role(
 
     The plan of a request is kept by :func:`_b1_roles.plan_key` for the life
     of the process and, under a warm server, for the calls after it
-    (:mod:`pulserver.host._memo`). Without ``fresh``, as for a validation, a
+    (``_memo``). Without ``fresh``, as for a validation, a
     request not planned before takes the last plan of its plugin variant, so
     a protocol edit costs no extra evaluation; the first request of a variant
     is planned.
@@ -382,7 +373,7 @@ def _keep_plan(
 
 
 def _tr_padding(variant: _Variant, limits: Mapping[str, Any]) -> bool:
-    """Return whether the TR of a plugin variant may be padded; see :func:`validate`."""
+    """Return whether the TR of a plugin variant may be padded; see ``validate``."""
     key = json.dumps([repr(variant), _mtimes(variant)])
     if key in _PADDINGS:
         return _PADDINGS[key]
@@ -421,21 +412,21 @@ def generate(
     out with the design dead times, written in the logical frame,
     checked in the physical frame of the
     prescription rotation against the scanner limits with
-    :func:`pulserver.ir.check`, converted to the IR cache at the prescribed
+    :func:`pulserver.ir.check_limits`, converted to the IR cache at the prescribed
     field-of-view offset, and stored in place of the scan's previous design.
     A request that resolves to other values
     is designed from the resolved values, so a design is a function of its
     identifier. With ``push``, the URL of a design intake, the design is sent
     there unless the intake holds it already. ``exam`` is passed as
-    :func:`validate` passes it; for a plugin whose hooks take it, the files of
+    ``validate`` passes it; for a plugin whose hooks take it, the files of
     the exam's cache are part of the design's identity.
 
     A design whose only problems a lower slew rate eases -- nerve stimulation,
     slew rate on a physical axis or, for a scan following poses, summed over
     the axes -- is made again at a lower slew rate, at most
-    ``_slew.PASSES`` times, starting where :func:`validate` left the request,
+    ``_slew.PASSES`` times, starting where ``validate`` left the request,
     in this process or, under a warm server, in the call that validated it; a
-    request no validation searched is searched here first as :func:`validate`
+    request no validation searched is searched here first as ``validate``
     searches it, on the representative sequence of its evaluation, so the
     scan is designed once wherever that sequence bounds it. Its other
     problems are checked again on each new design. Each file then
@@ -455,7 +446,7 @@ def generate(
     (``ir_wave_*``) is refused, naming the TR from which they would be; at a
     *Minimum* TR it is validated and designed again at that TR, at most
     ``_WAVE_RETRIES`` times, so its files, its resolved protocol and the
-    manifest's ``scan_time`` state the TR it plays. :func:`validate` states
+    manifest's ``scan_time`` state the TR it plays. ``validate`` states
     the shortest TR the evaluation finds, which can be shorter.
 
     Raises
@@ -610,7 +601,7 @@ def _generate_under(
     passes,
     strict,
 ):
-    """Resolve, design, check and store a request with the slew rate capped at ``ceiling``; see :func:`generate`."""
+    """Resolve, design, check and store a request with the slew rate capped at ``ceiling``; see ``generate``."""
     _, options, _ = split_limits(limits)
     design = design_system(
         limits, any_rotation=_any_rotation(limits, scanner), max_slew=ceiling
@@ -704,7 +695,7 @@ def _generate(
     passes=0,
     strict=False,
 ):
-    """Design under ``design``, check, convert and store ``validation``'s values; see :func:`generate`.
+    """Design under ``design``, check, convert and store ``validation``'s values; see ``generate``.
 
     Raises :class:`_SlewExcess` for a design whose problems include one a
     lower slew rate eases.
@@ -824,7 +815,7 @@ def import_chain(
     chain the scan of ``store`` already holds is returned; otherwise it is copied, its main sequence, the last file, is
     played as many times as the block's ``nex`` line asks, written into its
     block table as binary Pulseq, and the chain is checked and converted as
-    :func:`generate` does, stored and pushed as :func:`generate` stores and
+    ``generate`` does, stored and pushed as ``generate`` stores and
     pushes it. The first
     file is also reachable as ``sequence.seq``.
 
@@ -912,13 +903,59 @@ def identified_limits(limits: Mapping[str, Any]) -> dict[str, Any]:
     return identified
 
 
-def call(name: str, **inputs: Any) -> tuple[int, str]:
+def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
     """Answer one design call: exit status 0 and its reply, or 1 and an ``ERROR`` line.
 
     ``name`` is ``list``, ``validate``, ``generate`` or ``import``, and
-    ``inputs`` the keyword arguments of :func:`list_protocol`,
-    :func:`validate`, :func:`generate` or :func:`import_chain`. An exception a
+    ``inputs`` the keyword arguments of ``list_protocol``,
+    ``validate``, ``generate`` or ``import_chain``. An exception a
     plugin raises is an ``ERROR`` reply like any other.
+
+    Parameters
+    ----------
+    name : str
+        ``list``, ``validate``, ``generate`` or ``import``.
+    **inputs
+        Keyword arguments of the call named.
+
+    Returns
+    -------
+    tuple of (int, str)
+        Exit status and the reply text.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from pulserver import host
+    >>> source = '''
+    ... import pypulseqpp as pp
+    ... from pulserver.design import Evaluation, SequencePlugin, Int
+    ... from pulserver.protocol import UIParam
+    ...
+    ... def delay(system=None, *, n_repetitions=4):
+    ...     seq = pp.Sequence(system)
+    ...     for _ in range(n_repetitions):
+    ...         seq.add_block(pp.make_delay(1e-3))
+    ...     return seq
+    ...
+    ... class Delay(SequencePlugin):
+    ...     protocol = {UIParam.NX: Int("n_repetitions", default=4, range_min=1, range_max=64)}
+    ...
+    ...     def evaluate(self, system, protocol):
+    ...         return Evaluation(protocol, 1e-3 * protocol.arguments["n_repetitions"])
+    ...
+    ...     def generate(self, system, protocol):
+    ...         return delay(system, **protocol.arguments)
+    ... '''
+    >>> with tempfile.TemporaryDirectory() as plugins:
+    ...     _ = (Path(plugins) / "delay.py").write_text(source)
+    ...     status, reply = host.answer_design_call("list", plugins=plugins, plugin="delay")
+    ...     failed = host.answer_design_call("list", plugins=plugins, plugin="absent")[0]
+    >>> status, reply.splitlines()[:3]
+    (0, ['PROTOCOL', '[Protocol]', 'nx: int|typein|4|1|64|1|'])
+    >>> failed
+    1
     """
     calls = {
         "list": list_protocol,
@@ -974,7 +1011,7 @@ def _record(limits: Mapping[str, Any]) -> dict[str, Any]:
 
 @lru_cache(maxsize=32)
 def _cached(variant: _Variant, mtimes_ns: tuple[int, ...]) -> SequencePlugin:  # noqa: ARG001 -- part of the key
-    return load_plugin(Path(variant.path), dict(variant.options))
+    return load_sequence_plugin(Path(variant.path), dict(variant.options))
 
 
 def _mtimes(variant: _Variant) -> tuple[int, ...]:
@@ -1009,23 +1046,12 @@ def _dependencies(variant):
 def _source(variant: _Variant) -> str:
     """Return a digest of the code that designs with the plugin of a variant.
 
-    Covers the plugin file, the source file of the app it binds, the
-    installed pypulseqpp and pulserver (:func:`_installed_source`), declared
-    requirements and site-library installation metadata. A
-    :func:`functools.partial` app is covered through the function it wraps.
-    Other imports need a dependency declaration to identify their installed
-    distribution.
+    Covers the plugin file, the installed pypulseqpp and pulserver
+    (:func:`_installed_source`), declared requirements and site-library
+    installation metadata. Other imports need a dependency declaration to
+    identify their installed distribution.
     """
     digest = hashlib.sha256(Path(variant.path).read_bytes())
-    app = _plugin(variant).app
-    while isinstance(app, functools.partial):
-        app = app.func
-    try:
-        module = inspect.getsourcefile(app)
-    except TypeError:
-        module = None
-    if module:
-        digest.update(Path(module).read_bytes())
     dependencies = _dependencies(variant)
     if dependencies:
         digest.update(json.dumps(dependencies, sort_keys=True).encode())
@@ -1090,7 +1116,7 @@ def _validated(
     :data:`_HELD` of its limit, not to the limit: the representative sequence
     bounds the nerve response of the scan, not its slew rate on every
     oblique prescription. The slew rate a valid request
-    ends at is remembered for :func:`generate`, and for the plugin's next
+    ends at is remembered for ``generate``, and for the plugin's next
     request, which starts where the readings of this one, fitted, reach
     their target. A request still past :data:`_HELD` of a limit after
     ``_slew.PASSES`` passes is invalid.
@@ -1209,7 +1235,7 @@ def _with_segment_timing(
     """Return ``validation`` refused where a segment of the representative sequence cannot keep its time.
 
     The representative sequence is segmented as the conversion segments it,
-    under the limits' sequencer timing (:func:`pulserver.ir.played_time`), so
+    under the limits' sequencer timing (``played_time``), so
     a protocol whose design the conversion would refuse for a gap neither a
     quiet tail nor a pure delay gives back is invalid, with the conversion's
     reason. Nothing changes without a timing or a sequence, or where the
@@ -1222,7 +1248,7 @@ def _with_segment_timing(
         return validation
     path = Path("evaluated.seq")
     try:
-        ir.played_time(path, system, designed=[(path, sequence)], **options)
+        played_time(path, system, designed=[(path, sequence)], **options)
     except require("SegmentTimingError") as refusal:
         return Validation(False, None, str(refusal), validation.values)
     except ValueError:
@@ -1243,7 +1269,7 @@ _NEAR = 0.85
 #: k-space the representative does not: over random rotations it read up to
 #: 11 % more slew rate on a physical axis. The margin takes up the first
 #: 3 % of that; past it the check of the generated design finds the excess
-#: and :func:`generate` lowers the slew rate again.
+#: and ``generate`` lowers the slew rate again.
 _HELD = 0.97
 
 #: The ``x`` of the nerve response ``A S / (S + x)`` the last search of each
@@ -1301,7 +1327,7 @@ def _representative_readings(
     rotation: Any,
     any_rotation: bool,
 ) -> dict[str, float]:
-    """Return the gradient readings of a representative sequence rotated to the prescription, as :func:`pulserver.ir.check` fills its ``readings``."""
+    """Return the gradient readings of a representative sequence rotated to the prescription, as :func:`pulserver.ir.check_limits` fills its ``readings``."""
     opts = copy.copy(system)
     for name in _RASTERS:
         setattr(opts, name, getattr(sequence, name))
@@ -1328,21 +1354,8 @@ def _representative_readings(
 
 
 def _any_rotation(limits: Mapping[str, Any], scanner: SequencePlugin) -> bool:
-    """Whether ``scanner`` is designed for every rotation: the site follows poses and its sequence asks for them.
-
-    A sequence function states that it sets ``EnablePmc`` by an
-    ``enable_pmc`` attribute, on itself or on any function it wraps.
-    """
-    if not follows_poses(limits):
-        return False
-    app: Any = type(scanner).app
-    seen: set[int] = set()
-    while app is not None and id(app) not in seen:
-        seen.add(id(app))
-        if getattr(app, "enable_pmc", False):
-            return True
-        app = getattr(app, "__wrapped__", None) or getattr(app, "func", None)
-    return False
+    """Whether ``scanner`` is designed for every rotation: the site follows poses and the plugin sets ``enable_pmc``."""
+    return follows_poses(limits) and type(scanner).enable_pmc
 
 
 def _exam_digest(exam: str) -> str:
@@ -1400,7 +1413,7 @@ def _unlisted(listed: _ListedRf, unavailable: str) -> str | None:
     return warning
 
 
-# The kinds of entries a warm server keeps (:mod:`pulserver.host._memo`).
+# The kinds of entries a warm server keeps (``_memo``).
 _REPLIES = "reply"
 _LISTED_RF = "listed-rf"
 _PADDING = "tr-padding"
@@ -1512,7 +1525,7 @@ def _play_averages(path: Path, averages: int) -> None:
 
 
 def _chain(first: str) -> list[str]:
-    return [str(path) for path in ir.chain(first)]
+    return [str(path) for path in ir.chain_files(first)]
 
 
 def _check_and_convert(
@@ -1528,22 +1541,22 @@ def _check_and_convert(
 ) -> list[str]:
     """Check the chain in the frame of ``rotation`` while its cache is written; return the problems.
 
-    ``readings`` is filled as :func:`pulserver.ir.check` fills it.
+    ``readings`` is filled as :func:`pulserver.ir.check_limits` fills it.
 
     The chain is ``designed`` when given, else read once from ``seq_path`` and
     verified. A receive calibration generated from it
-    (:func:`~pulserver.ir.receive_calibration_sequence`) joins it as its last
+    (``receive_calibration_sequence``) joins it as its last
     subsequence, so it is checked, costed and written like any other. Its
     sound pressure levels are taken first, held to the limits by the check
     and written into the cache. The cache is segmented from copies of the
     chain moved to ``fov_offset`` while the check rotates the chain in place.
     Where the limits state the sequencer's segment
-    timing, the time the chain plays (:func:`pulserver.ir.played_time`) is
+    timing, the time the chain plays (``played_time``) is
     put into ``record`` as ``played_time_s``, beside ``blocks_time_s``.
     """
     if designed is None:
         designed = _read_chain(Path(seq_path), True)
-    calibration = ir.receive_calibration_sequence([s for _, s in designed], system)
+    calibration = receive_calibration_sequence([s for _, s in designed], system)
     if calibration is not None:
         designed = [
             *designed,
@@ -1552,7 +1565,7 @@ def _check_and_convert(
     levels = (
         None
         if checked.acoustic is None
-        else ir.spl_levels(seq_path, system, checked, designed, rotation)
+        else spl_levels(seq_path, system, checked, designed, rotation)
     )
     writer = _converting(
         seq_path, system, checked, fov_offset, options, designed, levels
@@ -1571,7 +1584,7 @@ def _check_and_convert(
                 **options,
             )
         )
-        problems = ir.check(
+        problems = ir.check_limits(
             seq_path,
             system,
             rotation=rotation,
@@ -1595,7 +1608,7 @@ def _converting(
     fov_offset: tuple[float, float, float],
     options: dict[str, Any],
     designed: list[tuple[Path, pp.Sequence]],
-    spl_levels: list[ir.SplLevels] | None,
+    spl_levels: list[SplLevels] | None,
 ) -> Callable[[], Path]:
     """Move the chain to ``fov_offset`` and return the call that writes its cache.
 
@@ -1605,7 +1618,7 @@ def _converting(
     ratios = (
         None
         if checked.vops is None
-        else ir.sar_ratios(seq_path, system, checked, designed)
+        else sar_ratios(seq_path, system, checked, designed)
     )
     payload = _payload(Path(seq_path), system, True, fov_offset, designed)
     return partial(

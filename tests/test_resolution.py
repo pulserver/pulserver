@@ -6,22 +6,18 @@ import pytest
 
 from pulserver.design import (
     Evaluation,
-    FloatParam,
+    Float,
     SequencePlugin,
-    TimeParam,
-    load_plugin,
+    load_sequence_plugin,
 )
-from pulserver.protocol import (
+from pulserver.protocol import TEPreset, TRPreset, UIParam
+from pulserver.protocol._keys import FloatKey
+from pulserver.protocol._prescription import (
     PRESCRIPTION,
-    FloatKey,
-    InputMode,
-    Kind,
-    TEPreset,
-    TRPreset,
-    UIParam,
     prescribed_offset,
     prescribed_rotation,
 )
+from pulserver.protocol._schema import InputMode, Kind
 
 PLUGINS = Path(__file__).parent / "plugins"
 SHORTEST_TE = 2.5e-3
@@ -51,21 +47,22 @@ def stated(system, te: float | None = None, tr: float = 10e-3):
 class Stated(SequencePlugin):
     """Evaluates by designing the sequence, and states its ``TE`` definition as the echo time."""
 
-    app = stated
+    def generate(self, system, protocol):
+        return stated(system, **protocol.arguments)
 
     def evaluate(self, system, protocol):
-        seq = self.app(system, **protocol.arguments)
+        seq = self.generate(system, protocol)
         return Evaluation(protocol.replace({UIParam.TE: seq.definitions["TE"][0]}))
 
 
 @pytest.fixture(scope="module")
 def tiny():
-    return load_plugin(PLUGINS / "tiny.py")
+    return load_sequence_plugin(PLUGINS / "tiny.py")
 
 
 @pytest.fixture(scope="module")
 def gre2d():
-    return load_plugin(PLUGINS / "gre2d.py")
+    return load_sequence_plugin(PLUGINS / "gre2d.py")
 
 
 def test_a_time_is_listed_in_integer_microseconds(tiny):
@@ -97,14 +94,25 @@ def test_an_infeasible_protocol_is_invalid_with_the_design_error_as_info(tiny, g
 
 class Defaulted(Stated):
     protocol = {
-        UIParam.TE: TimeParam(
-            "te", range_max=80000, presets={TEPreset.MINIMUM: None}, default=4000
+        UIParam.TE: Float(
+            "te",
+            unit="ms",
+            scale=1e-3,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
+            default=4.0,
         ),
-        UIParam.TR: TimeParam("tr", range_max=5_000_000, default=20000),
+        UIParam.TR: Float(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_max=5000.0,
+            default=20.0,
+        ),
     }
 
 
-def test_an_entry_s_default_is_the_protocol_s_initial_value_in_place_of_the_app_s():
+def test_an_entry_s_default_is_the_protocol_s_initial_value():
     listing = Defaulted().listing()
     values = Defaulted().validate(SYSTEM, {}).values
 
@@ -114,7 +122,11 @@ def test_an_entry_s_default_is_the_protocol_s_initial_value_in_place_of_the_app_
 
 def test_a_time_entry_defaults_to_a_preset_it_offers_and_no_other():
     def bound(**entry):
-        entries = {UIParam.TE: TimeParam("te", default=TEPreset.MINIMUM, **entry)}
+        entries = {
+            UIParam.TE: Float(
+                "te", default=TEPreset.MINIMUM, **entry, unit="ms", scale=1e-3
+            )
+        }
         return type("Bound", (Stated,), {"protocol": entries})()
 
     offered = bound(presets={TEPreset.MINIMUM: None})
@@ -181,7 +193,7 @@ def test_a_plugin_file_must_define_exactly_one_sequence_plugin(tmp_path):
     empty = tmp_path / "empty.py"
     empty.write_text("VALUE = 1\n")
     with pytest.raises(ValueError, match="defines 0"):
-        load_plugin(empty)
+        load_sequence_plugin(empty)
 
 
 def test_the_listing_ends_with_the_prescription_as_the_identity_and_not_editable(
@@ -222,16 +234,14 @@ def test_a_sequence_plugin_may_not_bind_a_prescription_entry(tiny):
         type(
             "Moved",
             (SequencePlugin,),
-            {
-                "app": type(tiny).app,
-                "protocol": {FloatKey.FOV_OFFSET_X: FloatParam("te")},
-            },
+            {"protocol": {FloatKey.FOV_OFFSET_X: Float("te")}},
         )
 
 
-def test_a_sequence_without_protocol_plays_its_app_s_defaults():
+def test_a_sequence_without_protocol_plays_its_functions_defaults():
     class Bare(SequencePlugin):
-        app = stated
+        def generate(self, system, protocol):
+            return stated(system)
 
     assert set(Bare().listing()) == set(PRESCRIPTION)
     assert Bare().validate(SYSTEM, {}).valid
@@ -241,5 +251,4 @@ def test_an_entry_the_interpreter_does_not_know_is_refused_with_the_names_it_res
     with pytest.raises(ValueError, match=r"did you mean \['TE'"):
 
         class Lowercase(SequencePlugin):
-            app = stated
-            protocol = {"te": TimeParam("te")}
+            protocol = {"te": Float("te", default=8.0, unit="ms", scale=1e-3)}

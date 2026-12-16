@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__all__ = ["record", "send"]
+__all__ = ["send_series", "write_series"]
 
 import socket
 from collections.abc import Iterable, Iterator, Sequence
@@ -21,7 +21,7 @@ from ..recon._runtime.connection import Connection
 _PLACEHOLDER = 1
 
 
-def send(
+def send_series(
     address: tuple[str, int],
     scan: str,
     design: str,
@@ -37,21 +37,62 @@ def send(
     """Send one series to the proxy at ``address``; return what it sends back.
 
     The header carries the scan and the design identifier, the resonance
-    frequency, the
-    coil count and, with ``exam``, the ``ExamID``; the acquisitions carry the
-    samples, scan counters from one, ``LAST_IN_MEASUREMENT`` on the last,
-    the field-of-view centre ``position_mm``, in mm along the physical axes,
-    and as ``read_dir``, ``phase_dir`` and ``slice_dir`` the columns of the
-    prescription's ``rotation`` from logical to physical axes, the identity
-    by default. Nothing else of the sequence is sent, as
-    :doc:`/user-guide/reconstruction-client` specifies. ``config``, when
-    given, is the config text sent before the header, from which a proxy takes
-    the reconstruction plugin. The reply is the images, DICOM
-    datasets and texts in the order they arrive.
+    frequency, the coil count and, with ``exam``, the ``ExamID``. Nothing else of
+    the sequence is sent, as :doc:`/developer-guide/internals/reconstruction-client`
+    specifies. The reply is the images, DICOM datasets and texts in the order they
+    arrive.
 
-    ``readouts`` may be an iterator: the header is sent once its first
-    readout is taken, and each readout once the next one is, so that the
-    last carries its flag.
+    Parameters
+    ----------
+    address : tuple[str, int]
+        ``(host, port)`` of the reconstruction proxy.
+    scan : str
+        Name of the scan in the proxy's design store.
+    design : str
+        Identifier of the design within the scan.
+    readouts : Iterable[np.ndarray]
+        ``(coils, samples)`` complex arrays, one per readout, in play order.
+    frequency_hz : float, default=123_200_000.0
+        Resonance frequency, in Hz.
+    position_mm : Sequence[float], default=(0.0, 0.0, 0.0)
+        Field-of-view centre along the physical axes, in mm.
+    rotation : np.ndarray, default=None
+        ``(3, 3)`` prescription rotation from logical to physical axes; the
+        identity by default.
+    config : str, default=None
+        Config text sent before the header.
+    exam : str, default=None
+        ``ExamID`` of the header.
+    timeout : float, default=600.0
+        Socket timeout, in s.
+
+    Returns
+    -------
+    list
+        What the proxy sends back: images, DICOM datasets and texts, in
+        arrival order.
+
+    Notes
+    -----
+    - The acquisitions carry the samples, scan counters from one,
+      ``LAST_IN_MEASUREMENT`` on the last, the field-of-view centre
+      ``position_mm``, in mm along the physical axes, and as ``read_dir``,
+      ``phase_dir`` and ``slice_dir`` the columns of the prescription's
+      ``rotation`` from logical to physical axes, the identity by default.
+    - ``config``, when given, is the config text sent before the header, from which
+      a proxy takes the reconstruction plugin.
+    - ``readouts`` may be an iterator: the header is sent once its first readout is
+      taken, and each readout once the next one is, so that the last carries its
+      flag.
+
+    Examples
+    --------
+    With a proxy listening, here at port 9002:
+
+    >>> import numpy as np
+    >>> from pulserver.virtual import send_series
+    >>> readouts = [np.zeros((2, 64), np.complex64) for _ in range(4)]
+    >>> replies = send_series(("localhost", 9002), "<scan>", "<design>", readouts)  # doctest: +SKIP
     """
     header, acquisitions = _series(
         scan, design, readouts, frequency_hz, position_mm, rotation, exam
@@ -70,7 +111,7 @@ def send(
         connection.shutdown_close()
 
 
-def record(
+def write_series(
     path: Path | str,
     scan: str,
     design: str,
@@ -81,10 +122,45 @@ def record(
     rotation: np.ndarray | None = None,
     exam: str | None = None,
 ) -> int:
-    """Write one series to an ISMRMRD file as :func:`send` sends it; return the readouts written.
+    """Write one series to an ISMRMRD file as :func:`send_series` sends it; return the readouts written.
 
-    The header and the acquisitions are those :func:`send` sends, in the
+    The header and the acquisitions are those :func:`send_series` sends, in the
     group ``dataset`` of the file, which is created where it does not exist.
+
+    Parameters
+    ----------
+    path : Path | str
+        ISMRMRD file.
+    scan : str
+        Name of the scan in the proxy's design store.
+    design : str
+        Identifier of the design within the scan.
+    readouts : Iterable[np.ndarray]
+        ``(coils, samples)`` complex arrays, one per readout, in play order.
+    frequency_hz : float, default=123_200_000.0
+        Resonance frequency, in Hz.
+    position_mm : Sequence[float], default=(0.0, 0.0, 0.0)
+        Field-of-view centre along the physical axes, in mm.
+    rotation : np.ndarray, default=None
+        ``(3, 3)`` prescription rotation from logical to physical axes; the
+        identity by default.
+    exam : str, default=None
+        ``ExamID`` of the header.
+
+    Returns
+    -------
+    int
+        Number of readouts written.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import numpy as np
+    >>> from pulserver.virtual import write_series
+    >>> readouts = [np.zeros((2, 64), np.complex64) for _ in range(4)]
+    >>> write_series(Path(tempfile.mkdtemp()) / "series.h5", "<scan>", "<design>", readouts)
+    4
     """
     import ismrmrd.hdf5
 

@@ -29,9 +29,8 @@ NUM_USER_ENTRIES = 46
 class FloatKey(StrEnum):
     """Keys the interpreter declares as float.
 
-    Time keys (``TE``, ``TR``, ...) are nonetheless bound to
-    :class:`~pulserver.design.TimeParam` entries, which carry integer
-    microseconds. ``TA`` is read-only information.
+    Time keys (:data:`TIME_KEYS`) nonetheless carry integer microseconds.
+    ``TA`` is read-only information.
     """
 
     EXSAT1_NORMAL_X = "exsat1_normal_x"
@@ -156,19 +155,31 @@ class ConfigKey(StrEnum):
     """Keys the sequence declares to the interpreter rather than shows.
 
     The interpreter reads a configuration key once while setting the scan up;
-    it has no widget and is never sent back. Its entry is a
-    :class:`~pulserver.design.ConfigParam`.
+    it has no widget and is never sent back. Its entry is the value itself,
+    an ``int``.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import ConfigKey
+    >>> f"{ConfigKey.ENABLE_SAR_BURST_MODE}"
+    'enable_sar_burst_mode'
     """
 
     ENABLE_SAR_BURST_MODE = "enable_sar_burst_mode"
 
 
 class UserKey(StrEnum):
-    """Keys of the float user entries, ``user0_value`` to ``user45_value``.
+    """Keys of the user entries, ``user0_value`` to ``user45_value``.
 
-    ``UserKey.USER3`` is ``UIParam.user_value(3)``. The entry is a
-    :class:`~pulserver.design.FloatParam`; the description naming it is bound
-    to the matching :class:`UserNameKey` member.
+    The entry is a :class:`~pulserver.design.Float` or
+    :class:`~pulserver.design.Int`, whose ``description`` the listing
+    sends as ``user<n>_name``.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import UserKey
+    >>> f"{UserKey.USER3}"
+    'user3_value'
     """
 
     USER0 = "user0_value"
@@ -220,11 +231,7 @@ class UserKey(StrEnum):
 
 
 class UserNameKey(StrEnum):
-    """Keys of the descriptions naming the user entries, ``user0_name`` to ``user45_name``.
-
-    ``UserNameKey.USER3`` is ``UIParam.user_name(3)``. The entry is a
-    :class:`~pulserver.design.Description`.
-    """
+    """Keys of the names of the user entries, ``user0_name`` to ``user45_name``, written from each entry's ``description``."""
 
     USER0 = "user0_name"
     USER1 = "user1_name"
@@ -274,6 +281,20 @@ class UserNameKey(StrEnum):
     USER45 = "user45_name"
 
 
+#: The echo, repetition, preparation and recovery times: integer microseconds on
+#: the wire, seconds in a :class:`~pulserver.design.Protocol`. Other times, such as
+#: the trigger delay, travel in the unit their entry states.
+TIME_KEYS = frozenset(
+    {
+        FloatKey.TE,
+        FloatKey.TE2,
+        FloatKey.TR,
+        FloatKey.TRECOVERY,
+        FloatKey.PREP_TIME,
+    }
+)
+
+
 #: A key of the protocol: the wire name of any entry the interpreter knows,
 #: as the member of the enum that groups it.
 ProtocolKey = FloatKey | IntKey | BoolKey | EnumKey | ConfigKey | UserKey | UserNameKey
@@ -288,11 +309,6 @@ def _check_band(n: int) -> None:
         raise ValueError(f"saturation bands are numbered 1 to {NUM_EXSAT_BANDS}")
 
 
-def _check_user_index(n: int) -> None:
-    if not 0 <= n < NUM_USER_ENTRIES:
-        raise ValueError(f"user entries are numbered 0 to {NUM_USER_ENTRIES - 1}")
-
-
 class UIParam:
     """The keys of the scanner UI's controls, from every typed group.
 
@@ -301,13 +317,18 @@ class UIParam:
 
     Examples
     --------
-    >>> from pulserver.protocol import FloatKey, UIParam
+    >>> from pulserver.protocol import UIParam
+    >>> from pulserver.protocol._keys import FloatKey
     >>> UIParam.TE is FloatKey.TE
     True
     >>> f"{UIParam.PHASE_FOV}"
     'phase_fov'
-    >>> UIParam.user_value(3)
-    <UserKey.USER3: 'user3_value'>
+    >>> UIParam.exsat_normal(2)
+    (<FloatKey.EXSAT2_NORMAL_X: 'exsat2_normal_x'>, <FloatKey.EXSAT2_NORMAL_Y: 'exsat2_normal_y'>, <FloatKey.EXSAT2_NORMAL_Z: 'exsat2_normal_z'>)
+    >>> UIParam.exsat_loc(2)
+    <FloatKey.EXSAT2_LOC: 'exsat2_loc'>
+    >>> UIParam.exsat_thickness(2)
+    <FloatKey.EXSAT2_THICKNESS: 'exsat2_thickness'>
     """
 
     DELAY_TIME = FloatKey.DELAY_TIME
@@ -372,82 +393,127 @@ class UIParam:
     EXCITATION = EnumKey.EXCITATION
 
     @staticmethod
-    def user_value(n: int) -> UserKey:
-        """Return the key of float user entry ``n``, 0 to 45.
-
-        Raises
-        ------
-        ValueError
-            If ``n`` is out of range.
-        """
-        _check_user_index(n)
-        return UserKey[f"USER{n}"]
-
-    @staticmethod
     def exsat_normal(n: int) -> tuple[FloatKey, FloatKey, FloatKey]:
-        """Return the keys of the normal of explicit saturation band ``n``, 1 to 6, along the physical x, y and z axes.
+        """Return the keys of the normal of explicit saturation band ``n`` along the physical x, y and z axes.
+
+        Parameters
+        ----------
+        n : int
+            Band number, 1 to 6.
+
+        Returns
+        -------
+        tuple[``FloatKey``, ...]
+            ``exsat<n>_normal_x``, ``exsat<n>_normal_y`` and ``exsat<n>_normal_z``.
 
         Raises
         ------
         ValueError
             If ``n`` is out of range.
+
+        Examples
+        --------
+        >>> from pulserver.protocol import UIParam
+        >>> UIParam.exsat_normal(1)[2]
+        <FloatKey.EXSAT1_NORMAL_Z: 'exsat1_normal_z'>
         """
         _check_band(n)
         return tuple(FloatKey[f"EXSAT{n}_NORMAL_{axis}"] for axis in "XYZ")
 
     @staticmethod
     def exsat_loc(n: int) -> FloatKey:
-        """Return the key of the position of explicit saturation band ``n``, 1 to 6: its centre's distance from the isocentre along its normal, in mm.
+        """Return the key of the position of explicit saturation band ``n``: its centre's distance from the isocentre along its normal, in mm.
+
+        Parameters
+        ----------
+        n : int
+            Band number, 1 to 6.
+
+        Returns
+        -------
+        ``FloatKey``
+            ``exsat<n>_loc``.
 
         Raises
         ------
         ValueError
             If ``n`` is out of range.
+
+        Examples
+        --------
+        >>> from pulserver.protocol import UIParam
+        >>> UIParam.exsat_loc(6)
+        <FloatKey.EXSAT6_LOC: 'exsat6_loc'>
         """
         _check_band(n)
         return FloatKey[f"EXSAT{n}_LOC"]
 
     @staticmethod
     def exsat_thickness(n: int) -> FloatKey:
-        """Return the key of the thickness of explicit saturation band ``n``, 1 to 6, in mm.
+        """Return the key of the thickness of explicit saturation band ``n``, in mm.
+
+        Parameters
+        ----------
+        n : int
+            Band number, 1 to 6.
+
+        Returns
+        -------
+        ``FloatKey``
+            ``exsat<n>_thickness``.
 
         Raises
         ------
         ValueError
             If ``n`` is out of range.
+
+        Examples
+        --------
+        >>> from pulserver.protocol import UIParam
+        >>> UIParam.exsat_thickness(6)
+        <FloatKey.EXSAT6_THICKNESS: 'exsat6_thickness'>
         """
         _check_band(n)
         return FloatKey[f"EXSAT{n}_THICKNESS"]
 
-    @staticmethod
-    def user_name(n: int) -> UserNameKey:
-        """Return the key of the description naming user entry ``n``, 0 to 45.
-
-        Raises
-        ------
-        ValueError
-            If ``n`` is out of range.
-        """
-        _check_user_index(n)
-        return UserNameKey[f"USER{n}"]
-
 
 class SequenceType(StrEnum):
-    """Options of ``sequence_type``."""
+    """Options of ``sequence_type``.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import SequenceType
+    >>> [f"{option}" for option in SequenceType]
+    ['spin_echo', 'gradient_echo']
+    """
 
     SPIN_ECHO = "spin_echo"
     GRADIENT_ECHO = "gradient_echo"
 
 
 class ImagingMode(StrEnum):
-    """Options of ``imaging_mode``."""
+    """Options of ``imaging_mode``.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import ImagingMode
+    >>> [f"{option}" for option in ImagingMode]
+    ['2d', '3d']
+    """
 
     TWO_D = "2d"
     THREE_D = "3d"
 
 
 class PreparationType(StrEnum):
-    """Options of ``preparation_type``."""
+    """Options of ``preparation_type``.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import PreparationType
+    >>> [f"{option}" for option in PreparationType]
+    ['inversion', 't2_prep']
+    """
 
     INVERSION = "inversion"
     T2_PREP = "t2_prep"
@@ -458,6 +524,12 @@ class TriggerType(StrEnum):
 
     The values are the Pulseq trigger channel names, which
     ``pypulseqpp.make_trigger`` takes.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import TriggerType
+    >>> f"{TriggerType.ECG}"
+    'physio2'
     """
 
     NONE = "none"
@@ -468,8 +540,14 @@ class TriggerType(StrEnum):
 class Excitation(StrEnum):
     """Options of ``excitation``.
 
-    The values are the excitations ``pypulseqpp.sequences.EXCITATIONS``
-    names: ``spsp`` excites water alone within the slab.
+    The values are those of ``pypulseqpp.sequences.Excitation``:
+    ``spsp`` excites water alone within the slab.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import Excitation
+    >>> [f"{option}" for option in Excitation]
+    ['slab', 'spsp', 'nonselective']
     """
 
     SLAB = "slab"

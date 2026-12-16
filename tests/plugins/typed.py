@@ -3,15 +3,12 @@
 import pypulseqpp as pp
 
 from pulserver.design import (
-    BoolParam,
-    ChoiceParam,
-    ConfigParam,
-    Description,
+    Choice,
     Evaluation,
-    FloatParam,
-    IntParam,
+    Flag,
+    Float,
+    Int,
     SequencePlugin,
-    TimeParam,
 )
 from pulserver.protocol import (
     ConfigKey,
@@ -20,7 +17,6 @@ from pulserver.protocol import (
     TRPreset,
     UIParam,
     UserKey,
-    UserNameKey,
 )
 
 SHORTEST_TE = 2.5e-3
@@ -50,31 +46,48 @@ def typed(
 
 
 class Typed(SequencePlugin):
-    app = typed
     protocol = {
-        UIParam.TE: TimeParam(
+        UIParam.TE: Float(
             "te",
-            range_min=1000,
-            range_max=80000,
-            range_incr=100,
+            default=8.0,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            range_incr=0.1,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=1000, range_max=5_000_000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: Float(
+            "tr",
+            default=TRPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=5000.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.IMAGING_MODE: ChoiceParam("mode", ImagingMode),
-        UIParam.NX: IntParam("n_repetitions", range_min=1, range_max=64),
-        UIParam.FAT_SAT: BoolParam("fat_sat"),
-        UserNameKey.USER0: Description("Thickness"),
-        UserKey.USER0: FloatParam(
-            "thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=50.0
+        UIParam.IMAGING_MODE: Choice("mode", ImagingMode, default=ImagingMode.TWO_D),
+        UIParam.NX: Int("n_repetitions", default=4, range_min=1, range_max=64),
+        UIParam.FAT_SAT: Flag("fat_sat", default=False),
+        UserKey.USER0: Float(
+            "thickness",
+            default=5.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=50.0,
+            description="Thickness",
         ),
-        ConfigKey.ENABLE_SAR_BURST_MODE: ConfigParam(1),
+        ConfigKey.ENABLE_SAR_BURST_MODE: 1,
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
         arguments = protocol.arguments
-        te = self.app(system, **arguments).definitions["TE"][0]
+        te = typed(system, **arguments).definitions["TE"][0]
         return Evaluation(
             protocol.replace({UIParam.TE: te}), arguments["n_repetitions"] * te
         )
+
+    def generate(self, system, protocol):
+        return typed(system, **protocol.arguments)

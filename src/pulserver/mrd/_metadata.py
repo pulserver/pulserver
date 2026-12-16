@@ -18,7 +18,6 @@ __all__ = [
     "DIFFUSION_TABLE",
     "MrdMetadata",
     "acquisition_label",
-    "acquisition_labels",
     "diffusion_table",
     "has_acquisition_flag",
     "max_stored_value",
@@ -31,6 +30,20 @@ def user_parameter(metadata: Any, name: str, default: Any = None) -> Any:
 
     The long, double, string and base64 collections are searched in that order;
     the value is returned as the XML binding typed it.
+
+    Parameters
+    ----------
+    metadata : ismrmrd.xsd.ismrmrdHeader
+        Parsed MRD header, or an object with a ``userParameters`` attribute.
+    name : str
+        Parameter name.
+    default : Any, default=None
+        Returned when no collection holds ``name``.
+
+    Returns
+    -------
+    Any
+        The first match's value, else ``default``.
 
     Examples
     --------
@@ -74,9 +87,15 @@ DIFFUSION_TABLE = "diffusion_table"
 
 
 def diffusion_table(metadata: Any) -> tuple[np.ndarray, np.ndarray] | None:
-    """Return the diffusion table an MRD header states, or None when it states none.
+    r"""Return the diffusion table an MRD header states, or None when it states none.
 
     Row ``i`` is the volume whose ``repetition`` counter is ``i``.
+
+    Parameters
+    ----------
+    metadata : ismrmrd.xsd.ismrmrdHeader
+        Parsed MRD header; the table is its ``diffusion_table`` user
+        parameter, one ``x y z b`` row per line.
 
     Returns
     -------
@@ -84,8 +103,22 @@ def diffusion_table(metadata: Any) -> tuple[np.ndarray, np.ndarray] | None:
         ``(volumes,)``, s/mm².
     g : numpy.ndarray
         ``(volumes, 3)``, unit directions along the logical readout, phase and
-        slice axes, which an acquisition's ``read_dir``, ``phase_dir`` and
-        ``slice_dir`` state in the patient frame; zero where ``b`` is zero.
+        slice axes (patient-frame ``read_dir`` etc.); zero where ``b`` is zero.
+
+    Examples
+    --------
+    >>> from types import SimpleNamespace as NS
+    >>> import pulserver.mrd as mrd
+    >>> table = NS(name="diffusion_table", value="0 0 0 0\n1 0 0 800")
+    >>> metadata = NS(userParameters=NS(userParameterString=[table]))
+    >>> b, g = mrd.diffusion_table(metadata)
+    >>> b
+    array([  0., 800.])
+    >>> g
+    array([[0., 0., 0.],
+           [1., 0., 0.]])
+    >>> mrd.diffusion_table(NS(userParameters=None)) is None
+    True
     """
     text = user_parameter(metadata, DIFFUSION_TABLE)
     if not text:
@@ -104,6 +137,20 @@ def acquisition_label(acquisition: Any, name: str, default: Any = None) -> Any:
 
     Index counters (``slice``, ``kspace_encode_step_1``) are read from
     ``acquisition.idx``; any other name from the acquisition itself.
+
+    Parameters
+    ----------
+    acquisition : ismrmrd.Acquisition
+        An acquisition, or an object with the same attribute names.
+    name : str
+        MRD field name.
+    default : Any, default=None
+        Returned when the acquisition has no such field.
+
+    Returns
+    -------
+    Any
+        The field's value, else ``default``.
 
     Examples
     --------
@@ -125,33 +172,6 @@ def acquisition_label(acquisition: Any, name: str, default: Any = None) -> Any:
     return getattr(acquisition, name, default)
 
 
-def acquisition_labels(acquisition: Any) -> dict[str, Any]:
-    """Return ``encoding_space_ref`` and the MRD index counters; absent ones are ``None``.
-
-    Examples
-    --------
-    >>> from types import SimpleNamespace
-    >>> import pulserver.mrd as mrd
-    >>> acquisition = SimpleNamespace(idx=SimpleNamespace(slice=2, repetition=1))
-    >>> labels = mrd.acquisition_labels(acquisition)
-    >>> labels["slice"], labels["repetition"]
-    (2, 1)
-    """
-    names = (
-        "encoding_space_ref",
-        "kspace_encode_step_1",
-        "kspace_encode_step_2",
-        "average",
-        "slice",
-        "contrast",
-        "phase",
-        "repetition",
-        "set",
-        "segment",
-    )
-    return {name: acquisition_label(acquisition, name) for name in names}
-
-
 def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
     """Return whether an acquisition carries one flag.
 
@@ -160,9 +180,14 @@ def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
     acquisition : ismrmrd.Acquisition
         ``ismrmrd.Acquisition``, or any object with ``is_flag_set`` or ``flags``.
     flag : int | str
-        A single :class:`~pulserver.mrd.AcquisitionFlag`, a 1-based bit position
-        as the ``ismrmrd.ACQ_*`` constants are, a constant name
-        (``"ACQ_LAST_IN_MEASUREMENT"``), or a flag label (``"LASTSCAN"``).
+        One :class:`~pulserver.mrd.AcquisitionFlag`, a 1-based bit position
+        (``ismrmrd.ACQ_*``), a constant name or a flag label (``"LASTSCAN"``).
+
+    Returns
+    -------
+    bool
+        ``False`` for an object that exposes neither ``flags`` nor
+        ``is_flag_set``.
 
     Raises
     ------
@@ -195,7 +220,7 @@ def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
 @functools.lru_cache(maxsize=256)
 def _flag_mask(flag: Any) -> int:
     """Return the bit mask of one flag as :func:`has_acquisition_flag` takes it."""
-    name = getattr(flag, "flag", None)
+    name = getattr(flag, "ismrmrd_name", None)
     if name is not None and not isinstance(flag, (str, int)):
         return int(flag.value)
     if isinstance(flag, str):

@@ -19,17 +19,17 @@ import pypulseqpp as pp
 import pytest
 from _host import (
     LIMITS,
-    OPTION_CHANGES,
     OPTION_VARIANTS,
     SMALL,
     SMALLER,
     needs_blochsim,
 )
 
-from pulserver import _plugins, ir, virtual
-from pulserver.design import load_plugin
+from pulserver import _plugins, ir
+from pulserver.design import load_sequence_plugin
 from pulserver.mrd._sequence import read_chain
 from pulserver.proxy import SequenceTable
+from pulserver.virtual._export import export
 
 SYSTEM = pp.Opts(**LIMITS)
 #: Prescriptions that excite more than one slice: in a slice group, and two
@@ -40,7 +40,7 @@ VARIANTS = (
     + [(name, None, changes) for name, changes in SLICES.items()]
     + [
         pytest.param(
-            (name, variant, OPTION_CHANGES.get(variant, {})),
+            (name, variant, {}),
             marks=pytest.mark.skipif(needs_blochsim(options), reason="needs blochsim"),
         )
         for variant, (name, options) in OPTION_VARIANTS.items()
@@ -130,7 +130,7 @@ def _played(first, offset, directory):
     """The pulses and receiver phases the cache converted at ``offset`` plays, with the proxy's correction added."""
     ir.convert(first, SYSTEM, fov_offset=offset)
     target = directory / "played.seq"
-    receiver = virtual.export(first, target, SYSTEM)
+    receiver = export(first, target, SYSTEM)
     table = SequenceTable.read(first, fov_offset_m=offset)
     for index, phase in enumerate(receiver):
         correction = table.readout_phase_modulation(index)
@@ -149,7 +149,7 @@ def _played(first, offset, directory):
 def _designed(name, variant, directory, changes=None):
     """A small design of a shipped sequence at the options of ``variant``, a key of ``OPTION_VARIANTS``, with the wire values ``changes``: its first file, moment, positioned blocks and what it plays at the isocentre."""
     options = None if variant is None else OPTION_VARIANTS[variant][1]
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     validation, paths = plugin.design(
         SYSTEM,
         _wire(plugin, {**SMALL, **SMALLER.get(name, {}), **(changes or {})}),

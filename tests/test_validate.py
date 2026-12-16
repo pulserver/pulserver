@@ -7,8 +7,10 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 
-from pulserver.validate import read_waveform_xml, validate
+from pulserver.ir._convert import cache_path
+from pulserver.validate import validate
 from pulserver.validate._command import main as validate_command
+from pulserver.validate._xml import read_waveform_xml
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
@@ -103,9 +105,9 @@ def test_a_cache_already_there_is_the_one_checked_against(tmp_path):
 
     seq = _copied("gre_2d_3sl.seq", tmp_path)
     ir.convert(seq, SYSTEM, cache_ext=".pseg")
-    stamp = ir.cache_path(seq, ".pseg").stat().st_mtime_ns
+    stamp = cache_path(seq, ".pseg").stat().st_mtime_ns
     validate(seq, system=SYSTEM)
-    assert ir.cache_path(seq, ".pseg").stat().st_mtime_ns == stamp
+    assert cache_path(seq, ".pseg").stat().st_mtime_ns == stamp
 
 
 def test_the_cache_check_says_what_it_checked_against(tmp_path):
@@ -239,7 +241,7 @@ def test_a_phase_recorded_in_the_same_sense_is_caught(tmp_path):
 
 def test_the_gradient_tolerance_is_what_the_hardware_can_slew_through(tmp_path):
     """A number from the machine, not one chosen here."""
-    from pulserver.validate import gradient_tolerance_mt_per_m
+    from pulserver.validate._compare import gradient_tolerance_mt_per_m
 
     assert gradient_tolerance_mt_per_m(150.0, 4.0) == pytest.approx(1.8)
     assert gradient_tolerance_mt_per_m(200.0, 4.0) == pytest.approx(2.4)

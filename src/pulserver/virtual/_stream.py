@@ -62,16 +62,16 @@ class Chunk:
 
 
 class Scan:
-    """The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine, against a scan clock.
+    r"""The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine, against a scan clock.
 
-    The blocks are acquired as :class:`~pulserver.virtual.FourierPlayer`
+    The blocks are acquired as ``FourierPlayer``
     acquires them.
 
     Parameters
     ----------
     seq_path : Path | str
         The first file of the sequence's chain, beside its cache.
-    tissue : Tissue
+    tissue : ``Tissue``
         The phantom's tissue.
     cache_ext : str, default='.pseg'
         The extension of the cache beside each file.
@@ -83,16 +83,33 @@ class Scan:
         isocentre by default.
     device : str, default=None
         Where the Fourier engine runs, as
-        :class:`~pulserver.virtual.FourierPlayer` takes it.
+        ``FourierPlayer`` takes it.
     motion : RigidMotion, default=None
-        How the subject moves, as :class:`~pulserver.virtual.FourierPlayer`
+        How the subject moves, as ``FourierPlayer``
         takes it.
     girf : Girf, default=None
         The gradients' impulse response, as
-        :class:`~pulserver.virtual.FourierPlayer` takes it.
+        ``FourierPlayer`` takes it.
     noise : ReceiveNoise, default=None
         Receive noise added to every readout, noise-only readouts included;
         none by default.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.host import DesignStore
+    >>> from pulserver.virtual import Console, Ellipse, Phantom
+    >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+    >>> store = tempfile.mkdtemp()
+    >>> block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"
+    >>> made = Console(plugins=[], limits=limits, store=store).design("generate", "gre2d", block)
+    >>> seq = DesignStore(store, made["scan"]).directory(made["design"]) / "sequence.seq"
+    >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)], coils=2)
+    >>> tissue = head.tissue(8e-3, field_t=3.0)
+    >>> from pulserver.virtual import Scan
+    >>> scan = Scan(seq, tissue)
+    >>> round(scan.duration) > 0
+    True
     """
 
     def __init__(
@@ -145,18 +162,13 @@ class Scan:
         preparing: Callable[[float | None], None] | None = None,
         heard: Callable[[Chunk], None] | None = None,
     ) -> Iterator[Chunk]:
-        """Play the scan in spans of whole blocks; yield each once released.
+        r"""Play the scan in spans of whole blocks; yield each once released.
 
-        The spans are simulated in a thread of their own, ahead of their
-        release, a stretch of them at a time: a stretch ends at the first
-        block, ``length`` or more after its start, after which the samples
-        acquired since the start of the scan pass a multiple of ``2**18``, so
-        that each costs about one transform of the images; a stretch is
-        released in spans. The sound is :func:`pypulseqpp.gradient_sound` of the
-        gradients along the physical axes, as ``Sequence.sound`` makes it of a
-        design: the spans' sounds, joined, are the sound of the whole scan,
-        ``floor(duration * sample_rate) + 1`` samples scaled so that the
-        loudest is 0.95.
+        The spans are simulated in a thread of their own, ahead of their release, a
+        stretch of them at a time, and a stretch is released in spans. The sound is
+        :func:`pypulseqpp.gradient_sound` of the gradients along the physical axes, as
+        ``Sequence.sound`` makes it of a design. An exception ``preparing`` raises
+        ends the scan and is raised where the spans are taken.
 
         Parameters
         ----------
@@ -164,12 +176,8 @@ class Scan:
             The scan time a span lasts at least, in s, unless it ends the
             scan's last stretch.
         speed : float, default=None
-            How many times as fast as a scanner the scan is played. Its clock
-            starts once the simulation, at the rate it has run, stays ahead of
-            the clock to the end of the scan, and each span is yielded once the
-            clock has passed its end. A stretch not yet simulated by its start
-            holds the clock until it is. As fast as the stretches are
-            simulated when None.
+            How many times as fast as a scanner the scan is played; None: as
+            fast as the stretches are simulated.
         sound : bool, default=True
             Whether the spans carry their sound.
         sample_rate : float, default=SAMPLE_RATE
@@ -178,18 +186,52 @@ class Scan:
             Weights of the x, y and z axes in the sound.
         preparing : Callable[[float], None], default=None
             Called about twice a second until the clock starts, at a speed,
-            with the wall-clock time left before it does, in s, or None before
-            a stretch that acquires has been simulated. An exception
-            it raises ends the scan, and is raised where the spans are taken.
-        heard : Callable[[Chunk], None], default=None
-            Called with each span as its sound starts to play: at a speed,
-            once the clock reaches the span's start, a span before the span is
-            yielded; without one, just before it is yielded.
+            with the wall-clock time left in s; None until a stretch that acquires is simulated.
+        heard : Callable[[``Chunk``], None], default=None
+            Called with each span as its sound starts to play; without a
+            speed, just before the span is yielded.
 
         Raises
         ------
         ValueError
             If ``length`` or ``speed`` is not positive.
+
+        Returns
+        -------
+        Iterator[``Chunk``]
+            The spans in scan order, each carrying its ``start`` and ``stop``
+            in s, its ``readouts`` and its ``sound``.
+
+        Notes
+        -----
+        - A stretch ends at the first block, ``length`` or more after its start, after
+          which the samples acquired since the start of the scan pass a multiple of
+          ``2**18``, so that each costs about one transform of the images.
+        - The spans' sounds, joined, are the sound of the whole scan,
+          ``floor(duration * sample_rate) + 1`` samples scaled so that the loudest is
+          0.95.
+        - With ``speed``, the clock starts once the simulation, at the rate it has run,
+          stays ahead of the clock to the end of the scan, and each span is yielded
+          once the clock has passed its end; a stretch not yet simulated by its start
+          holds the clock until it is. ``heard`` is called, at a speed, once the clock
+          reaches a span's start, a span before the span is yielded.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pulserver.host import DesignStore
+        >>> from pulserver.virtual import Console, Ellipse, Phantom
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> store = tempfile.mkdtemp()
+        >>> block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"
+        >>> made = Console(plugins=[], limits=limits, store=store).design("generate", "gre2d", block)
+        >>> seq = DesignStore(store, made["scan"]).directory(made["design"]) / "sequence.seq"
+        >>> head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)], coils=2)
+        >>> tissue = head.tissue(8e-3, field_t=3.0)
+        >>> from pulserver.virtual import Scan
+        >>> chunks = list(Scan(seq, tissue).chunks(1.0, sound=False))
+        >>> chunks[0].start, sum(len(chunk.readouts) for chunk in chunks)
+        (0.0, 48)
         """
         if not length > 0.0:
             raise ValueError(f"a span lasts a positive time, not {length} s")

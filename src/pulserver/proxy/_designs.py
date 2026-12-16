@@ -47,9 +47,24 @@ class Design:
     table
         The readouts of the design's sequence chain, in play order.
     prospective_motion
-        Whether the scan asks to be corrected for motion while it plays, which
-        is what sends its series to the one reconstruction that may publish a
-        pose.
+        Whether the scan asks for motion correction while it plays, which
+        sends its series to the one reconstruction that may publish a pose.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver.proxy import Design, SequenceTable
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> with tempfile.TemporaryDirectory() as root:
+    ...     path = Path(pp.io.write(seq, Path(root) / "sequence.seq")[0])
+    ...     design = Design(Path(root), SequenceTable.read(path))
+    ...     readouts = len(design.table)
+    >>> readouts, design.prospective_motion
+    (8, False)
     """
 
     directory: Path
@@ -57,10 +72,10 @@ class Design:
     prospective_motion: bool = False
 
     @cached_property
-    def description(self) -> list[Any]:
+    def sequence_waveforms(self) -> list[Any]:
         """The ISMRMRD waveforms describing the chain to a simulation.
 
-        See :func:`~pulserver.proxy._seqdesc.waveforms`. Built on first use and
+        See ``waveforms``. Built on first use and
         kept with the design.
         """
         return waveforms(

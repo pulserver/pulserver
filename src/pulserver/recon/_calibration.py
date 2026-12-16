@@ -50,6 +50,12 @@ class MissingCalibration(RuntimeError):
     """No source holds a calibration the stream can use.
 
     The message names each source consulted and why it was rejected.
+
+    Examples
+    --------
+    >>> import pulserver.recon as recon
+    >>> issubclass(recon.MissingCalibration, RuntimeError)
+    True
     """
 
 
@@ -183,33 +189,10 @@ def coil_maps(
 ) -> Any:
     """Return the coil sensitivities of a unit from the first source that has them.
 
-    The sources, in order:
-
-    1. The unit's calibration k-space, ``data.ref``: the maps are estimated
-       from it and stored in ``context.coil_maps`` under the unit's slice
-       counter, or under ``(slice, set)`` where its set counter is not 0,
-       replacing the maps stored there.
-    2. ``context.coil_maps`` for the unit's slice and set, then for its slice.
-       A FLEET calibration reads its lines in each phase-encode polarity, set
-       0 forward and set 1 reversed, as the EPI it calibrates reads its
-       images, so each polarity is unfolded by maps distorted as it is.
-    3. The exam's ``COIL_SENSITIVITIES``, as a calibration series stored them.
-
-    Maps of the stream serve only where
-    :meth:`CoilSensitivities.incompatibility` finds nothing. Maps of the exam
-    serve a unit with the same coils, prewhitening, frame of reference and
-    table position; on another grid, position or orientation they are
-    resliced onto the unit's grid from the two geometries,
-    :func:`bartorch.tools.reslice`, and refused where the unit's grid reaches
-    outside theirs. Maps estimated from uncompressed channels are projected
-    onto the unit's compression basis, as its k-space was. The location is the
-    slice counter, not the encoding space, so maps estimated from a
-    calibration unit in an encoding space of its own serve the imaging units
-    of its slice.
-
-    Maps estimated from a unit's calibration readouts are logged at ``INFO``,
-    with the lines and the time they took; maps stored in the stream or the
-    exam that serve a unit are logged at ``DEBUG``.
+    The sources, in order: the unit's calibration k-space, ``data.ref``, from which
+    the maps are estimated and stored in ``context.coil_maps``;
+    ``context.coil_maps`` for the unit's slice and set, then for its slice; and the
+    exam's ``COIL_SENSITIVITIES``, as a calibration series stored them.
 
     Parameters
     ----------
@@ -219,11 +202,8 @@ def coil_maps(
         The unit that needs maps; ``data.counters["slice"]`` is its slice,
         0 when the unit has no such counter.
     estimate : callable
-        ``estimate(kspace) -> maps``, such as :func:`bartorch.apps.nlinv_maps`.
-        ``kspace`` is the calibration k-space of the unit as a torch tensor
-        ``(coils, [z,] y, x)`` on the host, zero outside the lines it holds, on
-        the grid of its encoding space; ``maps`` are the sensitivities on the
-        same grid.
+        ``estimate(kspace) -> maps``, such as
+        :func:`bartorch.apps.nlinv_maps`; ``maps`` lie on the grid of ``kspace``.
     required : bool, default=True
         Return ``None``, rather than raise, when no source has usable maps.
 
@@ -241,6 +221,60 @@ def coil_maps(
         If the unit's calibration k-space is of a non-Cartesian space, varies
         along an axis other than the partition and phase-encode axes, or the
         estimate returns maps on another grid than it was given.
+
+    Notes
+    -----
+    - Maps estimated from ``data.ref`` are stored under the unit's slice counter, or
+      under ``(slice, set)`` where its set counter is not 0, replacing the maps
+      stored there. They are logged at ``INFO``, with the lines and the time they
+      took. ``estimate`` receives the unit's calibration k-space on the grid of its
+      encoding space, a host torch tensor ``(coils, [z,] y, x)`` that is zero
+      outside the lines it holds.
+    - A FLEET calibration reads its lines in each phase-encode polarity, set 0
+      forward and set 1 reversed, as the EPI it calibrates reads its images, so
+      each polarity is unfolded by maps distorted as it is.
+    - Maps of the stream serve only where ``CoilSensitivities.incompatibility``
+      finds nothing. Maps of the exam serve a unit with the same coils,
+      prewhitening, frame of reference and table position; on another grid,
+      position or orientation they are resliced onto the unit's grid from the two
+      geometries, :func:`bartorch.tools.reslice`, and refused where the unit's grid
+      reaches outside theirs. Maps estimated from uncompressed channels are
+      projected onto the unit's compression basis, as its k-space was. Maps stored
+      in the stream or the exam that serve a unit are logged at ``DEBUG``.
+    - The location is the slice counter, not the encoding space, so maps estimated
+      from a calibration unit in an encoding space of its own serve the imaging
+      units of its slice.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import torch
+    >>> from types import SimpleNamespace as NS
+    >>> import pulserver.mrd as mrd
+    >>> import pulserver.recon as recon
+    >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+    >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+    >>> header = NS(
+    ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+    ...     acquisitionSystemInformation=NS(receiverChannels=4),
+    ... )
+    >>> context = recon.ReconContext.offline(header)
+    >>> bucket = mrd.AcquisitionBucket.from_arrays(
+    ...     np.ones((4, 4, 8), dtype=np.complex64),
+    ...     labels={"kspace_encode_step_1": np.arange(4)},
+    ... )
+    >>> buffer = recon.ReconBuffer(mrd.EncodingSpace.all_from_header(header)[0])
+    >>> for acquisition in bucket.acquisitions:
+    ...     buffer.add(acquisition)
+    >>> unit = recon.ReconData("imaging", data=buffer, ref=buffer)
+    >>> maps = recon.coil_maps(
+    ...     context, unit, estimate=lambda kspace: torch.ones_like(kspace)
+    ... )
+    >>> tuple(maps.shape)
+    (4, 4, 8)
+    >>> later = recon.ReconData("imaging", data=buffer)
+    >>> tuple(recon.coil_maps(context, later, estimate=None).shape)
+    (4, 4, 8)
     """
     import torch
 
@@ -404,30 +438,11 @@ class CoilCompression:
     """Reduce the receive channels of a unit's k-space to virtual channels.
 
     Each slice location has a basis of its own, estimated from the first unit
-    of that location and applied to every later unit of it, so a slice keeps
-    the channels that see it whatever slice the stream opens with. With
-    ``by_slice`` false the stream has one basis for every location: the one
-    :meth:`pool` estimated, else that of the first unit. A basis consists of
-    the eigenvectors of the channel covariance over every placed sample of
-    the calibration k-space, or of the imaging k-space where there is no
-    calibration data (:func:`bartorch.tools.cc`), of which the ``n_virtual``
-    with the largest eigenvalues are kept: the virtual channels are
-    uncorrelated and ordered by decreasing power.
-    :func:`bartorch.tools.ccapply` projects the k-space of ``data.data`` and
-    ``data.ref`` onto it. The bases are stored in
-    ``context.coil_compressions`` by location (``None`` for the stream's
-    one), and the basis applied last in ``context.coil_compression``, which
-    :func:`coil_maps` records with the maps it estimates and which only units
-    compressed by the same basis reuse: compress a unit before asking for its
-    maps.
-
-    The returned unit holds new buffers with ``n_virtual`` channels, and shares
-    its ``counters`` and ``acquisitions`` with the unit it was made from. The
-    basis and the projection are computed on the host. bartorch is imported
-    when a unit is compressed.
-
-    Corresponds to Gadgetron's ``GenericReconEigenChannelGadget``, its basis
-    computed per slice.
+    of that location and applied to every later unit of it; with ``by_slice``
+    false the stream has one basis, that of the first unit. A basis holds the
+    ``n_virtual`` eigenvectors of largest eigenvalue of the channel covariance
+    over every placed sample of the calibration k-space, or of the imaging
+    k-space where there is no calibration data (:func:`bartorch.tools.cc`).
 
     Parameters
     ----------
@@ -435,6 +450,49 @@ class CoilCompression:
         Virtual channels kept, at most the number of channels of the units.
     by_slice : bool, default=True
         Estimate a basis per slice location rather than one for the stream.
+
+    Notes
+    -----
+    - The virtual channels are uncorrelated and ordered by decreasing power.
+      :func:`bartorch.tools.ccapply` projects the k-space of ``data.data`` and
+      ``data.ref`` onto the basis, on the host.
+    - The bases are stored in ``context.coil_compressions`` by location (``None``
+      for the stream's one), and the basis applied last in
+      ``context.coil_compression``, which :func:`coil_maps` records with the maps
+      it estimates and which only units compressed by the same basis reuse:
+      compress a unit before asking for its maps.
+    - The returned unit holds new buffers with ``n_virtual`` channels, and shares
+      its ``counters`` and ``acquisitions`` with the unit it was made from.
+    - Corresponds to Gadgetron's ``GenericReconEigenChannelGadget``, its basis
+      computed per slice.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import torch
+    >>> from types import SimpleNamespace as NS
+    >>> import pulserver.mrd as mrd
+    >>> import pulserver.recon as recon
+    >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+    >>> space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+    >>> header = NS(
+    ...     encoding=[NS(encodedSpace=space, reconSpace=space)],
+    ...     acquisitionSystemInformation=NS(receiverChannels=4),
+    ... )
+    >>> context = recon.ReconContext.offline(header)
+    >>> bucket = mrd.AcquisitionBucket.from_arrays(
+    ...     np.ones((4, 4, 8), dtype=np.complex64),
+    ...     labels={"kspace_encode_step_1": np.arange(4)},
+    ... )
+    >>> buffer = recon.ReconBuffer(mrd.EncodingSpace.all_from_header(header)[0])
+    >>> for acquisition in bucket.acquisitions:
+    ...     buffer.add(acquisition)
+    >>> unit = recon.ReconData("imaging", data=buffer, ref=buffer)
+    >>> compressed = recon.CoilCompression(2)(context, unit)
+    >>> compressed.data.kspace.shape
+    (2, 4, 8)
+    >>> context.coil_compression.n_virtual
+    2
     """
 
     def __init__(self, n_virtual: int, *, by_slice: bool = True) -> None:
@@ -777,8 +835,8 @@ def _projected(maps: np.ndarray, basis: Basis) -> np.ndarray:
     virtual = tools.ccapply(
         torch.from_numpy(np.ascontiguousarray(maps)).reshape(coils, -1, 1, 1),
         torch.from_numpy(basis.matrix).reshape(coils, coils, 1, 1, 1),
-        p=basis.n_virtual,
-        S=True,
+        channels=basis.n_virtual,
+        svd=True,
     )
     return virtual.cpu().numpy().reshape(basis.n_virtual, *maps.shape[1:])
 
@@ -798,10 +856,10 @@ def basis_of(samples: np.ndarray, n_virtual: int) -> Basis:
     samples = np.ascontiguousarray(samples, dtype=np.complex64)
     matrix = tools.cc(
         torch.from_numpy(samples).reshape(coils, -1, 1, 1),
-        p=n_virtual,
-        M=True,
-        A=True,
-        S=True,
+        channels=n_virtual,
+        matrix=True,
+        all_data=True,
+        svd=True,
     )
     matrix = matrix.cpu().numpy()[:, :, 0, 0, 0]
     return Basis(matrix, n_virtual, digest(matrix[:, :n_virtual], n_virtual))
@@ -842,7 +900,7 @@ def projected_readout(
         virtual = tools.ccapply_readout(
             torch.from_numpy(np.ascontiguousarray(data)),
             torch.from_numpy(basis.matrix),
-            p=basis.n_virtual,
+            channels=basis.n_virtual,
         )
         return virtual.numpy().astype(data.dtype, copy=False)
     matrix, reverse, on_grid = _grid_of(grid)
@@ -907,7 +965,7 @@ def projected_readouts(
             virtual = tools.ccapply_readout(
                 stacked.transpose(0, 1),
                 _on_device(basis.matrix, on),
-                p=basis.n_virtual,
+                channels=basis.n_virtual,
             ).transpose(0, 1)
         else:
             matrix, reverse, on_grid = _grid_of(grids[indices[0]])
@@ -1007,11 +1065,16 @@ def geometric_basis_of(lines: np.ndarray, n_virtual: int) -> Basis:
     calibration = torch.from_numpy(
         np.ascontiguousarray(lines, dtype=np.complex64)
     ).reshape(coils, 1, lines.shape[1], columns)
-    compression = tools.cc(calibration, p=n_virtual, M=True, A=True, G=True)
+    compression = tools.cc(
+        calibration, channels=n_virtual, matrix=True, all_data=True, geometric=True
+    )
     channels = np.zeros((coils, 1, coils, columns), dtype=np.complex64)
     channels[np.arange(coils), 0, np.arange(coils)] = 1.0
     applied = tools.ccapply(
-        torch.from_numpy(_to_kspace(channels)), compression, p=n_virtual, G=True
+        torch.from_numpy(_to_kspace(channels)),
+        compression,
+        channels=n_virtual,
+        geometric=True,
     )
     matrix = np.ascontiguousarray(
         _to_hybrid(applied.cpu().numpy())[:, 0].transpose(2, 0, 1)

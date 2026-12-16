@@ -9,7 +9,7 @@ from typing import Any
 RECON_PARAMETERS = "ReconParameters"
 
 
-def recon_parameters(sequence: Any, **values: int | float | str) -> None:
+def set_recon_parameters(sequence: Any, **values: int | float | str) -> None:
     """State values for the reconstruction as definitions of ``sequence``.
 
     Each value becomes the definition of its name, and the name is added to the
@@ -32,9 +32,9 @@ def recon_parameters(sequence: Any, **values: int | float | str) -> None:
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import recon_parameters
+    >>> from pulserver.design import set_recon_parameters
     >>> seq = pp.Sequence()
-    >>> recon_parameters(seq, QsmAnatomy=1)
+    >>> set_recon_parameters(seq, QsmAnatomy=1)
     >>> seq.get_definition("ReconParameters"), seq.get_definition("QsmAnatomy")
     ('QsmAnatomy', [1.0])
     """

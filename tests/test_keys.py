@@ -6,24 +6,25 @@ from pathlib import Path
 import pypulseqpp as pp
 import pytest
 
-from pulserver.design import IntParam, Protocol, SequencePlugin, load_plugin
+from pulserver.design import Int, Protocol, SequencePlugin, load_sequence_plugin
 from pulserver.protocol import (
-    BoolKey,
     ConfigKey,
-    EnumKey,
-    FloatKey,
     ImagingMode,
-    IntKey,
-    Kind,
-    Parameter,
-    ProtocolKey,
     TEPreset,
     UIParam,
     UserKey,
-    UserNameKey,
     format_listing,
 )
-from pulserver.protocol._keys import NUM_USER_ENTRIES
+from pulserver.protocol._keys import (
+    NUM_USER_ENTRIES,
+    BoolKey,
+    EnumKey,
+    FloatKey,
+    IntKey,
+    ProtocolKey,
+    UserNameKey,
+)
+from pulserver.protocol._schema import Kind, Parameter
 
 TABLE = Path(__file__).parents[1] / "src" / "c" / "io" / "pulseg_protocol.c"
 USER = re.compile(r"user\d+_(value|name)")
@@ -65,12 +66,10 @@ def test_the_user_entries_are_the_interpreter_tables():
     assert {key.value for key in UserNameKey} == table["DESCRIPTION"]
 
 
-def test_a_user_entry_key_is_the_member_of_its_enum_that_the_function_returns():
+def test_user_entry_n_is_user_n_value_named_by_user_n_name():
     for n in range(NUM_USER_ENTRIES):
-        assert UIParam.user_value(n) is UserKey[f"USER{n}"]
-        assert UIParam.user_value(n) == f"user{n}_value"
-        assert UIParam.user_name(n) is UserNameKey[f"USER{n}"]
-        assert UIParam.user_name(n) == f"user{n}_name"
+        assert UserKey[f"USER{n}"] == f"user{n}_value"
+        assert UserNameKey[f"USER{n}"] == f"user{n}_name"
 
 
 def test_every_key_enum_is_a_protocol_key():
@@ -81,8 +80,6 @@ def test_every_key_enum_is_a_protocol_key():
 
 def test_ui_param_carries_every_typed_key():
     accessors = {
-        "user_value",
-        "user_name",
         "exsat_normal",
         "exsat_loc",
         "exsat_thickness",
@@ -112,53 +109,39 @@ def test_a_saturation_band_outside_the_six_is_refused(n):
         UIParam.exsat_loc(n)
 
 
-@pytest.mark.parametrize("n", [-1, NUM_USER_ENTRIES])
-def test_a_user_entry_outside_the_table_is_refused(n):
-    with pytest.raises(ValueError, match="numbered"):
-        UIParam.user_value(n)
-
-
 def test_a_scanner_sequence_refuses_a_name_the_interpreter_does_not_know():
     with pytest.raises(ValueError, match=r"\['Nx'\]"):
 
         class Misspelled(SequencePlugin):
-            protocol = {"Nx": IntParam("n_x")}
+            protocol = {"Nx": Int("n_x")}
 
 
 def test_a_scanner_sequence_stores_its_entries_under_key_members():
     class Keyed(SequencePlugin):
         protocol = {
-            UIParam.NX: IntParam("n_x"),
-            UIParam.user_value(0): IntParam("n_y"),
+            UIParam.NX: Int("n_x", default=128),
+            UserKey.USER0: Int("n_y", default=128, description="Lines"),
         }
 
-    # nex and swap_phase_freq, which every plugin lists, follow the declared
-    # entries.
-    assert [type(key) for key in Keyed.protocol] == [
-        IntKey,
-        UserKey,
-        FloatKey,
-        BoolKey,
-    ]
-    assert list(Keyed.protocol) == ["nx", "user0_value", "nex", "swap_phase_freq"]
+    # swap_phase_freq, which every plugin lists, follows the declared entries.
+    assert [type(key) for key in Keyed.protocol] == [IntKey, UserKey, BoolKey]
+    assert list(Keyed.protocol) == ["nx", "user0_value", "swap_phase_freq"]
 
 
 def test_a_plain_string_naming_an_entry_is_stored_as_its_member():
     class Plain(SequencePlugin):
-        protocol = {"nx": IntParam("n_x"), "user0_name": IntParam("n_y")}
+        protocol = {
+            "nx": Int("n_x", default=128),
+            "user0_value": Int("n_y", default=128, description="Lines"),
+        }
 
-    assert [type(key) for key in Plain.protocol] == [
-        IntKey,
-        UserNameKey,
-        FloatKey,
-        BoolKey,
-    ]
-    assert Plain.protocol[IntKey.NX] == IntParam("n_x")
+    assert [type(key) for key in Plain.protocol] == [IntKey, UserKey, BoolKey]
+    assert Plain.protocol[IntKey.NX] == Int("n_x", default=128)
 
 
 @pytest.fixture(scope="module")
 def typed():
-    return load_plugin(PLUGINS / "typed.py")
+    return load_sequence_plugin(PLUGINS / "typed.py")
 
 
 def test_a_protocol_keeps_its_typed_keys(typed):

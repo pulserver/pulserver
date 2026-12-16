@@ -4,12 +4,15 @@ from __future__ import annotations
 
 __all__ = ["PLUGIN", "PicsTrainRecon"]
 
-from ..gadgets import AsymmetricEcho, Prewhiten, RemoveReadoutOversampling
+from ..gadgets import Prewhiten, RemoveReadoutOversampling, ZeroFillAsymmetricEcho
 from .pics import PicsRecon
 
 
 class PicsTrainRecon(PicsRecon):
     """Images of :class:`~pulserver.recon.handlers.pics.PicsRecon` from readouts whose ``contrast`` counter numbers their place in a train.
+
+    Everything is :class:`~pulserver.recon.handlers.pics.PicsRecon`'s but
+    ``merge`` and the gadget list, which ``__init__`` sets.
 
     The echoes of a fast spin echo train and the excitations of one inversion
     shot are labelled ``ECO`` by their place in the train, and fill different
@@ -51,7 +54,11 @@ class PicsTrainRecon(PicsRecon):
             intensity_correction=intensity_correction,
         )
         self.merge = ("contrast",)
-        self.gadgets = (Prewhiten(), AsymmetricEcho(), RemoveReadoutOversampling())
+        self.gadgets = (
+            Prewhiten(),
+            ZeroFillAsymmetricEcho(),
+            RemoveReadoutOversampling(),
+        )
 
 
 PLUGIN = PicsTrainRecon()

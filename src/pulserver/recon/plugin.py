@@ -2,7 +2,7 @@
 
 A plugin module defines a :class:`ReconPlugin` subclass and a module-level
 ``PLUGIN`` instance. The same hooks run over a live MRD stream, over an MRD
-file (:meth:`ReconPlugin.run`) and over an assembled bucket (calling the
+file (:meth:`ReconPlugin.reconstruct_file`) and over an assembled bucket (calling the
 instance). The plugin writes :meth:`ReconPlugin.recon`, which is given each
 reconstruction unit as it closes.
 
@@ -53,7 +53,6 @@ import os
 import pickle
 import threading
 import time
-import warnings
 from abc import ABC, abstractmethod
 from collections.abc import (
     Callable,
@@ -83,46 +82,45 @@ from ._units import UnitKey, _Closure, _FlagClosure, unit_key
 class ReconResult:
     """A reconstructed image array, packaged by the runtime as an MRD image or DICOM.
 
-    The runtime builds the image header, so a plugin builds none. The field of
-    view and matrix are those of the unit's own encoding space; position,
-    orientation, table position and physiology time stamps are those of
-    ``reference``; the acquisition time stamp is the earliest of the unit's
-    imaging acquisitions. Plugins may return ``ismrmrd.Image`` objects instead.
-
-    The MRD image holds the values of ``data`` unchanged, in ``float32`` for
-    real floating-point data and ``complex64`` for complex data; wider types are
-    downcast and integer types are kept. Integers are made only where DICOM is
-    written, from the floating-point values, by one rescale mapping per
-    ``series_index``.
+    The runtime builds the image header, so a plugin builds none; plugins may
+    return ``ismrmrd.Image`` objects instead. The field of view and matrix are
+    those of the unit's own encoding space; position, orientation, table position
+    and physiology time stamps are those of ``reference``; the acquisition time
+    stamp is the earliest of the unit's imaging acquisitions.
 
     Parameters
     ----------
     data
-        NumPy array or Torch tensor, on any device. A ``(z, y, x)`` array
-        becomes one image per partition, each stating the smallest and largest
-        value of the array, of its magnitude when complex, in its meta
-        attributes ``ArrayMinimum`` and ``ArrayMaximum``.
+        NumPy array or Torch tensor, on any device.
     reference
-        Acquisition the image takes its geometry from, such as an element of
-        :attr:`ReconBuffer.headers`. ``None`` is the unit's reference
-        acquisition, :attr:`ReconBuffer.reference`. An integer indexes the
-        imaging acquisitions of the unit, negative values counting from the
-        end, and is deprecated.
+        Acquisition the geometry is taken from, such as an element of
+        ``headers``; ``None``: :attr:`~pulserver.recon.ReconBuffer.reference`.
     series_index
         MRD ``image_series_index``, which also selects the DICOM series.
     image_index
         MRD ``image_index``; ``None`` numbers images consecutively.
     image_type
         ``"magnitude"``, ``"phase"``, ``"real"``, ``"imaginary"``,
-        ``"complex"`` or ``"rgb"``. An RGB result is a ``(y, x, 3)`` array of
-        values from 0 to 255, such as :func:`figure_rgb` draws, and becomes a
-        DICOM secondary capture.
+        ``"complex"`` or ``"rgb"``.
     attributes
-        MRD meta attributes, merged over the runtime's defaults. In a DICOM
-        image ``RescaleSlope`` and ``RescaleIntercept`` state the mapping
-        ``value = stored * slope + intercept`` of its stored integers.
+        MRD meta attributes, merged over the runtime's defaults.
     dicom
         Convert the image to DICOM before sending it.
+
+    Notes
+    -----
+    - A ``(z, y, x)`` ``data`` array becomes one image per partition, each stating
+      the smallest and largest value of the array, of its magnitude when complex,
+      in its meta attributes ``ArrayMinimum`` and ``ArrayMaximum``.
+    - An RGB result is a ``(y, x, 3)`` array of values from 0 to 255, such as
+      ``figure_rgb`` draws, and becomes a DICOM secondary capture. In a DICOM image
+      ``RescaleSlope`` and ``RescaleIntercept`` state the mapping
+      ``value = stored * slope + intercept`` of its stored integers.
+    - The MRD image holds the values of ``data`` unchanged, in ``float32`` for real
+      floating-point data and ``complex64`` for complex data; wider types are
+      downcast and integer types are kept. Integers are made only where DICOM is
+      written, from the floating-point values, by one rescale mapping per
+      ``series_index``.
 
     Examples
     --------
@@ -143,11 +141,9 @@ class ReconResult:
 
     def __post_init__(self) -> None:
         if isinstance(self.reference, numbers.Integral):
-            warnings.warn(
-                "ReconResult(reference=<int>) is deprecated; pass an acquisition, "
-                "or None for the unit's reference acquisition",
-                DeprecationWarning,
-                stacklevel=3,
+            raise TypeError(
+                "ReconResult reference is an acquisition, or None for the "
+                "unit's reference acquisition"
             )
 
 
@@ -156,12 +152,12 @@ class ReconResult:
 #:
 #: ``B0_MAP`` is off-resonance in Hz, ``B1_MAP`` the transmit field as a
 #: fraction of the nominal one, and ``COIL_SENSITIVITIES`` the receive
-#: sensitivity of each coil, a :class:`~pulserver.recon.CoilSensitivities`. A
+#: sensitivity of each coil, a ``CoilSensitivities``. A
 #: value is stored as measured, in the frame and on the grid it was measured
 #: on. A map stored as an :class:`~pulserver.recon.ExamImage` carries that
 #: geometry, and a series with another orientation, centre, field of view or
 #: matrix reads it resampled onto its own grid with
-#: :meth:`~pulserver.recon.ExamImage.on`. :func:`~pulserver.recon.coil_maps`
+#: :meth:`~pulserver.recon.ExamImage.resample_to_unit`. :func:`~pulserver.recon.coil_maps`
 #: reslices coil sensitivities onto a series' grid the same way.
 B0_MAP = "b0_map"
 B1_MAP = "b1_map"
@@ -190,14 +186,10 @@ class ExamCache(MutableMapping[Hashable, Any]):
     A value is disposed when replaced by another object, deleted, cleared, or
     when the cache closes: through the ``cleanup`` stored with it, else its
     ``close()`` method when it has one. Disposal errors are logged, not raised.
-    Reads and writes after :meth:`close` raise ``RuntimeError``.
-
-    With a ``directory``, every value stored is also written there with
-    pickle, and a key this cache does not hold is read from there, so the
-    caches of one exam in different processes share their values. A value
-    read back is a copy, without the ``cleanup`` stored with it; a key or value
-    that cannot be pickled is held by this cache alone. Closing leaves the
-    directory as it is.
+    Reads and writes after :meth:`~pulserver.recon.ExamCache.close` raise
+    ``RuntimeError``. With a ``directory``, every value stored is also written
+    there with pickle, and a key this cache does not hold is read from there, so
+    the caches of one exam in different processes share their values.
 
     Parameters
     ----------
@@ -205,9 +197,16 @@ class ExamCache(MutableMapping[Hashable, Any]):
         Identifier of the owning exam.
     directory : Path | str, default=None
         Directory the exam's caches share; ``None`` holds values in memory
-        only. Its files are unpickled, so only the processes sharing the exam
-        may write to it: the proxy creates it under a directory only its own
-        user can open.
+        only.
+
+    Notes
+    -----
+    - A value read back from the directory is a copy, without the ``cleanup``
+      stored with it; a key or value that cannot be pickled is held by this cache
+      alone. Closing leaves the directory as it is.
+    - The directory's files are unpickled, so only the processes sharing the exam
+      may write to it; the proxy creates it under a directory only its own user can
+      open.
 
     Examples
     --------
@@ -228,7 +227,7 @@ class ExamCache(MutableMapping[Hashable, Any]):
 
     @property
     def closed(self) -> bool:
-        """Whether :meth:`close` has run."""
+        """Whether :meth:`~pulserver.recon.ExamCache.close` has run."""
         with self._lock:
             return self._closed
 
@@ -285,8 +284,26 @@ class ExamCache(MutableMapping[Hashable, Any]):
 
         Parameters
         ----------
+        key : Hashable
+            Artifact name.
+        value : Any
+            The artifact.
         cleanup : Callable[[Any], None], default=None
             Called with the value when it is disposed, instead of its ``close()``.
+
+        Returns
+        -------
+        Any
+            ``value``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache.set("b0_map", [0.0, 12.5], cleanup=lambda value: value.clear())
+        [0.0, 12.5]
+        >>> cache["b0_map"]
+        [0.0, 12.5]
         """
         previous: tuple[Any, Callable[[Any], None] | None] | None = None
         with self._lock:
@@ -311,6 +328,29 @@ class ExamCache(MutableMapping[Hashable, Any]):
 
         The factory runs under the cache lock: concurrent callers create a key once,
         and every other access waits until the factory returns.
+
+        Parameters
+        ----------
+        key : Hashable
+            Artifact name.
+        factory : Callable[[], Any]
+            Creates the artifact; not called when ``key`` is held.
+        cleanup : Callable[[Any], None], default=None
+            Stored with a value the factory created; see :meth:`set`.
+
+        Returns
+        -------
+        Any
+            The artifact at ``key``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache.get_or_create("maps", lambda: [1, 2])
+        [1, 2]
+        >>> cache.get_or_create("maps", lambda: [3])
+        [1, 2]
         """
         with self._lock:
             self._require_open()
@@ -328,6 +368,33 @@ class ExamCache(MutableMapping[Hashable, Any]):
 
         Ownership transfers to the caller. Use ``del cache[key]`` when the
         artifact should be disposed immediately.
+
+        Parameters
+        ----------
+        key : Hashable
+            Artifact name.
+        default : Any, default=...
+            Returned when ``key`` is absent; with ``...``, absence raises.
+
+        Returns
+        -------
+        Any
+            The artifact, or ``default``.
+
+        Raises
+        ------
+        KeyError
+            If ``key`` is absent and no ``default`` is given.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache["b1_map"] = [1.0]
+        >>> cache.pop("b1_map")
+        [1.0]
+        >>> cache.pop("b1_map", None) is None
+        True
         """
         with self._lock:
             self._require_open()
@@ -341,7 +408,17 @@ class ExamCache(MutableMapping[Hashable, Any]):
             return value
 
     def clear(self) -> None:
-        """Dispose and remove every cached artifact, the directory's included."""
+        """Dispose and remove every cached artifact, the directory's included.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache["b1_map"] = [1.0]
+        >>> cache.clear()
+        >>> len(cache)
+        0
+        """
         with self._lock:
             values = tuple(
                 (value, self._cleanups[key]) for key, value in self._values.items()
@@ -355,7 +432,19 @@ class ExamCache(MutableMapping[Hashable, Any]):
             _dispose(value, cleanup)
 
     def close(self) -> None:
-        """Dispose every artifact and retire the cache; repeated calls do nothing."""
+        """Dispose every artifact and retire the cache; repeated calls do nothing.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> cache = recon.ExamCache("exam-1")
+        >>> cache.close()
+        >>> cache.closed
+        True
+        >>> cache["b1_map"]
+        Traceback (most recent call last):
+        RuntimeError: exam cache 'exam-1' is retired
+        """
         with self._lock:
             if self._closed:
                 return
@@ -444,28 +533,12 @@ class ReconContext:
     """Scan context passed to every hook of a plugin.
 
     The maps the series of an exam share are attributes of the context: a hook
-    reads :attr:`b0_map`, :attr:`b1_map` and :attr:`coil_sensitivities` from it
-    and assigns to them what it measures, and a later series of the exam reads
-    what was assigned, whichever proxy reconstructs it. Each is ``None`` until
-    some series of the exam has measured it.
-
-    Those three names are the whole vocabulary, so a misspelt one raises
-    instead of being stored where nothing looks for it. A plugin carrying an
-    artifact of its own puts it in :attr:`exam` under a key it chooses.
-
-    The calibration helpers keep the state of one stream on the context, empty
-    when the stream starts and not shared with other series. :attr:`coil_maps`
-    maps a slice counter to the :class:`CoilSensitivities` the stream holds for
-    it, and ``(slice, set)`` to those estimated from calibration readouts of a
-    later set, such as a FLEET calibration's reversed phase encode;
-    :attr:`noise` is the prewhitening a :class:`Prewhiten` applies,
-    :attr:`coil_compressions` the bases a :class:`CoilCompression` holds by
-    slice location and :attr:`coil_compression` the one it applied last; the
-    noise and the applied basis are ``None`` until the stream has them. A
-    hook may assign them.
-
-    The scan context itself does not change once built: assigning to
-    :attr:`header`, :attr:`exam`, :attr:`config` or :attr:`device` raises.
+    reads ``b0_map``, ``b1_map`` and ``coil_sensitivities`` from it and assigns to
+    them what it measures, and a later series of the exam reads what was assigned,
+    whichever proxy reconstructs it. Each is ``None`` until some series of the
+    exam has measured it. Those three names are the whole vocabulary, so a
+    misspelt one raises. A plugin carrying an artifact of its own puts it in
+    :attr:`~pulserver.recon.ReconContext.exam` under a key it chooses.
 
     Parameters
     ----------
@@ -480,6 +553,21 @@ class ReconContext:
         The GPU the proxy gave this series, as a torch device such as
         ``"cuda:0"``; ``None`` on the host, and offline.
 
+    Notes
+    -----
+    - The calibration helpers keep the state of one stream on the context, empty
+      when the stream starts and not shared with other series. :attr:`coil_maps`
+      maps a slice counter to the ``CoilSensitivities`` the stream holds for it,
+      and ``(slice, set)`` to those estimated from calibration readouts of a later
+      set, such as a FLEET calibration's reversed phase encode; :attr:`noise` is
+      the prewhitening a :class:`Prewhiten` applies, :attr:`coil_compressions` the
+      bases a :class:`CoilCompression` holds by slice location and
+      :attr:`coil_compression` the one it applied last; the noise and the applied
+      basis are ``None`` until the stream has them. A hook may assign them.
+    - The scan context itself does not change once built: assigning to
+      :attr:`header`, :attr:`~pulserver.recon.ReconContext.exam`, :attr:`config`
+      or :attr:`device` raises.
+
     Examples
     --------
     >>> import pulserver.recon as recon
@@ -488,8 +576,6 @@ class ReconContext:
     True
     >>> context.b1_map = [1.0, 0.9]
     >>> context.b1_map
-    [1.0, 0.9]
-    >>> context.exam[recon.B1_MAP]
     [1.0, 0.9]
     >>> context.b1_mpa = [1.0]
     Traceback (most recent call last):
@@ -536,6 +622,18 @@ class ReconContext:
         -------
         Any
             The value computed for ``key``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> context = recon.ReconContext.offline()
+        >>> calls = []
+        >>> context.memoized(("density", 8), lambda: calls.append(1) or 0.5)
+        0.5
+        >>> context.memoized(("density", 8), lambda: calls.append(1) or 0.5)
+        0.5
+        >>> len(calls)
+        1
         """
         if key in self.memos:
             return self.memos[key]
@@ -580,35 +678,59 @@ class ReconContext:
         exam_id: Hashable = "offline",
         config: Any = None,
     ) -> ReconContext:
-        """Create a context with a new :class:`ExamCache`."""
+        """Create a context with a new :class:`ExamCache`, for running a plugin outside a stream.
+
+        Parameters
+        ----------
+        header : Any, default=None
+            MRD header, or any header-like object.
+        exam_id : Hashable, default='offline'
+            Identifier of the new cache.
+        config : Any, default=None
+            Configuration payload.
+
+        Returns
+        -------
+        ReconContext
+            A context with no device.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> context = recon.ReconContext.offline(exam_id="exam-7")
+        >>> context.exam_id, context.device
+        ('exam-7', None)
+        """
         return cls(header=header, exam=ExamCache(exam_id), config=config)
 
     @property
     def exam_id(self) -> Hashable:
-        """Identifier of :attr:`exam`."""
+        """Identifier of :attr:`~pulserver.recon.ReconContext.exam`."""
         return self.exam.exam_id
 
 
 class Gadget(ABC):
     """One per-acquisition step of a plugin's ``gadgets``.
 
-    A gadget keeps what it learns from earlier acquisitions of its stream -- a
-    noise covariance, a coil basis -- on ``self``. :meth:`ReconPlugin.spawn`
+    A gadget keeps what it learns from earlier acquisitions of its stream, such as
+    a noise covariance or a coil basis, on ``self``. :meth:`ReconPlugin.spawn`
     copies the gadgets, so each stream has its own.
-
-    A gadget that changes the samples of a readout states where its echo lies
-    in the readout it returns by assigning ``center_sample``, ``discard_pre``
-    and ``discard_post`` of the acquisition it was given, as Gadgetron's
-    gadgets update the header they pass on. The next gadget and the buffers
-    read them, and the length of the returned array is the readout's number of
-    samples. The plugin gives each gadget a copy of the received acquisition,
-    so an assignment changes neither the acquisition the stream delivered nor
-    what :attr:`ReconData.acquisitions` lists.
 
     Attributes
     ----------
     context : ReconContext
         Set by :meth:`startup`.
+
+    Notes
+    -----
+    - A gadget that changes the samples of a readout states where its echo lies in
+      the readout it returns by assigning ``center_sample``, ``discard_pre`` and
+      ``discard_post`` of the acquisition it was given, as Gadgetron's gadgets
+      update the header they pass on. The next gadget and the buffers read them,
+      and the length of the returned array is the readout's number of samples.
+    - The plugin gives each gadget a copy of the received acquisition, so an
+      assignment changes neither the acquisition the stream delivered nor what
+      :attr:`ReconData.acquisitions` lists.
 
     Examples
     --------
@@ -624,7 +746,25 @@ class Gadget(ABC):
     """
 
     def startup(self, context: Any) -> None:
-        """Prepare for one stream; the default stores ``context``, so overrides call it."""
+        """Prepare for one stream; the default stores ``context``, so overrides call it.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Passthrough(recon.Gadget):
+        ...     def __call__(self, acquisition, data):
+        ...         return data
+        >>> gadget = Passthrough()
+        >>> context = recon.ReconContext.offline()
+        >>> gadget.startup(context)
+        >>> gadget.context is context
+        True
+        """
         self.context = context
 
     @abstractmethod
@@ -651,89 +791,57 @@ class Gadget(ABC):
         """
 
     def release(self) -> list[tuple[Any, Any]]:
-        """Return the ``(acquisition, readout)`` pairs still held when the stream ends; the default holds none."""
+        """Return the ``(acquisition, readout)`` pairs still held when the stream ends; the default holds none.
+
+        Returns
+        -------
+        list of tuple
+            Held readouts in arrival order, each with the acquisition it was
+            given with.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Passthrough(recon.Gadget):
+        ...     def __call__(self, acquisition, data):
+        ...         return data
+        >>> Passthrough().release()
+        []
+        """
         return []
 
 
 class ReconPlugin(ABC):
     """Base class for reconstruction plugins.
 
-    The runtime drives one MRD stream through three hooks: :meth:`startup`
-    once, before any acquisition; :meth:`recon` for each reconstruction unit as
-    it closes; and :meth:`finish` once, after the last unit. Only :meth:`recon`
-    is abstract; the framework method :meth:`receive` is not overridden.
-
-    A *unit* is the set of readouts reconstructed together: those of one
-    branch and encoding space that share every image counter (slice, contrast,
-    phase, repetition, set, average) not listed in ``axes`` or ``merge``. The
-    counters in ``axes`` are axes of the unit's k-space instead, and those in
-    ``merge`` are laid out along none; ``segment`` and the user counters
-    separate no units unless ``segment`` is listed. Each accepted
-    acquisition runs through the ``gadgets``, then joins the unit of the branch
-    :meth:`branch_for` names, which places it by its flags (see
-    :class:`ReconData`). A unit closes when the flag ``triggers`` names for its
-    branch has arrived for every combination of the counters in ``axes`` and
-    ``merge``. It leaves the plugin before :meth:`recon` runs, so its buffers
-    are freed once :meth:`recon` returns; the memory a stream holds is bounded
-    by the units open at once, and those waiting for the worker below. Units
-    still open at ``LAST_IN_MEASUREMENT`` or at the end of the stream are
-    reconstructed then, in the order they opened and under their own branches.
-
-    With ``recon_in_worker`` true, :meth:`recon` runs in one worker thread,
-    one unit at a time in the order they closed, while the readouts that
-    follow run through the gadgets and into their units. What a unit returns
-    is emitted, in that order, by the first :meth:`receive` after it is done,
-    or by :meth:`flush`, which waits for every unit before :meth:`finish`
-    runs. At most ``RECON_BACKLOG`` closed units wait for the worker; one
-    closing beyond them waits for the oldest. An exception raised in
-    :meth:`recon` is raised by the :meth:`receive` or :meth:`flush` that
-    would have emitted the unit's output, and the units behind it are
-    dropped.
-
-    Each stream runs on its own :meth:`spawn` of the module-level ``PLUGIN``, so
-    state set in the hooks belongs to one stream. ``context.exam`` is shared
-    across the series of an exam; a plugin adds to it and never clears it.
+    The runtime drives one MRD stream through three hooks: :meth:`startup` once,
+    before any acquisition; :meth:`recon` for each reconstruction unit as it
+    closes; and :meth:`~pulserver.recon.ReconPlugin.finish` once, after the last
+    unit. Only :meth:`recon` is abstract; the framework method :meth:`receive` is
+    not overridden.
 
     Parameters
     ----------
     gadgets : Sequence[Gadget], default=()
         :class:`Gadget` steps applied to every accepted readout on arrival, in
-        order, before it is placed; each receives a copy of the acquisition,
-        which it may update to describe the readout it returns.
+        order; each receives a copy of the acquisition, which it may update.
     triggers : Mapping[str, Any], default=None
-        ``{branch: flag}``: the :class:`~pulserver.mrd.AcquisitionFlag` that
-        closes a unit of the branch, combined with ``|`` for either of several.
-        The first branch declared receives the readouts :meth:`branch_for`
-        does not route elsewhere. The default is ``{"imaging":
-        LAST_IN_MEASUREMENT}``.
+        ``{branch: flag}``: the :class:`~pulserver.mrd.AcquisitionFlag` (``|``
+        for either) closing a unit; default ``{"imaging": LAST_IN_MEASUREMENT}``.
     axes : Sequence[str], default=()
-        Counters of a unit placed along axes of its k-space and waited for by
-        the closing flag, instead of separating units: any of ``repetition``,
-        ``phase``, ``slice``, ``contrast``, ``set``, ``average`` and
-        ``segment``. Their extents are the header's encoding limits.
+        Counters laid out along k-space axes and awaited by the closing flag:
+        ``repetition``, ``phase``, ``slice``, ``contrast``, ``set``, ``average``, ``segment``.
     merge : Sequence[str], default=()
-        Counters of a unit waited for by the closing flag and laid out along no
-        axis, instead of separating units: any of ``repetition``, ``phase``,
-        ``slice``, ``contrast``, ``set`` and ``average``. A readout is placed
-        by its other counters whatever its value of a merged one, so readouts
-        that share them replace one another, with a warning; the echoes of one
-        train, which fill phase encodes of their own, do not. A buffer holds
-        one k-space however many values a merged counter takes. Their extents
-        are the header's encoding limits.
+        Counters awaited by the closing flag and laid out along no axis:
+        ``repetition``, ``phase``, ``slice``, ``contrast``, ``set``, ``average``.
     require_flags : tuple[int | str, ...] | AcquisitionFlag, default=()
         Flags an acquisition must all carry to be accepted. A combined
-        :class:`AcquisitionFlag` counts as its members.
+        :class:`~pulserver.mrd.AcquisitionFlag` counts as its members.
     reject_flags : tuple[int | str, ...] | AcquisitionFlag, default=()
         Flags any one of which excludes an acquisition.
     buffered : bool, default=True
-        Place readouts in :attr:`ReconData.data` and :attr:`ReconData.ref`.
-        Disable for streams whose header does not describe their encoding
-        spaces; the plugin then reads :attr:`ReconData.acquisitions`, and a
-        unit closes at the first flag, whatever its ``axes``.
-    chain : Sequence[Gadget], default=None
-        Deprecated alias of ``gadgets``; warns.
-    branches : Mapping[Any, str], default=None
-        Deprecated alias of ``triggers``, mapping ``{flag: branch}``; warns.
+        Place readouts in :attr:`ReconData.data` and :attr:`ReconData.ref`;
+        disable where the header does not describe the encoding spaces.
 
     Attributes
     ----------
@@ -746,9 +854,47 @@ class ReconPlugin(ABC):
         Run :meth:`recon` in a worker thread; ``False`` by default, so
         :meth:`receive` returns the output of every unit it closes.
     compact_buffers : bool
-        Hold the imaging readouts of a non-Cartesian space each on its own
-        (:class:`ReconBuffer` ``compact``) until the plugin reads the grid;
-        ``False`` by default.
+        Hold non-Cartesian imaging readouts each on its own
+        (:class:`ReconBuffer` ``compact``); ``False`` by default.
+
+    Notes
+    -----
+    - Each stream runs on its own :meth:`spawn` of the module-level ``PLUGIN``, so
+      state set in the hooks belongs to one stream. ``context.exam`` is shared
+      across the series of an exam; a plugin adds to it and never clears it.
+    - A *unit* is the set of readouts reconstructed together: those of one branch
+      and encoding space that share every image counter (slice, contrast, phase,
+      repetition, set, average) not listed in ``axes`` or ``merge``. The counters
+      in ``axes`` are axes of the unit's k-space instead, and those in ``merge``
+      are laid out along none; ``segment`` and the user counters separate no units
+      unless ``segment`` is listed.
+    - Each accepted acquisition runs through the ``gadgets``, then joins the unit
+      of the branch :meth:`branch_for` names, which places it by its flags (see
+      :class:`ReconData`). A unit closes when the flag ``triggers`` names for its
+      branch has arrived for every combination of the counters in ``axes`` and
+      ``merge``. It leaves the plugin before :meth:`recon` runs, so its buffers are
+      freed once :meth:`recon` returns; the memory a stream holds is bounded by the
+      units open at once, and those waiting for the worker. Units still open at
+      ``LAST_IN_MEASUREMENT`` or at the end of the stream are reconstructed then,
+      in the order they opened and under their own branches.
+    - With ``recon_in_worker`` true, :meth:`recon` runs in one worker thread, one
+      unit at a time in the order they closed, while the readouts that follow run
+      through the gadgets and into their units. What a unit returns is emitted, in
+      that order, by the first :meth:`receive` after it is done, or by
+      :meth:`flush`, which waits for every unit before
+      :meth:`~pulserver.recon.ReconPlugin.finish` runs. At most ``RECON_BACKLOG``
+      closed units wait for the worker; one closing beyond them waits for the
+      oldest. An exception raised in :meth:`recon` is raised by the :meth:`receive`
+      or :meth:`flush` that would have emitted the unit's output, and the units
+      behind it are dropped.
+    - The first branch of ``triggers`` receives the readouts :meth:`branch_for` does
+      not route elsewhere. The extents of ``axes`` and ``merge`` are the header's
+      encoding limits. A readout is placed by its other counters whatever its value
+      of a merged counter, so readouts that share them replace one another, with a
+      warning; the echoes of one train, which fill phase encodes of their own, do
+      not. A buffer holds one k-space however many values a merged counter takes.
+      A plugin that is not ``buffered`` reads :attr:`ReconData.acquisitions`, and a
+      unit closes at the first flag, whatever its ``axes``.
 
     Examples
     --------
@@ -786,28 +932,7 @@ class ReconPlugin(ABC):
         require_flags: tuple[int | str, ...] | AcquisitionFlag = (),
         reject_flags: tuple[int | str, ...] | AcquisitionFlag = (),
         buffered: bool = True,
-        chain: Sequence[Gadget] | None = None,
-        branches: Mapping[Any, str] | None = None,
     ) -> None:
-        if chain is not None:
-            warnings.warn(
-                "ReconPlugin(chain=...) is deprecated; pass gadgets=",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            if gadgets:
-                raise TypeError("pass gadgets, not both gadgets and chain")
-            gadgets = chain
-        if branches is not None:
-            warnings.warn(
-                "ReconPlugin(branches={flag: name}) is deprecated; "
-                "pass triggers={name: flag}",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            if triggers is not None:
-                raise TypeError("pass triggers, not both triggers and branches")
-            triggers = _triggers_of(branches)
         unknown = [name for name in axes if name not in _AXES]
         if unknown:
             raise ValueError(
@@ -840,6 +965,22 @@ class ReconPlugin(ABC):
         A shallow copy holding its own copy of each gadget, so resources the
         configured plugin holds -- a loaded network, a compiled operator -- are
         shared. Override to isolate anything else a shallow copy would share.
+
+        Returns
+        -------
+        ReconPlugin
+            A new instance of the same class.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Null(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return None
+        >>> plugin = Null(gadgets=[recon.ZeroFillAsymmetricEcho()])
+        >>> stream = plugin.spawn()
+        >>> stream is plugin, stream.gadgets[0] is plugin.gadgets[0]
+        (False, False)
         """
         plugin = copy.copy(self)
         plugin.gadgets = tuple(copy.copy(gadget) for gadget in self.gadgets)
@@ -850,6 +991,34 @@ class ReconPlugin(ABC):
 
         Nothing is allocated until a readout is placed. Overrides call
         ``super().startup(context)``.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The stream's scan context; its header gives the encoding spaces.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return float(np.abs(data.data.kspace).sum())
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> plugin = Sum()
+        >>> plugin.startup(context)
+        >>> plugin.receive(bucket.acquisitions[0], context)
+        []
         """
         self._reset()
         for gadget in self.gadgets:
@@ -870,10 +1039,30 @@ class ReconPlugin(ABC):
         Hooks reach gadgets through this rather than through ``PLUGIN``, whose gadgets
         :meth:`spawn` copied.
 
+        Parameters
+        ----------
+        kind : type
+            Gadget class to look for; subclasses match.
+
+        Returns
+        -------
+        Gadget
+            The first gadget that is an instance of ``kind``.
+
         Raises
         ------
         LookupError
             If the plugin holds no gadget of that type.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Null(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return None
+        >>> plugin = Null(gadgets=[recon.Prewhiten(), recon.ZeroFillAsymmetricEcho()])
+        >>> type(plugin.gadget(recon.ZeroFillAsymmetricEcho)).__name__
+        'ZeroFillAsymmetricEcho'
         """
         for gadget in self.gadgets:
             if isinstance(gadget, kind):
@@ -886,6 +1075,37 @@ class ReconPlugin(ABC):
         Noise measurements belong to none. Navigator readouts belong to
         ``"navigator"`` when ``triggers`` declares it, else to none. Anything
         else belongs to the first branch ``triggers`` declares.
+
+        Parameters
+        ----------
+        acquisition : ismrmrd.Acquisition
+            Read for its flags.
+
+        Returns
+        -------
+        str or None
+            The branch name, or ``None`` to drop the acquisition.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return float(np.abs(data.data.kspace).sum())
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> Sum().branch_for(bucket.acquisitions[0])
+        'imaging'
         """
         if has_acquisition_flag(acquisition, "ACQ_IS_NOISE_MEASUREMENT"):
             return None
@@ -899,21 +1119,59 @@ class ReconPlugin(ABC):
     ) -> list[tuple[ReconData | None, Any]]:
         """Take in one acquisition and reconstruct the units it completes.
 
-        In order: the acquisition must pass ``require_flags`` and
-        ``reject_flags``; the ``gadgets`` run over a copy of it, any of which may
-        consume it, hold it, or give on readouts it held before it;
-        :meth:`branch_for` names the branch of each readout given on; each is
-        added to its unit, which places it; the units that close are removed
-        from the plugin and reconstructed by :meth:`recon`, in the order they
-        opened. Readouts a gadget still holds are placed by :meth:`flush`. An acquisition carrying
-        ``LAST_IN_MEASUREMENT`` closes every open unit instead, as :meth:`flush`
-        does, whether or not it has samples: the stream's end marker has none.
+        An acquisition carrying ``LAST_IN_MEASUREMENT`` closes every open unit, as
+        :meth:`flush` does, whether or not it has samples: the stream's end marker has
+        none. Readouts a gadget still holds are placed by :meth:`flush`.
+
+        Parameters
+        ----------
+        acquisition : ismrmrd.Acquisition
+            The next acquisition of the stream.
+        context : ReconContext
+            The scan context given to :meth:`startup`.
 
         Returns
         -------
         list
             ``(data, output)`` for each unit :meth:`recon` returned something
             for, ``data`` being what it was given.
+
+        Notes
+        -----
+        Steps, in order:
+
+        - The acquisition must pass ``require_flags`` and ``reject_flags``.
+        - The ``gadgets`` run over a copy of it, any of which may consume it, hold it,
+          or give on readouts it held before it.
+        - :meth:`branch_for` names the branch of each readout given on, and each is
+          added to its unit, which places it.
+        - The units that close are removed from the plugin and reconstructed by
+          :meth:`recon`, in the order they opened.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return float(np.abs(data.data.kspace).sum())
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> plugin = Sum()
+        >>> plugin.startup(context)
+        >>> [plugin.receive(acquisition, context) for acquisition in bucket.acquisitions]
+        [[], [], [], []]
+        >>> [output for _, output in plugin.flush(context)]
+        [64.0]
         """
         emitted: list[tuple[ReconData | None, Any]] = []
         if self._accepts(acquisition):
@@ -928,20 +1186,82 @@ class ReconPlugin(ABC):
         return emitted + self._collected()
 
     def receive_waveform(self, waveform: Any) -> None:
-        """Hold a waveform for the next units that close; see :attr:`ReconData.waveforms`."""
+        """Hold a waveform for the next units that close; see :attr:`ReconData.waveforms`.
+
+        Parameters
+        ----------
+        waveform : Any
+            An MRD waveform, in arrival order with the acquisitions.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Waveforms(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return data.waveforms
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((1, 2, 8), dtype=np.complex64)
+        ... )
+        >>> plugin = Waveforms()
+        >>> plugin.startup(context)
+        >>> plugin.receive_waveform("ecg")
+        >>> _ = plugin.receive(bucket.acquisitions[0], context)
+        >>> [output for _, output in plugin.flush(context)]
+        [('ecg',)]
+        """
         self._waveforms.append(waveform)
 
     def flush(self, context: ReconContext) -> list[tuple[ReconData | None, Any]]:
-        """Reconstruct every unit still open under its own branch, then call :meth:`finish`.
+        """Reconstruct every unit still open under its own branch, then call :meth:`~pulserver.recon.ReconPlugin.finish`.
 
         :meth:`receive` calls it at ``LAST_IN_MEASUREMENT`` and the runtime at
-        the end of the stream; :meth:`finish` runs the first time only.
+        the end of the stream; :meth:`~pulserver.recon.ReconPlugin.finish` runs the first time only.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The scan context given to :meth:`startup`.
 
         Returns
         -------
         list
-            As :meth:`receive`; the output of :meth:`finish`, if any, comes last
+            As :meth:`receive`; the output of :meth:`~pulserver.recon.ReconPlugin.finish`, if any, comes last
             and with ``None`` for ``data``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from types import SimpleNamespace
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return float(np.abs(data.data.kspace).sum())
+        >>> matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+        >>> header = SimpleNamespace(
+        ...     encoding=[SimpleNamespace(encodedSpace=matrix, reconSpace=matrix)]
+        ... )
+        >>> context = recon.ReconContext.offline(header)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> plugin = Sum()
+        >>> plugin.startup(context)
+        >>> for acquisition in bucket.acquisitions:
+        ...     _ = plugin.receive(acquisition, context)
+        >>> [(data.branch, output) for data, output in plugin.flush(context)]
+        [('imaging', 64.0)]
+        >>> plugin.flush(context)
+        []
         """
         for index, gadget in enumerate(self.gadgets):
             for held, data in gadget.release():
@@ -978,6 +1298,16 @@ class ReconPlugin(ABC):
         object or None
             A :class:`ReconResult`, an ``ismrmrd`` output, an array (a magnitude
             :class:`ReconResult`), a sequence of these, or ``None``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class SliceNumber(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return branch, data.counters["slice"]
+        >>> unit = recon.ReconData("imaging", counters={"slice": 3})
+        >>> SliceNumber().recon(None, "imaging", unit)
+        ('imaging', 3)
         """
         ...
 
@@ -987,11 +1317,30 @@ class ReconPlugin(ABC):
         A :class:`ReconResult` takes its geometry from an acquisition of its
         unit, and this has none, so it returns ``ismrmrd`` outputs or ``None``.
         The default returns ``None``.
+
+        Parameters
+        ----------
+        context : ReconContext
+            The scan context given to :meth:`startup`.
+
+        Returns
+        -------
+        object or None
+            ``ismrmrd`` outputs, or ``None``.
+
+        Examples
+        --------
+        >>> import pulserver.recon as recon
+        >>> class Null(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return None
+        >>> Null().finish(recon.ReconContext.offline()) is None
+        True
         """
         del context
         return None
 
-    def run(
+    def reconstruct_file(
         self,
         path: str,
         *,
@@ -1007,11 +1356,11 @@ class ReconPlugin(ABC):
     ) -> list[Any]:
         """Reconstruct one ISMRMRD HDF5 file in this process, through the same hooks.
 
-        The file's waveforms are delivered before its acquisitions. With
-        ``store`` or ``design``, the file is a series as the scanner sends it,
-        such as :func:`pulserver.virtual.record` or the proxy's ``--save-data``
-        writes, and is enriched from the design it was played from, at the
-        field-of-view offset its header states, as the proxy enriches it.
+        The file's waveforms are delivered before its acquisitions. With ``store`` or
+        ``design``, the file is a series as the scanner sends it, such as
+        :func:`pulserver.virtual.write_series` or the proxy's ``--save-data`` writes,
+        and is enriched from the design it was played from, at the field-of-view
+        offset its header states, as the proxy enriches it.
 
         Parameters
         ----------
@@ -1022,37 +1371,31 @@ class ReconPlugin(ABC):
         exam_id : Hashable, default=None
             Identifier of the exam cache; ``path`` when not given.
         exam_directory : str, default=None
-            Directory the exam cache shares with the runs of the exam's other
-            series (:class:`ExamCache`), so a series takes the coil maps or
-            the susceptibility field an earlier one stored, as on the scanner;
-            the cache is held in memory only when not given.
+            Directory the exam cache shares across series; in memory only
+            when not given.
         config : str, default=None
             Configuration payload, as a stream would carry it.
         store : str, default=None
             Design store, one directory per scan, as the design calls write it;
             the design is the one the header names.
         design : str, default=None
-            The design's sequence file, the first of its chain, in place of
-            ``store``: ``<store>/<scan>/<id>/sequence.seq`` or a copy of it,
-            with the design's manifest beside it.
+            First sequence file of the design's chain, in place of ``store``:
+            ``<store>/<scan>/<id>/sequence.seq``, manifest beside it.
         dicom : bool, default=False
             Convert every MRD image emitted to DICOM, as the proxy's
             ``--dicom`` does.
         dicom_dictionary : str, default=None
-            Private DICOM dictionary the header's ``dicom:`` attributes are
-            resolved against, in place of the one the header names
-            (:ref:`dicom-attributes`).
+            Private DICOM dictionary for the header's ``dicom:`` attributes
+            (:ref:`dicom-attributes`), instead of the one the header names.
         device : str, default=None
-            Device the reconstruction may run its operators on, such as
-            ``"cuda"`` or ``"cuda:1"``, as a proxy worker passes the GPU of its
-            slot (:attr:`ReconContext.device`); ``None`` keeps it on the CPU.
+            Device for the operators, such as ``"cuda"`` or ``"cuda:1"``
+            (:attr:`ReconContext.device`); ``None`` keeps them on the CPU.
 
         Returns
         -------
         list
-            Everything emitted, in order: MRD images, named DICOM datasets for
-            results with ``dicom=True`` and, under ``dicom``, for every image,
-            and any other output the plugin returned.
+            Everything emitted, in order: MRD images, named DICOM datasets
+            and any other plugin output.
 
         Raises
         ------
@@ -1064,6 +1407,58 @@ class ReconPlugin(ABC):
             are given, if ``design`` is not a file its manifest records, if the
             header names another design, or if the series does not match its
             design's readouts.
+
+        Notes
+        -----
+        - ``exam_directory`` is shared with the runs of the exam's other series
+          (:class:`ExamCache`), so a series takes the coil maps or the susceptibility
+          field an earlier one stored, as on the scanner.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> import ismrmrd
+        >>> import ismrmrd.xsd as xsd
+        >>> import numpy as np
+        >>> import pulserver.recon as recon
+        >>> class Sum(recon.ReconPlugin):
+        ...     def recon(self, context, branch, data):
+        ...         return recon.ReconResult(np.abs(data.data.kspace).sum(axis=0))
+        >>> matrix = xsd.matrixSizeType(x=8, y=4, z=1)
+        >>> fov = xsd.fieldOfViewMm(x=200.0, y=100.0, z=5.0)
+        >>> space = xsd.encodingSpaceType(matrixSize=matrix, fieldOfView_mm=fov)
+        >>> header = xsd.ismrmrdHeader(
+        ...     experimentalConditions=xsd.experimentalConditionsType(
+        ...         H1resonanceFrequency_Hz=298_000_000
+        ...     ),
+        ...     acquisitionSystemInformation=xsd.acquisitionSystemInformationType(
+        ...         receiverChannels=2
+        ...     ),
+        ...     encoding=[
+        ...         xsd.encodingType(
+        ...             encodedSpace=space,
+        ...             reconSpace=space,
+        ...             trajectory=xsd.trajectoryType.CARTESIAN,
+        ...             encodingLimits=xsd.encodingLimitsType(),
+        ...         )
+        ...     ],
+        ... )
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     path = str(Path(folder) / "scan.h5")
+        ...     dataset = ismrmrd.Dataset(path, "dataset", create_if_needed=True)
+        ...     dataset.write_xml_header(xsd.ToXML(header).encode())
+        ...     for line in range(4):
+        ...         acquisition = ismrmrd.Acquisition.from_array(
+        ...             np.ones((2, 8), dtype=np.complex64)
+        ...         )
+        ...         acquisition.center_sample = 4
+        ...         acquisition.idx.kspace_encode_step_1 = line
+        ...         dataset.append_acquisition(acquisition)
+        ...     dataset.close()
+        ...     images = Sum().reconstruct_file(path)
+        >>> len(images), images[0].data.shape
+        (1, (1, 1, 4, 8))
         """
         from ._runtime.offline import reconstruct_file
 
@@ -1258,7 +1653,7 @@ def _copy_acquisition(acquisition: Any) -> Any:
 
 
 def _flag_members(flags: Any) -> tuple[Any, ...]:
-    """Return flags as a tuple, a combined :class:`AcquisitionFlag` split into its members.
+    """Return flags as a tuple, a combined :class:`~pulserver.mrd.AcquisitionFlag` split into its members.
 
     The members are read from the class because iterating a combined ``Flag``
     needs Python 3.11.
@@ -1266,19 +1661,6 @@ def _flag_members(flags: Any) -> tuple[Any, ...]:
     if isinstance(flags, AcquisitionFlag):
         return tuple(member for member in AcquisitionFlag if member in flags)
     return tuple(flags)
-
-
-def _triggers_of(branches: Mapping[Any, str]) -> dict[str, Any]:
-    """Return ``{branch: flag}`` for the deprecated ``{flag: branch}``."""
-    triggers: dict[str, Any] = {}
-    for flag, name in branches.items():
-        if name in triggers:
-            raise ValueError(
-                f"branches maps two flags to {name!r}; declare "
-                f"triggers={{{name!r}: first | second}} instead"
-            )
-        triggers[name] = flag
-    return triggers
 
 
 def _replace(path: Path, payload: bytes) -> None:

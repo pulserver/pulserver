@@ -1,4 +1,4 @@
-"""A repetition time stepped out of the scanner's forbidden bands."""
+"""A shortest repetition time stepped out of the gradient coil's forbidden bands."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ from typing import Any
 import pypulseqpp as pp
 from pypulseqpp import safety
 
-from pulserver.ir._checks import RESONANCE_FLOOR, RESONANCE_WINDOW, played_over
-
 #: Harmonics of a repetition's fundamental, ``1 / TR``, kept out of the bands:
 #: a balanced repetition's lobes carry the low ones strongly.
 _HARMONICS = (1, 2, 3)
@@ -18,20 +16,53 @@ _HARMONICS = (1, 2, 3)
 _STEPS = 3
 
 
-def band_clear_design(
+def design_clear_of_forbidden_bands(
     app: Callable[..., Any], system: pp.Opts, args: Mapping[str, Any]
 ) -> Any:
-    """Design ``app(system, **args)``, its shortest TR lengthened until its gradients drive no forbidden band.
+    """Design ``app(system, **args)`` at its shortest TR, lengthened until its gradients drive no forbidden band.
 
-    Applies where ``args["tr"]`` is ``None`` (the shortest) and the system
-    carries ``forbidden_bands``. The main sequence's first blocks, repeated
-    over two resonance windows, are checked as the validation's resonance
-    check reads them, against every band on every axis, which holds under any
-    prescription rotation; a band they drive moves ``1 / TR`` below it, and the
-    design is made again at that TR, rounded up to the block raster. A
-    prescribed TR is designed as given and left to the validation's resonance
-    check.
+    Applies where ``args["tr"]`` is ``None`` (the shortest TR) and the system
+    carries ``forbidden_bands``, the mechanical resonances of the gradient
+    coil. A prescribed TR is designed as given and left to the validation's
+    resonance check.
+
+    Parameters
+    ----------
+    app : callable
+        The sequence function, ``app(system, **args)``; its main sequence,
+        the last of a chain, states a ``TR`` definition.
+    system : pypulseqpp.Opts
+        The design limits.
+    args : mapping
+        The sequence function's arguments, ``tr`` among them.
+
+    Returns
+    -------
+    pypulseqpp.Sequence or list of pypulseqpp.Sequence
+        What ``app`` returns.
+
+    Notes
+    -----
+    - The main sequence's first blocks, repeated over two resonance windows, are
+      checked as the validation's resonance check reads them, against every band
+      on every axis, so the result holds under any prescription rotation. A band
+      they drive moves the fundamental ``1 / TR`` below it, and the design is made
+      again at that TR, rounded up to the block raster, at most three times.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.tools import design_clear_of_forbidden_bands
+    >>> def app(system, tr=None):
+    ...     seq = pp.Sequence(system)
+    ...     _ = seq.add_block(pp.make_delay(tr or 5e-3))
+    ...     seq.set_definition("TR", [tr or 5e-3])
+    ...     return seq
+    >>> design_clear_of_forbidden_bands(app, pp.Opts(), {"tr": None}).definitions["TR"]
+    [0.005]
     """
+    from ..ir._checks import RESONANCE_FLOOR, RESONANCE_WINDOW, played_over
+
     designed = app(system, **args)
     bands = tuple(getattr(system, "forbidden_bands", ()))
     if args.get("tr") is not None or not bands:

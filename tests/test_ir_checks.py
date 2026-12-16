@@ -9,6 +9,7 @@ import pytest
 from pypulseqpp import safety
 
 from pulserver import ir
+from pulserver.ir._checks import SarRatio, SplLevels, sar_ratios, spl_levels
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 #: A quarter turn about z: logical x plays on physical y.
@@ -55,8 +56,8 @@ def train(tmp_path):
 def test_a_gradient_within_the_limit_on_each_logical_axis_can_exceed_it_on_a_physical_one(
     diagonal,
 ):
-    assert ir.check(diagonal, SYSTEM) == []
-    assert ir.check(diagonal, SYSTEM, rotation=EIGHTH) == [
+    assert ir.check_limits(diagonal, SYSTEM) == []
+    assert ir.check_limits(diagonal, SYSTEM, rotation=EIGHTH) == [
         "gradient amplitude of 45.3 mT/m on y in block 1 exceeds 40.0 mT/m"
     ]
 
@@ -64,18 +65,18 @@ def test_a_gradient_within_the_limit_on_each_logical_axis_can_exceed_it_on_a_phy
 def test_a_block_labelled_norot_is_checked_as_it_plays_unrotated(tmp_path):
     unturned = pp.make_label(type="SET", label="NOROT", value=True)
     path = _written(tmp_path, [(_mT("x", 32, 320e-6), _mT("y", 32, 320e-6), unturned)])
-    assert ir.check(path, SYSTEM, rotation=EIGHTH) == []
+    assert ir.check_limits(path, SYSTEM, rotation=EIGHTH) == []
 
 
 def test_a_gradient_train_in_a_forbidden_band_is_refused_on_the_axis_it_plays(train):
     # Every window of the train reads alike, so which one is worst is the FFT's
     # rounding; the window it names is not part of the claim.
-    (problem,) = ir.check(train, SYSTEM, limits=ir.CheckLimits(bands=(BAND_X,)))
+    (problem,) = ir.check_limits(train, SYSTEM, limits=ir.CheckLimits(bands=(BAND_X,)))
     assert re.match(
         r"gradient 15\.0 mT/m on x exceeds 5\.0 mT/m, band 900-1100 Hz at 17\.9 mT/m;",
         problem,
     )
-    assert ir.check(train, SYSTEM, limits=ir.CheckLimits(bands=(BAND_Y,))) == []
+    assert ir.check_limits(train, SYSTEM, limits=ir.CheckLimits(bands=(BAND_Y,))) == []
 
 
 @pytest.mark.parametrize(("pairs", "refused"), [(4, False), (16, True)])
@@ -89,7 +90,7 @@ def test_a_train_drives_a_band_over_the_20_ms_memory_of_the_resonance(
     lobes = [(_mT("x", sign * 15, 100e-6, 300e-6),) for sign in (1, -1)]
     path = _written(tmp_path, lobes * pairs + [(pp.make_delay(0.1),)])
     floor_band = safety.ForbiddenBand("x", 900.0, 1100.0, 0.0)
-    problems = ir.check(path, SYSTEM, limits=ir.CheckLimits(bands=(floor_band,)))
+    problems = ir.check_limits(path, SYSTEM, limits=ir.CheckLimits(bands=(floor_band,)))
     assert bool(problems) == refused
 
 
@@ -99,7 +100,7 @@ def test_a_band_stating_no_amplitude_is_held_to_8_mt_per_m(tmp_path, pairs, refu
     lobes = [(_mT("x", sign * 15, 100e-6, 300e-6),) for sign in (1, -1)]
     path = _written(tmp_path, lobes * pairs + [(pp.make_delay(0.1),)])
     floor_band = safety.ForbiddenBand("x", 900.0, 1100.0, 0.0)
-    problems = ir.check(path, SYSTEM, limits=ir.CheckLimits(bands=(floor_band,)))
+    problems = ir.check_limits(path, SYSTEM, limits=ir.CheckLimits(bands=(floor_band,)))
     assert bool(problems) == refused
 
 
@@ -116,14 +117,14 @@ def test_a_stated_amplitude_limits_the_gradient_while_the_band_holds_a_line(
     middle = [(_mT("x", 30, 300e-6),)] if spoiler else []
     path = _written(tmp_path, lobes * 30 + middle + lobes * 30)
     stated = safety.ForbiddenBand("x", 900.0, 1100.0, 12.0)
-    problems = ir.check(path, SYSTEM, limits=ir.CheckLimits(bands=(stated,)))
+    problems = ir.check_limits(path, SYSTEM, limits=ir.CheckLimits(bands=(stated,)))
     assert bool(problems) == refused
 
 
 def test_the_prescription_moves_a_train_into_the_forbidden_band_of_another_axis(train):
     on_x, on_y = (ir.CheckLimits(bands=(band,)) for band in (BAND_X, BAND_Y))
-    assert ir.check(train, SYSTEM, rotation=QUARTER, limits=on_x) == []
-    assert len(ir.check(train, SYSTEM, rotation=QUARTER, limits=on_y)) == 1
+    assert ir.check_limits(train, SYSTEM, rotation=QUARTER, limits=on_x) == []
+    assert len(ir.check_limits(train, SYSTEM, rotation=QUARTER, limits=on_y)) == 1
 
 
 def test_a_reflected_prescription_is_checked_as_it_plays(train):
@@ -131,10 +132,10 @@ def test_a_reflected_prescription_is_checked_as_it_plays(train):
     mirrored = np.diag([1.0, -1.0, 1.0]) @ QUARTER
     on_x, on_y = (ir.CheckLimits(bands=(band,)) for band in (BAND_X, BAND_Y))
     assert np.linalg.det(mirrored) == pytest.approx(-1.0)
-    assert ir.check(train, SYSTEM, rotation=mirrored, limits=on_x) == []
-    assert ir.check(train, SYSTEM, rotation=mirrored, limits=on_y) == ir.check(
-        train, SYSTEM, rotation=QUARTER, limits=on_y
-    )
+    assert ir.check_limits(train, SYSTEM, rotation=mirrored, limits=on_x) == []
+    assert ir.check_limits(
+        train, SYSTEM, rotation=mirrored, limits=on_y
+    ) == ir.check_limits(train, SYSTEM, rotation=QUARTER, limits=on_y)
 
 
 @pytest.mark.parametrize(("pns_limit", "refused"), [(0.8, True), (1.0, False)])
@@ -145,7 +146,7 @@ def test_pns_is_refused_from_the_fraction_of_threshold_the_limits_allow(
     # ends, where a ramp's response peaks.
     path = _written(tmp_path, [(_mT("x", 30, 200e-6),), (pp.make_delay(5e-3),)])
     nerve = safety.ChronaxieModel(chronaxie=360e-6, rheobase=20.0, alpha=0.324)
-    problems = ir.check(
+    problems = ir.check_limits(
         path, SYSTEM, limits=ir.CheckLimits(pns=nerve, pns_limit=pns_limit)
     )
     assert problems == (
@@ -204,7 +205,7 @@ def test_a_repetitions_sar_is_measured_against_the_same_repetition_of_reference_
     # counts (flip / 180)^2 of the reference's.
     repetition = [(_pulse(flip),) for flip in pulses] + [(pp.make_delay(9e-3),)]
     path = _written(tmp_path, repetition * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, one_channel)
+    (found,) = sar_ratios(path, SYSTEM, one_channel)
     assert (found.local_sar, found.global_sar) == pytest.approx((ratio, ratio))
 
 
@@ -213,13 +214,13 @@ def test_a_longer_pulse_of_the_same_flip_angle_deposits_less_than_the_reference(
 ):
     # Half the amplitude for twice as long: half the energy.
     path = _written(tmp_path, [(_pulse(180, 2e-3),), (pp.make_delay(9e-3),)] * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, one_channel)
+    (found,) = sar_ratios(path, SYSTEM, one_channel)
     assert (found.local_sar, found.global_sar) == pytest.approx((0.5, 0.5))
 
 
 def test_a_sequence_without_rf_has_no_sar_ratio(tmp_path, one_channel):
     path = _written(tmp_path, [(pp.make_delay(1e-3),)] * 5)
-    assert ir.sar_ratios(path, SYSTEM, one_channel) == [ir.SarRatio(0.0, 0.0)]
+    assert sar_ratios(path, SYSTEM, one_channel) == [SarRatio(0.0, 0.0)]
 
 
 @pytest.mark.parametrize(("default_shim", "ratio"), [(None, 1.0), ((1, 1), 0.5)])
@@ -233,7 +234,7 @@ def test_the_reference_pulse_is_played_in_the_default_shim(
     np.savez(vops, vops=np.eye(2)[None], global_matrix=0.5 * np.eye(2))
     on_first = pp.make_rf_shim([1.0, 0.0])
     path = _written(tmp_path, [(_pulse(180), on_first), (pp.make_delay(9e-3),)] * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, _limits(vops, default_shim=default_shim))
+    (found,) = sar_ratios(path, SYSTEM, _limits(vops, default_shim=default_shim))
     assert (found.local_sar, found.global_sar) == pytest.approx((ratio, ratio))
 
 
@@ -242,9 +243,7 @@ def test_vops_given_as_a_model_or_as_their_file_give_the_same_ratios(
 ):
     path = _written(tmp_path, [(_pulse(90),), (pp.make_delay(9e-3),)] * 20)
     model = _limits(safety.read_vops(one_channel.vops))
-    assert ir.sar_ratios(path, SYSTEM, model) == ir.sar_ratios(
-        path, SYSTEM, one_channel
-    )
+    assert sar_ratios(path, SYSTEM, model) == sar_ratios(path, SYSTEM, one_channel)
 
 
 def test_the_file_s_safety_factor_raises_the_local_ratio_and_not_the_global(
@@ -252,7 +251,7 @@ def test_the_file_s_safety_factor_raises_the_local_ratio_and_not_the_global(
 ):
     vops = _one_channel_file(tmp_path, {"safety_factor": 1.5})
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, _limits(vops))
+    (found,) = sar_ratios(path, SYSTEM, _limits(vops))
     assert (found.local_sar, found.global_sar) == pytest.approx((1.5, 1.0))
 
 
@@ -263,7 +262,7 @@ def test_the_local_ratio_goes_with_the_head_limit_over_the_local_limit(
     vops = _one_channel_file(tmp_path)
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
     limits = ir.CheckLimits(vops=vops, vop_head_limit=head_limit, vop_local_limit=10.0)
-    (found,) = ir.sar_ratios(path, SYSTEM, limits)
+    (found,) = sar_ratios(path, SYSTEM, limits)
     assert (found.local_sar, found.global_sar) == pytest.approx(
         (2.0 * head_limit / 10.0, 1.0)
     )
@@ -274,7 +273,7 @@ def test_the_local_ratio_is_over_the_body_model_the_reference_heats_least(tmp_pa
     # reference at the head limit there is twice as large.
     vops = _one_channel_file(tmp_path, global_matrix=[[[0.5]], [[0.25]]])
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
-    (found,) = ir.sar_ratios(path, SYSTEM, _limits(vops))
+    (found,) = sar_ratios(path, SYSTEM, _limits(vops))
     assert (found.local_sar, found.global_sar) == pytest.approx((2.0, 1.0))
 
 
@@ -291,9 +290,9 @@ def test_the_vop_file_must_name_the_transmit_configuration_the_scanner_reports(
     limits = _limits(vops, vop_coil="Head8Tx/8/0x1a2b3c4d")
     if refused:
         with pytest.raises(ValueError, match="transmit configuration"):
-            ir.sar_ratios(path, SYSTEM, limits)
+            sar_ratios(path, SYSTEM, limits)
     else:
-        (found,) = ir.sar_ratios(path, SYSTEM, limits)
+        (found,) = sar_ratios(path, SYSTEM, limits)
         assert found.local_sar == pytest.approx(1.0)
 
 
@@ -301,7 +300,7 @@ def test_sar_ratios_need_the_head_and_local_limits(tmp_path):
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
     limits = ir.CheckLimits(vops=_one_channel_file(tmp_path), vop_head_limit=3.2)
     with pytest.raises(ValueError, match="head and local SAR limits"):
-        ir.sar_ratios(path, SYSTEM, limits)
+        sar_ratios(path, SYSTEM, limits)
 
 
 def test_sar_ratios_need_the_head_matrices(tmp_path):
@@ -309,7 +308,7 @@ def test_sar_ratios_need_the_head_matrices(tmp_path):
     np.savez(vops, vops=np.ones((1, 1, 1)))
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(9e-3),)] * 20)
     with pytest.raises(ValueError, match="global SAR matrices"):
-        ir.sar_ratios(path, SYSTEM, _limits(vops))
+        sar_ratios(path, SYSTEM, _limits(vops))
 
 
 def test_a_file_that_cannot_be_parsed_is_refused_by_the_checks_and_the_ratios(
@@ -318,25 +317,25 @@ def test_a_file_that_cannot_be_parsed_is_refused_by_the_checks_and_the_ratios(
     path = tmp_path / "sequence.seq"
     path.write_text("[VERSION]\nmajor 1\nminor 5\nrevision 1\n\n[BLOCKS]\n1 a b\n")
     with pytest.raises(ValueError, match="cannot read"):
-        ir.check(path, SYSTEM)
+        ir.check_limits(path, SYSTEM)
     with pytest.raises(ValueError, match="cannot read"):
-        ir.sar_ratios(path, SYSTEM, one_channel)
+        sar_ratios(path, SYSTEM, one_channel)
 
 
 def test_sar_ratios_need_vops(train):
     with pytest.raises(ValueError, match="need VOPs"):
-        ir.sar_ratios(train, SYSTEM, ir.CheckLimits())
+        sar_ratios(train, SYSTEM, ir.CheckLimits())
 
 
 def test_the_checks_apply_no_sar_limit(tmp_path, one_channel):
     # Thousands of W/kg by the VOP at a drive of 1 per Hz: no SAR limit applies.
     path = _written(tmp_path, [(_pulse(180),), (pp.make_delay(49e-3),)] * 20)
-    assert ir.check(path, SYSTEM, limits=one_channel) == []
+    assert ir.check_limits(path, SYSTEM, limits=one_channel) == []
 
 
 def test_a_rotation_that_is_not_orthonormal_is_refused(diagonal):
     with pytest.raises(ValueError, match="not orthonormal"):
-        ir.check(diagonal, SYSTEM, rotation=np.diag([1.0, 1.0, 1.01]))
+        ir.check_limits(diagonal, SYSTEM, rotation=np.diag([1.0, 1.0, 1.01]))
 
 
 def _heard_on(axis, gain=1.0):
@@ -348,8 +347,8 @@ def _heard_on(axis, gain=1.0):
 
 def test_a_repetition_too_loud_on_the_physical_axis_it_plays_on_is_refused(train):
     limits = ir.CheckLimits(acoustic=_heard_on("y"))
-    assert ir.check(train, SYSTEM, limits=limits) == []
-    problems = ir.check(train, SYSTEM, rotation=QUARTER, limits=limits)
+    assert ir.check_limits(train, SYSTEM, limits=limits) == []
+    problems = ir.check_limits(train, SYSTEM, rotation=QUARTER, limits=limits)
     assert [p.split(" of ")[0] for p in problems] == [
         "A-weighted average sound pressure level"
     ]
@@ -358,7 +357,7 @@ def test_a_repetition_too_loud_on_the_physical_axis_it_plays_on_is_refused(train
 
 def test_the_levels_the_cache_carries_are_those_the_check_holds_to_its_limits(train):
     limits = ir.CheckLimits(acoustic=_heard_on("y"))
-    (carried,) = ir.spl_levels(train, SYSTEM, limits, rotation=QUARTER)
+    (carried,) = spl_levels(train, SYSTEM, limits, rotation=QUARTER)
     (sequence,) = (s for _, s in ir._checks._read(train))
     pp.TransformFOV(rotation=QUARTER).apply_to_sequence(sequence, in_place=True)
     _, checked = safety.check_spl(sequence, limits.acoustic, system=SYSTEM)
@@ -379,7 +378,7 @@ def test_an_acoustic_file_is_read_once_per_check_at_its_interval(tmp_path, train
     assert limits.acoustic_response().frequency_step == pytest.approx(
         1 / (4096 * 30e-6)
     )
-    assert ir.check(train, SYSTEM, limits=limits)
+    assert ir.check_limits(train, SYSTEM, limits=limits)
 
 
 def test_an_acoustic_file_without_its_interval_is_refused(tmp_path):
@@ -390,8 +389,8 @@ def test_an_acoustic_file_without_its_interval_is_refused(tmp_path):
 def test_levels_handed_to_the_check_are_held_to_its_limits_in_place_of_a_response(
     train,
 ):
-    levels = [ir.SplLevels(150.0, 80.0, (1, 2))]
-    assert ir.check(train, SYSTEM, spl_levels=levels) == [
+    levels = [SplLevels(150.0, 80.0, (1, 2))]
+    assert ir.check_limits(train, SYSTEM, spl_levels=levels) == [
         "peak sound pressure level of 150.0 dB over blocks 1-2 played without end "
         "exceeds 140 dB"
     ]
@@ -400,16 +399,16 @@ def test_levels_handed_to_the_check_are_held_to_its_limits_in_place_of_a_respons
 def test_readouts_closer_than_the_receiver_restarts_are_refused(tmp_path):
     adc = pp.make_adc(100, dwell=10e-6, system=SYSTEM)
     path = _written(tmp_path, [(adc,), (adc,)])
-    (problem,) = ir.check(path, SYSTEM, limits=ir.CheckLimits(adc_gap=16e-6))
+    (problem,) = ir.check_limits(path, SYSTEM, limits=ir.CheckLimits(adc_gap=16e-6))
     assert problem == "ADC gap of 0.0 us before block 2 is under 16 us (1 such gaps)"
     spaced = _written(tmp_path, [(adc,), (pp.make_delay(20e-6),), (adc,)])
-    assert ir.check(spaced, SYSTEM, limits=ir.CheckLimits(adc_gap=16e-6)) == []
+    assert ir.check_limits(spaced, SYSTEM, limits=ir.CheckLimits(adc_gap=16e-6)) == []
 
 
 def test_a_block_playing_an_rf_pulse_and_an_adc_is_refused(tmp_path):
     rf = pp.make_block_pulse(0.1, duration=200e-6, system=SYSTEM)
     adc = pp.make_adc(10, dwell=10e-6, delay=pp.calc_duration(rf), system=SYSTEM)
-    problems = ir.check(_written(tmp_path, [(rf, adc)]), SYSTEM)
+    problems = ir.check_limits(_written(tmp_path, [(rf, adc)]), SYSTEM)
     assert any(
         p == "RF pulse and ADC in one block, block 1 (1 such blocks)" for p in problems
     )
@@ -426,8 +425,10 @@ def test_an_rf_pulse_peaking_above_the_coil_s_b1_limit_is_refused(tmp_path):
         max_b1=25,
         b1_unit="uT",
     )
-    assert ir.check(path, limited) == ["peak B1 of 29.4 uT in block 1 exceeds 25.0 uT"]
-    assert ir.check(path, SYSTEM) == []
+    assert ir.check_limits(path, limited) == [
+        "peak B1 of 29.4 uT in block 1 exceeds 25.0 uT"
+    ]
+    assert ir.check_limits(path, SYSTEM) == []
 
 
 def test_an_arbitrary_gradient_longer_than_the_waveform_memory_is_refused(tmp_path):
@@ -435,17 +436,19 @@ def test_an_arbitrary_gradient_longer_than_the_waveform_memory_is_refused(tmp_pa
     grad = pp.make_arbitrary_grad("z", wave, first=0.0, last=0.0, system=SYSTEM)
     path = _written(tmp_path, [(grad,)])
     # 1000 samples on the 20 us raster: 20 ms.
-    assert ir.check(path, SYSTEM, limits=ir.CheckLimits(wave_memory=10e-3)) == [
+    assert ir.check_limits(path, SYSTEM, limits=ir.CheckLimits(wave_memory=10e-3)) == [
         "arbitrary gradient of 20 ms on z in block 1 exceeds 10 ms of memory"
     ]
-    assert ir.check(path, SYSTEM, limits=ir.CheckLimits(wave_memory=20e-3)) == []
+    assert ir.check_limits(path, SYSTEM, limits=ir.CheckLimits(wave_memory=20e-3)) == []
 
 
 def test_a_gradient_step_at_a_block_boundary_is_a_timing_problem(tmp_path):
     ramp = pp.make_extended_trapezoid(
         "x", times=[0.0, 500e-6, 1e-3], amplitudes=[0.0, 3e5, 3e5], system=SYSTEM
     )
-    (problem,) = ir.check(_written(tmp_path, [(ramp,), (pp.make_delay(1e-3),)]), SYSTEM)
+    (problem,) = ir.check_limits(
+        _written(tmp_path, [(ramp,), (pp.make_delay(1e-3),)]), SYSTEM
+    )
     assert re.fullmatch(
         r"timing: gx steps 7\.0 mT/m into block 2, \d+ > 150 T/m/s", problem
     )
@@ -456,5 +459,5 @@ def test_a_band_refusal_names_the_periods_that_clear_it(tmp_path):
     lobes = [(_mT("x", sign * 15, 100e-6, 300e-6),) for sign in (1, -1)]
     path = _written(tmp_path, lobes * 16 + [(pp.make_delay(0.1),)])
     band = safety.ForbiddenBand("x", 900.0, 1100.0, 0.0)
-    (problem,) = ir.check(path, SYSTEM, limits=ir.CheckLimits(bands=(band,)))
+    (problem,) = ir.check_limits(path, SYSTEM, limits=ir.CheckLimits(bands=(band,)))
     assert "below 0.91 ms or above 1.11 ms" in problem

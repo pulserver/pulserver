@@ -6,7 +6,8 @@ import pypulseqpp as pp
 import pytest
 from _synthetic import SAMPLES, add_readout
 
-from pulserver.mrd import ReadoutTable, SequenceDefinitions, _sequence, read_chain
+from pulserver.mrd import _sequence
+from pulserver.mrd._sequence import ReadoutTable, SequenceDefinitions, read_chain
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 SEQUENCES = sorted(path.name for path in FIXTURES.glob("*.seq"))

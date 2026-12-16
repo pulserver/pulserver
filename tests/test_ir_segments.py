@@ -8,6 +8,7 @@ import pytest
 from conftest import segments_off_their_instances
 
 from pulserver import ir
+from pulserver.ir._convert import played_time
 
 SYSTEM = pp.Opts(max_grad=30, grad_unit="mT/m", max_slew=120, slew_unit="T/m/s", B0=3.0)
 REPETITIONS = 6
@@ -42,7 +43,7 @@ def _played(tmp_path, seq):
     path = tmp_path / "scan.seq"
     seq.write(str(path))
     ir.convert(path, SYSTEM)
-    return ir.play(path, waveforms=True)
+    return ir.played_blocks(path, waveforms=True)
 
 
 def test_repetitions_that_play_different_pulses_each_play_their_own(tmp_path):
@@ -162,7 +163,7 @@ def test_shots_with_a_pulse_of_their_own_each_play_it(tmp_path):
             rtol=0,
             atol=1e-5 * np.abs(signal).max(),
         )
-    unit = ir.summary(tmp_path / "scan.seq", SYSTEM)["subsequences"][0]
+    unit = ir.segmentation(tmp_path / "scan.seq", SYSTEM)["subsequences"][0]
     assert unit["tr_size"] == seq.repetition()[0] == 2
 
 
@@ -322,7 +323,7 @@ def test_a_readout_ends_its_segment_at_the_last_join_at_rest_before_the_next_pul
     ).write(str(path))
     ir.convert(path, SYSTEM)
 
-    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+    segments = ir.segmentation(path, SYSTEM, cache_ext=".pseg")["segments"]
 
     assert [(s["start_block"], s["num_blocks"]) for s in segments] == [(0, 4)]
 
@@ -367,7 +368,7 @@ def _segment_spans(tmp_path, seq, **options):
     path = tmp_path / "scan.seq"
     seq.write(str(path))
     ir.convert(path, SYSTEM, **options)
-    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
+    segments = ir.segmentation(path, SYSTEM, cache_ext=".pseg")["segments"]
     return [(s["start_block"], s["num_blocks"]) for s in segments]
 
 
@@ -387,7 +388,7 @@ def test_contiguous_packed_sections_are_cut_exactly_where_one_ends_and_the_next_
     seq = _packed(_spoiled_repetition(), starts={0, 8}, ends={7, 4 * REPETITIONS - 1})
 
     spans = _segment_spans(tmp_path, seq)
-    played = ir.play(tmp_path / "scan.seq")["segment"]
+    played = ir.played_blocks(tmp_path / "scan.seq")["segment"]
 
     assert spans == [(0, 8), (8, 4 * REPETITIONS - 8)]
     assert played.tolist() == [0] * 8 + [1] * (4 * REPETITIONS - 8)
@@ -477,8 +478,8 @@ def test_a_pure_delay_after_a_packed_section_is_its_quiet_tail_unless_it_is_a_wa
     )
     path = _written(tmp_path, seq, timing=TIMING)
 
-    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
-    played = ir.played_time(path, SYSTEM, TIMING)
+    segments = ir.segmentation(path, SYSTEM, cache_ext=".pseg")["segments"]
+    played = played_time(path, SYSTEM, TIMING)
 
     assert [(s["start_block"], s["num_blocks"]) for s in segments] == spans
     assert played.extra == pytest.approx(0.0, abs=1e-9)
@@ -523,8 +524,8 @@ def test_a_repetition_closed_by_a_delay_longer_than_one_inside_it_ends_on_its_ow
     blocks = _closed(_with_delay(60))
     path = _written(tmp_path, _sequence(lambda index: blocks), timing=TIMING)
 
-    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
-    repetition = ir.play(path)["duration_us"][: len(blocks)].sum()
+    segments = ir.segmentation(path, SYSTEM, cache_ext=".pseg")["segments"]
+    repetition = ir.played_blocks(path)["duration_us"][: len(blocks)].sum()
 
     assert [s["num_blocks"] for s in segments] == [len(blocks)]
     assert segments[0]["duration_us"] == repetition
@@ -557,7 +558,7 @@ def test_a_pure_delay_between_pulses_is_defined_at_its_own_length_after_a_longer
         opened.add_block(seq.get_block(index))
     path = _written(tmp_path, opened)
 
-    delays = ir.play(path)["duration_us"][2 :: len(_with_delay(200))]
+    delays = ir.played_blocks(path)["duration_us"][2 :: len(_with_delay(200))]
 
     assert segments_off_their_instances(path) == []
     assert delays.tolist() == [200 + step_us * index for index in range(REPETITIONS)]

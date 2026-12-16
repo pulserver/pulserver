@@ -11,22 +11,19 @@ from _host import LIMITS, PLUGINS, value_block
 from pulserver import _plugins, ir
 from pulserver.design import (
     Evaluation,
+    Float,
     GradLayout,
     GradRepetition,
-    GradShape,
     Protocol,
     SequencePlugin,
-    TimeParam,
-    load_plugin,
+    load_sequence_plugin,
 )
-from pulserver.host import DesignStore, call
+from pulserver.design._grad import GradShape
+from pulserver.host import DesignStore, answer_design_call
 from pulserver.host._limits import design_system, split_limits
-from pulserver.protocol import (
-    TRPreset,
-    UIParam,
-    format_grad_layout,
-    parse_grad_layout,
-)
+from pulserver.ir._waves import gradient_stretch
+from pulserver.protocol import TRPreset, UIParam
+from pulserver.protocol._wire import format_grad_layout, parse_grad_layout
 
 SYSTEM = pp.Opts(
     max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s", B0=3.0
@@ -34,7 +31,7 @@ SYSTEM = pp.Opts(
 
 
 def _validate(values=None, limits=LIMITS, plugin="grad_train", **flags):
-    status, reply = call(
+    status, reply = answer_design_call(
         "validate",
         plugins=PLUGINS,
         plugin=plugin,
@@ -82,7 +79,7 @@ def test_the_gradient_layout_is_sent_only_when_asked():
 
 
 def test_the_gradient_block_follows_the_rf_block_and_precedes_the_display_block():
-    status, reply = call(
+    status, reply = answer_design_call(
         "validate",
         plugins=[_plugins.SEQUENCES],
         plugin="epi2d",
@@ -210,10 +207,15 @@ def test_an_inconsistent_layout_is_refused(repetition, error):
 class _Stated(SequencePlugin):
     """A plugin whose evaluation states the layout its class attribute holds."""
 
-    app = staticmethod(lambda system, tr=None: pp.Sequence(system))
     protocol = {
-        UIParam.TR: TimeParam(
-            "tr", range_min=1000, range_max=100000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: Float(
+            "tr",
+            default=TRPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=100.0,
+            presets={TRPreset.MINIMUM: None},
         )
     }
     stated = ()
@@ -280,7 +282,7 @@ def test_an_epi_layout_states_its_shots_over_the_tr_and_its_calibration_over_the
     values = {"nx": 32, "ny": 32, "bandwidth": 50e3}
     if name == "epi3d":
         values["nslices"] = 8
-    status, reply = call(
+    status, reply = answer_design_call(
         "validate",
         plugins=[_plugins.SEQUENCES],
         plugin=name,
@@ -326,7 +328,7 @@ def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
 ):
     """Each stated repetition plays the energy of both stretches of its file, and its corners."""
     limits = LIMITS
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
     values = {key: p.value for key, p in plugin.listing().items() if p.editable}
     # 64 lines: the calibration's region leaves line 0 out, so each of its
     # shots is one repetition.
@@ -352,7 +354,7 @@ def test_an_epi_layout_states_the_repetitions_the_stored_design_is_costed_on(
         shape = repetition.shape
         energy = _energy(1e6 * shape.time, shape.gradient)
         for kind in ("heaviest", "heaviest_repetition"):
-            stretch = ir.gradient_stretch(first, index, kind)
+            stretch = gradient_stretch(first, index, kind)
             costed = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])
             assert energy == pytest.approx(costed, rel=1e-3), (repetition.name, kind)
             assert abs(shape.time.size - len(stretch["time_us"])) <= 1
@@ -364,7 +366,7 @@ SHIPPED = sorted(path.stem for path in _plugins.SEQUENCES.glob("*.py"))
 
 @pytest.mark.parametrize("name", SHIPPED)
 def test_a_shipped_plugin_states_its_heaviest_repetition_over_its_tr(name):
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
     request = {key: p.value for key, p in plugin.listing().items() if p.editable}
 
     validation = plugin.validate(design_system(LIMITS), request)
@@ -404,7 +406,7 @@ def test_a_3d_epi_validated_after_generate_lowered_its_slew_rate_states_the_shot
     store = DesignStore(tmp_path / "store", "scan")
     plugins = [_plugins.SEQUENCES]
 
-    status, generated = call(
+    status, generated = answer_design_call(
         "generate",
         plugins=plugins,
         plugin="epi3d",
@@ -413,7 +415,7 @@ def test_a_3d_epi_validated_after_generate_lowered_its_slew_rate_states_the_shot
         store=store,
     )
     assert status == 0, generated
-    status, reply = call(
+    status, reply = answer_design_call(
         "validate",
         plugins=plugins,
         plugin="epi3d",
@@ -428,11 +430,10 @@ def test_a_3d_epi_validated_after_generate_lowered_its_slew_rate_states_the_shot
     assert manifest["design_max_slew_t_per_m_per_s"] < 150.0
     record = parse_grad_layout(reply)
     first = directory / "sequence.seq"
-    files = {"calibration": 0, "field_pair": 1, "main": len(ir.chain(first)) - 1}
+    # File 0 is the noise scan.
+    files = {"calibration": 1, "field_pair": 2, "main": len(ir.chain_files(first)) - 1}
     for repetition in record.repetitions:
-        stretch = ir.gradient_stretch(
-            first, files[repetition.name], "heaviest_repetition"
-        )
+        stretch = gradient_stretch(first, files[repetition.name], "heaviest_repetition")
         shape = record.shapes[repetition.shape]
         stated = _energy(shape.time_us, shape.gradient * repetition.amplitude_hz_per_m)
         played = _energy(stretch["time_us"], stretch["gradient_hz_per_m"])
@@ -443,7 +444,7 @@ def test_a_3d_epi_validated_after_generate_lowered_its_slew_rate_states_the_shot
 @pytest.mark.parametrize("scale", [1.0, 2.1])
 def test_a_3d_epi_states_every_repetition_at_a_longer_tr(scale):
     """A TR raised, as a scanner raises it, leaves every repetition in the layout."""
-    plugin = load_plugin(_plugins.SEQUENCES / "epi3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "epi3d.py")
     values = {key: p.value for key, p in plugin.listing().items() if p.editable}
     shortest = plugin.validate(design_system(LIMITS), values)
     tr = round(scale * shortest.values[UIParam.TR])

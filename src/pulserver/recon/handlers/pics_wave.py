@@ -8,8 +8,8 @@ from typing import Any
 
 import numpy as np
 
-from ...mrd._images import center_crop
-from .._buffers import ReconBuffer, ReconData
+from pulserver.recon import ReconBuffer, ReconData
+
 from ..plugin import ReconContext
 from .pics import (
     PicsRecon,
@@ -71,9 +71,10 @@ class WaveCaipi:
 
         shape, wave, maps, psf = self.wave_operands(data)
         readout = wave.shape[-1]
-        lines, readouts, samples = (
-            _sampled_readouts(data.data) if data.data.compact else (None,) * 3
-        )
+        if data.data.compact:
+            lines, readouts, samples = _sampled_readouts(data.data)
+        else:
+            lines, readouts, samples = (None,) * 3
         if samples is not None and readouts.all():
             del wave
             sampling = {"positions": torch.from_numpy(lines)}
@@ -92,11 +93,10 @@ class WaveCaipi:
             **sampling,
         )
         scaling = optim.data_scaling(measured, A=encoding)
-        solve = optim.FISTA(
-            priors.Wavelet(wavelet_axes(shape, (-1, -2, -3)), self.wavelet),
-            maxiter=self.iterations,
+        term = priors.Wavelet(wavelet_axes(shape, (-1, -2, -3)), self.wavelet)
+        image = scaling * optim.fista(
+            measured * (1.0 / scaling), encoding, term, maxiter=self.iterations
         )
-        image = scaling * solve(measured * (1.0 / scaling), encoding)
         return self._filtered(image.numpy())
 
     def wave_operands(
@@ -109,6 +109,7 @@ class WaveCaipi:
         ValueError
             As :meth:`wave_image`.
         """
+        import bartorch
         from bartorch import linop
 
         buffer, ref = data.data, data.ref
@@ -131,12 +132,16 @@ class WaveCaipi:
         k = _wave_trajectory(buffer, ref)
         scale, delay = linop.wave_calibrate(reference, wave, k, fov)
         psf = linop.wave_psf(k, shape, fov, scale=scale, delay=delay, centred=True)
-        maps = center_crop(nlinv_estimate(_complex(reference)), shape[-1:])
+        maps = nlinv_estimate(_complex(reference))
+        maps = bartorch.resize(maps, (*maps.shape[:-1], shape[-1]))
         return shape, wave, maps.contiguous(), _complex(psf.numpy())
 
 
 class PicsWaveRecon(WaveCaipi, PicsRecon):
     """Images of :class:`~pulserver.recon.handlers.pics.PicsRecon`, a wave-CAIPI volume's by :meth:`~WaveCaipi.wave_image`.
+
+    Everything is :class:`~pulserver.recon.handlers.pics.PicsRecon`'s but
+    ``unit_image``, which :class:`WaveCaipi` replaces for a wave-encoded unit.
 
     Parameters
     ----------
@@ -250,8 +255,7 @@ def wave_echoes(
     if per_echo:
         # The frames of a basis encoding follow the coils.
         data = data.transpose(0, 1).contiguous()
-    solve = optim.FISTA(term, maxiter=iterations)
-    image = solve(data, encoding)
+    image = optim.fista(data, encoding, term, maxiter=iterations)
     return image.mul_(scaling).to("cpu")
 
 
@@ -298,12 +302,12 @@ def _sampled(buffer: ReconBuffer, shape: tuple[int, ...]) -> np.ndarray:
 
 def _window(buffer: ReconBuffer) -> tuple[slice, slice]:
     """Return the ``(partition, phase_encode)`` window of a wave-CAIPI buffer on its grid."""
-    return tuple(
-        slice(buffer.origin.get(name, 0), buffer.origin.get(name, 0) + extent)
-        for name, extent in zip(
-            ("partition", "phase_encode"), buffer.mask.shape[:2], strict=True
-        )
-    )
+    windows = []
+    names = ("partition", "phase_encode")
+    for name, extent in zip(names, buffer.mask.shape[:2], strict=True):
+        start = buffer.origin.get(name, 0)
+        windows.append(slice(start, start + extent))
+    return tuple(windows)
 
 
 def _wave_trajectory(buffer: ReconBuffer, ref: ReconBuffer) -> np.ndarray:

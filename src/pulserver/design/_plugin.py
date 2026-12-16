@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
 import difflib
-import functools
 import importlib.util
 import inspect
 import logging
@@ -17,34 +17,30 @@ from typing import Any, ClassVar
 import numpy as np
 import pypulseqpp as pp
 
-from ..protocol import (
+from ..protocol import UIParam
+from ..protocol._keys import WIRE_NAMES, ProtocolKey, UserKey, UserNameKey
+from ..protocol._prescription import (
     FOV_OFFSET,
     FOV_ROTATION,
     PRESCRIPTION,
-    DesignPeriod,
-    Display,
-    InputMode,
-    Kind,
-    Parameter,
-    ProtocolKey,
-    UIParam,
-    Validation,
     prescribed_rotation,
 )
-from ..protocol._keys import WIRE_NAMES
+from ..protocol._schema import InputMode, Kind, Parameter
+from ..protocol._wire import DesignPeriod, Display, Validation
 from . import _costs
 from ._entries import (
-    AveragesParam,
-    Description,
     Entry,
-    FrequencyDirectionParam,
-    OptionParam,
+    Flag,
+    Float,
+    Int,
     Protocol,
-    _choice,
+    _binds,
+    _is_averages,
+    _option,
     _parameter,
+    is_option,
 )
 from ._grad import MAIN, GradLayout
-from ._options import Declared, OptionValue, declared_options, loading_options
 from ._rf import RfLayout
 
 _log = logging.getLogger("pulserver.design")
@@ -61,10 +57,29 @@ _FIRST_FILE = "sequence.seq"
 
 
 def design_period(system: pp.Opts, name: str) -> float | None:
-    """Return the period, in s, a scanner asked back for the :class:`DesignPeriod` named ``name``; ``None`` where it asked none.
+    """Return the period a scanner asked back for the :class:`DesignPeriod` named ``name``.
 
     The design limits carry it as ``design_period_<name>_us``; a plugin plays
     the subsequences of that period at no shorter a period.
+
+    Parameters
+    ----------
+    system : pypulseqpp.Opts
+        The design limits of the call.
+    name : str
+        The name of a period the plugin's evaluation states.
+
+    Returns
+    -------
+    float or None
+        The period in seconds; ``None`` where the scanner asked none.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import design_period
+    >>> design_period(pp.Opts(), "field_pair") is None
+    True
     """
     return getattr(system, "design_periods", {}).get(name)
 
@@ -73,59 +88,65 @@ def design_period(system: pp.Opts, name: str) -> float | None:
 class Evaluation:
     """The outcome of :meth:`SequencePlugin.evaluate` for a valid protocol.
 
+    The defaults of ``duration``, ``rf_layout``, ``grad_layout``, ``sequence``,
+    ``echo_spacing``, ``pixel_bandwidth``, ``frame_time`` and ``periods`` state
+    no estimate and are not invalid. ``sequence`` holds the repetitions or the
+    echo train with the largest gradients of the scan, such as the views at the
+    edges of k-space, so that what is read on it bounds what the scan plays.
+
     Attributes
     ----------
     protocol
         The protocol the console shows back, holding the values the design
         achieves, such as the shortest echo time.
     duration
-        Scan time in seconds. ``0.0`` states no estimate and is not invalid;
-        the reply then reports an unknown scan time.
+        Scan time in seconds; ``0.0`` reports an unknown scan time.
     info
         A note shown with the valid protocol. Whitespace, newlines included, is
         folded to single spaces on the wire.
     rf_layout
-        The RF one TR of the protocol plays, from which a scanner estimates the
-        RF of a protocol before it is designed. ``()`` or ``[]``, the default,
-        states no estimate and is not invalid. Every control of the layout must
-        be an entry of :attr:`SequencePlugin.protocol` whose value in
-        ``protocol`` is positive, or the protocol is invalid.
+        The RF one TR plays, from which a scanner estimates the RF of a
+        protocol before it is designed. ``()`` or ``[]``: no estimate.
     grad_layout
-        The gradients a scanner estimates the heating of a protocol from: per
-        subsequence it costs, the repetition of most gradient energy and the
-        period it repeats at. ``()`` or ``[]``, the default, states no estimate,
-        is not invalid, and leaves the gradient heating to the check of the
-        stored design. A period whose control is the TR must be the TR of
-        ``protocol``, an entry of :attr:`SequencePlugin.protocol`, or the
-        protocol is invalid.
+        Per subsequence, the repetition of most gradient energy and its period,
+        for the heating estimate. ``()`` or ``[]``: no estimate.
     sequence
-        A representative design of the protocol, such as the repetitions or
-        the echo train the evaluation designed, in the logical frame: the
-        ones whose gradients are the largest of the scan, such as the views
-        at the edges of k-space, so that what is read on it bounds what the
-        scan plays. The
-        design service checks nerve stimulation and slew rate on it before
-        the scan is designed, and lowers the slew rate the protocol is
-        designed under where they exceed their limits, so that the console
-        shows what will play. ``None``, the default, states none: the slew
-        rate is then lowered only when the generated design fails the check.
+        A representative design of the protocol in the logical frame, checked
+        for nerve stimulation and slew rate. ``None``: none stated.
     echo_spacing
-        The spacing of the echoes of the train the protocol plays, in
-        seconds, which a console shows; ``None``, the default, states none.
-        An EPI or FSE train states it; a gradient-echo train does not.
+        Spacing of the echoes of the train, in seconds, as an EPI or FSE train
+        states it. ``None``: none stated.
     pixel_bandwidth
-        The receive bandwidth across one pixel of the readout field of view,
-        in Hz: the sampling rate over the samples that span it. ``None``, the
-        default, leaves a console to divide the bandwidth by the readout
-        matrix, which only an oversampled readout needs to correct.
+        Receive bandwidth across one pixel of the readout field of view, in Hz.
+        ``None``: the console divides the bandwidth by the readout matrix.
     frame_time
-        The time one frame of a scan of several takes, in seconds: the volume
-        TR of a time series, the frame of a cine. ``None``, the default,
-        states none.
+        Time of one frame of a scan of several, in seconds: the volume TR of a
+        time series, the frame of a cine. ``None``: none stated.
     periods
         The periods of the design a scanner may lengthen
-        (:class:`DesignPeriod`), each at most once by name; ``()``, the
-        default, states none.
+        (:class:`DesignPeriod`), each at most once by name.
+
+    Notes
+    -----
+    - Every control of ``rf_layout`` must be an entry of
+      :attr:`SequencePlugin.protocol` whose value in ``protocol`` is positive,
+      and a ``grad_layout`` period whose control is the TR must be the TR of
+      ``protocol``, or the protocol is invalid.
+    - An empty ``grad_layout`` leaves the gradient heating to the check of the
+      stored design.
+    - The design service checks nerve stimulation and slew rate on ``sequence``
+      before the scan is designed and lowers the slew rate the protocol is
+      designed under where they exceed their limits, so that the console shows
+      what will play. Without ``sequence``, the slew rate is lowered only when
+      the generated design fails the check.
+
+    Examples
+    --------
+    >>> from pulserver.design import Evaluation, Protocol, Float
+    >>> from pulserver.protocol import UIParam
+    >>> protocol = Protocol({UIParam.TE: Float("te")}, {UIParam.TE: 0.008})
+    >>> Evaluation(protocol, duration=12.5, info="shortest TE").duration
+    12.5
     """
 
     protocol: Protocol
@@ -173,155 +194,249 @@ def _keyed_entries(name: str, entries: Mapping[str, Entry]) -> dict[ProtocolKey,
     return keyed
 
 
-def _option_entries(
-    name: str, keyed: Mapping[ProtocolKey, Entry], options: Mapping[str, Declared]
-) -> dict[ProtocolKey, Entry]:
-    """Return the name and value entries of each option, at its user entry.
+class OptionError(ValueError):
+    """An option a plugin is loaded with that it does not declare, or a value it does not take."""
+
+
+def _check_entries(name: str, keyed: Mapping[ProtocolKey, Entry]) -> None:
+    """Check the user entries and options of a protocol.
 
     Raises
     ------
     ValueError
-        If ``keyed`` holds another entry at the user entry of an option.
+        If a user entry is not a ``Float`` or ``Int`` with a ``description``, another
+        entry has one, or an option is not a user entry stating its default.
     """
-    listed: dict[ProtocolKey, Entry] = {}
-    for option in options.values():
-        entries = {
-            UIParam.user_name(option.user): Description(_option_label(option)),
-            UIParam.user_value(option.user): OptionParam(
-                option.name, option.choices, option.value
-            ),
-        }
-        for key, entry in entries.items():
-            if keyed.get(key, entry) != entry:
+    for key, entry in keyed.items():
+        description = getattr(entry, "description", None)
+        if isinstance(key, UserKey):
+            if not isinstance(entry, Float | Int) or not description:
                 raise ValueError(
-                    f"{name} declares {key}, which holds the option {option.name}"
+                    f"{name}: {key} is a user entry, a Float or Int with a description"
                 )
-        listed |= entries
-    return listed
+        elif description is not None:
+            raise ValueError(
+                f"{name}: {key} is not a user entry and has no description"
+            )
+        if (
+            _binds(entry) is not None
+            and entry.default is None
+            and getattr(entry, "automatic", None) is None
+        ):
+            raise ValueError(
+                f"{name}: {key} binds {entry.argument!r} and states no default"
+            )
+        if is_option(entry) and (not isinstance(key, UserKey) or entry.default is None):
+            raise ValueError(
+                f"{name}: the option {entry.argument} is a user entry stating its default"
+            )
 
 
-def _option_label(option: Declared) -> str:
-    """Return the console name of an option: its label and the code of each choice, as ``Refocusing: 0 constant, 1 optimized``."""
-    if option.choices == (False, True):
-        codes = ["0 off", "1 on"]
-    else:
-        codes = [
-            f"{index} {str(choice).replace('_', ' ')}"
-            for index, choice in enumerate(option.choices)
-        ]
-    return f"{option.label}: {', '.join(codes)}"
+def _name_key(key: UserKey) -> UserNameKey:
+    return UserNameKey[key.name]
 
 
 class SequencePlugin:
     """A sequence function bound to the entries of the scanner protocol.
 
-    A subclass sets :attr:`app` and, for the arguments the operator edits,
-    :attr:`protocol`; without ``protocol`` the sequence function plays its
-    defaults. Entries a request omits keep their initial values, the entry's
-    ``default`` or else the sequence function's. Times travel as integer
-    microseconds and other floats to six significant digits, the precision of a
-    float32 parameter, so a reply stored in scanner parameters and sent back
-    evaluates to itself.
-
-    :meth:`validate` evaluates a request with :meth:`evaluate`, and
-    :meth:`design` generates and writes it with :meth:`generate`. A subclass
-    overrides the hooks :meth:`evaluate` and :meth:`generate`, and does not
-    override :meth:`validate` or :meth:`design`.
+    A subclass states :attr:`protocol`, the entries the operator edits, and
+    implements :meth:`~pulserver.design.SequencePlugin.generate`, which calls the
+    sequence function. It may override the hooks
+    :meth:`~pulserver.design.SequencePlugin.evaluate` and ``generate``, and does
+    not override :meth:`~pulserver.design.SequencePlugin.validate` or
+    :meth:`~pulserver.design.SequencePlugin.design`. Entries a request omits keep
+    their ``default``.
 
     Attributes
     ----------
-    app : callable
-        The sequence function, ``app(system, **arguments)``. It takes the
-        scanner limits, a :class:`pypulseqpp.Opts`, and the keyword arguments
-        the entries of :attr:`protocol` bind, and returns a
-        :class:`pypulseqpp.Sequence` or a list of them, which is a chain: the
-        prescans first and the main sequence last. The defaults the listing
-        shows are those of its signature, so a :func:`functools.partial` is a
-        sequence function too. :meth:`generate` calls it, and so does an
-        :meth:`evaluate` that designs the sequence; the default
-        :meth:`evaluate` does not.
     protocol : mapping
-        The entries the operator edits, by key: the interpreter's parameter
-        names, which are the members of
-        :data:`~pulserver.protocol.ProtocolKey` that
-        :class:`~pulserver.protocol.UIParam` collects. A plain string naming an
-        entry is stored as its member. Empty by default. An entry that states
-        its ``default`` may bind a name the app does not take; it is then read
-        by the plugin's own :meth:`evaluate` and :meth:`generate`, which do
-        not pass it to the app. The options the plugin module declares with
-        :func:`~pulserver.design.option` are added, each an
-        :class:`OptionParam` at its user entry, named in the user entry's
-        name.
+        The entries the operator edits, by key: members of ``ProtocolKey``
+        that :class:`~pulserver.protocol.UIParam` collects. Empty by default.
+    options : dict
+        The value of each option the plugin was loaded with, by name.
     strict_limits : bool
-        Whether a design that exceeds a limit is refused as designed. By
-        default, ``False``, the design service lowers the slew rate a design
-        exceeding the nerve-stimulation or slew-rate limit is made under and
-        designs it again; a strict plugin's design is never adjusted, and each
-        file it writes sets the ``StrictLimits`` definition. A design whose
-        sequence sets ``StrictLimits`` itself is held strictly too.
+        Whether a design that exceeds a limit is refused as designed;
+        ``False`` by default.
+    enable_pmc : bool
+        Whether the sequence follows prospective motion correction: on a site
+        that follows head poses, it is designed for every rotation.
 
     Raises
     ------
     ValueError
         When a subclass is defined with a ``protocol`` key the interpreter does
         not know, which its parser would drop, with one of the prescription
-        entries, which pulserver applies itself, or with an entry at the user
-        entry of an option.
-    TypeError
-        When a subclass is defined with a class as ``app``.
+        entries, which pulserver applies itself, or with a user entry that is
+        not a ``Float`` or ``Int`` with a description, or with an entry that binds
+        an argument and states no ``default``.
+
+    Notes
+    -----
+    - ``validate`` evaluates a request with ``evaluate``; ``design`` generates and
+      writes it with ``generate``.
+    - Times travel as integer microseconds and other floats to six significant
+      digits, the precision of a float32 parameter, so a reply stored in scanner
+      parameters and sent back evaluates to itself.
+    - A plain string naming a ``protocol`` entry is stored as its member. An entry
+      that binds an argument states its ``default``. A user entry (``UserKey``) is
+      a :class:`~pulserver.design.Float` or
+      :class:`~pulserver.design.Int` with a ``description``, which the
+      console shows as its name. A ``Int`` with ``reload`` is an option:
+      :meth:`protocol_entries` receives its value and returns the entries the
+      plugin lists with it.
+    - By default the design service lowers the slew rate a design exceeding the
+      nerve-stimulation or slew-rate limit is made under and designs it again. A
+      strict plugin's design is never adjusted, and each file it writes sets the
+      ``StrictLimits`` definition; a design whose sequence sets ``StrictLimits``
+      itself is held strictly too.
+
+    Examples
+    --------
+    >>> import pypulseqpp as pp
+    >>> from pulserver.design import Evaluation, SequencePlugin, Float
+    >>> from pulserver.protocol import UIParam
+    >>> def app(system, te=8e-3):
+    ...     seq = pp.Sequence(system)
+    ...     seq.add_block(pp.make_delay(te))
+    ...     return seq
+    >>> class Plugin(SequencePlugin):
+    ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+    ...
+    ...     def evaluate(self, system, protocol):
+    ...         return Evaluation(protocol, app(system, **protocol.arguments).duration()[0])
+    ...
+    ...     def generate(self, system, protocol):
+    ...         return app(system, **protocol.arguments)
+    >>> reply = Plugin().validate(pp.Opts(), {UIParam.TE: 5000})
+    >>> reply.valid, reply.duration, reply.values[UIParam.TE]
+    (True, 0.005, 5000)
     """
 
-    app: ClassVar[Callable[..., Any]]
     protocol: ClassVar[Mapping[ProtocolKey, Entry]] = {}
     strict_limits: ClassVar[bool] = False
+    enable_pmc: ClassVar[bool] = False
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         declared = cls.__dict__
-        app = declared.get("app")
-        if inspect.isclass(app):
-            raise TypeError(
-                f"{cls.__name__} binds the class {app.__name__} as app; app is a "
-                "function returning a sequence or a list of them"
-            )
-        if inspect.isfunction(app) or isinstance(app, functools.partial):
-            cls.app = staticmethod(app)
-        module = sys.modules.get(cls.__module__)
-        options = declared_options(vars(module)) if module else {}
-        if "protocol" in declared:
-            entries = declared["protocol"]
-        elif options:
-            entries = cls.protocol
-        else:
+        if "protocol" not in declared:
             return
-        keyed = _keyed_entries(cls.__name__, entries)
-        keyed |= _option_entries(cls.__name__, keyed, options)
-        keyed.setdefault(UIParam.NEX, AveragesParam())
-        keyed.setdefault(UIParam.SWAP_PHASE_FREQ, FrequencyDirectionParam())
+        keyed = _keyed_entries(cls.__name__, declared["protocol"])
+        _check_entries(cls.__name__, keyed)
+        keyed.setdefault(UIParam.SWAP_PHASE_FREQ, Flag(default=True))
         cls.protocol = keyed
 
-    @property
-    def options(self) -> dict[str, OptionValue]:
-        """The plugin's options, by name, at the values it was loaded with."""
-        return {
-            entry.name: entry.value
-            for entry in self.protocol.values()
-            if isinstance(entry, OptionParam)
+    def __init__(self, options: Mapping[str, Any] | None = None) -> None:
+        declared = {
+            entry.argument: (key, entry)
+            for key, entry in type(self).protocol.items()
+            if is_option(entry)
         }
+        given = dict(options or {})
+        unknown = sorted(set(given) - set(declared))
+        if unknown:
+            raise OptionError(
+                f"{type(self).__name__} declares no option {', '.join(unknown)}"
+            )
+        self.options: dict[str, int] = {}
+        for name, (key, entry) in declared.items():
+            try:
+                self.options[name] = _option(key, entry, given.get(name, entry.default))
+            except ValueError as error:
+                raise OptionError(str(error)) from None
+        entries = self.protocol_entries(dict(self.options))
+        keyed = _keyed_entries(type(self).__name__, entries)
+        _check_entries(type(self).__name__, keyed)
+        swap = type(self).protocol.get(UIParam.SWAP_PHASE_FREQ)
+        if swap is not None:
+            keyed.setdefault(UIParam.SWAP_PHASE_FREQ, swap)
+        for name, (key, entry) in declared.items():
+            if not is_option(keyed.get(key)):
+                raise ValueError(
+                    f"{type(self).__name__}.protocol_entries drops the option {name}"
+                )
+            keyed[key] = dataclasses.replace(entry, default=self.options[name])
+        self.protocol = keyed
+
+    def protocol_entries(self, options: dict[str, int]) -> dict[ProtocolKey, Entry]:  # noqa: ARG002 -- the signature of the hook a subclass overrides
+        """Return the entries the plugin lists with the given options.
+
+        The hook a subclass overrides when an option adds, removes or changes
+        entries. The default returns :attr:`protocol`. The entries it returns
+        keep every option of :attr:`protocol`.
+
+        Parameters
+        ----------
+        options : dict
+            The value of each option, by name.
+
+        Returns
+        -------
+        dict
+            Entry by protocol key.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, Int
+        >>> from pulserver.protocol import UserKey
+        >>> def app(system, n_extra=0):
+        ...     return pp.Sequence(system)
+        >>> class Plugin(SequencePlugin):
+        ...     protocol = {
+        ...         UserKey.USER40: Int("extra", range_max=1, default=0, reload=True, description="Extra delays (0 off, 1 on)"),
+        ...     }
+        ...
+        ...     def protocol_entries(self, options):
+        ...         entries = dict(self.protocol)
+        ...         if options["extra"]:
+        ...             entries[UserKey.USER12] = Int("n_extra", default=0, range_max=8, description="Extra delays")
+        ...         return entries
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
+        >>> UserKey.USER12 in Plugin().protocol, UserKey.USER12 in Plugin({"extra": 1}).protocol
+        (False, True)
+        """
+        return dict(self.protocol)
 
     def listing(self) -> dict[ProtocolKey, Parameter]:
-        """Return the protocol with its schema, at the sequence function's defaults.
+        """Return the protocol with its schema, at the entries' defaults.
 
-        An argument defaulting to ``None`` shows the preset that requests
-        ``None``. The ``PRESCRIPTION`` entries of :mod:`pulserver.protocol`
+        The ``PRESCRIPTION`` entries of ``pulserver.protocol``
         follow the declared ones, not editable in the UI: the offset at zero
         (mm), the rotation at the identity.
+
+        Returns
+        -------
+        dict
+            ``pulserver.protocol.Parameter`` by key, in the order the
+            interpreter lists them.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, Float
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> listing = plugin.listing()
+        >>> listing[UIParam.TE].value, listing[UIParam.TE].unit
+        (8000, 'us')
         """
-        defaults = self._defaults()
-        listing = {
-            key: _parameter(key, entry, defaults)
-            for key, entry in self.protocol.items()
-        }
+        listing = {}
+        for key, entry in self.protocol.items():
+            if isinstance(key, UserKey):
+                listing[_name_key(key)] = Parameter(Kind.DESCRIPTION, entry.description)
+            listing[key] = _parameter(key, entry)
         for key in FOV_OFFSET:
             listing[key] = Parameter(
                 Kind.FLOAT,
@@ -344,16 +459,9 @@ class SequencePlugin:
         The hook a subclass overrides to check a protocol and to state what the
         console shows with it. Returning ``None`` is returning
         ``Evaluation(protocol)``. An exception makes the protocol invalid, as
-        :meth:`validate` describes.
-
-        The default accepts the protocol unchanged with no scan time estimate,
-        and does not call the sequence function.
-
-        A console waits for each evaluation, so an override is a simplified
-        design: it states the scan time exactly, an upper bound of the RF
-        and a repetition whose gradients stand for the scan's, and leaves to
-        :meth:`generate` what takes a solve, an optimization or the whole
-        scan.
+        :meth:`~pulserver.design.SequencePlugin.validate` describes. The default
+        accepts the protocol unchanged with no scan time estimate, and does not call
+        the sequence function.
 
         Parameters
         ----------
@@ -366,16 +474,44 @@ class SequencePlugin:
         -------
         Evaluation or None
             The protocol to show back, the scan time and a note.
+
+        Notes
+        -----
+        - A console waits for each evaluation, so an override is a simplified design:
+          it states the scan time exactly, an upper bound of the RF and a repetition
+          whose gradients stand for the scan's, and leaves to
+          :meth:`~pulserver.design.SequencePlugin.generate` what takes a solve, an
+          optimization or the whole scan.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, Float
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> from pulserver.design import Protocol
+        >>> protocol = Protocol.from_wire(plugin.protocol, {UIParam.TE: 5000}, system)
+        >>> plugin.evaluate(system, protocol).protocol is protocol
+        True
         """
         return Evaluation(protocol)
 
     def generate(
         self, system: pp.Opts, protocol: Protocol
     ) -> pp.Sequence | list[pp.Sequence]:
-        """Return what :meth:`design` writes for a protocol.
+        """Return what :meth:`~pulserver.design.SequencePlugin.design` writes for a protocol.
 
-        The hook a subclass overrides to build the sequence. The default
-        returns ``app(system, **protocol.arguments)``.
+        The hook a subclass implements to build the sequence, typically one
+        call of a sequence function with ``protocol.arguments``.
 
         Parameters
         ----------
@@ -389,8 +525,28 @@ class SequencePlugin:
         pypulseqpp.Sequence or list of pypulseqpp.Sequence
             A sequence, or a chain of them, prescans first and the main
             sequence last.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, Float
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> from pulserver.design import Protocol
+        >>> protocol = Protocol.from_wire(plugin.protocol, {UIParam.TE: 5000}, system)
+        >>> plugin.generate(system, protocol).duration()[0]
+        0.005
         """
-        return self.app(system, **protocol.arguments)
+        raise NotImplementedError(f"{type(self).__name__} implements generate()")
 
     def validate(
         self,
@@ -401,30 +557,26 @@ class SequencePlugin:
         """Return the validation of a request, as the wire carries it.
 
         The request is in wire values, completed with the initial values of the
-        entries it omits. It is converted to a :class:`Protocol`, its
-        prescription rotation is checked to be orthonormal, and :meth:`evaluate`
-        runs; nothing is generated. This is the one boundary between a request
-        and the code of a plugin.
+        entries it omits. It is converted to a :class:`Protocol`, its prescription
+        rotation is checked to be orthonormal, and
+        :meth:`~pulserver.design.SequencePlugin.evaluate` runs; nothing is generated.
+        ``exam``, the directory of the current exam's cache, is passed to ``evaluate``
+        as its ``exam`` argument where it takes one, and read with :func:`load_exam`.
 
-        A valid reply carries the evaluated protocol, the duration of the
-        evaluation times the protocol's averages (``nex``), ``None`` where it
-        is ``0.0``, its note, its RF layout,
-        ``None`` where it states none or plays no RF, and its gradient
-        layout, ``None`` where it states none. An exception raised by
-        any of these steps makes the reply invalid, carrying the request, and
-        is logged with its traceback. A control of the RF layout that is not an
-        entry of :attr:`protocol`, or whose value in the evaluated protocol is
-        not positive, is a ``ValueError`` naming it, and so is a period of the
-        gradient layout that follows a TR :attr:`protocol` does not declare or
-        is not the evaluated TR. ``ValueError`` and
-        ``AssertionError``, which pypulseqpp and PyPulseq raise for a protocol
-        they cannot realize, are logged at WARNING and the message is the
-        reply's ``info``. Any other exception is logged at ERROR, and the
-        ``info`` is ``"<ExceptionType> in <Plugin>.evaluate"``.
+        Parameters
+        ----------
+        system : pypulseqpp.Opts
+            The scanner limits the sequence is designed under.
+        request : Mapping[``ProtocolKey``, Any]
+            Wire values by key; keys it omits keep their initial values.
+        exam : Path or str, default=None
+            Directory of the current exam's cache.
 
-        ``exam``, the directory of the current exam's cache, is passed to
-        :meth:`evaluate` as its ``exam`` argument where it takes one, and read
-        with :func:`load_exam`.
+        Returns
+        -------
+        ``Validation``
+            The evaluated protocol in wire values, scan time, note and
+            layouts where valid; the request and the reason where not.
 
         Raises
         ------
@@ -432,6 +584,42 @@ class SequencePlugin:
             If the declared entries are inconsistent with the sequence function, as
             :meth:`listing` reports; this is a defect of the plugin and not of
             the request.
+
+        Notes
+        -----
+        - A valid reply carries the evaluated protocol, the duration of the evaluation
+          times the protocol's averages (``nex``), ``None`` where it is ``0.0``, its
+          note, its RF layout, ``None`` where it states none or plays no RF, and its
+          gradient layout, ``None`` where it states none.
+        - An exception raised by any of these steps makes the reply invalid, carrying
+          the request, and is logged with its traceback.
+        - A control of the RF layout that is not an entry of :attr:`protocol`, or whose
+          value in the evaluated protocol is not positive, is a ``ValueError`` naming
+          it, and so is a period of the gradient layout that follows a TR
+          :attr:`protocol` does not declare or is not the evaluated TR.
+        - ``ValueError`` and ``AssertionError``, which pypulseqpp and PyPulseq raise
+          for a protocol they cannot realize, are logged at WARNING and the message is
+          the reply's ``info``. Any other exception is logged at ERROR, and the
+          ``info`` is ``"<ExceptionType> in <Plugin>.evaluate"``.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, Float
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> reply = plugin.validate(system, {UIParam.TE: 5000})
+        >>> reply.valid, reply.values[UIParam.TE]
+        (True, 5000)
         """
         return self._validated(system, request, exam)[0]
 
@@ -444,30 +632,28 @@ class SequencePlugin:
     ) -> tuple[Validation, list[str]]:
         """Write the sequence of a request into ``directory`` as signed binary Pulseq.
 
-        The request is evaluated as in :meth:`validate`, :meth:`generate`
-        builds the sequence of the requested protocol, and each sequence is
-        written into ``directory``, which must exist. The request is designed
-        as it stands: a request that evaluates to other values is designed
-        from the values it was given, so a design that is a function of the
-        evaluated protocol is made from ``validate(...).values``.
+        The request is evaluated as in :meth:`~pulserver.design.SequencePlugin.validate`,
+        :meth:`~pulserver.design.SequencePlugin.generate` builds the sequence of the
+        requested protocol, and each sequence is written into ``directory``, which
+        must exist. The request is designed as it stands, so a design that is a
+        function of the evaluated protocol is made from ``validate(...).values``.
+        ``exam`` is passed to ``evaluate`` and ``generate`` as ``validate`` passes it.
 
-        The main sequence, the last of a chain, is played as many times as
-        the protocol's averages (``nex``) ask, written into its block table
-        after it is deduplicated (:meth:`pypulseqpp.Sequence.expand_repeats`),
-        each repetition past the first numbered by ``AVG``; one average writes
-        it as designed.
-
-        The first file is ``sequence.seq``. Each later file of a chain is
-        ``sequence_prescan<n>.seq``, ``n`` counting from 2, or
-        ``sequence_main.seq`` for the last, and each file names the next as its
-        ``NextSequence`` definition, so the chain is one scan. ``exam`` is
-        passed to :meth:`evaluate` and :meth:`generate` as :meth:`validate`
-        passes it.
+        Parameters
+        ----------
+        system : pypulseqpp.Opts
+            The scanner limits the sequence is designed under.
+        request : Mapping[``ProtocolKey``, Any]
+            Wire values by key, as :meth:`~pulserver.design.SequencePlugin.validate` takes them.
+        directory : Path or str
+            Existing directory the files are written into.
+        exam : Path or str, default=None
+            Directory of the current exam's cache.
 
         Returns
         -------
-        Validation
-            As :meth:`validate` returns it.
+        ``Validation``
+            As :meth:`~pulserver.design.SequencePlugin.validate` returns it.
         list of str
             Written paths in play order, prescans first; empty for an invalid
             request, for which nothing is written.
@@ -475,7 +661,40 @@ class SequencePlugin:
         Raises
         ------
         TypeError
-            If ``app`` returns neither a sequence nor a list of them.
+            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of them.
+
+        Notes
+        -----
+        - The main sequence, the last of a chain, is played as many times as the
+          protocol's averages (``nex``) ask, written into its block table after it is
+          deduplicated (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition
+          past the first numbered by ``AVG``; one average writes it as designed.
+        - The first file is ``sequence.seq``. Each later file of a chain is
+          ``sequence_prescan<n>.seq``, ``n`` counting from 2, or ``sequence_main.seq``
+          for the last, and each file names the next as its ``NextSequence``
+          definition, so the chain is one scan.
+
+        Examples
+        --------
+        >>> import pypulseqpp as pp
+        >>> from pulserver.design import SequencePlugin, Float
+        >>> from pulserver.protocol import UIParam
+        >>> def app(system, te=8e-3):
+        ...     seq = pp.Sequence(system)
+        ...     seq.add_block(pp.make_delay(te))
+        ...     return seq
+        >>> class Plugin(SequencePlugin):
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...
+        ...     def generate(self, system, protocol):
+        ...         return app(system, **protocol.arguments)
+        >>> plugin, system = Plugin(), pp.Opts()
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as directory:
+        ...     reply, paths = plugin.design(system, {UIParam.TE: 5000}, directory)
+        ...     written = [os.path.basename(path) for path in paths]
+        >>> reply.valid, written
+        (True, ['sequence.seq'])
         """
         validation, paths, _ = self._design(system, request, directory, exam)
         return validation, paths
@@ -488,7 +707,7 @@ class SequencePlugin:
         exam: Path | str | None = None,
         definitions: Mapping[str, Any] | None = None,
     ) -> tuple[Validation, list[str], list[tuple[Path, pp.Sequence]]]:
-        """Return what :meth:`design` returns, with each written path and its sequence as written.
+        """Return what :meth:`~pulserver.design.SequencePlugin.design` returns, with each written path and its sequence as written.
 
         Each file also sets ``definitions``, where given.
         """
@@ -505,19 +724,9 @@ class SequencePlugin:
         chain = [built] if isinstance(built, pp.Sequence) else built
         return validation, paths, list(zip(map(Path, paths), chain, strict=True))
 
-    def _defaults(self) -> dict[str, Any]:
-        """Return the default of each argument of the sequence function, ``inspect.Parameter.empty`` for none."""
-        # The first parameter is the scanner limits.
-        arguments = list(inspect.signature(self.app).parameters.values())[1:]
-        return {
-            argument.name: argument.default
-            for argument in arguments
-            if argument.kind not in (argument.VAR_POSITIONAL, argument.VAR_KEYWORD)
-        }
-
     @property
     def reads_exam(self) -> bool:
-        """Whether :meth:`evaluate` or :meth:`generate` takes ``exam``."""
+        """Whether :meth:`~pulserver.design.SequencePlugin.evaluate` or :meth:`~pulserver.design.SequencePlugin.generate` takes ``exam``."""
         return any(_takes_exam(hook) for hook in (self.evaluate, self.generate))
 
     def _validated(
@@ -585,7 +794,7 @@ class SequencePlugin:
 
 def requested_options(
     protocol: Mapping[ProtocolKey, Entry], values: Mapping[ProtocolKey, Any]
-) -> dict[str, OptionValue]:
+) -> dict[str, int]:
     """Return the options wire values state at the option entries of ``protocol``, by name.
 
     An option entry ``values`` does not hold is left out. ``protocol`` is
@@ -595,12 +804,12 @@ def requested_options(
     Raises
     ------
     ValueError
-        If a value is not the index of one of the option's choices.
+        If a value is not a whole number within the option's range.
     """
     found = {}
     for key, entry in protocol.items():
-        if isinstance(entry, OptionParam) and key in values:
-            found[entry.name] = _choice(key, entry, values[key])
+        if is_option(entry) and key in values:
+            found[entry.argument] = _option(key, entry, values[key])
     return found
 
 
@@ -627,6 +836,24 @@ def load_exam(exam: Path | str) -> MutableMapping[Hashable, Any]:
     :class:`~pulserver.recon.ExamCache` over ``exam``. A key no
     reconstruction stored raises ``KeyError``. The values are those of the
     series that measured them, on their own grid.
+
+    Parameters
+    ----------
+    exam : Path or str
+        Directory of the exam's cache.
+
+    Returns
+    -------
+    MutableMapping
+        The cache; reads and writes go to ``exam``.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.design import load_exam
+    >>> with tempfile.TemporaryDirectory() as directory:
+    ...     "b0_map" in load_exam(directory)
+    False
     """
     from ..recon import ExamCache
 
@@ -714,11 +941,11 @@ def _stated_grad_layout(
 
 
 def _averages(entries: Mapping[ProtocolKey, Entry], protocol: Protocol) -> int:
-    """Return how many times the design plays its main sequence: the averages of an :class:`AveragesParam`, else 1.
+    """Return how many times the design plays its main sequence: NEX where it binds no argument, else 1.
 
     A plugin that binds NEX to an argument of its own plays its averages itself.
     """
-    if not isinstance(entries.get(UIParam.NEX), AveragesParam):
+    if not _is_averages(UIParam.NEX, entries.get(UIParam.NEX)):
         return 1
     return int(protocol[UIParam.NEX])
 
@@ -742,7 +969,7 @@ def _write(
         or not all(isinstance(seq, pp.Sequence) for seq in chain)
     ):
         raise TypeError(
-            "the app returned neither a Sequence nor a list of Sequences: "
+            "generate() returned neither a Sequence nor a list of Sequences: "
             f"{type(built).__name__}"
         )
     later = [f"prescan{n}" for n in range(2, len(chain))] + ["main"]
@@ -761,22 +988,53 @@ def _write(
     return [str(path) for path in paths]
 
 
-def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> SequencePlugin:
+def load_sequence_plugin(
+    path: Path, options: Mapping[str, Any] | None = None
+) -> SequencePlugin:
     """Import a plugin file and instantiate the one SequencePlugin it defines.
 
     The module is registered as ``pulserver_plugin_<file stem>``; loading
-    another file with the same stem replaces it. ``options`` are the values the
-    plugin's :func:`~pulserver.design.option` calls return in place of their
-    defaults, by option name; the module is executed again for each load, so
-    each combination of options is a plugin of its own.
+    another file with the same stem replaces it. The plugin is instantiated at
+    ``options``, its option values by name (``SequencePlugin.options``),
+    the defaults of its options for those left out.
+
+    Parameters
+    ----------
+    path : Path
+        The plugin file.
+    options : Mapping[str, int], default=None
+        Option values by name.
+
+    Returns
+    -------
+    SequencePlugin
+        An instance of the plugin class the file defines.
 
     Raises
     ------
     ValueError
-        If the file defines no SequencePlugin subclass, or more than one.
-    OptionError
-        If ``options`` names an option the plugin does not declare, or gives
+        If the file defines no SequencePlugin subclass, or more than one; or
+        if ``options`` names an option the plugin does not declare, or gives
         one a value it does not take.
+
+    Examples
+    --------
+    >>> import pathlib, tempfile
+    >>> from pulserver.design import load_sequence_plugin
+    >>> source = '''
+    ... import pypulseqpp as pp
+    ... from pulserver.design import SequencePlugin
+    ...
+    ... class Empty(SequencePlugin):
+    ...     def generate(self, system, protocol):
+    ...         return pp.Sequence(system)
+    ... '''
+    >>> with tempfile.TemporaryDirectory() as directory:
+    ...     file = pathlib.Path(directory) / "empty.py"
+    ...     _ = file.write_text(source)
+    ...     plugin = load_sequence_plugin(file)
+    >>> type(plugin).__name__
+    'Empty'
     """
     path = Path(path)
     from .._site_packages import requirements
@@ -786,8 +1044,7 @@ def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> Sequenc
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
-    with loading_options(options or {}):
-        spec.loader.exec_module(module)
+    spec.loader.exec_module(module)
     found = [
         obj
         for obj in vars(module).values()
@@ -799,4 +1056,4 @@ def load_plugin(path: Path, options: Mapping[str, Any] | None = None) -> Sequenc
         raise ValueError(
             f"{path} defines {len(found)} SequencePlugin subclasses; a plugin defines one"
         )
-    return found[0]()
+    return found[0](options)

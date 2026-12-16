@@ -1,4 +1,4 @@
-"""Run the examples of the user guide, hold every public name to an API page, keep the sidebar in the family's order, explanations to their TL;DR and the examples page to its course and Tours."""
+"""Run the examples of the user guide and the course lessons, hold every public name to an API page, keep the sidebar in the family's order, explanations to their layout and the examples page to its course and Tours."""
 
 import doctest
 import importlib
@@ -48,16 +48,55 @@ def test_the_sidebar_lists_the_six_sections_in_order():
 
 @pytest.mark.parametrize("page", GUIDE_PAGES, ids=lambda page: page.name)
 def test_every_user_guide_example_runs(page):
-    results = doctest.testfile(
-        str(page), module_relative=False, optionflags=doctest.ELLIPSIS
-    )
-    assert results.failed == 0
+    # A closing code fence ends an example's expected output.
+    text = re.sub(r"^```\s*$", "", page.read_text(encoding="utf-8"), flags=re.M)
+    test = doctest.DocTestParser().get_doctest(text, {}, page.stem, str(page), 0)
+    runner = doctest.DocTestRunner(optionflags=doctest.ELLIPSIS)
+    runner.run(test)
+    assert runner.summarize(verbose=False).failed == 0
+
+
+LESSONS = sorted((DOCS.parent / "gallery" / "01-course").glob("[0-9]*.py"))
+
+
+def _lesson_examples(lesson):
+    """The ``pycon`` blocks of a lesson's text cells, as one doctest source."""
+    lines = [
+        line[2:] if line.startswith("# ") else line.lstrip("#")
+        for line in lesson.read_text().splitlines()
+        if line.startswith("#")
+    ]
+    blocks, current = [], None
+    for line in lines:
+        if line.strip() == ".. code-block:: pycon":
+            current = []
+            blocks.append(current)
+        elif current is not None and (line.startswith("   ") or not line.strip()):
+            current.append(line[3:])
+        else:
+            current = None
+    return "\n".join("\n".join(block) for block in blocks)
+
+
+def test_every_course_lesson_example_runs():
+    """The ``pycon`` blocks of the lessons run in order, sharing one namespace."""
+    runner = doctest.DocTestRunner(optionflags=doctest.ELLIPSIS)
+    namespace = {}
+    for lesson in LESSONS:
+        source = _lesson_examples(lesson)
+        test = doctest.DocTestParser().get_doctest(
+            source, namespace, lesson.name, str(lesson), 0
+        )
+        runner.run(test, clear_globs=False)
+        namespace.update(test.globs)
+    assert runner.summarize(verbose=False).failed == 0
 
 
 @pytest.mark.parametrize("name", SUBPACKAGES)
-def test_every_public_name_is_listed_on_its_api_page(name):
+def test_every_public_name_is_listed_on_an_api_page(name):
     module = importlib.import_module(f"pulserver.{name}")
-    page = (DOCS / "api" / f"{name}.md").read_text()
+    # An object an interpreter calls is listed on a Service internals page.
+    page = "\n".join(p.read_text() for p in (DOCS / "api").glob("*.md"))
     listed = set(
         re.findall(rf"^\| {{obj}}`~pulserver\.{name}\.(\w+)`", page, flags=re.MULTILINE)
     )
@@ -87,16 +126,37 @@ def test_every_gallery_section_is_built():
 EXPLANATIONS = sorted(
     p for p in (DOCS / "explanations").glob("*.md") if p.name != "index.md"
 )
+COVERAGE = DOCS / "developer-guide" / "internals" / "test-coverage.md"
 TLDR = "```{admonition} TL;DR\n:class: tldr\n"
 
 
 @pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
-def test_an_explanation_of_several_sections_opens_with_a_tldr(page):
+def test_an_explanation_opens_with_a_tldr_and_has_no_capabilities_or_second_person(
+    page,
+):
     text = page.read_text()
-    if text.count("\n## ") < 2:
-        return
-    body = text.split("\n", 1)[1].lstrip("\n")
-    assert body.startswith(TLDR), f"{page.name} does not open with a TL;DR"
+    title, rest = text.split("\n", 1)
+    assert title.startswith("# ")
+    assert rest.lstrip("\n").startswith(TLDR)
+    assert text.count("TL;DR") == 1
+    assert "\n## Capabilities" not in text
+    assert not re.search(r"\byou(r|rs)?\b", text, flags=re.I), "uses the second person"
+
+
+@pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
+def test_an_explanation_ends_with_one_note_and_one_tip(page):
+    text = page.read_text()
+    assert text.count("```{note}") == 1
+    assert text.count("```{tip}") == 1
+
+
+GALLERY_SCRIPTS = sorted(GALLERY.glob("*/[0-9]*.py"))
+
+
+@pytest.mark.parametrize("script", GALLERY_SCRIPTS, ids=lambda script: script.stem)
+def test_a_gallery_script_states_its_learning_objectives_in_its_opening(script):
+    opening = script.read_text().split('"""', 2)[1]
+    assert "**Learning objectives**\n\n- " in opening
 
 
 def test_no_landing_page_carries_a_tldr():
@@ -123,3 +183,58 @@ def test_the_examples_page_lists_the_course_then_the_tours_in_order(heading, dir
     assert pages
     positions = [table.index(f"{{doc}}`{page}`") for page in pages]
     assert positions == sorted(positions)
+
+
+TESTS = Path(__file__).resolve().parent
+_CITED_TEST = re.compile(
+    r"\*(?P<name>[^*`]+)\*|\((?P<files>`[\w/]+\.py`(?:, `[\w/]+\.py`)*)\)"
+)
+
+
+def _cited_tests(page):
+    """Pairs of (test name, test files) from the Tests of a page's capabilities.
+
+    A name takes the files of the parenthesis that follows it; a name with
+    none is looked up in every test file.
+    """
+    pairs = []
+    for line in page.read_text().splitlines():
+        tests = re.search(r"\bTests?: (.*)", line)
+        if not tests:
+            continue
+        waiting = []
+        for token in _CITED_TEST.finditer(tests.group(1)):
+            if token["name"]:
+                waiting.append(token["name"])
+                continue
+            files = re.findall(r"`([\w/]+\.py)`", token["files"])
+            pairs += [(name, files) for name in waiting]
+            waiting = []
+        pairs += [(name, []) for name in waiting]
+    return pairs
+
+
+def _squash(text):
+    """The letters and digits of a title or test name, lower case."""
+    return re.sub(r"[\W_]+", "", text.lower())
+
+
+@pytest.mark.parametrize("page", [*EXPLANATIONS, COVERAGE], ids=lambda page: page.stem)
+def test_every_test_an_explanation_cites_exists(page):
+    defined = {
+        path: {
+            _squash(name)
+            for name in re.findall(r"^def (test_\w+)\(", path.read_text(), re.M)
+        }
+        for path in TESTS.rglob("*.py")
+    }
+    missing = []
+    for name, files in _cited_tests(page):
+        cited = {Path(file).name for file in files}
+        if not any(
+            _squash("test_" + name) in names
+            for path, names in defined.items()
+            if not cited or path.name in cited
+        ):
+            missing.append(f"{name} ({', '.join(files) or 'any test file'})")
+    assert not missing, f"{page.name} cites tests that do not exist: {missing}"

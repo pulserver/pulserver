@@ -7,6 +7,7 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver import ir
+from pulserver.ir._convert import Format, Quantity
 
 SYSTEM = pp.Opts(B0=3.0)
 
@@ -51,17 +52,17 @@ def test_a_cache_states_a_float_in_si_by_default(tmp_path):
 def test_a_stated_format_and_step_reach_the_cache(tmp_path):
     """The profile is what a reader establishes the cache was built for."""
     profile = ir.VendorProfile(
-        grad_sample=ir.Quantity(ir.Format.INT16, FULL_SCALE),
-        rf_phase=ir.Quantity(ir.Format.INT32, 0.125),
+        grad_sample=Quantity(Format.INT16, FULL_SCALE),
+        rf_phase=Quantity(Format.INT32, 0.125),
     )
     cache = written(tmp_path, profile=profile)
     words, floats = pairs_in(cache)
     found = [
         at
         for at in range(len(words) - 2 * _QUANTITIES)
-        if words[at] == int(ir.Format.INT16)
+        if words[at] == int(Format.INT16)
         and floats[at + 1] == pytest.approx(FULL_SCALE)
-        and words[at + 8] == int(ir.Format.INT32)
+        and words[at + 8] == int(Format.INT32)
         and floats[at + 9] == pytest.approx(0.125)
     ]
     assert found, "the formats and steps the profile stated are not in the cache"
@@ -73,5 +74,5 @@ def test_a_profile_is_six_quantities_of_two_values(tmp_path):
 
 
 def test_a_quantity_stored_as_a_float_needs_no_step():
-    assert ir.Quantity().format is ir.Format.FLOAT32
-    assert ir.Quantity().step == 0.0
+    assert Quantity().format is Format.FLOAT32
+    assert Quantity().step == 0.0

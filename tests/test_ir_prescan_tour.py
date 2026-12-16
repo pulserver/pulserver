@@ -7,7 +7,9 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver import ir
-from pulserver.ir import Prescan, WaveBudget
+from pulserver.ir import WaveBudget
+from pulserver.ir._calibration import receive_calibration_sequence
+from pulserver.ir._playout import Prescan, channel_drives, receive_calibration
 
 SYSTEM = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
 
@@ -26,7 +28,7 @@ def _converted(tmp_path, seq):
     seq.write(str(path))
     read = pp.io.read(str(path))
     designed = [(path, read)]
-    generated = ir.receive_calibration_sequence([read], SYSTEM)
+    generated = receive_calibration_sequence([read], SYSTEM)
     if generated is not None:
         designed.append((tmp_path / "prescan_calibration.seq", generated))
     ir.convert(path, SYSTEM, designed=designed)
@@ -48,7 +50,7 @@ def _alike(count=5):
 
 
 def _prescan(path):
-    cal = ir.receive_calibration(path)
+    cal = receive_calibration(path)
     return cal, Prescan(subsequence=cal["subsequence"])
 
 
@@ -80,9 +82,7 @@ def test_a_ptx_sequence_that_repeats_alike_prescans_after_a_tour_of_its_channels
     assert lead[: lead.sum()].all()
     assert blocks["adc"][lead].sum() == 0
     assert blocks["adc"][~lead].sum() == 1
-    np.testing.assert_allclose(
-        ir.channel_drives(path, prescan), ir.channel_drives(path)
-    )
+    np.testing.assert_allclose(channel_drives(path, prescan), channel_drives(path))
 
 
 def test_the_tour_opens_on_an_rf_block_and_rests_no_shorter_than_the_sequencer_takes(
@@ -152,9 +152,7 @@ def test_the_tour_drives_each_channel_where_the_scan_drives_it_hardest(tmp_path)
     path, _ = _converted(tmp_path, _varying())
     _, prescan = _prescan(path)
 
-    np.testing.assert_allclose(
-        ir.channel_drives(path, prescan), ir.channel_drives(path)
-    )
+    np.testing.assert_allclose(channel_drives(path, prescan), channel_drives(path))
 
 
 def test_a_single_waveform_in_a_ptx_sequence_is_toured_on_every_channel(tmp_path):
@@ -166,10 +164,10 @@ def test_a_single_waveform_in_a_ptx_sequence_is_toured_on_every_channel(tmp_path
         seq.add_block(pp.make_delay(5e-3))
     path, _ = _converted(tmp_path, seq)
     _, prescan = _prescan(path)
-    scan = ir.channel_drives(path)
+    scan = channel_drives(path)
 
     assert scan[0] == pytest.approx(scan[1])
-    np.testing.assert_allclose(ir.channel_drives(path, prescan), scan)
+    np.testing.assert_allclose(channel_drives(path, prescan), scan)
 
 
 def test_a_shimmed_pulse_is_toured_where_each_channel_is_driven_hardest(tmp_path):
@@ -184,14 +182,12 @@ def test_a_shimmed_pulse_is_toured_where_each_channel_is_driven_hardest(tmp_path
     path, _ = _converted(tmp_path, seq)
     _, prescan = _prescan(path)
 
-    np.testing.assert_allclose(
-        ir.channel_drives(path, prescan), ir.channel_drives(path)
-    )
+    np.testing.assert_allclose(channel_drives(path, prescan), channel_drives(path))
 
 
 def test_the_scan_plays_no_prescan_only_subsequence(tmp_path):
     path, _ = _converted(tmp_path, _alike())
-    cal = ir.receive_calibration(path)
+    cal = receive_calibration(path)
     blocks = ir.playout(path, WaveBudget(10**6, 4.0))["blocks"]
 
     assert (blocks["subsequence"] != cal["lead"]).all()
@@ -238,7 +234,7 @@ def test_the_tour_of_a_two_interval_train_plays_no_faster_than_its_mean_rf_power
     _afi(spoiled, short_first).write(str(path))
     scan = pp.io.read(str(path))
 
-    tour = ir.receive_calibration_sequence([scan], SYSTEM)
+    tour = receive_calibration_sequence([scan], SYSTEM)
 
     assert _mean_power(tour) <= _mean_power(scan) * (1.0 + 1e-3)
     if short_first:
@@ -255,7 +251,7 @@ def test_an_rf_spoiled_train_tours_and_costs_its_pulse_once(tmp_path, monkeypatc
         pp, "calc_rf_power", lambda rf, dt: measured.append(rf) or measure(rf, dt=dt)
     )
 
-    tour = ir.receive_calibration_sequence([scan], SYSTEM)
+    tour = receive_calibration_sequence([scan], SYSTEM)
 
     assert len(scan.libraries().rf) == 8
     assert len(measured) == 1

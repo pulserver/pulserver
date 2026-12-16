@@ -8,6 +8,7 @@ import inspect
 import os
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -17,27 +18,21 @@ from _host import LIMITS, value_block
 
 from pulserver import _plugins
 from pulserver._zoo import ZOO_PAIRS
-from pulserver.design import Protocol, RfLayout, StatedParam, load_plugin
-from pulserver.host import call
+from pulserver._zoo.sequences.epi2d import _bandwidth_note
+from pulserver._zoo.sequences.fse3d import _bounding_train, _solved_train, _SolvedTrain
+from pulserver.design import Protocol, RfLayout, load_sequence_plugin
+from pulserver.host import answer_design_call
 from pulserver.host._limits import design_system
-from pulserver.protocol import (
-    ImagingMode,
-    TEPreset,
-    TRPreset,
-    UIParam,
-    parse_rf_definitions,
-    parse_rf_layout,
-)
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
+from pulserver.protocol._wire import parse_rf_definitions, parse_rf_layout
 from pulserver.tools import (
-    FIELD_PAIR,
-    OWN,
-    achieved,
-    axis_views,
-    band_arguments,
-    bounding_train,
-    first_readout,
-    rf_layout,
+    imaging_readout,
+    readout_bandwidth,
+    saturation_band_arguments,
 )
+
+#: The first user entry a shipped sequence's own controls take, after the shared ones.
+OWN = 12
 
 #: The limits the service designs under: the scanner's, less the design margin.
 SYSTEM = design_system(LIMITS)
@@ -101,7 +96,7 @@ REQUESTS = (
 )
 
 #: The sequences whose Busse refocusing train blochsim designs.
-BLOCHSIM_DESIGNED = ("fse3d", "fse3d+WAVE", "fse3d+SHUFFLING")
+BLOCHSIM_DESIGNED = ("fse3d", "fse3d+WAVE")
 WITH_BLOCHSIM = pytest.mark.skipif(
     importlib.util.find_spec("blochsim") is None, reason="needs blochsim"
 )
@@ -113,7 +108,6 @@ WITH_BLOCHSIM = pytest.mark.skipif(
 PRESCRIBED = {
     "fse3d": "busse_maximum_angle_deg",
     "fse3d+WAVE": "busse_maximum_angle_deg",
-    "fse3d+SHUFFLING": "busse_maximum_angle_deg",
 }
 
 #: The shipped sequences whose design fits the controls of the prescribed
@@ -271,17 +265,7 @@ SCANS = [pytest.param(name, {}, id=name) for name in SHIPPED] + [
             },
         ),
         ("gre3d", "spsp", {"nslices": 16, "ny": 32, "excitation": "spsp"}),
-        ("gre3d+CARTESIAN", "cartesian", {"nslices": 16, "ny": 32}),
-        (
-            "fse3d+SHUFFLING",
-            "shuffling",
-            {"nslices": 16, "etl": 10, "nx": 64, "ny": 32},
-        ),
-        (
-            "mprage3d+SHUFFLING",
-            "shuffling",
-            {"nslices": 32, "nx": 64, "ny": 64, "Ry": 2},
-        ),
+        ("gre3d", "cartesian", {"nslices": 16, "ny": 32, "user40_value": 0}),
         (
             "gre_multiecho2d",
             "shortest",
@@ -414,39 +398,39 @@ LAST_TR_BLOCKS = {"zte3d": 2}
 
 #: Shipped sequences loaded with options, by the name the scans below use.
 TOGGLED = {
-    "bssfp2d+RETROSPECTIVE": ("bssfp2d", {"retrospective": True}),
-    "bssfp2d+GOLDEN": ("bssfp2d", {"ordering": "golden"}),
-    "bssfp2d+INTERLEAVED": ("bssfp2d", {"ordering": "interleaved"}),
-    "epi2d+NAVIGATOR": ("epi2d", {"navigator": True}),
-    "epi3d+REFERENCE": ("epi3d", {"navigator": False}),
-    "epi2d+GRE_CALIBRATION": ("epi2d", {"calibration": "gre"}),
-    "epi3d+GRE_CALIBRATION": ("epi3d", {"calibration": "gre"}),
-    "gre3d+WAVE": ("gre3d", {"wave": True}),
-    "gre_multiecho3d+WAVE": ("gre_multiecho3d", {"wave": True}),
-    "mprage3d+WAVE": ("mprage3d", {"wave": True}),
-    "fse3d+WAVE": ("fse3d", {"wave": True}),
-    "gre_spiral2d+VARIABLE_DENSITY": ("gre_spiral2d", {"variable_density": True}),
+    "bssfp2d+RETROSPECTIVE": ("bssfp2d", {"retrospective": 1}),
+    "bssfp2d+GOLDEN": ("bssfp2d", {"ordering": 1}),
+    "bssfp2d+INTERLEAVED": ("bssfp2d", {"ordering": 2}),
+    "epi2d+NAVIGATOR": ("epi2d", {"navigator": 1}),
+    "epi3d+REFERENCE": ("epi3d", {"navigator": 0}),
+    "epi2d+GRE_CALIBRATION": ("epi2d", {"calibration": 1}),
+    "epi3d+GRE_CALIBRATION": ("epi3d", {"calibration": 1}),
+    "gre3d+WAVE": ("gre3d", {"wave": 1}),
+    "gre_multiecho3d+WAVE": ("gre_multiecho3d", {"wave": 1}),
+    "mprage3d+WAVE": ("mprage3d", {"wave": 1}),
+    "fse3d+WAVE": ("fse3d", {"wave": 1}),
+    "gre_spiral2d+VARIABLE_DENSITY": ("gre_spiral2d", {"variable_density": 1}),
     "mprage_stack_of_spirals3d+VARIABLE_DENSITY": (
         "mprage_stack_of_spirals3d",
-        {"variable_density": True},
+        {"variable_density": 1},
     ),
-    "gre_multiecho2d+BIPOLAR": ("gre_multiecho2d", {"flyback": False}),
-    "gre_multiecho3d+BIPOLAR": ("gre_multiecho3d", {"flyback": False}),
-    "gre_multiecho3d+POISSON": ("gre_multiecho3d", {"sampling": "poisson"}),
-    "gre3d+CARTESIAN": ("gre3d", {"elliptical": False}),
-    "fse3d+SHUFFLING": ("fse3d", {"ordering": "shuffling"}),
-    "mprage3d+SHUFFLING": ("mprage3d", {"ordering": "shuffling"}),
+    "gre_multiecho2d+BIPOLAR": ("gre_multiecho2d", {"flyback": 0}),
+    "gre_multiecho3d+BIPOLAR": ("gre_multiecho3d", {"flyback": 0}),
+    "gre_multiecho3d+POISSON": ("gre_multiecho3d", {"sampling": 1}),
 }
 
 
 @pytest.fixture(scope="module")
 def zoo():
     """The shipped scanner sequences by name, and those of ``TOGGLED`` loaded with their options."""
-    plugins = {name: load_plugin(_plugins.SEQUENCES / f"{name}.py") for name in SHIPPED}
+    plugins = {
+        name: load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py")
+        for name in SHIPPED
+    }
     for key, (name, options) in TOGGLED.items():
         if key in BLOCHSIM_DESIGNED and importlib.util.find_spec("blochsim") is None:
             continue
-        plugins[key] = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+        plugins[key] = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     return plugins
 
 
@@ -459,14 +443,44 @@ def _protocol(plugin, changes=None):
     return Protocol.from_wire(plugin.protocol, wire, SYSTEM)
 
 
+def _achieved(plugin, main):
+    """Return the TE, TR, bandwidth and slice thickness the plugin declares, as the design ``main`` records them."""
+    definitions = main.definitions
+    values = {}
+    if UIParam.TE in plugin.protocol:
+        values[UIParam.TE] = definitions.get("EffectiveEchoTime", definitions["TE"])[0]
+    if UIParam.TR in plugin.protocol:
+        values[UIParam.TR] = definitions["TR"][0]
+    if UIParam.BANDWIDTH in plugin.protocol:
+        values[UIParam.BANDWIDTH] = readout_bandwidth(main)
+    if UIParam.SLICE_THICKNESS in plugin.protocol:
+        if plugin.protocol.get(UIParam.IMAGING_MODE) == ImagingMode.THREE_D:
+            values[UIParam.SLICE_THICKNESS] = (
+                definitions["FOV"][2] / definitions["Matrix"][2]
+            )
+        elif "SliceThickness" in definitions:
+            values[UIParam.SLICE_THICKNESS] = definitions["SliceThickness"][0]
+    return values
+
+
 def _chain(designed):
     """The sequences an app returned, the main sequence last."""
     return [designed] if isinstance(designed, pp.Sequence) else list(designed)
 
 
+def _chain_duration(plugin, protocol):
+    """The time the chain ``plugin`` designs for ``protocol`` plays, noise prescan included."""
+    return sum(seq.duration()[0] for seq in _chain(plugin.generate(SYSTEM, protocol)))
+
+
 def _main(plugin, protocol):
     """The main sequence of the chain ``plugin`` designs for ``protocol``."""
     return _chain(plugin.generate(SYSTEM, protocol))[-1]
+
+
+def _app(plugin):
+    """The pypulseqpp sequence function ``plugin`` generates with: the name of its file in its module."""
+    return _hook_names(plugin)[Path(inspect.getsourcefile(type(plugin))).stem]
 
 
 def _hook_names(plugin):
@@ -476,7 +490,7 @@ def _hook_names(plugin):
 
 def _bind(monkeypatch, plugin, **bound):
     """Make ``plugin``'s hooks design with ``bound`` set on its sequence function."""
-    app = plugin.app
+    app = _app(plugin)
     monkeypatch.setitem(
         _hook_names(plugin), app.__name__, functools.partial(app, **bound)
     )
@@ -488,7 +502,7 @@ class _Designed(Exception):
 
 def _generated_arguments(plugin, protocol):
     """The arguments ``plugin.generate`` designs ``protocol`` with."""
-    app = plugin.app
+    app = _app(plugin)
     seen = {}
 
     def recording(system, **arguments):
@@ -515,8 +529,8 @@ def _prescans(plugin, protocol, name="calibration"):
 def _bounding(plugin, protocol, peak):
     """The main sequence of the scan whose trains play every pulse of ``protocol``'s at its angle ``peak``."""
     args = _generated_arguments(plugin, protocol)
-    constant = args | bounding_train(args, args[peak])
-    return _chain(plugin.app(SYSTEM, **constant))[-1]
+    constant = args | _bounding_train(args, args[peak])
+    return _chain(_app(plugin)(SYSTEM, **constant))[-1]
 
 
 def _solved(plugin, protocol, peak):
@@ -528,7 +542,7 @@ def _solved(plugin, protocol, peak):
     """
     unfitted = _generated_arguments(plugin, protocol) | {"busse_optimize": False}
     angles = np.asarray(
-        _chain(plugin.app(SYSTEM, **unfitted))[-1].definitions["RefocusingFlipAngles"]
+        _chain(_app(plugin)(SYSTEM, **unfitted))[-1].definitions["RefocusingFlipAngles"]
     )
     rms = np.sqrt(np.mean(angles**2))
     layout, amplitude = _strongest_train(_bounding(plugin, protocol, peak))
@@ -633,7 +647,9 @@ def _played_peak(layout):
 
 
 def _reply(command, name, **asked):
-    status, reply = call(command, plugins=[], plugin=name, limits=LIMITS, **asked)
+    status, reply = answer_design_call(
+        command, plugins=[], plugin=name, limits=LIMITS, **asked
+    )
     assert status == 0, reply
     return reply
 
@@ -656,7 +672,7 @@ def test_a_zoo_sequence_has_a_flip_entry_exactly_where_its_function_takes_a_flip
     plugin = zoo[name]
 
     argument = "busse_maximum_angle_deg" if name == "fse3d" else "flip_angle_deg"
-    takes_flip = argument in inspect.signature(plugin.app).parameters
+    takes_flip = argument in inspect.signature(_app(plugin)).parameters
 
     assert (UIParam.FLIP in plugin.protocol) == takes_flip
     if takes_flip:
@@ -673,7 +689,7 @@ def test_an_evaluation_states_the_values_and_the_scan_time_of_the_design(
     evaluation = plugin.evaluate(SYSTEM, protocol)
     chain = _chain(plugin.generate(SYSTEM, protocol))
 
-    expected = protocol.replace(achieved(plugin, chain[-1])).to_wire()
+    expected = protocol.replace(_achieved(plugin, chain[-1])).to_wire()
     stated = evaluation.protocol.to_wire()
     if name in FITTED:
         # The evaluation states the TE of the prescribed train; the fit of its
@@ -749,7 +765,7 @@ def test_an_evaluation_states_as_its_layout_a_regular_tr_of_the_design(
     balanced = name.startswith("bssfp")
     start = main.duration()[0] - main.definitions["TR"][0] if balanced else 0
     banded = UIParam.EXSAT_MASK in plugin.protocol or UIParam.FAT_SAT in plugin.protocol
-    expected = rf_layout(main, start=start, banded=banded)
+    expected = RfLayout.from_sequence(main, start=start, banded=banded)
     amplitude = expected.instances.amplitude.copy()
     if name in PRESCRIBED:
         expected, amplitude = _solved(plugin, protocol, PRESCRIBED[name])
@@ -792,11 +808,13 @@ def test_an_inversion_train_evaluation_counts_the_shots_and_excitations_of_an_un
     evaluation = plugin.evaluate(SYSTEM, protocol)
 
     main = _main(plugin, protocol)
-    expected = rf_layout(main)
+    expected = RfLayout.from_sequence(main)
     rounding = SYSTEM.block_duration_raster * _excitations(main)
-    assert abs(evaluation.duration - main.duration()[0]) <= rounding + 1e-9
+    assert (
+        abs(evaluation.duration - _chain_duration(plugin, protocol)) <= rounding + 1e-9
+    )
     assert evaluation.protocol.to_wire() == (
-        protocol.replace(achieved(plugin, main)).to_wire()
+        protocol.replace(_achieved(plugin, main)).to_wire()
     )
     assert evaluation.rf_layout.period == pytest.approx(expected.period, rel=1e-12)
     assert evaluation.rf_layout.instances.definition.tolist() == (
@@ -821,7 +839,7 @@ def test_a_zoo_evaluation_designs_a_few_trs_however_large_the_prescription(
     zoo, name, monkeypatch
 ):
     plugin = zoo[name]
-    app = plugin.app
+    app = _app(plugin)
     designed, built = [], []
 
     @functools.wraps(app)
@@ -969,62 +987,13 @@ def test_a_placed_band_is_in_the_layout_before_the_excitation(zoo, name):
     assert uses == BANDED_TRAINS[name]
 
 
-@WITH_BLOCHSIM
-def test_a_shuffled_fse_states_the_layout_of_the_radial_order_at_its_default_protocol(
-    zoo,
-):
-    shuffled = zoo["fse3d+SHUFFLING"]
-    radial = load_plugin(_plugins.SEQUENCES / "fse3d.py")
-
-    layout = shuffled.evaluate(SYSTEM, _protocol(shuffled)).rf_layout
-    expected = radial.evaluate(SYSTEM, _protocol(radial)).rf_layout
-
-    assert layout.instances.definition.tolist() == (
-        expected.instances.definition.tolist()
-    )
-    assert layout.instances.amplitude.tolist() == expected.instances.amplitude.tolist()
-    assert layout.period == expected.period
-
-
-@pytest.mark.parametrize(
-    ("name", "changes"),
-    [
-        pytest.param(
-            "fse3d+SHUFFLING",
-            {"nslices": 32, "etl": 10, "nx": 64, "ny": 64, "Ry": 2, "Rz": 2},
-            id="fse3d",
-            marks=WITH_BLOCHSIM,
-        ),
-        pytest.param(
-            "mprage3d+SHUFFLING",
-            {"nslices": 48, "nx": 64, "ny": 96, "Ry": 2, "Rz": 2},
-            id="mprage3d",
-        ),
-    ],
-)
-def test_an_undersampled_shuffled_scan_states_the_scan_time_of_its_draw(
-    zoo, name, changes
-):
-    plugin = zoo[name]
-    protocol = _protocol(plugin, changes)
-
-    evaluation = plugin.evaluate(SYSTEM, protocol)
-    chain = _chain(plugin.generate(SYSTEM, protocol))
-    played = sum(sequence.duration()[0] for sequence in chain)
-
-    # Every train holds the same number of views, so the draw's trains are
-    # counted without drawing it.
-    rounding = SYSTEM.block_duration_raster * sum(map(_excitations, chain))
-    assert abs(evaluation.duration - played) <= rounding + 1e-9
-
-
 #: Lists and evaluates the shipped 3D fast spin echo.
 LIST_AND_EVALUATE = """
 import sys
 from pulserver import _plugins
-from pulserver.design import load_plugin
+from pulserver.design import load_sequence_plugin
 from pulserver.host._limits import design_system
-plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
 plugin.listing()
 assert plugin.validate(design_system(dict(LIMITS)), {}).valid
 """
@@ -1064,7 +1033,7 @@ def test_a_sequence_with_navigators_asks_for_motion_correction(zoo, name):
 
 
 def _turned(changes, rotation, offset_mm):
-    from pulserver.protocol import FOV_OFFSET, FOV_ROTATION
+    from pulserver.protocol._prescription import FOV_OFFSET, FOV_ROTATION
 
     return {
         **changes,
@@ -1074,7 +1043,7 @@ def _turned(changes, rotation, offset_mm):
 
 
 def test_the_console_bands_reach_the_sequence_function_as_placed_in_the_physical_frame():
-    received = band_arguments(
+    received = saturation_band_arguments(
         {
             "exsat1_normal_x": 0.0,
             "exsat1_normal_y": 0.6,
@@ -1283,7 +1252,7 @@ def test_the_ttl_control_marks_every_volume_with_a_digital_output(
     _, off = outputs(0)
     main, on = outputs(1)
 
-    assert plugin.listing()[UIParam.user_value(35)].value == 0
+    assert plugin.listing()[UserKey.USER35].value == 0
     assert off == []
     assert len(on) == volumes
     assert on[0] < main.definitions["TR"][0]
@@ -1346,7 +1315,7 @@ def test_a_shipped_plugin_states_the_bandwidth_of_a_pixel_of_its_readout(zoo, na
     evaluation = plugin.evaluate(SYSTEM, protocol)
     main = _chain(plugin.generate(SYSTEM, protocol))[-1]
 
-    samples, dwell = first_readout(main)
+    samples, dwell = imaging_readout(main)
     assert evaluation.pixel_bandwidth == pytest.approx(1.0 / (dwell * samples))
 
 
@@ -1367,9 +1336,13 @@ def test_an_ungated_cine_states_a_frame_of_every_line(zoo):
     evaluation = plugin.evaluate(SYSTEM, protocol)
 
     args = protocol.arguments
-    lines = axis_views(
-        args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"]
+    calibrating, imaging = pp.make_cartesian_axis_sampling(
+        args["n_y"],
+        args["ry"],
+        args["n_acs_y"],
+        partial_fourier=args["partial_fourier_y"],
     )
+    lines = len(calibrating) + len(imaging)
     assert evaluation.frame_time == pytest.approx(
         lines * evaluation.protocol[UIParam.TR]
     )
@@ -1396,7 +1369,7 @@ def test_an_ecg_trigger_gates_the_cine_with_a_segment_per_nominal_heartbeat(
     protocol = _protocol(plugin, changes)
 
     evaluation = plugin.evaluate(SYSTEM, protocol)
-    gated = module._gated(SYSTEM, protocol)
+    gated = module._gated(SYSTEM, protocol, plugin.options)
     main = _main(plugin, protocol)
 
     assert gated["gating"] == gating
@@ -1404,7 +1377,7 @@ def test_an_ecg_trigger_gates_the_cine_with_a_segment_per_nominal_heartbeat(
     assert lines <= 1.0 - gated["trigger_delay"]
     phases = _phase_labels(main)
     assert (
-        abs(evaluation.duration - main.duration()[0])
+        abs(evaluation.duration - _chain_duration(plugin, protocol))
         <= 2 * SYSTEM.block_duration_raster
     )
     if gating == "prospective":
@@ -1429,7 +1402,7 @@ def test_a_prospective_slice_is_one_train_from_its_trigger_on(zoo, delay_ms):
     assert _triggers(main) == 1
     assert first.trig is not None and first.rf is not None
     assert (
-        abs(evaluation.duration - main.duration()[0])
+        abs(evaluation.duration - _chain_duration(plugin, protocol))
         <= 2 * SYSTEM.block_duration_raster
     )
 
@@ -1453,7 +1426,7 @@ def test_a_respiratory_trigger_opens_every_segment_of_the_cine(zoo):
     protocol = _protocol(plugin, {"trigger_type": "physio1", "num_frames": 4})
 
     evaluation = plugin.evaluate(SYSTEM, protocol)
-    gated = module._gated(SYSTEM, protocol)
+    gated = module._gated(SYSTEM, protocol, plugin.options)
     main = _main(plugin, protocol)
     segments = module._segments(protocol.arguments, gated["views_per_segment"])
     triggered = [
@@ -1477,7 +1450,7 @@ def test_an_ecg_trigger_window_has_every_heartbeat_wait_for_its_trigger(zoo):
     protocol = _protocol(plugin, changes)
 
     evaluation = plugin.evaluate(SYSTEM, protocol)
-    gated = module._gated(SYSTEM, protocol)
+    gated = module._gated(SYSTEM, protocol, plugin.options)
     main = _main(plugin, protocol)
     segments = module._segments(protocol.arguments, gated["views_per_segment"])
     tr = main.definitions["TR"][0]
@@ -1557,14 +1530,11 @@ def test_every_shipped_sequence_states_its_imaging_mode_and_refuses_the_other(
 ):
     plugin = zoo[name]
     stated = plugin.protocol[UIParam.IMAGING_MODE]
-    other = next(mode for mode in ImagingMode if mode != stated.value)
+    other = next(mode for mode in ImagingMode if mode != stated)
 
-    assert isinstance(stated, StatedParam)
-    assert stated.value == (
-        ImagingMode.THREE_D if name.endswith("3d") else ImagingMode.TWO_D
-    )
+    assert stated == (ImagingMode.THREE_D if name.endswith("3d") else ImagingMode.TWO_D)
     assert "imaging_mode" not in _protocol(plugin).arguments
-    with pytest.raises(ValueError, match=f"imaging_mode is {stated.value}"):
+    with pytest.raises(ValueError, match=f"imaging_mode is {stated}"):
         _protocol(plugin, {UIParam.IMAGING_MODE: other})
 
 
@@ -1613,9 +1583,8 @@ def test_a_shared_control_sits_at_the_same_user_cv_in_every_sequence(zoo):
     places = {}
     for name in SHIPPED:
         for index in range(OWN):
-            entry = zoo[name].protocol.get(UIParam.user_value(index))
+            entry = zoo[name].protocol.get(UserKey[f"USER{index}"])
             if entry is not None:
-                assert UIParam.user_name(index) in zoo[name].protocol, (name, index)
                 places.setdefault(entry.argument, set()).add(index)
 
     assert {
@@ -1628,11 +1597,7 @@ def test_a_dummy_scan_count_set_through_its_user_cv_reaches_the_design(zoo):
     request = {"nx": 32, "ny": 32}
 
     lengths = [
-        len(
-            plugin.generate(
-                SYSTEM, _protocol(plugin, request | {"user0_value": n})
-            ).block_events
-        )
+        len(_main(plugin, _protocol(plugin, request | {"user0_value": n})).block_events)
         for n in (0, 8)
     ]
 
@@ -1643,13 +1608,13 @@ def test_a_dummy_scan_count_of_minus_one_plays_until_the_steady_state(zoo):
     plugin = zoo["gre2d"]
     protocol = _protocol(plugin, {"nx": 32, "ny": 32, "user0_value": -1})
 
-    assert plugin.listing()[UIParam.user_value(0)].value == -1
+    assert plugin.listing()[UserKey.USER0].value == -1
     assert protocol.arguments["n_dummy"] is None
-    assert protocol.to_wire()[UIParam.user_value(0)] == -1
+    assert protocol.to_wire()[UserKey.USER0] == -1
 
 
 def test_a_sequence_that_counts_its_own_dummies_offers_no_steady_state_choice(zoo):
-    entry = zoo["mprage3d"].protocol.get(UIParam.user_value(0))
+    entry = zoo["mprage3d"].protocol.get(UserKey.USER0)
 
     assert entry is None or entry.automatic is None
 
@@ -1658,9 +1623,7 @@ def test_an_echo_spacing_of_zero_is_the_shortest_one(zoo):
     plugin = zoo["fse3d"]
     request = {"nx": 64, "ny": 32, "nslices": 16, "etl": 16}
 
-    shortest = plugin.generate(
-        SYSTEM, _protocol(plugin, request | {"user7_value": 0.0})
-    )
+    shortest = _main(plugin, _protocol(plugin, request | {"user7_value": 0.0}))
 
     assert shortest.definitions["EchoSpacing"][0] > 0.0
 
@@ -1701,49 +1664,47 @@ def test_poisson_disc_views_are_counted_as_the_draw_holds_them(zoo):
 
 def test_the_sampling_option_sits_on_an_own_entry_the_console_reaches(zoo):
     """user45 maps to no console entry on a GE scanner: the option is listed at the plugin's first own entry, whatever the other options."""
-    from pulserver.tools import OWN
 
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
         protocol = zoo[name].protocol
 
         assert OWN < 45
-        assert type(protocol[UIParam.user_value(OWN)]).__name__ == "OptionParam"
-        assert protocol[UIParam.user_name(OWN)].text.startswith("View sampling")
-        assert UIParam.user_value(45) not in protocol
+        assert protocol[UserKey[f"USER{OWN}"]].reload
+        assert protocol[UserKey[f"USER{OWN}"]].description.startswith("View sampling")
+        assert UserKey.USER45 not in protocol
 
 
 def test_the_qsm_anatomy_option_sits_on_the_own_entry_after_the_sampling(zoo):
     """QSM anatomy is user13 (user12 is the view sampling), its choices phantom, brain and body in that order."""
     from pulserver._zoo.sequences.gre_multiecho3d import QSM_ANATOMIES
-    from pulserver.tools import OWN
 
     assert QSM_ANATOMIES == ("phantom", "brain", "body")
     for name in ("gre_multiecho3d", "gre_multiecho3d+POISSON", "gre_multiecho3d+WAVE"):
         protocol = zoo[name].protocol
 
-        assert type(protocol[UIParam.user_value(OWN + 1)]).__name__ == "OptionParam"
-        assert protocol[UIParam.user_name(OWN + 1)].text.startswith("QSM anatomy")
+        assert protocol[UserKey[f"USER{OWN + 1}"]].reload
+        assert protocol[UserKey[f"USER{OWN + 1}"]].description.startswith("QSM anatomy")
 
 
 def test_the_main_sequence_states_the_qsm_anatomy_for_the_reconstruction(
     zoo, monkeypatch
 ):
     """The reconstruction reads the anatomy from the header: the sequence lists QsmAnatomy as a recon parameter, as the option's index."""
-    from pulserver.design import RECON_PARAMETERS
+    from pulserver.design._recon_parameters import RECON_PARAMETERS
 
     plugin = zoo["gre_multiecho3d"]
     names = _hook_names(plugin)
+    main = pp.Sequence()
+    main.add_block(pp.make_adc(num_samples=64, dwell=4e-6))
     monkeypatch.setitem(
-        names, "gre_multiecho3d", lambda system, **_: [pp.Sequence(), pp.Sequence()]
+        names, "gre_multiecho3d", lambda system, **_: [pp.Sequence(), main]
     )
 
     designed = plugin.generate(SYSTEM, _protocol(plugin))
 
     assert designed[0].get_definition(RECON_PARAMETERS) in (None, "")
     assert designed[-1].get_definition(RECON_PARAMETERS) == "QsmAnatomy"
-    assert designed[-1].get_definition("QsmAnatomy") == [
-        names["QSM_ANATOMIES"].index(names["QSM_ANATOMY"])
-    ]
+    assert designed[-1].get_definition("QsmAnatomy") == [plugin.options["qsm_anatomy"]]
 
 
 @pytest.mark.skipif(
@@ -1753,10 +1714,10 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
     """A host card blochsim carries no kernels for must never be asked to design a train."""
     import contextlib
 
-    from blochsim import _execution
+    from blochsim import sequence
 
     asked = []
-    real = _execution.execution
+    real = sequence.execution_device
 
     @contextlib.contextmanager
     def recording(target="auto", **kwargs):
@@ -1764,8 +1725,8 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
         with real(target, **kwargs):
             yield
 
-    monkeypatch.setattr(_execution, "execution", recording)
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    monkeypatch.setattr(sequence, "execution_device", recording)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     plugin.generate(
         SYSTEM,
         _protocol(
@@ -1778,7 +1739,7 @@ def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeyp
 
 @WITH_BLOCHSIM
 def test_busse_evaluation_counts_startup_and_matches_generated_scan_time():
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     request = {
         "nx": 64,
         "ny": 32,
@@ -1806,25 +1767,14 @@ def test_busse_evaluation_counts_startup_and_matches_generated_scan_time():
         (17, "busse_centre_echo"),
         (19, "crusher_cycles"),
     ):
-        assert plugin.protocol[UIParam.user_value(index)].argument == argument
-    assert UIParam.user_value(18) not in plugin.protocol
+        assert plugin.protocol[UserKey[f"USER{index}"]].argument == argument
+    assert UserKey.USER18 not in plugin.protocol
     assert plugin.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
 
 
 @WITH_BLOCHSIM
-def test_a_shuffled_fse3d_plays_the_busse_train_at_its_prescribed_controls():
-    shuffled = load_plugin(_plugins.SEQUENCES / "fse3d.py", {"ordering": "shuffling"})
-    assert shuffled.protocol[UIParam.FLIP].argument == "busse_maximum_angle_deg"
-    fitted = load_plugin(_plugins.SEQUENCES / "fse3d.py")
-    assert (
-        _generated_arguments(shuffled, _protocol(shuffled))["busse_optimize"] is False
-    )
-    assert _generated_arguments(fitted, _protocol(fitted))["busse_optimize"] is True
-
-
-@WITH_BLOCHSIM
 def test_busse_effective_te_selects_an_echo_and_explicit_echo_takes_precedence():
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     common = {
         "nx": 64,
         "ny": 32,
@@ -1870,7 +1820,7 @@ def test_a_prescription_no_train_realizes_is_refused_by_the_evaluation_as_by_the
     name, options, changes, refused
 ):
     """The evaluation bounds the train at its largest angle, and still asks the solve whether a train exists."""
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000} | changes
 
     reply = plugin.validate(SYSTEM, request)
@@ -1892,8 +1842,8 @@ def test_a_centre_echo_the_busse_radial_order_cannot_play_is_refused_by_the_eval
     name, options, changes, refused
 ):
     """The busse radial order acquires the centre of k-space at the first echo, whatever the console carries over."""
-    plugin = load_plugin(
-        _plugins.SEQUENCES / f"{name}.py", options | {"ordering": "busse_radial"}
+    plugin = load_sequence_plugin(
+        _plugins.SEQUENCES / f"{name}.py", options | {"ordering": 1}
     )
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
 
@@ -1916,7 +1866,7 @@ def test_the_shortest_te_of_a_prescribed_signal_train_is_replied_as_a_time(
     name, options
 ):
     """A console that asks for the Minimum preset shows the TE the reply resolves it to."""
-    plugin = load_plugin(_plugins.SEQUENCES / f"{name}.py", options)
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / f"{name}.py", options)
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
 
     reply = plugin.validate(SYSTEM, request | {"TE": TEPreset.MINIMUM})
@@ -1931,7 +1881,7 @@ def test_the_shortest_te_of_a_prescribed_signal_train_is_replied_as_a_time(
 
 @WITH_BLOCHSIM
 def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design():
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     request = {"nx": 64, "ny": 32, "nslices": 8, "etl": 20, "TR": 1800000}
     protocol = _protocol(plugin, request)
     evaluation = plugin.evaluate(SYSTEM, protocol)
@@ -1952,7 +1902,6 @@ def test_a_busse_layout_plays_at_least_the_rf_power_of_every_train_of_the_design
 
 def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server():
     from pulserver.host import _memo
-    from pulserver.tools import SolvedTrain, solved_train
 
     solved = []
 
@@ -1969,25 +1918,25 @@ def test_the_te_and_rms_angle_of_a_train_are_solved_for_once_under_a_warm_server
 
     def found(etl):
         rms = np.sqrt(12.5) * etl
-        return SolvedTrain(1e-3 * etl, rms)
+        return _SolvedTrain(1e-3 * etl, rms)
 
     # A call answered in its own process keeps nothing.
-    assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
-    assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+    assert _solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+    assert _solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
     assert solved == [8, 8]
     _memo.start()
     try:
         del solved[:]
-        assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
-        assert solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
-        assert solved_train(train, SYSTEM, {"etl": 16}) == pytest.approx(found(16))
+        assert _solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+        assert _solved_train(train, SYSTEM, {"etl": 8}) == pytest.approx(found(8))
+        assert _solved_train(train, SYSTEM, {"etl": 16}) == pytest.approx(found(16))
         for _ in range(2):
             with pytest.raises(ValueError, match="no train this long"):
-                solved_train(train, SYSTEM, {"etl": 200})
+                _solved_train(train, SYSTEM, {"etl": 200})
         assert solved == [8, 16, 200]
         # Other limits are another train.
         slower = design_system({**LIMITS, "max_slew": 100.0})
-        assert solved_train(train, slower, {"etl": 8}) == pytest.approx(found(8))
+        assert _solved_train(train, slower, {"etl": 8}) == pytest.approx(found(8))
         assert solved == [8, 16, 200, 8]
     finally:
         _memo.stop()
@@ -2009,22 +1958,16 @@ def test_busse_listing_and_evaluation_import_no_torch(tmp_path):
 
 @WITH_BLOCHSIM
 def test_fse_ordering_choices_keep_their_released_indices():
-    from pulserver.design import OptionParam
+    from pulserver._zoo.sequences.fse3d import ORDERINGS
 
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
-    ordering = next(
-        entry
-        for entry in plugin.protocol.values()
-        if isinstance(entry, OptionParam) and entry.name == "ordering"
-    )
-    assert ordering.choices == ("radial", "shuffling", "busse_radial")
+    assert ORDERINGS == ("radial", "busse_radial")
 
 
 @WITH_BLOCHSIM
 def test_busse_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
-    from pulserver.mrd import SequenceDefinitions
+    from pulserver.mrd._sequence import SequenceDefinitions
 
-    plugin = load_plugin(_plugins.SEQUENCES / "fse3d.py")
+    plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     assert plugin.protocol[UIParam.TE].argument == "busse_effective_te"
     request = {
         "nx": 64,
@@ -2047,11 +1990,9 @@ def test_busse_ui_te_and_mrd_annotation_use_contrast_equivalent_te():
 
 
 def test_a_bandwidth_the_slew_rate_cannot_reach_is_stated_with_why():
-    from pulserver.tools import bandwidth_note
-
     system = pp.Opts(adc_raster_time=2e-6)
 
-    note = bandwidth_note(system, 500e3, 256, 4e-6)
+    note = _bandwidth_note(system, 500e3, 256, 4e-6)
 
     assert note.startswith(
         "bandwidth 250 kHz, not 500 kHz: under the design's gradient"
@@ -2061,11 +2002,9 @@ def test_a_bandwidth_the_slew_rate_cannot_reach_is_stated_with_why():
 
 
 def test_a_bandwidth_off_the_adc_raster_is_stated_as_rounded_to_it():
-    from pulserver.tools import bandwidth_note
-
     system = pp.Opts(adc_raster_time=2e-6)
 
-    note = bandwidth_note(system, 400e3, 256, 2e-6)
+    note = _bandwidth_note(system, 400e3, 256, 2e-6)
 
     assert note == (
         "bandwidth 500 kHz, not 400 kHz: the sampling interval is a multiple of "
@@ -2074,9 +2013,7 @@ def test_a_bandwidth_off_the_adc_raster_is_stated_as_rounded_to_it():
 
 
 def test_a_bandwidth_met_states_nothing():
-    from pulserver.tools import bandwidth_note
-
-    assert bandwidth_note(pp.Opts(adc_raster_time=2e-6), 250e3, 256, 4e-6) == ""
+    assert _bandwidth_note(pp.Opts(adc_raster_time=2e-6), 250e3, 256, 4e-6) == ""
 
 
 #: EPI protocols that play a field pair, by name.
@@ -2097,7 +2034,7 @@ def test_the_field_pair_period_names_the_pair_files_of_the_chain(zoo, name, chan
     stem = chain[-1].definitions["Name"]
     named = [chain[i].definitions["Name"] for i in period.subsequences]
     assert period.name == "field_pair"
-    assert named == [f"{stem}_{name}" for name in FIELD_PAIR]
+    assert named == [f"{stem}_field_forward", f"{stem}_field_reversed"]
 
 
 @pytest.mark.parametrize(("name", "changes"), PAIRED)

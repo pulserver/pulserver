@@ -28,21 +28,21 @@ _SAMPLES = 32
 HELMET = "HELMET"
 
 #: Semi-axes, in m, left-right, anterior-posterior and head-foot, of the
-#: ellipsoid the loop centres of :data:`HELMET` lie on, centred on the
+#: ellipsoid the loop centres of ``HELMET`` lie on, centred on the
 #: isocentre; loops sit no lower than ``HELMET_LOWEST`` of the head-foot
 #: semi-axis below the centre.
 HELMET_SEMI_AXES = (0.095, 0.115, 0.12)
 HELMET_LOWEST = 0.45
 
-#: Radius, in m, of each loop of :data:`HELMET`.
+#: Radius, in m, of each loop of ``HELMET``.
 HELMET_LOOP_RADIUS = 0.035
 
-#: Samples per axis of the grid :data:`HELMET` is evaluated on: a pitch of
-#: 4 mm over :data:`MODEL_FOV`, fine against the centimetre scale on which a
+#: Samples per axis of the grid ``HELMET`` is evaluated on: a pitch of
+#: 4 mm over ``MODEL_FOV``, fine against the centimetre scale on which a
 #: loop's field varies inside the head.
 _HELMET_SAMPLES = 64
 
-#: Straight segments each loop of :data:`HELMET` is integrated over.
+#: Straight segments each loop of ``HELMET`` is integrated over.
 _HELMET_SEGMENTS = 48
 
 #: Distance, in m, below which the field of a segment is evaluated as at this
@@ -71,24 +71,47 @@ class _Grid(NamedTuple):
 class Coil:
     """The transmit and receive RF coils of an exam, fixed in the physical frame.
 
-    ``name`` is ``transmit/receive``, or one coil's name where it does both.
-    Each side is a coil model and the number of its channels the coil takes,
-    or the file of the coil's field maps :func:`coils` reads; a side without
-    either is one channel of unit sensitivity everywhere, as a body coil is
-    taken to be. A model is BART's ``HEAD_2D_8CH`` or ``HEAD_3D_64CH``, of
-    which the coil takes the first channels, as ``phantom -S`` selects them,
-    or :data:`HELMET`, an array of that many loops close about the head. A
-    model is sampled on first use over :data:`MODEL_FOV` along the physical
-    axes and interpolated linearly; ``HEAD_2D_8CH`` is constant along z.
+    ``name`` is ``transmit/receive``, or one coil's name where it does both. Each
+    side is a coil model and the number of its channels the coil takes, or the
+    file of the coil's field maps ``coils`` reads; a side without either is one
+    channel of unit sensitivity everywhere, as a body coil is taken to be. Receive
+    sensitivities are scaled to a root sum of squares of 1 at the isocentre, and
+    transmit sensitivities so that the :attr:`default_shim` plays a pulse at its
+    nominal amplitude at the isocentre.
 
-    Receive sensitivities are scaled to a root sum of squares of 1 at the
-    isocentre, and transmit sensitivities so that the :attr:`default_shim`
-    plays a pulse at its nominal amplitude at the isocentre. Its weights have a
-    root sum of squares of 1, so the channels driven by it carry together the
-    power of one channel at that amplitude, as an RF shim of the same
-    normalisation does. A model's
-    transmit sensitivities are the complex conjugates of its receive
-    sensitivities, the quasi-static limit of reciprocity.
+    Parameters
+    ----------
+    name : str
+        ``transmit/receive``, or one coil's name.
+    transmit_model : tuple[str, int] | Path, default=None
+        Model name and channel count, or the field-map file, of the transmit
+        side.
+    receive_model : tuple[str, int] | Path, default=None
+        The same for the receive side.
+
+    Notes
+    -----
+    - A model is BART's ``HEAD_2D_8CH`` or ``HEAD_3D_64CH``, of which the coil
+      takes the first channels, as ``phantom -S`` selects them, or ``HELMET``, an
+      array of that many loops close about the head. A model is sampled on first
+      use over ``MODEL_FOV`` along the physical axes and interpolated linearly;
+      ``HEAD_2D_8CH`` is constant along z.
+    - The weights of ``default_shim`` have a root sum of squares of 1, so the
+      channels driven by it carry together the power of one channel at that
+      amplitude, as an RF shim of the same normalisation does.
+    - A model's transmit sensitivities are the complex conjugates of its receive
+      sensitivities, the quasi-static limit of reciprocity.
+
+    Examples
+    --------
+    The body coil, and a 4-channel receive array under the body coil:
+
+    >>> from pulserver.virtual import COILS, Coil
+    >>> COILS["body"].receive_channels
+    1
+    >>> array = Coil("body/array", receive_model=("HEAD_2D_8CH", 4))
+    >>> array.transmit_channels, array.receive_channels
+    (1, 4)
     """
 
     name: str
@@ -122,6 +145,26 @@ class Coil:
         """Return each channel's transmit sensitivity at ``(n, 3)`` physical points, in m.
 
         ``(n, channels)``; None for one uniform channel.
+
+        Parameters
+        ----------
+        points : np.ndarray
+            ``(n, 3)`` physical points, in m.
+
+        Returns
+        -------
+        np.ndarray or None
+            Complex sensitivities, scaled so that :attr:`default_shim` plays a
+            pulse at its nominal amplitude at the isocentre.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.virtual import COILS
+        >>> COILS["body"].transmit(np.zeros((2, 3))) is None
+        True
+        >>> COILS["head8/head32"].transmit(np.zeros((2, 3))).shape
+        (2, 8)
         """
         if self.transmit_model is None:
             return None
@@ -131,6 +174,25 @@ class Coil:
         """Return each coil's receive sensitivity at ``(n, 3)`` physical points, in m.
 
         ``(n, coils)``; None for one uniform coil.
+
+        Parameters
+        ----------
+        points : np.ndarray
+            ``(n, 3)`` physical points, in m.
+
+        Returns
+        -------
+        np.ndarray or None
+            Complex sensitivities, scaled to a root sum of squares of 1 at the
+            isocentre.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pulserver.virtual import Coil
+        >>> array = Coil("array", receive_model=("HEAD_2D_8CH", 4))
+        >>> array.receive(np.zeros((2, 3))).shape
+        (2, 4)
         """
         if self.receive_model is None:
             return None
@@ -141,17 +203,29 @@ class Coil:
 
         Returns
         -------
-        dict of str to str
-            Empty unless the transmit maps ``<coil>.npz`` have
-            ``<coil>_vops.npz`` beside them. Otherwise: ``vop_file``, the VOP
-            file; ``vop_drive_per_hz``, the drive of every channel, in the unit
-            of the maps and the VOPs, per Hz of a pulse's amplitude, with which
-            the channels' rotating fields, half their ``minus``, add up to the
-            pulse's nominal amplitude at the isocentre through the
-            :attr:`default_shim`; ``vop_default_shim``, that shim, a magnitude
-            and a phase per channel; and ``vop_head_limit`` and
-            ``vop_local_limit``, :data:`HEAD_SAR_LIMIT` and
-            :data:`LOCAL_SAR_LIMIT`.
+        dict[str, str]
+            Entries listed in Notes; empty unless the transmit maps
+            ``<coil>.npz`` have ``<coil>_vops.npz`` beside them.
+
+        Notes
+        -----
+        ``vop_file``
+            The VOP file.
+        ``vop_drive_per_hz``
+            Drive of every channel, in the unit of the maps and the VOPs, per
+            Hz of a pulse's amplitude, with which the channels' rotating
+            fields, half their ``minus``, add up to the pulse's nominal
+            amplitude at the isocentre through the :attr:`default_shim`.
+        ``vop_default_shim``
+            That shim, a magnitude and a phase per channel.
+        ``vop_head_limit``, ``vop_local_limit``
+            ``HEAD_SAR_LIMIT`` and ``LOCAL_SAR_LIMIT``.
+
+        Examples
+        --------
+        >>> from pulserver.virtual import COILS
+        >>> COILS["body"].limits()
+        {}
         """
         maps = self.transmit_model
         if not isinstance(maps, Path):
@@ -285,14 +359,14 @@ def _sampled(model: str, channels: int) -> np.ndarray:
     from bartorch.tools import phantom
 
     three = model == "HEAD_3D_64CH"
-    maps = phantom((_SAMPLES,) * (3 if three else 2), S=channels, coil=model)
+    maps = phantom((_SAMPLES,) * (3 if three else 2), output_coils=channels, coil=model)
     return np.asarray(maps.cpu().numpy(), dtype=np.complex64).reshape(
         channels, -1, _SAMPLES, _SAMPLES
     )
 
 
 def _helmet_centres(channels: int) -> tuple[np.ndarray, np.ndarray]:
-    """Return the ``(channels, 3)`` centres and outward unit normals of the loops of :data:`HELMET`.
+    """Return the ``(channels, 3)`` centres and outward unit normals of the loops of ``HELMET``.
 
     The centres are spread over the helmet's cap by farthest-point sampling of
     a dense golden-angle spiral, starting from its vertex.
@@ -317,7 +391,7 @@ def _helmet_centres(channels: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _helmet(channels: int) -> np.ndarray:
-    """Return the receive sensitivities of :data:`HELMET` of ``channels`` loops: ``(channels, z, y, x)``.
+    """Return the receive sensitivities of ``HELMET`` of ``channels`` loops: ``(channels, z, y, x)``.
 
     Each is ``Bx + j By`` of a unit current around its loop, by the
     Biot-Savart law over straight segments, at the points of a grid of

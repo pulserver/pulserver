@@ -4,11 +4,11 @@ import pypulseqpp as pp
 
 from pulserver.design import (
     Evaluation,
+    Float,
     GradLayout,
     GradRepetition,
-    IntParam,
+    Int,
     SequencePlugin,
-    TimeParam,
 )
 from pulserver.protocol import TRPreset, UIParam
 
@@ -41,15 +41,17 @@ def chain(system, tr=None, lines=4):
 
 
 class GradTrain(SequencePlugin):
-    app = chain
     protocol = {
-        UIParam.TR: TimeParam(
+        UIParam.TR: Float(
             "tr",
-            range_min=1000,
-            range_max=1_000_000,
+            default=TRPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=1000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.ETL: IntParam("lines", range_min=1, range_max=64),
+        UIParam.ETL: Int("lines", default=4, range_min=1, range_max=64),
     }
 
     def evaluate(self, system, protocol):
@@ -57,8 +59,8 @@ class GradTrain(SequencePlugin):
         tr = main.definitions["TR"][0]
         layout = GradLayout(
             (
-                GradRepetition.of(main, "main", period=tr),
-                GradRepetition.of(
+                GradRepetition.from_sequence(main, "main", period=tr),
+                GradRepetition.from_sequence(
                     calibration, "calibration", period=calibration.definitions["TR"][0]
                 ),
             )
@@ -67,3 +69,6 @@ class GradTrain(SequencePlugin):
         return Evaluation(
             protocol.replace({UIParam.TR: tr}), duration, grad_layout=layout
         )
+
+    def generate(self, system, protocol):
+        return chain(system, **protocol.arguments)

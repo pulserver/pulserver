@@ -75,28 +75,22 @@ class EncodingSpace:
     phase_encodes, partitions
         Extent along ``kspace_encode_step_1`` and ``kspace_encode_step_2``.
     loops
-        Counters that vary in this space and are laid out as axes, outermost
-        first: those of :data:`LOOP_COUNTERS`, and ``segment`` when
-        :meth:`from_header` was asked for it.
+        Counters laid out as axes, outermost first: those of
+        ``LOOP_COUNTERS``, and ``segment`` if :meth:`from_header` was asked.
     loop_sizes
         Extent of each counter in ``loops``.
     recon_matrix
-        Image matrix, ``(n_y, n_x)`` for a plane or ``(n_z, n_y, n_x)`` for a
-        volume. Independent of the buffer axes: a stack of spokes has no
-        partition axis and a three-dimensional matrix.
+        Image matrix, ``(n_y, n_x)`` or ``(n_z, n_y, n_x)``; independent of
+        the buffer axes (a stack of spokes has no partition axis).
     recon_fov
         Field of view of the image in metres, ordered as ``recon_matrix``;
         ``None`` when the header states none.
     cartesian
-        Whether the space samples a Cartesian grid. A readout of a Cartesian
-        space is placed by its echo along the readout, and its lines by their
-        offset from the k-space centre; a non-Cartesian space places a readout
-        as it arrives and a view by its counter.
+        Whether the space samples a Cartesian grid: readouts are placed by
+        echo and lines by offset from the centre, else as they arrive.
     phase_center, partition_center
-        Counter value of the k-space centre along ``kspace_encode_step_1`` and
-        ``kspace_encode_step_2``, from the ``center`` of the header's encoding
-        limits; ``None`` where the header states none, so the counter is the
-        position on the grid.
+        Counter of the k-space centre along ``kspace_encode_step_1`` and
+        ``kspace_encode_step_2``; ``None``: the counter is the grid position.
 
     Examples
     --------
@@ -128,21 +122,11 @@ class EncodingSpace:
     ) -> EncodingSpace:
         """Read encoding space ``index`` of a parsed MRD header.
 
-        For a Cartesian space, ``phase_encodes`` and ``partitions`` are the
-        encoded matrix, the whole grid whatever number of lines an undersampled
-        scan took, and ``phase_center`` and ``partition_center`` place the
-        counters on it.
-
-        For a non-Cartesian space, ``phase_encodes`` is the
-        ``kspace_encoding_step_1`` limit, which counts views, or the encoded
-        matrix when no limit is stated. ``partitions`` is 1 when the
-        ``kspace_encoding_step_2`` limit states a single partition, as for a
-        trajectory that encodes kz itself, and otherwise the larger of that
-        limit and the encoded matrix, as for a stack that is Cartesian along z.
-        Both centres are ``None``, so no counter is shifted.
-
-        ``recon_matrix`` and ``recon_fov`` fall back to the encoded space when
-        the header has no ``reconSpace``.
+        For a Cartesian space, ``phase_encodes`` and ``partitions`` are the encoded
+        matrix, the whole grid whatever number of lines an undersampled scan took,
+        and ``phase_center`` and ``partition_center`` place the counters on it.
+        ``recon_matrix`` and ``recon_fov`` fall back to the encoded space when the
+        header has no ``reconSpace``.
 
         Parameters
         ----------
@@ -151,14 +135,46 @@ class EncodingSpace:
         index : int, default=0
             Position in the header's encoding list.
         loops : Iterable[str], default=None
-            Counters to lay out as axes where the header gives them more than one
-            value, in the order of :data:`LOOP_COUNTERS` followed by ``segment``;
-            ``None`` takes every counter of :data:`LOOP_COUNTERS`.
+            Counters laid out as axes where the header gives several values,
+            in ``LOOP_COUNTERS`` order then ``segment``; ``None``: all of them.
 
         Raises
         ------
         IndexError
             If the header describes no such encoding space.
+
+        Returns
+        -------
+        EncodingSpace
+
+        Notes
+        -----
+        - For a non-Cartesian space, ``phase_encodes`` is the
+          ``kspace_encoding_step_1`` limit, which counts views, or the encoded matrix
+          when no limit is stated. ``partitions`` is 1 when the
+          ``kspace_encoding_step_2`` limit states a single partition, as for a
+          trajectory that encodes kz itself, and otherwise the larger of that limit
+          and the encoded matrix, as for a stack that is Cartesian along z. Both
+          centres are ``None``, so no counter is shifted.
+
+        Examples
+        --------
+        >>> from types import SimpleNamespace as NS
+        >>> from pulserver.mrd import EncodingSpace
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> header = NS(
+        ...     acquisitionSystemInformation=NS(receiverChannels=4),
+        ...     encoding=[
+        ...         NS(
+        ...             encodedSpace=NS(matrixSize=xyz(64, 32, 1)),
+        ...             reconSpace=NS(matrixSize=xyz(32, 32, 1), fieldOfView_mm=xyz(220, 220, 5)),
+        ...             encodingLimits=NS(slice=NS(maximum=1)),
+        ...         )
+        ...     ],
+        ... )
+        >>> space = EncodingSpace.from_header(header)
+        >>> space.shape, space.recon_matrix
+        ((4, 2, 32, 64), (32, 32))
         """
         encodings = getattr(header, "encoding", None) or ()
         encoding = encodings[index]
@@ -214,7 +230,27 @@ class EncodingSpace:
     ) -> tuple[EncodingSpace, ...]:
         """Read every encoding space of a parsed MRD header, in index order.
 
-        ``loops`` is as for :meth:`from_header`.
+        Parameters
+        ----------
+        header : ismrmrd.xsd.ismrmrdHeader
+            Parsed MRD header.
+        loops : Iterable[str], default=None
+            As for :meth:`from_header`.
+
+        Returns
+        -------
+        tuple of EncodingSpace
+            One per entry of the header's encoding list.
+
+        Examples
+        --------
+        >>> from types import SimpleNamespace as NS
+        >>> from pulserver.mrd import EncodingSpace
+        >>> xyz = lambda x, y, z: NS(x=x, y=y, z=z)
+        >>> encoding = NS(encodedSpace=NS(matrixSize=xyz(64, 32, 1)))
+        >>> header = NS(encoding=[encoding, encoding])
+        >>> [space.index for space in EncodingSpace.all_from_header(header)]
+        [0, 1]
         """
         encodings = getattr(header, "encoding", None) or ()
         return tuple(
@@ -228,6 +264,28 @@ class EncodingSpace:
         ``partition`` of a Cartesian space whose header states the centre, so the
         centre line lands on ``extent // 2``; 0 for every other axis and for a
         space that states no centre.
+
+        Parameters
+        ----------
+        axis : str
+            Placement axis, one of those of :attr:`extents`.
+
+        Returns
+        -------
+        int
+            Counter shift, in lines.
+
+        Examples
+        --------
+        >>> from pulserver.mrd import EncodingSpace
+        >>> space = EncodingSpace(
+        ...     index=0, coils=1, readout=64, phase_encodes=32, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(32, 32), phase_center=12,
+        ... )
+        >>> space.offset("phase_encode")
+        4
+        >>> space.offset("partition")
+        0
         """
         if not self.cartesian:
             return 0
@@ -264,6 +322,6 @@ class EncodingSpace:
 
     @property
     def shape(self) -> tuple[int, ...]:
-        """Shape of a buffer of this space, named by :attr:`axes`."""
+        """Shape of a buffer of this space, named by :attr:`~pulserver.mrd.EncodingSpace.axes`."""
         varying = tuple(extent for _, extent in self.extents if extent > 1)
         return (self.coils, *varying, self.readout)

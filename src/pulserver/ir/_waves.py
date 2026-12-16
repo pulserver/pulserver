@@ -26,12 +26,7 @@ def plan_waves(
     carries. Every wave is held at once where that fits the budget's memory
     on each gradient axis; otherwise each segment position that plays waves
     holds a ring of ``slots`` slots, and the n-th instance of a segment in the
-    scan plays slot ``n % slots``. With a load rate, the loading is checked
-    on the playout's timeline scaled by the headroom: the scan starts with
-    its first instance's waves loaded, and the waves of each later instance
-    are loaded one instance after another, from once the instance
-    ``slots - 1`` before it has started, and have to be loaded before it
-    starts.
+    scan plays slot ``n % slots``.
 
     Parameters
     ----------
@@ -45,34 +40,63 @@ def plan_waves(
 
     Returns
     -------
-    dict of str to Any
-        - ``budget``: the budget it is laid out for, as :class:`WaveBudget`
-          fields;
-        - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``;
-        - ``samples``, ``resident_samples``, ``streamed_samples``: per axis,
-          what the mode holds, every wave at once, and the slots of every
-          position;
-        - ``waves``: per subsequence, the region of each wave, for a resident
-          layout;
-        - ``slots``: per segment, the ring of regions of each position, for a
-          streamed layout; ``samples`` is 0 where the position plays no wave;
-        - ``loading_checked``, ``least_spare_us``, ``tightest``: whether the
-          loading was checked; the least, over the instances after the first
-          up to the first whose loading ends after it starts, of how long
-          before its start its loading ends, on the scaled timeline, in µs;
-          and the subsequence and execution-stream position of the instance
-          it is found at.
-
-        A region holds ``samples`` samples on each axis it drives, from
-        ``offset`` in that axis's memory, -1 on another, sampled at the
-        centres of the raster intervals from ``start_us``, in µs from the
-        block's start, as :func:`sample_wave` samples them.
+    dict[str, Any]
+        Layout of the waves; the keys are listed in Notes.
 
     Raises
     ------
     ValueError
         If the cache cannot be loaded, if neither layout fits, or if a
         segment instance cannot be loaded in time.
+
+    Notes
+    -----
+    Keys of the returned dict:
+
+    - ``budget``: the budget it is laid out for, as :class:`WaveBudget`
+      fields;
+    - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``;
+    - ``samples``, ``resident_samples``, ``streamed_samples``: per axis,
+      what the mode holds, every wave at once, and the slots of every
+      position;
+    - ``waves``: per subsequence, the region of each wave, for a resident
+      layout;
+    - ``slots``: per segment, the ring of regions of each position, for a
+      streamed layout; ``samples`` is 0 where the position plays no wave;
+    - ``loading_checked``, ``least_spare_us``, ``tightest``: whether the
+      loading was checked; the least, over the instances after the first
+      up to the first whose loading ends after it starts, of how long
+      before its start its loading ends, on the scaled timeline, in µs;
+      and the subsequence and execution-stream position of the instance
+      it is found at.
+
+    A region holds ``samples`` samples on each axis it drives, from
+    ``offset`` in that axis's memory, -1 on another, sampled at the
+    centres of the raster intervals from ``start_us``, in µs from the
+    block's start, as ``sample_wave`` samples them.
+
+    - With a load rate, the loading is checked on the playout's timeline scaled by
+      the headroom: the scan starts with its first instance's waves loaded, and
+      the waves of each later instance are loaded one instance after another, from
+      once the instance ``slots - 1`` before it has started, and have to be loaded
+      before it starts.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+    >>> cache = ir.convert(path, system)
+    >>> plan = ir.plan_waves(path, ir.WaveBudget(max_samples=4096, raster_us=4.0))
+    >>> plan["mode"]
+    'none'
+    >>> directory.cleanup()
     """
     seq_path = Path(seq_path)
     return require("plan_waves_from_cache")(
@@ -90,10 +114,10 @@ def sample_wave(
     """Return a wave as a playout loads it into a region, normalised to unit peak.
 
     ``wave`` is the subsequence and the wave's index there, as
-    :func:`~pulserver.ir.play` reports it, and ``region`` one that
+    :func:`~pulserver.ir.played_blocks` reports it, and ``region`` one that
     :func:`plan_waves` lays out. The wave is sampled at the centres of the
     region's ``samples`` raster intervals from its ``start_us``, linear
-    between the points :func:`~pulserver.ir.play` plays it through and zero
+    between the points :func:`~pulserver.ir.played_blocks` plays it through and zero
     outside them.
 
     Parameters
@@ -183,7 +207,7 @@ def gradient_stretch(
 
     Returns
     -------
-    dict of str to Any
+    dict[str, Any]
         - ``first_position``, ``num_positions``: execution-stream position of
           its first block, and the positions it spans;
         - ``duration_us``: its played duration, in µs;
@@ -236,7 +260,7 @@ def heaviest_repetitions(
 
     Returns
     -------
-    list of dict of str to Any
+    list[dict[str, Any]]
         One per sequence, as :func:`gradient_stretch` returns a stretch,
         without samples: ``first_position`` and ``num_positions``, the
         execution-stream positions of the repetition; ``duration_us``;

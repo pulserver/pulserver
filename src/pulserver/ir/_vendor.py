@@ -13,12 +13,30 @@ _FLAGS = {"true": True, "false": False}
 def read_vendor(path: Path | str) -> tuple[VendorProfile, Grouping]:
     """Read a vendor file into the profile and grouping a conversion takes.
 
-    The file holds a ``[Grouping]`` and a ``[VendorProfile]`` block, each
-    closed by its ``[... End]`` line, with one ``name: value`` line per field
-    and every field stated; blank lines and lines starting with ``#`` are
-    skipped. A grouping field is a number or ``true``/``false``; a profile
-    field is a :class:`Format` name and the SI value of one integer step,
-    ``0`` for a float::
+    The file holds a ``[Grouping]`` and a ``[VendorProfile]`` block, each closed
+    by its ``[... End]`` line, with one ``name: value`` line per field and every
+    field stated; blank lines and lines starting with ``#`` are skipped. A
+    grouping field is a number or ``true``/``false``; a profile field is a
+    ``Format`` name and the SI value of one integer step, ``0`` for a float.
+
+    Parameters
+    ----------
+    path : Path | str
+        The vendor file.
+
+    Returns
+    -------
+    tuple of (VendorProfile, Grouping)
+
+    Raises
+    ------
+    ValueError
+        If the file states anything else, leaves a field out, or states one
+        twice: nothing falls back to a default.
+
+    Notes
+    -----
+    File layout::
 
         [Grouping]
         boundary_gradient_hz_per_m: 100
@@ -36,20 +54,35 @@ def read_vendor(path: Path | str) -> tuple[VendorProfile, Grouping]:
         rf_frequency: float32 0
         [VendorProfile End]
 
-    Parameters
-    ----------
-    path : Path | str
-        The vendor file.
-
-    Returns
-    -------
-    tuple of (VendorProfile, Grouping)
-
-    Raises
-    ------
-    ValueError
-        If the file states anything else, leaves a field out, or states one
-        twice: nothing falls back to a default.
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from pulserver import ir
+    >>> text = '''[Grouping]
+    ... boundary_gradient_hz_per_m: 100
+    ... split_by_pulses: true
+    ... split_by_readouts: true
+    ... split_navigators: true
+    ... split_edge_delays: true
+    ... [Grouping End]
+    ... [VendorProfile]
+    ... grad_sample: int16 1.5e-4
+    ... grad_amplitude: float32 0
+    ... rf_sample: int16 3.0e-5
+    ... rf_amplitude: float32 0
+    ... rf_phase: float32 0
+    ... rf_frequency: float32 0
+    ... [VendorProfile End]
+    ... '''
+    >>> with tempfile.TemporaryDirectory() as directory:
+    ...     path = Path(directory) / "vendor.txt"
+    ...     _ = path.write_text(text)
+    ...     profile, grouping = ir.read_vendor(path)
+    >>> profile.grad_sample.format.name, profile.grad_sample.step
+    ('INT16', 0.00015)
+    >>> grouping.split_edge_delays
+    True
     """
     blocks: dict[str, dict[str, str]] = {}
     current: dict[str, str] | None = None

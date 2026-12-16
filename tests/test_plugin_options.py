@@ -3,64 +3,68 @@
 import pytest
 from _host import LIMITS, value_block
 
-from pulserver.design import (
-    Description,
-    OptionError,
-    OptionParam,
-    SequencePlugin,
-    load_plugin,
-    option,
-)
+from pulserver.design import Int, SequencePlugin, load_sequence_plugin
+from pulserver.design._plugin import OptionError
 from pulserver.host import DesignStore, _command, _server, _service
-from pulserver.protocol import UIParam, parse_listing
+from pulserver.protocol import UserKey, parse_listing
+from pulserver.protocol._keys import UserNameKey
 
 REPEATED = '''"""Delays, as many as an option says; another option adds a user entry."""
 
 import pypulseqpp as pp
 from pypulseqpp import sequences
 
-from pulserver.design import (
-    Description,
-    Evaluation,
-    IntParam,
-    SequencePlugin,
-    TimeParam,
-    option,
-)
-from pulserver.protocol import UIParam
+from pulserver.design import Float, Evaluation, SequencePlugin, Int
+from pulserver.protocol import UIParam, UserKey
 
-REPETITIONS = option("repetitions", 4, choices=(2, 4, 6), user=40, label="Repeats")
-SPACING = option(
-    "spacing", "short", choices=("short", "very_long"), user=41, label="Spacing"
-)
-EXTRA = option("extra", False, user=42, label="Extra delays")
+REPETITIONS = (2, 4, 6)
+SPACINGS = ("short", "very_long")
 
 
-def repeated(system, *, te: float = 8e-3, n_extra: int = 0):
+def repeated(system, *, te: float = 8e-3, n_extra: int = 0, repetitions=4, spacing="short"):
     seq = pp.Sequence(system)
-    delay = te if SPACING == "short" else 2 * te
-    for _ in range(REPETITIONS + n_extra):
+    delay = te if spacing == "short" else 2 * te
+    for _ in range(repetitions + n_extra):
         seq.add_block(pp.make_delay(delay))
     return seq
 
 
 class Repeated(SequencePlugin):
-    app = repeated
-    protocol = {UIParam.TE: TimeParam("te", range_min=1000, range_max=80000)}
-    if EXTRA:
-        protocol |= {
-            UIParam.user_name(12): Description("Extra delays"),
-            UIParam.user_value(12): IntParam("n_extra", range_min=0, range_max=8),
-        }
+    protocol = {
+        UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0),
+        UserKey.USER40: Int(
+            "repetitions", range_max=2, default=1, reload=True, description="Repeats: 0 two, 1 four, 2 six"
+        ),
+        UserKey.USER41: Int(
+            "spacing", range_max=1, default=0, reload=True, description="Spacing: 0 short, 1 very long"
+        ),
+        UserKey.USER42: Int(
+            "extra", range_max=1, default=0, reload=True, description="Extra delays: 0 off, 1 on"
+        ),
+    }
+
+    def protocol_entries(self, options):
+        entries = dict(self.protocol)
+        if options["extra"]:
+            entries[UserKey.USER12] = Int(
+                "n_extra", default=0, range_min=0, range_max=8, description="Extra delays"
+            )
+        return entries
 
     def evaluate(self, system, protocol):
-        sequence = self.app(system, **protocol.arguments)
-        return Evaluation(protocol, sequences.duration(sequence))
+        sequence = self.generate(system, protocol)
+        return Evaluation(protocol, sequences.chain_duration(sequence))
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["repetitions"] = REPETITIONS[self.options["repetitions"]]
+        args["spacing"] = SPACINGS[self.options["spacing"]]
+        return repeated(system, **args)
 '''
 
-REPEATS = UIParam.user_value(40)
-SPACING = UIParam.user_value(41)
-EXTRA = UIParam.user_value(42)
+REPEATS = UserKey.USER40
+SPACING = UserKey.USER41
+EXTRA = UserKey.USER42
 
 
 @pytest.fixture
@@ -74,7 +78,7 @@ def installed(tmp_path):
 
 
 def _listed(plugins, values=None):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "list",
         plugins=plugins,
         plugin="sequence3",
@@ -85,7 +89,7 @@ def _listed(plugins, values=None):
 
 
 def _generated(store, plugins, options=None):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "generate",
         plugins=plugins,
         plugin="sequence3",
@@ -97,106 +101,82 @@ def _generated(store, plugins, options=None):
     return reply.split()[1]
 
 
-def test_an_option_outside_a_plugin_load_is_its_default():
-    assert option("repetitions", 4, choices=(4, 6), user=40, label="Repeats") == 4
-
-
-@pytest.mark.parametrize(
-    ("arguments", "message"),
-    [
-        ({"default": True, "choices": (False, True)}, "a flag takes no choices"),
-        ({"default": 4}, "names its choices"),
-        ({"default": 3, "choices": (4, 6)}, "default 3 is not one of"),
-        ({"default": 1, "choices": tuple(range(6))}, "at most 5"),
-        ({"default": True, "user": 46}, "user46 is not a user entry"),
-    ],
-)
-def test_an_option_the_console_cannot_list_is_refused(arguments, message):
-    with pytest.raises(OptionError, match=message):
-        option("repetitions", **{"user": 40, "label": "Repeats", **arguments})
-
-
 def test_a_plugin_records_every_option_at_the_value_it_was_loaded_with(installed):
-    plugin = load_plugin(installed / "sequence3.py", {"repetitions": 6})
+    plugin = load_sequence_plugin(installed / "sequence3.py", {"repetitions": 2})
 
-    assert plugin.options == {"repetitions": 6, "spacing": "short", "extra": False}
-    assert load_plugin(installed / "sequence3.py").options["repetitions"] == 4
+    assert plugin.options == {"repetitions": 2, "spacing": 0, "extra": 0}
+    assert load_sequence_plugin(installed / "sequence3.py").options["repetitions"] == 1
 
 
 @pytest.mark.parametrize(
     ("options", "message"),
     [
-        ({"repetitons": 6}, "does not declare the options \\['repetitons'\\]"),
-        ({"repetitions": "6"}, "repetitions is one of"),
-        ({"repetitions": 5}, "repetitions is one of"),
-        ({"extra": 1}, "extra is one of"),
-        ({"spacing": "medium"}, "spacing is one of"),
+        ({"repetitons": 2}, "declares no option repetitons"),
+        ({"repetitions": "two"}, "could not convert"),
+        ({"repetitions": 3}, "repetitions is a whole number from 0 to 2"),
+        ({"extra": 0.5}, "extra is a whole number from 0 to 1"),
+        ({"spacing": -1}, "spacing is a whole number from 0 to 1"),
     ],
 )
 def test_an_option_the_plugin_does_not_declare_or_take_is_refused(
     installed, options, message
 ):
     with pytest.raises(OptionError, match=message):
-        load_plugin(installed / "sequence3.py", options)
+        load_sequence_plugin(installed / "sequence3.py", options)
 
 
-def test_an_option_is_listed_at_its_user_entry_as_the_index_of_its_value(installed):
-    plugin = load_plugin(installed / "sequence3.py", {"spacing": "very_long"})
+def test_an_option_is_listed_at_its_user_entry_at_the_value_the_plugin_is_loaded_with(
+    installed,
+):
+    plugin = load_sequence_plugin(installed / "sequence3.py", {"spacing": 1})
     listing = plugin.listing()
 
     assert listing[REPEATS].value == 1
-    assert listing[REPEATS].options == (0, 1, 2)
+    assert (listing[REPEATS].range_min, listing[REPEATS].range_max) == (0, 2)
     assert listing[SPACING].value == 1
     assert listing[EXTRA].value == 0
-    assert (listing[EXTRA].range_min, listing[EXTRA].range_max) == (0, 1)
-    assert listing[UIParam.user_name(41)].value == "Spacing: 0 short, 1 very long"
-    assert listing[UIParam.user_name(42)].value == "Extra delays: 0 off, 1 on"
+    assert listing[UserNameKey.USER41].value == "Spacing: 0 short, 1 very long"
+    assert listing[UserNameKey.USER42].value == "Extra delays: 0 off, 1 on"
 
 
 def test_an_option_shapes_the_protocol_the_plugin_declares(installed):
-    plain = load_plugin(installed / "sequence3.py")
-    extra = load_plugin(installed / "sequence3.py", {"extra": True})
+    plain = load_sequence_plugin(installed / "sequence3.py")
+    extra = load_sequence_plugin(installed / "sequence3.py", {"extra": 1})
 
-    assert UIParam.user_value(12) not in plain.protocol
-    assert UIParam.user_value(12) in extra.protocol
+    assert UserKey.USER12 not in plain.protocol
+    assert UserKey.USER12 in extra.protocol
 
 
 def test_a_request_for_another_choice_than_the_loaded_one_is_invalid(installed):
     from pulserver.host._limits import design_system
 
-    plugin = load_plugin(installed / "sequence3.py")
+    plugin = load_sequence_plugin(installed / "sequence3.py")
 
     validation = plugin.validate(design_system(LIMITS), {REPEATS: 2})
 
     assert not validation.valid
-    assert "repetitions 6" in validation.info
+    assert "repetitions 2" in validation.info
 
 
-def test_an_entry_at_the_user_entry_of_an_option_is_refused():
-    option("navigator", False, user=44, label="Navigator")
+def test_a_user_entry_without_a_description_is_refused():
+    with pytest.raises(ValueError, match="with a description"):
 
-    with pytest.raises(ValueError, match="holds the option navigator"):
-
-        class Clashing(SequencePlugin):
-            app = staticmethod(lambda system: None)
-            protocol = {UIParam.user_name(44): Description("Something else")}
+        class Unnamed(SequencePlugin):
+            protocol = {UserKey.USER44: Int("n_extra")}
 
 
-def test_two_options_at_one_user_entry_are_refused(tmp_path):
-    plugin = tmp_path / "clashing.py"
-    plugin.write_text(
-        "from pulserver.design import option\n"
-        "A = option('a', False, user=40, label='A')\n"
-        "B = option('b', False, user=40, label='B')\n"
-    )
+def test_an_option_that_states_no_default_is_refused():
+    with pytest.raises(ValueError, match="stating its default"):
 
-    with pytest.raises(OptionError, match="both at user40"):
-        load_plugin(plugin)
+        class Undecided(SequencePlugin):
+            protocol = {
+                UserKey.USER44: Int("navigator", reload=True, description="Navigator")
+            }
 
 
 def test_a_listing_is_that_of_the_plugin_at_the_options_of_its_block(installed):
-    assert UIParam.user_value(12) not in _listed(installed)
-    assert UIParam.user_value(12) in _listed(installed, {EXTRA: 1})
+    assert UserKey.USER12 not in _listed(installed)
+    assert UserKey.USER12 in _listed(installed, {EXTRA: 1})
     # Other lines, of entries the plugin does or does not list, are not read.
     assert _listed(installed, {EXTRA: 1, "TE": 9000, "user12_value": 3})[
         EXTRA
@@ -204,7 +184,7 @@ def test_a_listing_is_that_of_the_plugin_at_the_options_of_its_block(installed):
 
 
 def test_an_option_entry_that_holds_no_choice_is_an_error_naming_it(installed):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "list", plugins=installed, plugin="sequence3", block=value_block({EXTRA: 2})
     )
 
@@ -220,13 +200,13 @@ def test_the_options_of_a_request_are_a_design_of_their_own_and_are_recorded(
     six = _generated(store, installed, {REPEATS: 2})
 
     assert plain != six
-    assert store.manifest(six)["options"]["repetitions"] == 6
+    assert store.manifest(six)["options"]["repetitions"] == 2
     assert _generated(store, installed, {REPEATS: 2}) == six
     assert _generated(store, installed, {REPEATS: 1}) == plain
 
 
 def test_a_request_that_shows_an_entry_its_options_hide_is_refused(installed):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "validate",
         plugins=installed,
         plugin="sequence3",
@@ -239,7 +219,7 @@ def test_a_request_that_shows_an_entry_its_options_hide_is_refused(installed):
 
 
 def test_a_request_that_shows_an_entry_its_options_add_reaches_the_plugin(installed):
-    status, reply = _service.call(
+    status, reply = _service.answer_design_call(
         "validate",
         plugins=installed,
         plugin="sequence3",
@@ -270,10 +250,11 @@ def test_the_command_and_the_server_carry_a_listing_s_values(tmp_path, installed
     assert request["input"] == value_block({EXTRA: 1})
     status, reply = _server.answer(request)
     assert status == 0, reply
-    assert UIParam.user_value(12) in parse_listing(reply)
+    assert UserKey.USER12 in parse_listing(reply)
 
 
-def test_an_option_entry_is_an_option_param_of_the_plugin_s_protocol(installed):
-    plugin = load_plugin(installed / "sequence3.py")
+def test_an_option_entry_holds_the_value_the_plugin_is_loaded_with(installed):
+    plugin = load_sequence_plugin(installed / "sequence3.py", {"extra": 1})
 
-    assert plugin.protocol[EXTRA] == OptionParam("extra", (False, True), False)
+    assert plugin.protocol[EXTRA].reload
+    assert plugin.protocol[EXTRA].default == 1

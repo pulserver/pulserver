@@ -3,99 +3,85 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- The proxy rewrites each MRD stream from the design the header names, before any reconstruction code reads it.
-- Every readout gets its counters from your labels, its flags, echo sample and, where k moves, its trajectory.
-- The samples are left as received, except for the field-of-view phase the scanner's offsets cannot apply.
+- Readouts reach the proxy without the line and slice they encode; the proxy restores the MRD counters from the stored design's labels.
+- Non-Cartesian and ramp-sampled readouts get their trajectory, integrated from the gradients.
+- The field-of-view phase the scanner cannot apply on non-constant readout gradients is applied by the proxy.
 ```
 
-A scanner plays the IR cache and records samples, so the MRD stream its client
-sends says every readout is line 0 of slice 0. The sequence knows which line,
-slice, echo and navigator each readout is, and where each sample lies in
-k-space. The proxy writes that into the stream, which stays ISMRMRD v1, so your
-recon plugin receives what a Gadgetron reconstruction receives from a product
-sequence. Lesson 4 of the {doc}`Course <../examples/course>` prints the stream
-before and after.
+A scanner sends raw data as a stream of readouts, each a block of complex samples per receiver channel with a header. The readouts of a Pulseq sequence reach the reconstruction proxy without the line and slice they encode; the proxy completes the stream from the stored design, so that a reconstruction plugin receives what a product reconstruction receives, and carries the field-of-view offset into the data.
 
-## Capabilities
+## Counters and encoding spaces
 
-:::{container} capabilities
+The header fields the reconstruction relies on, the **counters**, state which line, slice, echo and repetition each readout belongs to. A product sequence writes them from its loop structure. A Pulseq sequence has no loops the scanner understands. Its readouts carry **labels** (`LIN`, `SLC`, `ECO`, ...) that say what each encodes, and its definitions give the matrix and field of view. The scanner's client does not see them, so every readout reaches the proxy as line 0 of slice 0 and cannot be sorted into k-space.
 
-- **Sets each readout's encoding counters from the Pulseq labels in force at it.**
+The proxy writes into the stream, which stays ISMRMRD v1:
 
-  Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *counters are the labels each readout sees* (`test_enrich.py`); *labels are the values in force at each readout* (`test_mrd_sequence.py`).
-- **Sets the first-in and last-in flags from the counters, and the flags your labels set, such as navigator data.**
+- the counters, from the labels in force at each readout;
+- first-in, last-in and navigator flags;
+- the encoding spaces: the full-echo readout with its oversampling, 2D slices as slices and navigators apart;
+- the encoding limits, centred on the sequence's k-space centre or, when it defines none, on the middle of the lines;
+- the echo sample of each readout, at the design's k-space centre; reversed lines meet the echo at the mirrored sample;
+- TR, TE, TI and every flip angle, measured where the sequence does not define them.
 
-  Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *a slice closes once per echo*; *only the last readout of a chain ends the measurement* (`test_enrich.py`).
-- **Describes each encoding space from the sequence: full-echo readout, 2D slices as slices, navigators apart.**
+A stream that does not match the design is refused: a gap in the scan counters stops the series unreconstructed.
 
-  Code: {mod}`pulserver.proxy`. Tests: *the header describes each encoding space*; *the encoded readout is the full echo with its oversampling*; *the slices of a 2d design reach the reconstruction as slices not partitions*; *navigator readouts form their own encoding space* (`test_enrich.py`).
-- **Centres the encoding limits on the k-space centre the sequence defines.**
+Worked example. The gradient echo's 128 readouts, of 128 samples each with twofold readout oversampling, arrive all labelled line 0 of slice 0. The design lists 128 readouts in play order, with line numbers 0 to 63 in its `LIN` labels and slices 0 and 1 in its `SLC` labels. The proxy matches the n-th acquisition to the n-th readout of the design and writes both counters, and the reconstruction sorts each slice's readouts by line into a 64 x 128 k-space.
 
-  Code: {mod}`pulserver.proxy`. Tests: *the limits centre is the centre line the sequence defines*; *the limits centre is the middle of the lines when the sequence defines none* (`test_enrich.py`).
-- **Gives each readout the echo sample the design puts at the k-space centre.**
+## Trajectory
 
-  Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *the echo index is the design centre sample*; *reversed lines meet the echo at the mirrored sample*; *a spiral out echo is its first sample* (`test_mrd_sequence.py`).
-- **Attaches the trajectory to non-Cartesian and ramp-sampled readouts only.**
-
-  Code: `Sequence.adc_kspace` (pypulseqpp). Tests: *a non cartesian readout carries its absolute k*; *a ramp sampled cartesian readout carries its k as one axis*; *a cartesian readout sampled on its flat top carries no trajectory* (`test_enrich.py`).
-- **Integrates k a run of readouts at a time, so memory does not grow with the scan.**
-
-  Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *k integrated a run at a time is k integrated from the first block*; *a spin echo train keeps the k its refocusing pulses reverse*; *a table keeps the k of two runs at most* (`test_mrd_sequence.py`).
-- **Applies the field-of-view phase the scanner's offsets cannot, and any later position change in the header.**
-
-  Code: {mod}`pulserver.proxy`. Tests: *a curving readout carries the phase its receiver cannot apply*; *a steady readout needs no curve*; *a stated position away from the converted shift adds its whole phase* (`test_enrich.py`).
-- **Centres the reconstruction grid on the field of view, voxel centres symmetric about the prescribed centre.**
-
-  Code: `SequenceTable.grid_offset_m`. Tests: *the reconstruction grid is centred half a voxel from an fft one* (`test_enrich.py`); *a point off the centre reconstructs where it was acquired* (`test_proxy.py`).
-- **Writes TR, TE, TI and flip angles into the header, measuring the ones the sequence does not define.**
-
-  Code: {mod}`pulserver.mrd`. Tests: *te and tr a sequence does not define are the ones pypulseqpp measures*; *the header lists every flip angle the sequence plays* (`test_mrd_sequence.py`, `test_enrich.py`).
-- **Refuses a stream that does not match the design.**
-
-  Code: {mod}`pulserver.proxy`. Tests: *a gap in the scan counters stops the series unreconstructed* (`test_proxy.py`); *an acquisition of the wrong length is refused*; *a slice counter beyond the slice positions is refused* (`test_enrich.py`).
-
-:::
-
-## Division of responsibility
-
-- **The scanner's client** sends every readout in play order, dummies and navigators included, with the design identifier and the recon plugin's name ({doc}`../user-guide/reconstruction-client`).
-- **Your recon plugin** sorts the readouts into k-space by their counters ({doc}`reconstruction`).
-
-## Method
-
-### Field-of-view phase
-
-The scanner plays the offset as frequency and phase offsets at the middle of
-each window ({doc}`scanner-representation`), which is the whole phase only
-under a constant readout gradient. On ramp-sampled and non-Cartesian readouts
-the proxy applies the remainder, computed from the unshifted design and the
-offset. An ADC phase modulation the file stores is not applied: Pulseq carries
-a shift computed at design time there, which would add to the converted one.
+k is the gradient integral
 
 $$
-\phi(t) = 2\pi\, \mathbf{c} \cdot \bigl(\mathbf{k}(t) - \mathbf{k}(t_c)
-- \dot{\mathbf{k}}(t_c)\,(t - t_c)\bigr),
+\mathbf{k}(t) = \frac{\gamma}{2\pi} \int_{t_0}^{t} \mathbf{g}(\tau)\, d\tau,
 $$
 
-with $\mathbf{c}$ the offset along the logical axes and $t_c$ the window centre.
+where:
 
-### Enrichment and trajectory
+- $\mathbf{g}$ is the gradient waveform on the logical axes, in T/m;
+- $\gamma/2\pi$ is the gyromagnetic ratio in Hz/T;
+- $t_0$ is the most recent excitation, where k is reset;
+- $\mathbf{k}$ is in 1/m.
 
-The proxy tabulates the design's readouts in play order
-({class}`~pulserver.proxy.SequenceTable`) and matches each acquisition to its
-row by position in the stream. k is the integral of the gradients with block
-rotations applied, in 1/m, integrated one run of readouts at a time from the
-last excitation, which resets it. A Cartesian readout on its flat top is placed
-by its counters and `center_sample` alone. A plugin reads the trajectory in grid
-units through {meth}`~pulserver.recon.ReconBuffer.grid_trajectory`. The full
-rules are in {doc}`../developer-guide/internals/reconstruction-proxy`.
+A trajectory is attached to non-Cartesian and ramp-sampled readouts only; a Cartesian readout on the flat top needs none. k is integrated one run of readouts at a time, so memory does not grow with the scan, and a spin echo train keeps the k its refocusing pulses reverse. Acquisitions are matched to the design's readouts by position in the stream. A plugin reads k in grid units through {meth}`~pulserver.recon.ReconBuffer.grid_trajectory`, and the reconstruction grid is centred half a voxel from an FFT one, so a point off the centre reconstructs where it was acquired.
 
-## Examples
+## Field-of-view phase
 
-- {doc}`../generated/gallery/01-course/06_reconstruction_plugin`: the stream of
-  `gre2d` before and after enrichment.
-- {doc}`/generated/gallery/02-tours/03_fov_offset_enrichment`: enrichment and
-  reconstruction of a simulated series at a field-of-view offset.
-- {doc}`../user-guide/reconstruction-client`: the messages and header a client
-  sends.
-- {doc}`../api/proxy`: the enrichment interface.
+The scanner plays a field-of-view offset as a frequency and phase offset at the centre of each readout window. That is the whole phase only under a constant readout gradient. On ramp-sampled and non-Cartesian readouts the proxy applies the remainder:
+
+$$
+\phi(t) = 2\pi\, \mathbf{c} \cdot \bigl(\mathbf{k}(t) - \mathbf{k}(t_c) - \dot{\mathbf{k}}(t_c)\,(t - t_c)\bigr),
+$$
+
+where:
+
+- $\mathbf{c}$ is the offset along the logical axes, in m;
+- $t_c$ is the centre of the readout window;
+- $\mathbf{k}$ is the trajectory and $\dot{\mathbf{k}}$ its derivative, in 1/m and 1/(m s).
+
+An ADC phase modulation stored in the file is not applied, since it would add to the shift the conversion already made. Samples are otherwise left as received.
+
+## The design table in code
+
+```python
+from pulserver.proxy import SequenceTable
+
+table = SequenceTable.read(path)
+len(table)                 # readouts the design plays
+table.spaces[0].matrix     # (readout, phase encodes, partitions)
+```
+
+- {meth}`~pulserver.proxy.SequenceTable.read` reads the stored design's Pulseq file and lists its readouts in play order, with the counters, flags, echo sample and trajectory of each.
+- The proxy matches the n-th acquisition of the stream to the n-th row and writes that row into the acquisition's header.
+- `spaces` describes each encoding space, from which the proxy writes the encoding section of the MRD header.
+
+## Wrapping up
+
+The 128 readouts of the gradient echo reach the reconstruction with their line and slice, their echo sample and, where needed, their trajectory. An enriched stream is one series, but an exam sends several, each needing a worker, memory and possibly a GPU while the next one is already arriving ({doc}`reconstruction-session`).
+
+```{note}
+{class}`~pulserver.proxy.SequenceTable` holds the design's readouts, and {doc}`../api/proxy` and {doc}`../api/mrd` list the enrichment and the MRD objects. {doc}`../developer-guide/internals/reconstruction-proxy` states the placement rules.
+```
+
+```{tip}
+{doc}`../generated/gallery/01-course/06_reconstruction_plugin` prints a stream before and after enrichment.
+```

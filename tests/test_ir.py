@@ -13,8 +13,11 @@ from conftest import LABELS, VENDOR
 from pypulseqpp import sequences
 
 from pulserver import ir
-from pulserver.ir import cache_path, chain, convert, summary
-from pulserver.mrd import read_chain
+from pulserver.ir import chain_files, convert, segmentation
+from pulserver.ir._checks import SarRatio, SplLevels
+from pulserver.ir._convert import cache_path, prescribe
+from pulserver.ir._waves import gradient_stretch, heaviest_repetitions, sample_wave
+from pulserver.mrd._sequence import read_chain
 
 ROOT = Path(__file__).parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "sequences"
@@ -60,7 +63,7 @@ def _copy(name, directory):
 def test_a_converted_cache_reads_back_as_the_sequence_it_came_from(name, tmp_path):
     seq = _copy(name, tmp_path)
     assert convert(seq, SYSTEM) == cache_path(seq)
-    assert summary(seq, SYSTEM, cache_ext=".pseg") == summary(seq, SYSTEM)
+    assert segmentation(seq, SYSTEM, cache_ext=".pseg") == segmentation(seq, SYSTEM)
 
 
 def _designed(seq_path):
@@ -118,7 +121,7 @@ def _matrix(rotation):
 
 
 def _played_as_designed(seq):
-    played, designed = ir.play(seq), _designed(seq)
+    played, designed = ir.played_blocks(seq), _designed(seq)
     assert played["subsequence"].tolist() == designed["subsequence"].tolist()
     assert played["duration_us"].tolist() == designed["duration_us"].tolist()
     assert played["adc"].astype(bool).tolist() == designed["adc"].tolist()
@@ -161,7 +164,7 @@ def _played_gradient(played, block, axis):
 def test_a_rotated_block_plays_its_gradients_turned_by_its_rotation(tmp_path):
     seq = _copy("zte_3d.seq", tmp_path)
     convert(seq, SYSTEM)
-    played = ir.play(seq, waveforms=True)
+    played = ir.played_blocks(seq, waveforms=True)
     _, sequence = read_chain(seq)[0]
     rotated = np.flatnonzero(played["wave"] >= 0)
     assert rotated.size
@@ -197,7 +200,7 @@ def test_a_rotated_wave_on_the_raster_keeps_the_area_of_the_gradients_it_turns(
     seq = tmp_path / "turned.seq"
     lobe, trapezoid, _ = _turned_on_the_raster(seq, 1.0)
     convert(seq, SYSTEM)
-    played = ir.play(seq, waveforms=True)
+    played = ir.played_blocks(seq, waveforms=True)
     _, sequence = read_chain(seq)[0]
     angle = np.pi / 6
     turn = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
@@ -221,7 +224,7 @@ def test_rotated_blocks_in_one_proportion_share_a_wave_at_their_own_amplitude(
     seq = tmp_path / "turned.seq"
     _turned_on_the_raster(seq, factor)
     convert(seq, SYSTEM)
-    played = ir.play(seq)
+    played = ir.played_blocks(seq)
     assert played["wave"].tolist() == [0, 0]
     np.testing.assert_allclose(
         played["gradient_hz_per_m"][1],
@@ -236,12 +239,12 @@ def test_a_binary_file_segments_into_the_scan_its_text_does(tmp_path):
     sequence = pp.Sequence()
     sequence.read(seq)
     sequence.write_binary(binary)
-    assert summary(binary, SYSTEM) == summary(seq, SYSTEM)
+    assert segmentation(binary, SYSTEM) == segmentation(seq, SYSTEM)
 
 
 def test_the_chain_lists_every_file_in_play_order(tmp_path):
     seq = _copy("dedup_gre_pair.seq", tmp_path)
-    assert [p.name for p in chain(seq)] == [
+    assert [p.name for p in chain_files(seq)] == [
         "dedup_gre_pair.seq",
         "dedup_gre_pair_b.seq",
     ]
@@ -264,7 +267,7 @@ def test_a_reader_built_for_another_vendor_refuses_the_cache(tmp_path):
     seq = _copy("gre_2d_3sl.seq", tmp_path)
     convert(seq, SYSTEM, vendor=VENDOR)
     with pytest.raises(ValueError, match="cannot load"):
-        summary(seq, SYSTEM, cache_ext=".pseg")
+        segmentation(seq, SYSTEM, cache_ext=".pseg")
 
 
 def test_a_cache_an_earlier_revision_wrote_is_refused(tmp_path):
@@ -276,9 +279,9 @@ def test_a_cache_an_earlier_revision_wrote_is_refused(tmp_path):
     struct.pack_into("<i", header, 12, revision - 1)
     cache.write_bytes(bytes(header))
     with pytest.raises(ValueError, match="cannot load"):
-        summary(seq, SYSTEM, cache_ext=".pseg")
+        segmentation(seq, SYSTEM, cache_ext=".pseg")
     with pytest.raises(ValueError, match="cannot load"):
-        ir.play(seq)
+        ir.played_blocks(seq)
 
 
 def test_an_edited_file_is_refused_when_verification_is_asked(tmp_path):
@@ -313,8 +316,12 @@ def test_a_subsequence_says_whether_its_rf_amplitude_varies_across_repetitions(
 ):
     varying = _rf_train(tmp_path / "varying.seq", [0.1, 0.2, 0.3, 0.4])
     constant = _rf_train(tmp_path / "constant.seq", [0.1] * 4)
-    assert summary(varying, SYSTEM)["subsequences"][0]["rf_amplitude_variable"] == 1
-    assert summary(constant, SYSTEM)["subsequences"][0]["rf_amplitude_variable"] == 0
+    assert (
+        segmentation(varying, SYSTEM)["subsequences"][0]["rf_amplitude_variable"] == 1
+    )
+    assert (
+        segmentation(constant, SYSTEM)["subsequences"][0]["rf_amplitude_variable"] == 0
+    )
 
 
 def test_the_cache_carries_the_variable_rf_amplitude_flag(tmp_path):
@@ -322,17 +329,17 @@ def test_the_cache_carries_the_variable_rf_amplitude_flag(tmp_path):
     # subsequence reports a positional-max envelope rather than one instance.
     seq = _rf_train(tmp_path / "varying.seq", [0.1, 0.2, 0.3, 0.4])
     convert(seq, SYSTEM)
-    assert summary(seq, SYSTEM, cache_ext=".pseg") == summary(seq, SYSTEM)
+    assert segmentation(seq, SYSTEM, cache_ext=".pseg") == segmentation(seq, SYSTEM)
 
 
 def test_a_chain_of_many_files_whose_rf_amplitude_varies_converts(tmp_path):
     """Each such file leaves a note in the conversion's diagnostic; six outgrow it."""
     chain = [_rf_sequence([0.1, 0.2, 0.3, 0.4]) for _ in range(6)]
-    first = Path(sequences.write(tmp_path / "sequence.seq", chain)[0])
+    first = Path(pp.io.write(chain, tmp_path / "sequence.seq")[0])
     convert(first, SYSTEM)
-    loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
+    loaded = segmentation(first, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert [unit["rf_amplitude_variable"] for unit in loaded] == [1] * len(chain)
-    assert len(ir.heaviest_repetitions(chain, SYSTEM)) == len(chain)
+    assert len(heaviest_repetitions(chain, SYSTEM)) == len(chain)
 
 
 def _prescan_chain(path):
@@ -343,13 +350,13 @@ def _prescan_chain(path):
     for _ in range(3):
         scan.add_block(adc)
         scan.add_block(pp.make_delay(5e-3))
-    return Path(sequences.write(path, [prescan, scan])[0])
+    return Path(pp.io.write([prescan, scan], path)[0])
 
 
 def test_a_prescan_chain_converts_as_subsequences(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
     convert(first, SYSTEM)
-    assert summary(first, SYSTEM)["num_subsequences"] == 2
+    assert segmentation(first, SYSTEM)["num_subsequences"] == 2
 
 
 def test_a_chain_plays_its_prescan_file_then_its_scan(tmp_path):
@@ -360,11 +367,11 @@ def test_a_chain_plays_its_prescan_file_then_its_scan(tmp_path):
 
 def test_each_file_of_a_chain_carries_its_sar_ratios_into_the_cache(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
-    ratios = [ir.SarRatio(0.25, 0.125), ir.SarRatio(0.75, 0.5)]
+    ratios = [SarRatio(0.25, 0.125), SarRatio(0.75, 0.5)]
     convert(first, SYSTEM, sar_ratios=ratios)
-    loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
+    loaded = segmentation(first, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert [
-        ir.SarRatio(x["vop_sar_ratio"], x["vop_global_sar_ratio"]) for x in loaded
+        SarRatio(x["vop_sar_ratio"], x["vop_global_sar_ratio"]) for x in loaded
     ] == ratios
 
 
@@ -372,10 +379,10 @@ def test_each_file_of_a_chain_carries_its_sound_pressure_levels_into_the_cache(
     tmp_path,
 ):
     first = _prescan_chain(tmp_path / "sequence.seq")
-    levels = [ir.SplLevels(80.5, 60.25), ir.SplLevels(112.0, 95.5)]
+    levels = [SplLevels(80.5, 60.25), SplLevels(112.0, 95.5)]
     convert(first, SYSTEM, spl_levels=levels)
-    loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
-    assert [ir.SplLevels(x["spl_peak_db"], x["spl_average_dba"]) for x in loaded] == (
+    loaded = segmentation(first, SYSTEM, cache_ext=".pseg")["subsequences"]
+    assert [SplLevels(x["spl_peak_db"], x["spl_average_dba"]) for x in loaded] == (
         levels
     )
 
@@ -383,28 +390,28 @@ def test_each_file_of_a_chain_carries_its_sound_pressure_levels_into_the_cache(
 def test_a_cache_written_without_sound_pressure_levels_reads_minus_one(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
     convert(first, SYSTEM)
-    loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
+    loaded = segmentation(first, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert {(x["spl_peak_db"], x["spl_average_dba"]) for x in loaded} == {(-1.0, -1.0)}
 
 
 def test_a_file_without_gradients_carries_zero_db_not_the_absent_mark(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
-    silent = ir.SplLevels(float("-inf"), float("-inf"))
+    silent = SplLevels(float("-inf"), float("-inf"))
     convert(first, SYSTEM, spl_levels=[silent, silent])
-    loaded = summary(first, SYSTEM, cache_ext=".pseg")["subsequences"]
+    loaded = segmentation(first, SYSTEM, cache_ext=".pseg")["subsequences"]
     assert {(x["spl_peak_db"], x["spl_average_dba"]) for x in loaded} == {(0.0, 0.0)}
 
 
 def test_a_chain_takes_one_set_of_sound_pressure_levels_per_file(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
     with pytest.raises(ValueError, match="one set of sound pressure levels per file"):
-        convert(first, SYSTEM, spl_levels=[ir.SplLevels(1.0, 1.0)])
+        convert(first, SYSTEM, spl_levels=[SplLevels(1.0, 1.0)])
 
 
 def test_a_chain_takes_one_sar_ratio_per_file(tmp_path):
     first = _prescan_chain(tmp_path / "sequence.seq")
     with pytest.raises(ValueError, match="one SAR ratio per file"):
-        convert(first, SYSTEM, sar_ratios=[ir.SarRatio(1.0, 1.0)])
+        convert(first, SYSTEM, sar_ratios=[SarRatio(1.0, 1.0)])
 
 
 def _reader_lines(s):
@@ -448,7 +455,7 @@ def _stretch_lines(seq, count):
     lines = []
     for i in range(count):
         for k, stretch in enumerate(("heaviest", "heaviest_repetition")):
-            r = ir.gradient_stretch(seq, i, stretch)
+            r = gradient_stretch(seq, i, stretch)
             lines.append(
                 f"stretch {i} {k} rc 1 first {r['first_position']} "
                 f"positions {r['num_positions']} points {r['time_us'].size} "
@@ -517,7 +524,7 @@ def test_a_vendor_cache_written_here_loads_in_the_scanner_reader(
         text=True,
         check=True,
     ).stdout
-    expected = summary(seq, SYSTEM, label_column_map=LABELS)
+    expected = segmentation(seq, SYSTEM, label_column_map=LABELS)
     # This build loads vendor-neutral caches alone.
     convert(seq, SYSTEM)
     assert printed.splitlines() == _reader_lines(expected) + _stretch_lines(
@@ -551,7 +558,7 @@ def test_a_repetition_past_a_32_bit_count_of_microseconds_reads_the_same_in_the_
         text=True,
         check=True,
     ).stdout
-    expected = summary(seq, SYSTEM, label_column_map=LABELS)
+    expected = segmentation(seq, SYSTEM, label_column_map=LABELS)
     (unit,) = expected["subsequences"]
     assert unit["tr_size"] == len(sequence)
     assert unit["tr_timing"]["played_us"] > 2.0**31
@@ -883,7 +890,7 @@ def _assert_the_host_samples_the_waves_loaded(seq, loads, max_samples):
         subsequence, wave, axis = (int(v) for v in load[1:4])
         region = plan["waves"][subsequence][wave]
         assert int(load[4]) == region["offset"][axis]
-        host = ir.sample_wave(seq, (subsequence, wave), region, budget)[axis]
+        host = sample_wave(seq, (subsequence, wave), region, budget)[axis]
         np.testing.assert_allclose([float(v) for v in load[6:]], host, atol=1e-6)
 
 
@@ -897,7 +904,7 @@ def test_the_scanner_reader_reads_the_sar_ratios_a_cache_carries(
         vendor=VENDOR,
         label_column_map=LABELS,
         cache_ext=".cache",
-        sar_ratios=[ir.SarRatio(0.75, 0.5)],
+        sar_ratios=[SarRatio(0.75, 0.5)],
     )
     printed = subprocess.run(
         [str(scanner_reader), str(cache), str(seq.stat().st_size)],
@@ -921,7 +928,7 @@ def test_the_scanner_reader_reads_the_sound_pressure_levels_a_cache_carries(
         vendor=VENDOR,
         label_column_map=LABELS,
         cache_ext=".cache",
-        spl_levels=[ir.SplLevels(112.5, 96.25)],
+        spl_levels=[SplLevels(112.5, 96.25)],
     )
     printed = subprocess.run(
         [str(scanner_reader), str(cache), str(seq.stat().st_size)],
@@ -945,7 +952,7 @@ def test_a_prescribed_offset_moves_every_readout_of_a_file_by_one_frequency():
     sequence = pp.Sequence()
     sequence.read(FIXTURES / "gre_2d_3sl.seq")
 
-    ir.prescribe(sequence, (0.01, 0.0, 0.0))
+    prescribe(sequence, (0.01, 0.0, 0.0))
 
     for block in _readouts(sequence):
         assert block.adc.freq_offset == pytest.approx(0.01 * block.gx.amplitude)
@@ -956,7 +963,7 @@ def test_a_prescribed_slice_offset_moves_every_excitation_by_one_frequency():
     designed.read(FIXTURES / "gre_2d_3sl.seq")
     moved.read(FIXTURES / "gre_2d_3sl.seq")
 
-    ir.prescribe(moved, (0.0, 0.0, 0.004))
+    prescribe(moved, (0.0, 0.0, 0.004))
 
     for index in range(1, len(moved) + 1):
         pulse = moved.get_block(index).rf
@@ -975,7 +982,7 @@ def test_a_zero_offset_writes_the_cache_as_designed_and_another_does_not(tmp_pat
 
 def test_an_offset_is_three_values():
     with pytest.raises(ValueError, match="three values"):
-        ir.prescribe(pp.Sequence(), (0.01, 0.0))
+        prescribe(pp.Sequence(), (0.01, 0.0))
 
 
 def _lobe_waveform():
@@ -1018,12 +1025,12 @@ def test_a_gradient_its_file_ends_live_may_not_end_the_repetition(tmp_path):
 
 def test_a_file_within_the_scanner_limits_has_no_problem():
     """The fixture's 20 us gradient raster times its waveforms, not the scanner's 10 us."""
-    assert ir.check(FIXTURES / "gre_2d_3sl.seq", SYSTEM) == []
+    assert ir.check_limits(FIXTURES / "gre_2d_3sl.seq", SYSTEM) == []
 
 
 def test_a_gradient_beyond_the_scanner_limits_is_a_problem():
     weak = pp.Opts(max_grad=5.0, grad_unit="mT/m", max_slew=20.0, slew_unit="T/m/s")
-    assert ir.check(FIXTURES / "gre_2d_3sl.seq", weak) == [
+    assert ir.check_limits(FIXTURES / "gre_2d_3sl.seq", weak) == [
         "gradient amplitude of 39.7 mT/m on z in block 2 exceeds 5.0 mT/m",
         "slew rate of 165.3 T/m/s on z in block 2 exceeds 20.0 T/m/s",
     ]
@@ -1032,7 +1039,7 @@ def test_a_gradient_beyond_the_scanner_limits_is_a_problem():
 def test_a_dead_time_the_file_does_not_leave_is_a_timing_problem():
     slow = copy.copy(SYSTEM)
     slow.adc_dead_time = 1e-3
-    (problem,) = ir.check(FIXTURES / "gre_2d_3sl.seq", slow)
+    (problem,) = ir.check_limits(FIXTURES / "gre_2d_3sl.seq", slow)
     assert problem.startswith("timing: ")
     assert "more)" in problem
 
@@ -1054,7 +1061,7 @@ def test_a_file_raster_converts_only_as_an_integer_multiple_of_the_scanners(
 
 def test_each_problem_of_a_chain_names_its_file():
     weak = pp.Opts(max_grad=5.0, grad_unit="mT/m", max_slew=170.0, slew_unit="T/m/s")
-    problems = ir.check(FIXTURES / "dedup_gre_pair.seq", weak)
+    problems = ir.check_limits(FIXTURES / "dedup_gre_pair.seq", weak)
     assert [problem.split(":")[0] for problem in problems] == [
         "dedup_gre_pair.seq",
         "dedup_gre_pair_b.seq",
@@ -1138,7 +1145,7 @@ def test_an_offset_chain_counts_the_gradient_area_on_across_its_files(tmp_path):
     for index in range(1, len(whole) + 1):
         whole.add_block(whole.get_block(index))
     offset = (0.0, 0.01, 0.0)
-    first = sequences.write(tmp_path / "chain.seq", [unit(), unit()])[0]
+    first = pp.io.write([unit(), unit()], tmp_path / "chain.seq")[0]
     ir.convert(first, SYSTEM, fov_offset=offset)
     single = tmp_path / "whole.seq"
     whole.write(str(single))
@@ -1163,7 +1170,7 @@ def test_play_returns_the_output_trigger_each_block_fires(tmp_path):
     seq = tmp_path / "trigger.seq"
     sequence.write(seq)
     convert(seq, SYSTEM)
-    played = ir.play(seq)
+    played = ir.played_blocks(seq)
     assert played["trigger_channel"].tolist() == [-1, 3]
     assert played["trigger_delay_us"].tolist() == [0, 20]
     assert played["trigger_duration_us"].tolist() == [0, 100]
@@ -1178,7 +1185,7 @@ def test_play_returns_the_rf_shim_weights_of_each_rf_block(tmp_path):
     seq = tmp_path / "shim.seq"
     sequence.write(seq)
     convert(seq, SYSTEM)
-    played = ir.play(seq)
+    played = ir.played_blocks(seq)
     first, stop = played["rf_shim_span"][0]
     np.testing.assert_allclose(played["rf_shim"][first:stop], weights, atol=1e-5)
     assert played["rf_shim_span"][1, 0] == played["rf_shim_span"][1, 1]
@@ -1199,17 +1206,16 @@ def test_a_half_raster_gradient_plays_its_raster_centre_samples(tmp_path):
     sequence.write(str(seq))
     convert(seq, SYSTEM)
 
-    at, values = _played_gradient(ir.play(seq, waveforms=True), 0, 0)
+    at, values = _played_gradient(ir.played_blocks(seq, waveforms=True), 0, 0)
 
     centres = times[0::2]
     np.testing.assert_allclose(at[1:-1], centres, atol=1e-9)
     np.testing.assert_allclose(values[1:-1], samples[0::2], rtol=1e-5)
 
 
-@pytest.mark.parametrize("varying", [False, True])
-@pytest.mark.parametrize("family", ["busse", "pd"])
+@pytest.mark.parametrize("family", ["constant", "busse"])
 def test_padded_prescribed_trains_keep_one_active_segment_and_one_closing_delay(
-    tmp_path, varying, family
+    tmp_path, family
 ):
     system = pp.Opts(
         max_grad=40,
@@ -1229,16 +1235,7 @@ def test_padded_prescribed_trains_keep_one_active_segment_and_one_closing_delay(
         "n_dummy": 0,
         "flip_modulation": family,
     }
-    if varying:
-        protocol.update(
-            etl_periphery=28,
-            tr_periphery=0.9,
-            busse_minimum_angle_periphery_deg=30,
-            busse_centre_angle_periphery_deg=65,
-        )
-        if family == "pd":
-            protocol["pd_final_angle_periphery_deg"] = 140
     sequence = sequences.fse3D_sequence(system, **protocol)
     path = tmp_path / "padded_fse.seq"
     sequence.write(path)
-    assert summary(path, system)["num_segments"] == 2
+    assert segmentation(path, system)["num_segments"] == 2

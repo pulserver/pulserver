@@ -23,7 +23,7 @@ import numpy as np
 from ..mrd._header import LOOP_COUNTERS, EncodingSpace
 from ..mrd._metadata import acquisition_label, has_acquisition_flag
 
-#: Every name :meth:`ReconBuffer.select` accepts, whether or not a space varies it.
+#: Every name :meth:`~pulserver.recon.ReconBuffer.select` accepts, whether or not a space varies it.
 _AXIS_NAMES = frozenset((*LOOP_COUNTERS, "segment", "partition", "phase_encode"))
 
 #: The MRD counter each placement axis is read from.
@@ -95,7 +95,7 @@ def _width(space: EncodingSpace, acquisition: Any, samples: int) -> int:
     """Return the readout samples of a buffer whose first readout is ``acquisition``.
 
     The readout's own samples when it is a centred full echo, which is how a
-    readout completed by :class:`~pulserver.recon.AsymmetricEcho` arrives, or
+    readout completed by :class:`~pulserver.recon.ZeroFillAsymmetricEcho` arrives, or
     when the space is not Cartesian; otherwise the encoded matrix, in which a
     partial echo is placed by its echo.
     """
@@ -109,15 +109,10 @@ class ReconBuffer:
     """K-space of one encoding space, filled one acquisition at a time.
 
     Along the readout of a Cartesian space, the samples of an acquisition from
-    ``discard_pre`` to ``number_of_samples - discard_post`` are placed so that
-    its echo, ``center_sample``, lies at sample ``samples // 2`` of the buffer.
-    Along an encoded axis of a Cartesian space, a counter is placed at
-    ``counter - center + extent // 2``, ``center`` being the counter of the
-    k-space centre the header's limits state, so the centre line lies at
-    ``extent // 2`` whatever the counters start at. A non-Cartesian space
-    places a readout right-aligned and a counter as it is. The axes are those
-    of ``space``: its counters that vary and were asked for, then the encoded
-    axes.
+    ``discard_pre`` to ``number_of_samples - discard_post`` are placed so that its
+    echo, ``center_sample``, lies at sample ``samples // 2`` of the buffer. The
+    axes are those of ``space``: its counters that vary and were asked for, then
+    the encoded axes.
 
     Parameters
     ----------
@@ -129,45 +124,46 @@ class ReconBuffer:
     samples : int, default=None
         Samples to allocate along the readout; ``space.readout`` when not given.
     crop : Mapping[str, tuple[int, int]], default=None
-        ``{axis: (first, stop)}`` for the ``phase_encode`` and ``partition``
-        axes: the positions of the space's grid the buffer holds, the whole axis
-        where an axis is not named.
+        ``{axis: (first, stop)}`` for ``phase_encode`` and ``partition``: the
+        grid positions held; the whole axis where not named.
     dtype : numpy.dtype, default=np.complex64
-        Complex dtype of :attr:`kspace`.
+        Complex dtype of :attr:`~pulserver.recon.ReconBuffer.kspace`.
     compact : bool, default=False
-        Hold each placed readout on its own instead of on the grid: memory
-        follows the readouts placed, not the grid, for k-space that samples a
-        small part of its grid. :meth:`readouts` reads them as they are;
-        the first read of :attr:`trajectory` lays out the trajectories, and the
-        first read of :attr:`kspace` the samples, which are dense from then
-        on. :attr:`headers` holds headers without samples.
+        Hold each placed readout on its own instead of on the grid, for
+        k-space sampling a small part of it. ``headers`` holds headers only.
 
     Attributes
     ----------
     kspace : ndarray
-        Shaped as :attr:`axes` names.
+        Shaped as :attr:`~pulserver.recon.ReconBuffer.axes` names.
     mask : ndarray
-        Boolean, :attr:`kspace` without the coil axis: samples that were placed.
-    origin : dict of str to int
+        Boolean, :attr:`~pulserver.recon.ReconBuffer.kspace` without the coil axis: samples that were placed.
+    origin : dict[str, int]
         Position on the space's grid of the first entry of each placement axis
-        of :attr:`axes`; 0 along an axis that is not cropped.
+        of :attr:`~pulserver.recon.ReconBuffer.axes`; 0 along an axis that is not cropped.
     readout : tuple of int or None
         First and last sample of the readout axis placed, inclusive; ``None``
         until an acquisition is placed. The samples outside it are zero fill.
     trajectory : ndarray or None
-        ``(dimensions, ...)`` over the axes of :attr:`mask`, in the units the
-        acquisitions carry. ``None`` until an acquisition carries a trajectory;
-        widened to the most dimensions any acquisition carried, missing trailing
-        dimensions reading 0.
+        ``(dimensions, ...)`` over the axes of ``mask``, in the units the
+        acquisitions carry. ``None`` until one carries a trajectory.
     center_sample : int or None
-        Echo index along the readout axis. ``samples // 2`` in a Cartesian
-        space, where every echo is placed there; in a non-Cartesian space that
-        of the first acquisition that states it, after alignment.
+        Echo index along the readout axis: ``samples // 2`` in a Cartesian
+        space; in a non-Cartesian one, the first stated, after alignment.
     sample_time : float or None
         Dwell time in seconds, from the first acquisition that states it.
     headers : list
         Placed acquisitions, in placement order; their headers alone
         (``ismrmrd.AcquisitionHeader``) in a ``compact`` buffer.
+
+    Notes
+    -----
+    - Along an encoded axis of a Cartesian space, a counter is placed at
+      ``counter - center + extent // 2``, ``center`` being the counter of the
+      k-space centre the header's limits state, so the centre line lies at
+      ``extent // 2`` whatever the counters start at.
+    - A non-Cartesian space places a readout right-aligned and a counter as it
+      is.
 
     Examples
     --------
@@ -234,7 +230,7 @@ class ReconBuffer:
 
     @property
     def kspace(self) -> Any:
-        """K-space on the grid, shaped as :attr:`axes` names."""
+        """K-space on the grid, shaped as :attr:`~pulserver.recon.ReconBuffer.axes` names."""
         self._lay_out()
         return self._kspace
 
@@ -255,9 +251,29 @@ class ReconBuffer:
         self._trajectory = value
 
     def release(self) -> None:
-        """Free :attr:`kspace` and :attr:`trajectory`; :attr:`mask`, the headers and the geometry stay.
+        """Free :attr:`~pulserver.recon.ReconBuffer.kspace` and :attr:`~pulserver.recon.ReconBuffer.trajectory`; ``mask``, the headers and the geometry stay.
 
-        :attr:`kspace` then reads as an empty array and :attr:`trajectory` as ``None``.
+        :attr:`~pulserver.recon.ReconBuffer.kspace` then reads as an empty array and :attr:`~pulserver.recon.ReconBuffer.trajectory` as ``None``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> buffer.release()
+        >>> buffer.kspace.shape, int(buffer.mask.sum())
+        ((0,), 32)
         """
         self._rows = None
         self._kspace = np.zeros((0,), dtype=self._dtype)
@@ -294,12 +310,32 @@ class ReconBuffer:
         -------
         lines : ndarray
             ``(lines, placement axes)`` int64 index of each placed readout along
-            the placement axes of :attr:`kspace`, in C order of the grid.
+            the placement axes of :attr:`~pulserver.recon.ReconBuffer.kspace`, in C order of the grid.
         mask : ndarray
             ``(lines, readout)``, the samples of each line that were placed.
         kspace : ndarray
             ``(coils, lines, readout)``, zero where ``mask`` is false. A line
             placed more than once holds its last placement.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> lines, mask, kspace = buffer.readouts()
+        >>> lines.ravel().tolist(), mask.shape, kspace.shape
+        ([0, 1, 2, 3], (4, 8), (2, 4, 8))
         """
         placed = self.mask.any(axis=-1)
         lines = np.argwhere(placed).astype(np.int64)
@@ -318,12 +354,12 @@ class ReconBuffer:
 
     @property
     def axes(self) -> tuple[str, ...]:
-        """Name of every axis of :attr:`kspace`, in order."""
+        """Name of every axis of :attr:`~pulserver.recon.ReconBuffer.kspace`, in order."""
         return self.space.axes
 
     @property
     def extents(self) -> dict[str, int]:
-        """Extent of each axis of :attr:`kspace`, by name.
+        """Extent of each axis of :attr:`~pulserver.recon.ReconBuffer.kspace`, by name.
 
         Axes that do not vary are absent, so ``extents.get("slice", 1)`` answers for
         any scan.
@@ -333,11 +369,22 @@ class ReconBuffer:
 
     @property
     def image_shape(self) -> tuple[int, ...]:
-        """Image matrix the header prescribes; see :attr:`EncodingSpace.recon_matrix`."""
+        """Image matrix the header prescribes; see :attr:`~pulserver.mrd.EncodingSpace.recon_matrix`."""
         return self.space.recon_matrix
 
     def position(self, acquisition: Any) -> tuple[int, ...]:
-        """Index along each placement axis of :attr:`kspace` this acquisition fills.
+        """Index along each placement axis of :attr:`~pulserver.recon.ReconBuffer.kspace` this acquisition fills.
+
+        Parameters
+        ----------
+        acquisition : ismrmrd.Acquisition
+            Read for its counters.
+
+        Returns
+        -------
+        tuple of int
+            One index per placement axis of :attr:`~pulserver.recon.ReconBuffer.axes`, relative to the first
+            position the buffer holds (``origin``).
 
         Raises
         ------
@@ -345,6 +392,23 @@ class ReconBuffer:
             If a counter, placed about the limits' centre, lies outside what the
             header laid this space out for, or outside the part of the grid a
             cropped buffer holds.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> buffer.position(bucket.acquisitions[3])
+        (3,)
         """
         grid = _grid_position(self.space, acquisition)
         where = tuple(
@@ -372,19 +436,36 @@ class ReconBuffer:
         Parameters
         ----------
         acquisition : ismrmrd.Acquisition
-            The acquisition, for its counters, ``center_sample``, discards and
-            flags, and its data. An acquisition that states no ``center_sample``
-            is a centred full echo.
+            Source of counters, ``center_sample``, discards, flags and data;
+            no ``center_sample`` means a centred full echo.
         data : array_like, default=None
-            ``(coils, samples)`` to place instead of ``acquisition.data``: a
-            readout corrected before placement, whose ``center_sample`` and
-            discards the acquisition states.
+            ``(coils, samples)`` placed instead of ``acquisition.data``;
+            ``center_sample`` and discards still come from ``acquisition``.
 
         Raises
         ------
         ValueError
             If the data is not two-dimensional, the readout does not fit the
             buffer along the readout, or a counter is outside the laid-out extent.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> int(buffer.mask.sum()), buffer.readout, buffer.center_sample
+        (32, (0, 7), 4)
         """
         data = _as_readout(acquisition.data if data is None else data)
         coils, samples = data.shape
@@ -484,7 +565,7 @@ class ReconBuffer:
         self._place_points(traj.T, where, region)
 
     def _place_points(self, points: Any, where: tuple, region: slice) -> None:
-        """Write ``(dimensions, samples)`` trajectory points, widening :attr:`trajectory` to their dimensions."""
+        """Write ``(dimensions, samples)`` trajectory points, widening :attr:`~pulserver.recon.ReconBuffer.trajectory` to their dimensions."""
         dimensions = int(points.shape[0])
         if self._trajectory is None:
             self._trajectory = np.zeros(
@@ -508,7 +589,7 @@ class ReconBuffer:
         Parameters
         ----------
         **where
-            Index per axis, by the names in :attr:`axes`; unnamed axes are kept
+            Index per axis, by the names in :attr:`~pulserver.recon.ReconBuffer.axes`; unnamed axes are kept
             whole.
 
         Returns
@@ -522,6 +603,26 @@ class ReconBuffer:
             If a name is not an encoding axis.
         IndexError
             If an axis this space does not vary is asked for beyond index 0.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),
+        ... )
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> kspace, mask = buffer.select(phase_encode=1)
+        >>> kspace.shape, mask.shape
+        ((2, 8), (8,))
         """
         picks = self._picks(where)
         return self.kspace[(slice(None), *picks)], self.mask[picks]
@@ -553,13 +654,13 @@ class ReconBuffer:
     def grid_trajectory(self) -> Any:
         """Return the trajectory in grid units, laid out as ``bartorch.linop.NUFFT`` takes it.
 
-        ``(*placement, readout, 3)``: the placement axes of :attr:`mask`, the
+        ``(*placement, readout, 3)``: the placement axes of ``mask``, the
         samples, then kx, ky and kz, each k in 1/m, as the proxy's enrichment
         writes it, times the reconstructed field of view along its axis, so
         that an ``N``-point image matrix spans ``[-N/2, N/2)``. Axes the
         acquisitions do not carry are 0. The phase-encoding axis is the last
         placement axis, so this is ``(*encoding, shots, samples, 3)`` against
-        :attr:`kspace` as ``(coils, *encoding, shots, samples)``.
+        :attr:`~pulserver.recon.ReconBuffer.kspace` as ``(coils, *encoding, shots, samples)``.
 
         Returns
         -------
@@ -571,6 +672,28 @@ class ReconBuffer:
         ValueError
             If the header states no field of view along an axis the trajectory
             carries.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8), recon_fov=(0.1, 0.2),
+        ... )
+        >>> trajectory = np.zeros((4, 8, 2), dtype=np.float32)
+        >>> trajectory[..., 0] = np.linspace(-0.5, 0.5, 8)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     trajectory=trajectory,
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> buffer.grid_trajectory().shape
+        (4, 8, 3)
         """
         if self.trajectory is None:
             return None
@@ -589,13 +712,40 @@ class ReconBuffer:
         return grid
 
     def points(self, **where: int) -> Any:
-        """Return the trajectory at one position, indexed as :meth:`select` indexes.
+        """Return the trajectory at one position, indexed as :meth:`~pulserver.recon.ReconBuffer.select` indexes.
+
+        Parameters
+        ----------
+        **where
+            Index per axis, as in :meth:`~pulserver.recon.ReconBuffer.select`.
 
         Returns
         -------
         ndarray or None
             ``(dimensions, ...)`` over the axes not fixed, or ``None`` when no
             acquisition carried a trajectory.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pulserver.mrd as mrd
+        >>> import pulserver.recon as recon
+        >>> space = mrd.EncodingSpace(
+        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,
+        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8), recon_fov=(0.1, 0.2),
+        ... )
+        >>> trajectory = np.zeros((4, 8, 2), dtype=np.float32)
+        >>> trajectory[..., 0] = np.linspace(-0.5, 0.5, 8)
+        >>> bucket = mrd.AcquisitionBucket.from_arrays(
+        ...     np.ones((4, 2, 8), dtype=np.complex64),
+        ...     trajectory=trajectory,
+        ...     labels={"kspace_encode_step_1": np.arange(4)},
+        ... )
+        >>> buffer = recon.ReconBuffer(space)
+        >>> for acquisition in bucket.acquisitions:
+        ...     buffer.add(acquisition)
+        >>> buffer.points(phase_encode=1).shape
+        (2, 8)
         """
         if self.trajectory is None:
             return None
@@ -629,9 +779,9 @@ class ReconData:
     """The readouts of one reconstruction unit, as :meth:`ReconPlugin.recon` receives them.
 
     A unit is the set of readouts of one branch and encoding space that share
-    every image counter not listed in the plugin's ``axes``; the plugin
-    documents how a unit is closed. A unit is allocated on its first readout
-    and released once :meth:`ReconPlugin.recon` has returned.
+    every image counter not listed in the plugin's ``axes``; the plugin documents
+    how a unit is closed. A unit is allocated on its first readout and released
+    once :meth:`ReconPlugin.recon` has returned.
 
     Attributes
     ----------
@@ -639,27 +789,30 @@ class ReconData:
         The branch the unit belongs to.
     data : ReconBuffer or None
         K-space of the imaging readouts, with the unit's ``axes`` along the
-        header's encoded axes. ``None`` when the unit placed none: the plugin
-        is not ``buffered``, the header describes no encoding space, or every
-        readout was calibration only.
+        header's encoded axes.
     ref : ReconBuffer or None
-        K-space of the parallel-imaging calibration readouts, laid out as
-        ``data`` but cropped along the phase-encode and partition axes to the
-        lines the readouts cover, whose position on the grid is its
-        :attr:`~ReconBuffer.origin`; ``None`` when the unit has none. A readout
-        flagged as calibration and imaging is in both buffers; one flagged as
-        calibration only is in ``ref`` alone; a phase-correction readout is in
-        neither.
-    counters : dict of str to int
+        K-space of the calibration readouts, as ``data`` but cropped to the
+        lines covered (``ReconBuffer.origin``); ``None`` if none.
+    counters : dict[str, int]
         The unit's image counters not listed in ``axes``, by MRD name.
     waveforms : tuple
         The waveforms received since the previous close; units that close
         together share them.
     acquisitions : list
         Every readout the unit received, as received and in arrival order,
-        whichever buffer it was placed in. All a plugin that is not
-        ``buffered`` is given. A ``compact`` unit of a non-Cartesian space
-        lists their headers alone (``ismrmrd.AcquisitionHeader``).
+        whichever buffer it was placed in.
+
+    Notes
+    -----
+    - ``data`` is ``None`` when the unit placed no imaging readout: the plugin is
+      not ``buffered``, the header describes no encoding space, or every readout
+      was calibration only.
+    - A readout flagged as calibration and imaging is in ``data`` and ``ref``; one
+      flagged as calibration only is in ``ref`` alone; a phase-correction readout
+      is in neither.
+    - ``acquisitions`` is all a plugin that is not ``buffered`` is given; a
+      ``compact`` unit of a non-Cartesian space lists headers alone
+      (``ismrmrd.AcquisitionHeader``).
 
     Examples
     --------
@@ -769,7 +922,7 @@ class ReconUnit:
             If the header describes encoding spaces and not the one this unit
             is in.
         ValueError
-            As :meth:`ReconBuffer.add`.
+            As :meth:`~pulserver.recon.ReconBuffer.add`.
         """
         if not (self.buffered and self.spaces):
             self.data.acquisitions.append(acquisition)

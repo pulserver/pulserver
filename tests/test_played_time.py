@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 import pypulseqpp as pp
 import pytest
-from pypulseqpp import sequences
 
 from pulserver import ir
+from pulserver.ir._convert import played_time
 
 SYSTEM = pp.Opts(
     max_grad=40.0,
@@ -46,7 +46,7 @@ def _written(path, blocks, repetitions=3):
     for _ in range(repetitions):
         for events in blocks:
             seq.add_block(*events)
-    return Path(sequences.write(path, [seq])[0])
+    return Path(pp.io.write([seq], path)[0])
 
 
 def _excitation():
@@ -75,8 +75,8 @@ def _repetition(delay):
 
 def _waits(path):
     """The duration of every pure delay a written cache plays as a segment of its own, in µs."""
-    segments = ir.summary(path, SYSTEM, cache_ext=".pseg")["segments"]
-    played = ir.play(path)
+    segments = ir.segmentation(path, SYSTEM, cache_ext=".pseg")["segments"]
+    played = ir.played_blocks(path)
     waits = {index for index, s in enumerate(segments) if s["pure_delay"]}
     return [
         int(d)
@@ -88,7 +88,7 @@ def _waits(path):
 def test_a_long_delay_is_a_wait_of_its_own_that_gives_the_gap_back_exactly(tmp_path):
     path = _written(tmp_path / "long.seq", _repetition(2e-3))
     ir.convert(path, SYSTEM, timing=TIMING)
-    played = ir.played_time(path, SYSTEM, TIMING)
+    played = played_time(path, SYSTEM, TIMING)
 
     assert _waits(path) == [2000] * 3
     assert played.extra == 0.0
@@ -99,7 +99,7 @@ def test_a_short_delay_after_a_spoiler_stays_in_its_segment_as_its_quiet_tail(
 ):
     path = _written(tmp_path / "short.seq", _repetition(2e-4))
     ir.convert(path, SYSTEM, timing=TIMING)
-    played = ir.played_time(path, SYSTEM, TIMING)
+    played = played_time(path, SYSTEM, TIMING)
 
     assert _waits(path) == []
     assert played.extra == 0.0
@@ -116,10 +116,10 @@ def test_a_short_delay_leading_a_repetition_stays_in_the_segment_it_leads(tmp_pa
     path = _written(tmp_path / "leading.seq", blocks)
     ir.convert(path, SYSTEM, timing=TIMING)
 
-    segment = ir.play(path)["segment"]
+    segment = ir.played_blocks(path)["segment"]
     assert _waits(path) == []
     assert segment[0] == segment[1]
-    assert ir.played_time(path, SYSTEM, TIMING).extra == 0.0
+    assert played_time(path, SYSTEM, TIMING).extra == 0.0
 
 
 def test_back_to_back_segments_are_refused_naming_the_segment_and_what_ends_it(
@@ -138,7 +138,7 @@ def test_back_to_back_segments_are_refused_naming_the_segment_and_what_ends_it(
     assert f"{QUIET_US} us missing" in str(refused.value)
     assert not path.with_suffix(".pseg").exists()
     with pytest.raises(ValueError, match="cannot keep the time its file states"):
-        ir.played_time(path, SYSTEM, TIMING)
+        played_time(path, SYSTEM, TIMING)
 
 
 def test_a_readout_ending_its_segment_counts_the_time_the_playout_keeps_busy(
@@ -160,7 +160,7 @@ def test_a_segment_ending_on_enough_silence_plays_its_blocks_exactly(tmp_path):
     quiet = TIMING.adc_tail_us + QUIET_US
     path = _written(tmp_path / "quiet.seq", [(_excitation(),), _readout(quiet * 1e-6)])
     ir.convert(path, SYSTEM, timing=TIMING)
-    played = ir.played_time(path, SYSTEM, TIMING)
+    played = played_time(path, SYSTEM, TIMING)
 
     assert played.extra == 0.0
     assert played.segment_starts == 3
@@ -198,7 +198,7 @@ def test_a_segment_ending_on_enough_silence_after_its_output_plays_its_blocks_ex
     )
     ir.convert(path, SYSTEM, timing=TIMING)
 
-    assert ir.played_time(path, SYSTEM, TIMING).extra == 0.0
+    assert played_time(path, SYSTEM, TIMING).extra == 0.0
 
 
 def test_an_output_busy_past_the_end_of_its_segment_is_refused_naming_its_block(
@@ -234,7 +234,7 @@ def test_an_instance_whose_closing_delay_plays_shorter_than_its_outputs_busy_tim
         seq.add_block(*_readout())
         seq.add_block(*_output(TIMING.trigger_tail_us - 40))
         seq.add_block(pp.make_delay(closing))
-    path = Path(sequences.write(tmp_path / "closing.seq", [seq])[0])
+    path = Path(pp.io.write([seq], tmp_path / "closing.seq")[0])
 
     with pytest.raises(
         ValueError, match="past the end of its segment instance"
@@ -267,7 +267,7 @@ def test_a_gradient_ending_on_its_last_corner_leaves_the_silence_after_it(tmp_pa
     )
     ir.convert(path, SYSTEM, timing=TIMING)
 
-    assert ir.played_time(path, SYSTEM, TIMING).extra == 0.0
+    assert played_time(path, SYSTEM, TIMING).extra == 0.0
 
 
 def test_no_conversion_plays_a_wait_shorter_than_the_shortest_wait_segment(tmp_path):

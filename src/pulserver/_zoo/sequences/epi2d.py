@@ -1,154 +1,211 @@
-"""pypulseqpp's 2D gradient-echo EPI bound to the scanner UI."""
+"""pypulseqpp's 2D gradient-echo EPI bound to the scanner UI.
+
+One shot, in play order: the fat saturation pulse; its spoiler; the
+slice-selective excitation; the read, phase and slice prephasers; the echo
+train, each line a read lobe with the phase blip; the rewinders; the wait to
+the next shot. The shots of a slice group fill one TR.
+"""
 
 import dataclasses
+import math
 from typing import Any
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.epi2D_sequence import (
-    CALIBRATIONS,
     NAVIGATOR_LINES,
+    Calibration,
     epi2d,
 )
 
 from pulserver.design import (
-    BoolParam,
-    Description,
     DesignPeriod,
     Evaluation,
-    FloatParam,
+    Flag,
+    Float,
     GradLayout,
-    IntParam,
+    GradRepetition,
+    Int,
+    RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    option,
+    design_period,
 )
-from pulserver.protocol import (
-    ImagingMode,
-    TEPreset,
-    TRPreset,
-    UIParam,
-)
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
-    FIELD_PAIR,
-    OPTIONS,
-    OWN,
-    achieved,
-    bandwidth_note,
-    count_excitations,
-    dummies,
-    first_readout,
-    grad_repetition,
-    packets,
+    dummy_count,
+    imaging_readout,
     pixel_bandwidth,
-    rf_layout,
-    stretched_pair,
+    readout_bandwidth,
 )
 
-#: The calibration every scan opens with: ``"fleet"``, the
-#: default, segmented EPI with the imaging train's echo spacing, its shots of
-#: a slice in rapid succession, in each phase-encode polarity, so the coil
-#: sensitivities are distorted as the images are; or ``"gre"``, a gradient
-#: echo per line, undistorted. This plugin's own, at its first own user entry.
-CALIBRATION = option(
-    "calibration", "fleet", choices=CALIBRATIONS, user=OWN, label="Calibration"
-)
-#: The odd/even phase correction: off, the default, a blip-free reference
-#: train in a dummy shot of each slice, the imaging train's own with every
-#: phase encode at zero, which the reconstruction fits echo by echo; on,
-#: ``NAVIGATOR_LINES`` navigator lines at the start of every shot instead,
-#: which lengthen the minimum TE.
-NAVIGATOR = option("navigator", False, **OPTIONS["navigator"])
+#: The calibration every scan opens with, by the value of the ``calibration``
+#: option: ``"fleet"``, the default, segmented EPI with the imaging train's echo
+#: spacing, its shots of a slice in rapid succession, in each phase-encode
+#: polarity, so the coil sensitivities are distorted as the images are; or
+#: ``"gre"``, a gradient echo per line, undistorted.
+CALIBRATIONS = tuple(choice.value for choice in Calibration)
 
 #: CHESS passband (ppm). Wider than the fat peak so that fat moved by the
 #: head's field at 7 T is still saturated, while water on resonance is spared.
 FAT_SATURATION_BANDWIDTH_PPM = 3.0
 
 
+#: The EPI field pair: it repeats at a period of its own, ``field_pair``,
+#: which a scanner lengthens where the pair is over a limit
+#: (:class:`~pulserver.design.DesignPeriod`), so no layout of the TR states it.
+_FIELD_PAIR = ("field_forward", "field_reversed")
+
+
 class Epi2D(SequencePlugin):
     # Twofold readout oversampling keeps the ramp-sampled flat top within the
     # spacing of the readout field of view, so it can be resampled onto a grid.
-    app = epi2d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
         # On by default: with the fat shifted many pixels along the phase
         # encode, an EPI without it shows the scalp over the brain.
-        UIParam.FAT_SAT: BoolParam("fat_saturation", default=True),
-        UIParam.FLIP: FloatParam(
-            "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+        UIParam.FAT_SAT: Flag("fat_saturation", default=True),
+        UIParam.FLIP: Float(
+            "flip_angle_deg", default=70.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: TimeParam(
+        UIParam.TE: Float(
             "te",
-            range_min=1000,
-            range_max=200000,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=200.0,
             presets={TEPreset.MINIMUM: None},
             default=TEPreset.MINIMUM,
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: Float(
             "tr",
-            range_min=10000,
-            range_max=10_000_000,
+            default=TRPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=10.0,
+            range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=2e6
+        UIParam.BANDWIDTH: Float(
+            "readout_bandwidth_hz",
+            default=500000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=2e6,
         ),
-        UIParam.FOV: FloatParam(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        UIParam.FOV: Float(
+            "fov_x",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.PHASE_FOV: FloatParam(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        UIParam.PHASE_FOV: Float(
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_slices", range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: FloatParam(
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_slices", default=1, range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: Float(
             "slice_spacing",
+            default=0.0,
             unit="mm",
             scale=1e-3,
             range_min=0.0,
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: FloatParam(
-            "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
+        UIParam.SLICE_THICKNESS: Float(
+            "slice_thickness",
+            default=5.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=20.0,
         ),
-        UIParam.NUM_FRAMES: IntParam("n_frames", range_min=1, range_max=1000),
-        UIParam.NUM_SHOTS: IntParam("n_shots", range_min=1, range_max=16),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.MULTIBAND: IntParam("multiband", range_min=1, range_max=8),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.NUM_FRAMES: Int("n_frames", default=1, range_min=1, range_max=1000),
+        UIParam.NUM_SHOTS: Int("n_shots", default=1, range_min=1, range_max=16),
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.MULTIBAND: Int("multiband", default=1, range_min=1, range_max=8),
+        UserKey.USER0: Int(
+            "n_dummy",
+            default=-1,
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: Float(
+            "partial_fourier_y",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
+        UserKey.USER4: Int(
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
+        ),
+        UserKey.USER6: Float(
             "readout_oversampling",
             default=2.0,
             range_min=1.0,
             range_max=4.0,
             range_incr=0.1,
+            description="Readout oversampling",
         ),
-        UIParam.user_name(35): Description("TTL output per volume: 0 off, 1 on"),
-        UIParam.user_value(35): IntParam(
-            "volume_output", range_min=0, range_max=1, default=0
+        UserKey.USER35: Int(
+            "volume_output",
+            range_min=0,
+            range_max=1,
+            default=0,
+            description="TTL output per volume: 0 off, 1 on",
         ),
+        UserKey.USER12: Int(
+            "calibration",
+            range_min=0,
+            range_max=len(CALIBRATIONS) - 1,
+            default=CALIBRATIONS.index("fleet"),
+            reload=True,
+            description="Calibration: 0 fleet, 1 gre",
+        ),
+        # The odd/even phase correction: off, a blip-free reference train in a
+        # dummy shot of each slice, which the reconstruction fits echo by echo;
+        # on, navigator lines at the start of every shot instead, which
+        # lengthen the minimum TE.
+        UserKey.USER36: Int(
+            "navigator",
+            range_min=0,
+            range_max=1,
+            default=0,
+            reload=True,
+            description="Navigator: 0 off, 1 on",
+        ),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):
         args = protocol.arguments
-        args["calibration"] = CALIBRATION
-        args["phase_reference"] = not NAVIGATOR
-        args["navigator_lines"] = NAVIGATOR_LINES if NAVIGATOR else 0
+        args["calibration"] = CALIBRATIONS[self.options["calibration"]]
+        if self.options["navigator"]:
+            args["phase_reference"] = False
+            args["navigator_lines"] = NAVIGATOR_LINES
+        else:
+            args["phase_reference"] = True
+            args["navigator_lines"] = 0
         args["fat_saturation_bandwidth_ppm"] = FAT_SATURATION_BANDWIDTH_PPM
-        args = stretched_pair(system, args)
-        return epi2d(system, **args)
+        args = _stretched_pair(system, args)
+        designed = epi2d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(designed[-1])
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, *designed]
 
     def evaluate(self, system, protocol):
         # One design of one slice group, one frame and no dummies holds a shot
@@ -160,11 +217,15 @@ class Epi2D(SequencePlugin):
         # calibration shot of it, at its shortest, over the period the scan's
         # calibration plays.
         args = protocol.arguments
-        args["calibration"] = CALIBRATION
-        args["phase_reference"] = not NAVIGATOR
-        args["navigator_lines"] = NAVIGATOR_LINES if NAVIGATOR else 0
+        args["calibration"] = CALIBRATIONS[self.options["calibration"]]
+        if self.options["navigator"]:
+            args["phase_reference"] = False
+            args["navigator_lines"] = NAVIGATOR_LINES
+        else:
+            args["phase_reference"] = True
+            args["navigator_lines"] = 0
         args["fat_saturation_bandwidth_ppm"] = FAT_SATURATION_BANDWIDTH_PPM
-        args = stretched_pair(system, args)
+        args = _stretched_pair(system, args)
         multiband = args["multiband"]
         if args["n_slices"] % multiband:
             raise ValueError(
@@ -188,23 +249,28 @@ class Epi2D(SequencePlugin):
         raster = system.block_duration_raster
         # The field pair is designed at its shortest TR, so its one group
         # times a shot; the TR it plays is counted from `args`.
-        *prescans, volume = epi2d(system, **(args | one | {"field_pair_tr": None}))
+        shot_args = dict(args)
+        shot_args.update(one)
+        shot_args["field_pair_tr"] = None
+        *prescans, volume = epi2d(system, **shot_args)
         stem = volume.definitions["Name"]
         named = {seq.definitions["Name"]: seq for seq in prescans}
         references = 1 if f"{stem}_reference" in named else 0
         volumes = references + n_frames
         shot = volume.definitions["TR"][0] / n_shots
-        sizes, cycles = _cycles(args | {"n_slices": groups}, shot, raster)
+        group_args = dict(args)
+        group_args["n_slices"] = groups
+        sizes, cycles = _cycles(group_args, shot, raster)
         # The time series, and the reference volume that follows a
         # calibration without FLEET's two polarities, each play their dummy
         # cycles first, packet by packet.
         n_dummy = args["n_dummy"]
         if n_dummy is None:
             # As the function plays them: a slice is excited once a cycle.
-            excitations = dummies(args, max(cycles))
-            n_dummy = -(-excitations // n_shots) if n_frames > 1 else excitations
+            excitations = dummy_count(args, max(cycles))
+            n_dummy = math.ceil(excitations / n_shots) if n_frames > 1 else excitations
         dummy_cycles = n_dummy * (n_shots if n_frames > 1 else 1)
-        if not NAVIGATOR:
+        if not self.options["navigator"]:
             # The reference plays in the last dummy cycle, so there is one.
             dummy_cycles = max(dummy_cycles, 1)
         played = (volumes - n_frames + 1) * dummy_cycles + volumes * n_shots
@@ -216,38 +282,52 @@ class Epi2D(SequencePlugin):
         stacks = _stack_prescans(args, named, stem, raster)
         # The fat saturation is numbered after the excitation, so the
         # excitation keeps the number the listing, made with it on, gives it.
-        layout = rf_layout(volume, copies=max(sizes), period=tr, banded=True)
-        values = achieved(self, volume) | {UIParam.TR: tr}
+        layout = RfLayout.from_sequence(
+            volume, copies=max(sizes), period=tr, banded=True
+        )
+        values = {
+            UIParam.TE: volume.definitions["TE"][0],
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(volume),
+            UIParam.SLICE_THICKNESS: volume.definitions["SliceThickness"][0],
+        }
         # A TR plays a cycle per shot of a slice, each the shots of a packet
         # and the wait that closes it.
-        per_shot, left = divmod(
-            -(-volume.num_blocks // volume.repetition()[0]), n_shots
-        )
-        shots = [
-            None
-            if left
-            else grad_repetition(
+        per_shot, left = divmod(_repetitions(volume), n_shots)
+        main_shot = None
+        if not left:
+            main_shot = GradRepetition.from_sequence(
                 volume,
                 "main",
                 tr,
                 copies=max(sizes) * per_shot,
                 groups=n_shots,
             )
-        ]
+        shots = [main_shot]
         shots += _prescan_repetitions(args, calibration, stacks)
+
+        scan_time = played * sum(cycles)
+        if calibration is not None:
+            scan_time += groups * calibration.duration()[0]
+        for stack in stacks:
+            scan_time += stack.duration
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(volume)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
         return Evaluation(
             protocol.replace(values),
-            played * sum(cycles)
-            + (0.0 if calibration is None else groups * calibration.duration()[0])
-            + sum(stack.duration for stack in stacks),
-            info=bandwidth_note(
-                system, args["readout_bandwidth_hz"], *first_readout(volume)
+            scan_time,
+            info=_bandwidth_note(
+                system, args["readout_bandwidth_hz"], *imaging_readout(volume)
             ),
             rf_layout=layout,
-            grad_layout=GradLayout.of(shots),
+            grad_layout=GradLayout.from_repetitions(shots),
             sequence=volume,
             echo_spacing=volume.definitions["EchoSpacing"][0],
-            pixel_bandwidth=pixel_bandwidth(*first_readout(volume)),
+            pixel_bandwidth=pixel_bandwidth(volume),
             frame_time=tr if n_frames > 1 else None,
             periods=_pair_period(prescans, stacks),
         )
@@ -255,12 +335,13 @@ class Epi2D(SequencePlugin):
 
 def _pair_period(prescans, stacks):
     """Return the field pair's :class:`~pulserver.design.DesignPeriod`, none where the chain plays no pair."""
-    pair = [stack for stack in stacks if stack.name in FIELD_PAIR]
+    pair = [stack for stack in stacks if stack.name in _FIELD_PAIR]
     if not pair:
         return ()
     stem = pair[0].shot.definitions["Name"].rsplit("_", 2)[0]
     names = [str(seq.definitions["Name"]) for seq in prescans]
-    files = tuple(names.index(f"{stem}_{stack.name}") for stack in pair)
+    # File 0 of the generated chain is the noise prescan.
+    files = tuple(1 + names.index(f"{stem}_{stack.name}") for stack in pair)
     return (DesignPeriod("field_pair", files, pair[0].own),)
 
 
@@ -326,11 +407,16 @@ def _stack_prescans(args, named, stem, raster, own_pair_tr=None):
         # One frame: a slice is excited once a cycle, and the reference
         # plays in the last dummy cycle. A spin-echo pair settles at 90 degrees.
         spin_echo = float(one.definitions.get("FieldPairSpinEcho", [0.0])[0]) > 0
-        settling = args | {"flip_angle_deg": 90.0} if spin_echo else args
-        dummy_cycles = dummies(settling, max(cycles) if tr is None else tr / shots)
+        settling = args
+        if spin_echo:
+            settling = dict(args)
+            settling["flip_angle_deg"] = 90.0
+        dummy_cycles = dummy_count(settling, max(cycles) if tr is None else tr / shots)
         if args["phase_reference"]:
             dummy_cycles = max(dummy_cycles, 1)
         played = dummy_cycles + shots
+        stack_tr = shots * max(cycles) if tr is None else tr
+        own = own_pair_tr if name in _FIELD_PAIR else tr
         stated.append(
             _Stack(
                 name,
@@ -338,16 +424,8 @@ def _stack_prescans(args, named, stem, raster, own_pair_tr=None):
                 sizes,
                 cycles,
                 played * sum(cycles),
-                shots * max(cycles) if tr is None else tr,
-                _own_period(
-                    slices,
-                    shots,
-                    shot,
-                    raster,
-                    tr,
-                    own_pair_tr if name in FIELD_PAIR else tr,
-                    cycles,
-                ),
+                stack_tr,
+                _own_period(slices, shots, shot, raster, tr, own, cycles),
             )
         )
     return stated
@@ -378,18 +456,20 @@ def _prescan_repetitions(args, calibration, stacks):
     """
     stated = []
     if calibration is not None:
-        shots = count_excitations(calibration)
-        if -(-calibration.num_blocks // calibration.repetition()[0]) == shots:
+        shots = _excitations(calibration)
+        if _repetitions(calibration) == shots:
             period = calibration.duration()[0] / shots
-            stated.append(grad_repetition(calibration, "calibration", period))
+            stated.append(
+                GradRepetition.from_sequence(calibration, "calibration", period)
+            )
     for stack in stacks:
         if stack.name != "field_forward":
             continue
         short = stack.shot
-        if -(-short.num_blocks // short.repetition()[0]) != count_excitations(short):
+        if _repetitions(short) != _excitations(short):
             continue
         stated.append(
-            grad_repetition(
+            GradRepetition.from_sequence(
                 short,
                 "field_pair",
                 args["n_shots"] * max(stack.cycles),
@@ -416,7 +496,15 @@ def _cycles(
     """
     n_slices, n_shots, tr = args["n_slices"], args["n_shots"], args["tr"]
     cycle = None if tr is None else tr / n_shots
-    sizes, cycles = packets(n_slices, cycle, shot, raster)
+    per_packet = n_slices if cycle is None else max(1, int(cycle / shot + 1e-9))
+    sizes = []
+    for packet in pp.make_slice_packets(n_slices, per_packet):
+        sizes.append(len(packet))
+    packet_tr = max(sizes) * shot if cycle is None else cycle
+    cycles = []
+    for size in sizes:
+        wait = pp.round_to_raster(packet_tr - size * shot, raster)
+        cycles.append(pp.round_to_raster(size * shot + wait, raster))
     if args["n_frames"] > 1 and len(sizes) > 1:
         raise ValueError(
             f"the requested TR of {tr * 1e3:.3f} ms cannot hold the {n_slices} "
@@ -428,3 +516,56 @@ def _cycles(
             f"{n_shots * shot * 1e3:.3f} ms the shots of one slice take"
         )
     return sizes, cycles
+
+
+def _bandwidth_note(system, requested_hz, samples, dwell):
+    """Return why an EPI line samples at ``1 / dwell`` rather than the ``requested_hz`` asked; empty where it samples at it.
+
+    The dwell is a multiple of ``system.adc_raster_time``: the one nearest
+    the request, unless the read gradient cannot sweep a ramp-sampled line in
+    the time ``samples`` take at that dwell under the design's gradient
+    limits, which then set it.
+    """
+    achieved = 1.0 / dwell
+    if abs(achieved - requested_hz) <= 1e-6 * requested_hz:
+        return ""
+    raster = system.adc_raster_time
+    nearest = max(1, round(1.0 / (requested_hz * raster))) * raster
+    if dwell > nearest * (1 + 1e-9):
+        why = (
+            "under the design's gradient limits a ramp-sampled line needs longer "
+            f"than the {1e3 * samples * nearest:.3f} ms its {samples} "
+            f"samples take at {1e-3 / nearest:.0f} kHz, and the sampling interval "
+            f"steps by the {1e6 * raster:g} us ADC raster"
+        )
+    else:
+        why = (
+            f"the sampling interval is a multiple of the {1e6 * raster:g} us ADC raster"
+        )
+    return (
+        f"bandwidth {1e-3 * achieved:.0f} kHz, not {1e-3 * requested_hz:.0f} kHz: {why}"
+    )
+
+
+def _repetitions(sequence) -> int:
+    """Return how many repetitions ``sequence`` plays."""
+    return math.ceil(sequence.num_blocks / sequence.repetition()[0])
+
+
+def _excitations(sequence):
+    """Return the excitation pulses ``sequence`` plays."""
+    instances = sequence.rf_instances()
+    return sum(
+        instances.definitions[number].use == "excitation"
+        for number in instances.definition
+    )
+
+
+def _stretched_pair(system, given):
+    """Return the arguments with the field pair at no shorter a TR than a scanner asked back for ``field_pair``."""
+    asked = design_period(system, "field_pair")
+    if asked is None:
+        return dict(given)
+    arguments_ = dict(given)
+    arguments_["field_pair_tr"] = max(asked, given.get("field_pair_tr") or 0.0)
+    return arguments_

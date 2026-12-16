@@ -1,40 +1,39 @@
-"""pypulseqpp's 3D MPRAGE on a stack of spirals bound to the scanner UI, its partitions counted by the number of slices."""
+"""pypulseqpp's 3D MPRAGE on a stack of spirals bound to the scanner UI, its partitions counted by the number of slices.
+
+One inversion shot, in play order: the inversion pulse; its spoiler; the
+wait to the first excitation; a train of excitations, each followed by a spiral
+interleaf with its partition encode and the partition rewinder; the recovery to
+the next inversion.
+"""
 
 import pypulseqpp as pp
+from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.mprage_stack_of_spirals3D_sequence import (
     mprage_stack_of_spirals3d,
 )
 
 from pulserver.design import (
-    ChoiceParam,
-    Description,
+    Choice,
     Evaluation,
-    FloatParam,
+    Float,
     GradLayout,
-    IntParam,
+    Int,
+    RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    option,
 )
-from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
+from pulserver.protocol import (
+    Excitation,
+    ImagingMode,
+    TEPreset,
+    TRPreset,
+    UIParam,
+    UserKey,
+)
 from pulserver.tools import (
-    OPTIONS,
-    OWN,
-    achieved,
-    axis_views,
-    edge,
-    first_readout,
-    grad_repetition,
+    imaging_readout,
     pixel_bandwidth,
-    rf_layout,
+    readout_bandwidth,
 )
-
-#: Variable-density spirals: adds how much sparser the periphery is sampled
-#: than the centre as a user entry.
-VARIABLE_DENSITY = option("variable_density", False, **OPTIONS["variable_density"])
-DENSITY = "variable" if VARIABLE_DENSITY else "constant"
-
 
 #: Every partition plays the same in-plane readouts, so that the
 #: reconstruction can Fourier transform along the partitions first.
@@ -42,35 +41,52 @@ PARTITION_ANGLE_SHIFT = "none"
 
 
 class MprageStackOfSpirals3D(SequencePlugin):
-    app = mprage_stack_of_spirals3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.EXCITATION: Choice("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: Float(
+            "flip_angle_deg", default=9.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.FLIP: FloatParam(
-            "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+        UIParam.TE: Float(
+            "te",
+            default=TEPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=80.0,
+            presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TE: TimeParam(
-            "te", range_min=1000, range_max=80000, presets={TEPreset.MINIMUM: None}
-        ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: Float(
             "tr",
-            range_min=100_000,
-            range_max=20_000_000,
+            default=2300.0,
+            unit="ms",
+            scale=1e-3,
+            range_min=100.0,
+            range_max=20000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.PREP_TIME: TimeParam("ti", range_min=50_000, range_max=5_000_000),
-        UIParam.BANDWIDTH: FloatParam(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+        UIParam.PREP_TIME: Float(
+            "ti",
+            default=900.0,
+            unit="ms",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=5000.0,
         ),
-        UIParam.FOV: FloatParam(
-            "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        UIParam.BANDWIDTH: Float(
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
-        UIParam.NX: IntParam("n", range_min=32, range_max=512, range_incr=2),
-        UIParam.NUM_SHOTS: IntParam("n_shots", range_min=1, range_max=128),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.FOV: Float(
+            "fov", default=256.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        ),
+        UIParam.NX: Int("n", default=256, range_min=32, range_max=512, range_incr=2),
+        UIParam.NUM_SHOTS: Int("n_shots", default=16, range_min=1, range_max=128),
+        UIParam.NSLICES: Int("n_z", default=176, range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=1.0,
             unit="mm",
@@ -79,28 +95,56 @@ class MprageStackOfSpirals3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans"),
-        UIParam.user_value(0): IntParam("n_dummy", range_max=4096),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: Int("rz", default=1, range_min=1, range_max=4),
+        UserKey.USER0: Int(
+            "n_dummy", default=1, range_max=4096, description="Dummy scans"
         ),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(7): Description("Line spacing (inner TR), 0 the shortest"),
-        UIParam.user_value(7): FloatParam(
-            "esp", default=0.0, unit="ms", scale=0.001, range_max=100.0, range_incr=0.01
+        UserKey.USER3: Float(
+            "partial_fourier_z",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
+        UserKey.USER5: Int(
+            "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
+        ),
+        UserKey.USER7: Float(
+            "esp",
+            default=0.0,
+            unit="ms",
+            scale=0.001,
+            range_max=100.0,
+            range_incr=0.01,
+            description="Line spacing (inner TR), 0 the shortest",
+        ),
+        # Variable-density spirals add how much sparser the periphery is
+        # sampled than the centre as a user entry.
+        UserKey.USER42: Int(
+            "variable_density",
+            range_min=0,
+            range_max=1,
+            default=0,
+            reload=True,
+            description="Variable density: 0 off, 1 on",
+        ),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
-    if VARIABLE_DENSITY:
-        protocol |= {
-            UIParam.user_name(OWN): Description("Periphery undersampling"),
-            UIParam.user_value(OWN): FloatParam(
-                "periphery_undersampling", range_min=1.0, range_max=8.0, range_incr=0.1
-            ),
-        }
+
+    def protocol_entries(self, options):
+        entries = dict(self.protocol)
+        if options["variable_density"]:
+            entries[UserKey.USER12] = Float(
+                "periphery_undersampling",
+                default=2.0,
+                range_min=1.0,
+                range_max=8.0,
+                range_incr=0.1,
+                description="Periphery undersampling",
+            )
+        return entries
 
     def evaluate(self, system, protocol):
         # A TR is one inversion shot: the inversion, the wait that puts the
@@ -111,20 +155,28 @@ class MprageStackOfSpirals3D(SequencePlugin):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
-        args["density"] = DENSITY
+        if self.options["variable_density"]:
+            args["density"] = "variable"
+        else:
+            args["density"] = "constant"
         if args["esp"] == 0:
             args["esp"] = None
-        partitions = axis_views(
-            args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
+        calibrating, imaging = pp.make_cartesian_axis_sampling(
+            args["n_z"],
+            args["rz"],
+            args["n_acs_z"],
+            partial_fourier=args["partial_fourier_z"],
         )
-        one = {
-            "n_dummy": 0,
-            "rz": edge(args["n_z"]),
-            "n_acs_z": 0,
-            "partial_fourier_z": 1.0,
-            "tr": None,
-        }
-        shot = mprage_stack_of_spirals3d(system, **(args | one))
+        partitions = len(calibrating) + len(imaging)
+        # Worst case: the centre partition at its shortest TR, without dummy
+        # shots, calibration partitions or partial Fourier.
+        one = dict(args)
+        one["n_dummy"] = 0
+        one["tr"] = None
+        one["rz"] = max(1, args["n_z"] // 2)
+        one["n_acs_z"] = 0
+        one["partial_fourier_z"] = 1.0
+        shot = mprage_stack_of_spirals3d(system, **one)
         raster = system.block_duration_raster
         # The shot lasts until its last excitation has been played out, and
         # then the recovery of at least one raster.
@@ -136,20 +188,42 @@ class MprageStackOfSpirals3D(SequencePlugin):
                 f"{(body + raster) * 1e3:.3f} ms one shot takes"
             )
         repetition = body + pp.round_to_raster(tr - body, raster)
+        scan_time = (args["n_dummy"] + partitions) * repetition
+
+        # The noise prescan plays first.
+        n_samples, dwell = imaging_readout(shot)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        scan_time += noise.duration()[0]
+
+        values = {
+            UIParam.TE: shot.definitions["TE"][0],
+            UIParam.TR: repetition,
+            UIParam.BANDWIDTH: readout_bandwidth(shot),
+            UIParam.SLICE_THICKNESS: shot.definitions["FOV"][2]
+            / shot.definitions["Matrix"][2],
+        }
         return Evaluation(
-            protocol.replace(achieved(self, shot) | {UIParam.TR: repetition}),
-            (args["n_dummy"] + partitions) * repetition,
-            rf_layout=rf_layout(shot, period=repetition),
-            grad_layout=GradLayout.of([grad_repetition(shot, "main", repetition)]),
+            protocol.replace(values),
+            scan_time,
+            rf_layout=RfLayout.from_sequence(shot, period=repetition),
+            grad_layout=GradLayout.from_sequence(shot, repetition),
             sequence=shot,
-            pixel_bandwidth=pixel_bandwidth(*first_readout(shot)),
+            pixel_bandwidth=pixel_bandwidth(shot),
         )
 
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         args["partition_angle_shift"] = PARTITION_ANGLE_SHIFT
-        args["density"] = DENSITY
+        if self.options["variable_density"]:
+            args["density"] = "variable"
+        else:
+            args["density"] = "constant"
         if args["esp"] == 0:
             args["esp"] = None
-        return mprage_stack_of_spirals3d(system, **args)
+        main = mprage_stack_of_spirals3d(system, **args)
+        # Noise prescan: readouts with the RF off at the dwell of the main
+        # readout, which the reconstruction whitens the channels with.
+        n_samples, dwell = imaging_readout(main)
+        noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
+        return [noise, main]

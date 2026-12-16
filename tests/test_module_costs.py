@@ -5,7 +5,7 @@ import pytest
 from _host import LIMITS
 
 from pulserver import _plugins
-from pulserver.design import _costs, load_plugin
+from pulserver.design import _costs, load_sequence_plugin
 from pulserver.host import _service as service
 
 COSTS_LOGGER = "pulserver.design._costs"
@@ -13,7 +13,7 @@ COSTS_LOGGER = "pulserver.design._costs"
 
 def _logged_costs(caplog, plugin, values):
     design = service.design_system(LIMITS)
-    scanner = load_plugin(_plugins.SEQUENCES / f"{plugin}.py")
+    scanner = load_sequence_plugin(_plugins.SEQUENCES / f"{plugin}.py")
     with caplog.at_level(logging.INFO, logger=COSTS_LOGGER):
         validation, _, _ = scanner._evaluated(design, values)
     assert validation.valid, validation.info

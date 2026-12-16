@@ -33,6 +33,12 @@ class TEPreset(IntEnum):
 
     Values are the scanner UI's preset codes; they travel as negative dropdown
     options of a time entry.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import TEPreset
+    >>> int(TEPreset.MINIMUM)
+    -2
     """
 
     MIN_FULL = -1
@@ -47,6 +53,12 @@ class TRPreset(IntEnum):
 
     The same code means different presets for TE and TR: ``-1`` is
     ``TRPreset.MINIMUM`` here and ``TEPreset.MIN_FULL`` for an echo time.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import TEPreset, TRPreset
+    >>> int(TRPreset.MINIMUM) == int(TEPreset.MIN_FULL)
+    True
     """
 
     MINIMUM = -1

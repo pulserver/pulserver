@@ -18,7 +18,8 @@ from conftest import (
 )
 
 from pulserver import recon
-from pulserver.recon._calibration import _geometry
+from pulserver.recon._calibration import CoilSensitivities, _geometry
+from pulserver.recon.plugin import COIL_SENSITIVITIES
 
 pytest.importorskip("bartorch")
 
@@ -322,7 +323,7 @@ def test_uncompressed_exam_maps_are_projected_onto_the_basis_a_later_series_comp
     image, maps, kspace = coil_phantom(COILS, MATRIX)
     header = calibration_header(COILS, MATRIX)
     exam = recon.ExamCache("exam-1", tmp_path)
-    exam[recon.COIL_SENSITIVITIES] = recon.CoilSensitivities(
+    exam[COIL_SENSITIVITIES] = CoilSensitivities(
         maps=maps,
         coils=tuple(f"H{index}" for index in range(COILS)),
         noise=None,
@@ -732,16 +733,16 @@ def test_a_geometric_projection_of_each_readout_is_barts_geometric_ccapply():
     basis = geometric_basis_of(lines, 3)
     compression = tools.cc(
         torch.from_numpy(lines).reshape(lines.shape[0], 1, *lines.shape[1:]),
-        p=3,
-        M=True,
-        A=True,
-        G=True,
+        channels=3,
+        matrix=True,
+        all_data=True,
+        geometric=True,
     )
     bart = tools.ccapply(
         torch.from_numpy(lines).reshape(lines.shape[0], 1, *lines.shape[1:]),
         compression,
-        p=3,
-        G=True,
+        channels=3,
+        geometric=True,
     ).numpy()[:, 0]
     ours = np.stack(
         [projected_readout(lines[:, j], basis) for j in range(lines.shape[1])], 1

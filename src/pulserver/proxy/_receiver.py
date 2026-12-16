@@ -25,6 +25,11 @@ _STORED = {0x0000, 0xB000, 0xB006, 0xB007}
 class DicomReceiver:
     """A DICOM storage service: where images go by C-STORE.
 
+    A viewer at ``viewer_port`` is sent each stored image as an ``AVR1``
+    message: the four bytes ``AVR1``, then -1 three times and the file's length
+    as big-endian 32-bit integers, then the image as a DICOM file. It answers a
+    big-endian 32-bit status, 0 when shown, and a line.
+
     Parameters
     ----------
     host, port
@@ -32,16 +37,22 @@ class DicomReceiver:
     title
         Application entity title the receiver answers to.
     calling
-        Application entity title the proxy calls as, which the receiver may
-        have to be told to accept.
+        Application entity title the proxy calls as; the receiver may have to
+        be told to accept it.
     timeout
         Seconds the association, and each store, may take.
     viewer_port
-        Port on the receiver's host of a viewer that shows each stored image,
-        sent to it as an ``AVR1`` message: the four bytes ``AVR1``, then -1
-        three times and the file's length as big-endian 32-bit integers, then
-        the image as a DICOM file. The viewer answers a big-endian 32-bit
-        status, 0 when shown, and a line. ``None`` sends nothing.
+        Port on the receiver's host of a viewer shown each stored image as an
+        ``AVR1`` message (see above). ``None`` sends nothing.
+
+    Examples
+    --------
+    >>> from pulserver.proxy import DicomReceiver
+    >>> receiver = DicomReceiver("pacs.example.org", 11112, "ARCHIVE")
+    >>> print(receiver)
+    ARCHIVE at pacs.example.org:11112 called as PULSERVER
+    >>> receiver.store([])
+    0
     """
 
     host: str
@@ -60,6 +71,22 @@ class DicomReceiver:
         An image the receiver kept already is sent again: a receiver keeps one
         instance per ``SOPInstanceUID``. Nothing raises: a receiver that cannot
         be reached, or refuses, is logged and has stored none.
+
+        Parameters
+        ----------
+        images : Sequence[``DicomWithName``]
+            Images to send; those without a dataset are skipped.
+
+        Returns
+        -------
+        int
+            Number of images stored.
+
+        Examples
+        --------
+        >>> from pulserver.proxy import DicomReceiver
+        >>> DicomReceiver("pacs.example.org", 11112, "ARCHIVE").store([])
+        0
         """
         datasets = [image.dset for image in images if image.dset is not None]
         if not datasets:
@@ -111,6 +138,22 @@ class DicomReceiver:
         """Send ``dataset`` to the viewer at ``viewer_port``; return whether it was shown.
 
         Nothing raises: a viewer that cannot be reached, or refuses, is logged.
+
+        Parameters
+        ----------
+        dataset : pydicom.Dataset
+            The stored image.
+
+        Returns
+        -------
+        bool
+            False when ``viewer_port`` is None.
+
+        Examples
+        --------
+        >>> from pulserver.proxy import DicomReceiver
+        >>> DicomReceiver("pacs.example.org", 11112, "ARCHIVE").show(None)
+        False
         """
         if self.viewer_port is None:
             return False

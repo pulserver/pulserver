@@ -7,10 +7,9 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 from _zoo import SMALL, designed
-from pypulseqpp import sequences
 
 from pulserver import ir
-from pulserver.mrd import read_chain
+from pulserver.mrd._sequence import read_chain
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 SYSTEM = pp.Opts(B0=3.0)
@@ -37,7 +36,7 @@ def _pypulseqpp(path):
 
 def _assert_flags_follow_pypulseqpp(path, name):
     ir.convert(path, SYSTEM)
-    played = ir.play(path)
+    played = ir.played_blocks(path)
     steady, gradient = _pypulseqpp(path)
     flagged = played["rf_grad_constant"] == 1
     assert bool(flagged.any()) is (name not in UNFLAGGED)
@@ -66,7 +65,7 @@ def test_every_shipped_sequence_flags_only_the_excitations_pypulseqpp_finds_stea
     name, tmp_path
 ):
     path = tmp_path / "scan.seq"
-    sequences.write(path, designed(name))
+    pp.io.write(designed(name), path)
     _assert_flags_follow_pypulseqpp(path, name)
 
 
@@ -89,7 +88,7 @@ def _played(tmp_path, *blocks):
     path = tmp_path / "scan.seq"
     seq.write(str(path))
     ir.convert(path, SYSTEM)
-    return ir.play(path)
+    return ir.played_blocks(path)
 
 
 def test_a_slice_selective_excitation_is_flagged_at_its_plateau(tmp_path):

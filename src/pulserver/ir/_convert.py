@@ -57,6 +57,19 @@ class VendorProfile:
 
     The steps belong to the machine and arrive with its other limits. Nothing
     here supplies one.
+
+    Attributes
+    ----------
+    grad_sample, grad_amplitude, rf_sample, rf_amplitude, rf_phase, rf_frequency
+        Format and integer step of each quantity: gradient samples and
+        amplitude, RF samples and amplitude, RF phase and RF frequency offset.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> profile = ir.VendorProfile()
+    >>> profile.grad_sample.format.name, profile.grad_sample.step
+    ('FLOAT32', 0.0)
     """
 
     grad_sample: Quantity = field(default_factory=Quantity)
@@ -67,7 +80,20 @@ class VendorProfile:
     rf_frequency: Quantity = field(default_factory=Quantity)
 
     def as_pairs(self) -> tuple[float, ...]:
-        """Return a format and a step per quantity, as the extension takes them."""
+        """Return a format and a step per quantity, as the extension takes them.
+
+        Returns
+        -------
+        tuple of float
+            ``(format, step)`` for each attribute in declaration order, the
+            format as its integer code.
+
+        Examples
+        --------
+        >>> from pulserver import ir
+        >>> ir.VendorProfile().as_pairs()[:4]
+        (0.0, 0.0, 0.0, 0.0)
+        """
         return tuple(
             value
             for quantity in (
@@ -90,49 +116,58 @@ class Grouping:
     segment the interpreter prepares once and plays as segment instances. A
     boundary may fall between two blocks only where every gradient is within
     :attr:`boundary_gradient_hz_per_m` of zero at the join, and falls only at
-    the last such join between a readout and the next RF pulse: the
-    preparation, excitation and refocusing pulses from the repetition's start,
-    or from the first RF pulse after a readout, up to the next readout play in
-    one segment with it. A boundary must fall where the ``NOROT`` or ``PMC``
-    label changes, since the interpreter sets one prescription rotation per
-    segment instance; conversion fails when such a change falls under a
-    gradient. A section the ``PACK_START`` and ``PACK_END`` labels mark
-    (``pypulseqpp.Sequence.pack_sections``) is cut at its start and at its end,
-    both refused under a gradient, and nowhere inside: a ``NOROT`` or ``PMC``
-    change inside it is refused, and its pure delays, however long, stay
-    blocks of it. A plain pure delay right after a section that is no wait of
-    its own under ``split_edge_delays`` ends the section's segment as its
-    quiet tail, as it ends any other segment. ``split_by_pulses`` and ``split_by_readouts`` move no boundary:
-    repetitions whose blocks play other definitions at the same positions
-    (duration, RF and gradient definitions, or readouts) become variants of
-    the segment; ``split_navigators`` and ``split_edge_delays`` add
-    boundaries.
-
-    The default suits an interpreter that begins a segment by setting its
-    gradients, so that a boundary falls only where they are at rest.
+    the last such join between a readout and the next RF pulse. The default suits
+    an interpreter that begins a segment by setting its gradients; one that can
+    begin a segment under a gradient states a large ``boundary_gradient_hz_per_m``.
 
     Attributes
     ----------
     boundary_gradient_hz_per_m
-        Largest gradient amplitude at a join, in Hz/m, at which a boundary may
-        fall. An interpreter that can begin a segment under a gradient states
-        a large value.
+        Largest gradient amplitude, in Hz/m, at a join where a boundary may
+        fall.
     split_by_pulses, split_by_readouts
         Whether runs that play different RF events, or different ADC events,
         are different virtual segments.
     split_navigators
         Whether a navigator readout is a virtual segment of its own.
     split_edge_delays
-        Whether a pure delay may be a virtual segment of its own, a wait. A
-        conversion under a :class:`SequencerTiming` makes a wait of every pure
-        delay at least :attr:`SequencerTiming.shortest_wait_segment_us` long,
-        wherever it falls, and keeps every shorter one in the segment around
-        it; without one, every pure delay at the edge of a segment is a wait.
-        A pure delay that waits for an input trigger is a wait wherever it
-        falls in the first case and at a segment's edge in the second. An
-        interpreter that inserts transmit-to-receive switching time at every
-        segment boundary needs as few segments as possible, and sets this
-        False.
+        Whether a pure delay may be a virtual segment of its own, a wait.
+
+    Notes
+    -----
+    - The preparation, excitation and refocusing pulses from the repetition's
+      start, or from the first RF pulse after a readout, up to the next readout
+      play in one segment with it.
+    - A boundary must fall where the ``NOROT`` or ``PMC`` label changes, since the
+      interpreter sets one prescription rotation per segment instance; conversion
+      fails when such a change falls under a gradient.
+    - A section the ``PACK_START`` and ``PACK_END`` labels mark
+      (``pypulseqpp.Sequence.pack_sections``) is cut at its start and at its end,
+      both refused under a gradient, and nowhere inside: a ``NOROT`` or ``PMC``
+      change inside it is refused, and its pure delays, however long, stay blocks
+      of it. A plain pure delay right after a section that is no wait of its own
+      under ``split_edge_delays`` ends the section's segment as its quiet tail, as
+      it ends any other segment.
+    - ``split_by_pulses`` and ``split_by_readouts`` move no boundary: repetitions
+      whose blocks play other definitions at the same positions (duration, RF and
+      gradient definitions, or readouts) become variants of the segment;
+      ``split_navigators`` and ``split_edge_delays`` add boundaries.
+    - ``split_edge_delays``: a conversion under a :class:`SequencerTiming` makes a
+      wait of every pure delay at least
+      :attr:`SequencerTiming.shortest_wait_segment_us` long, wherever it falls, and
+      keeps every shorter one in the segment around it; without one, every pure
+      delay at the edge of a segment is a wait. A pure delay that waits for an
+      input trigger is a wait wherever it falls in the first case and at a
+      segment's edge in the second. An interpreter that inserts transmit-to-receive
+      switching time at every segment boundary needs as few segments as possible,
+      and sets this False.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> grouping = ir.Grouping(boundary_gradient_hz_per_m=1e6, split_edge_delays=False)
+    >>> grouping.as_values()
+    (1000000.0, 1.0, 1.0, 1.0, 0.0)
     """
 
     boundary_gradient_hz_per_m: float = 100.0
@@ -142,7 +177,19 @@ class Grouping:
     split_edge_delays: bool = True
 
     def as_values(self) -> tuple[float, ...]:
-        """Return the rule as the extension takes it, in the order C declares it."""
+        """Return the rule as the extension takes it, in the order C declares it.
+
+        Returns
+        -------
+        tuple of float
+            The boundary gradient in Hz/m, then the four flags as 0 or 1.
+
+        Examples
+        --------
+        >>> from pulserver import ir
+        >>> ir.Grouping().as_values()
+        (100.0, 1.0, 1.0, 1.0, 1.0)
+        """
         return (
             float(self.boundary_gradient_hz_per_m),
             float(self.split_by_pulses),
@@ -172,15 +219,21 @@ class WaveBudget:
     headroom
         Share of the playout's time its loading may take.
     slots
-        Slots per segment position a streamed layout rings through, at least
-        2: one more than the segment instances the loading may run ahead of
-        the playout.
+        Slots per segment position a streamed layout rings through (at least
+        2): one more than the instances loading may run ahead of the playout.
 
     Raises
     ------
     ValueError
         If the raster or the headroom is not positive, the memory or the load
         rate is negative, or there are fewer than two slots.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> budget = ir.WaveBudget(max_samples=4096, raster_us=4.0, slots=3)
+    >>> budget.headroom
+    0.5
     """
 
     max_samples: int
@@ -218,22 +271,8 @@ class SequencerTiming:
     A property of the playout, not of the sequence: the C library's
     ``pulseg_sequencer_timing``. The sequencer takes ``gap_us`` after every
     segment instance, in no block, and plays an instance that is not a pure
-    delay ``tail_us`` past its blocks. With ``quiet_margin_us`` at 0 or more
-    it ends such an instance early, inside its quiet tail, the time from its
-    last event to its end: by that tail less ``quiet_margin_us``, on the
-    raster, at most ``gap_us`` plus ``tail_us``. An RF pulse counts as an
-    event until ``rf_tail_us`` after it ends, a readout until
-    ``adc_tail_us`` after its last sample and a digital output until
-    ``trigger_tail_us`` after it ends, the time the playout keeps busy after
-    each. A pure delay that waits for no trigger gives back its own gap and
-    what the instance before it did not, playing a shorter wait, but never
-    one under ``min_wait_us``.
-
-    A conversion under a timing keeps the time its file states or is refused:
-    every gap is given back by the quiet tail of the instance it follows or by
-    the pure delay after that instance (:func:`convert`). It is also refused
-    where a digital output keeps the playout busy past the end of its
-    instance's blocks.
+    delay ``tail_us`` past its blocks. A conversion under a timing keeps the time
+    its file states or is refused (:func:`convert`).
 
     Attributes
     ----------
@@ -257,6 +296,33 @@ class SequencerTiming:
     ValueError
         If a time is negative, the raster is not positive, or the gap or the
         tail is off the raster, where no segment can end on its file's time.
+
+    Notes
+    -----
+    - With ``quiet_margin_us`` at 0 or more the sequencer ends such an instance
+      early, inside its quiet tail, the time from its last event to its end: by
+      that tail less ``quiet_margin_us``, on the raster, at most ``gap_us`` plus
+      ``tail_us``.
+    - An RF pulse counts as an event until ``rf_tail_us`` after it ends, a readout
+      until ``adc_tail_us`` after its last sample and a digital output until
+      ``trigger_tail_us`` after it ends, the time the playout keeps busy after
+      each.
+    - A pure delay that waits for no trigger gives back its own gap and what the
+      instance before it did not, playing a shorter wait, but never one under
+      ``min_wait_us``.
+    - A conversion is refused unless every gap is given back by the quiet tail of
+      the instance it follows or by the pure delay after that instance, and where
+      a digital output keeps the playout busy past the end of its instance's
+      blocks.
+
+    Examples
+    --------
+    >>> from pulserver import ir
+    >>> timing = ir.SequencerTiming(gap_us=4, tail_us=8, min_wait_us=100)
+    >>> timing.quiet_tail_us, timing.shortest_wait_segment_us, timing.ends_early
+    (12, 116, False)
+    >>> timing.as_values()
+    [4, 8, 100, 1, 0, 0, -1, 0]
     """
 
     gap_us: int
@@ -296,7 +362,20 @@ class SequencerTiming:
         return self.min_wait_us + 2 * self.gap_us + self.tail_us
 
     def as_values(self) -> list[int]:
-        """Return the timing as the extension takes it, in the order C declares it."""
+        """Return the timing as the extension takes it, in the order C declares it.
+
+        Returns
+        -------
+        list of int
+            Times in µs: gap, tail, minimum wait, raster, RF, ADC, quiet
+            margin, trigger tail.
+
+        Examples
+        --------
+        >>> from pulserver import ir
+        >>> ir.SequencerTiming(gap_us=4).as_values()
+        [4, 0, 0, 1, 0, 0, -1, 0]
+        """
         return [
             self.gap_us,
             self.tail_us,
@@ -460,7 +539,7 @@ def cache_path(seq_path: Path | str, cache_ext: str = ".pseg") -> Path:
     return Path(seq_path).with_suffix(cache_ext)
 
 
-def chain(seq_path: Path | str) -> list[Path]:
+def chain_files(seq_path: Path | str) -> list[Path]:
     """Return the files of the ``NextSequence`` chain starting at a sequence file, in play order.
 
     Parameters
@@ -478,6 +557,21 @@ def chain(seq_path: Path | str) -> list[Path]:
         If a file of the chain does not exist.
     ValueError
         If the chain names a file it has already played.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+    >>> [file.name for file in ir.chain_files(path)]
+    ['gre.seq']
+    >>> directory.cleanup()
     """
     return [path for path, _ in read_chain(seq_path)]
 
@@ -501,29 +595,13 @@ def convert(
 ) -> Path:
     """Segment a sequence file and write its IR cache beside it.
 
-    The ``NextSequence`` chain starting at the file is read as the
-    subsequences of one scan. An existing cache at the destination is
-    replaced. RF vendor statistics are left at zero: ``vendor`` only tags the
-    cache for the reader that loads it, which must be built for that vendor.
-
-    Each file's sampled RF pulses and arbitrary gradients are resampled onto
-    the rasters of ``system``, evaluated on the line their design plays at
-    the centres of its raster intervals, and the cache holds those rasters.
-    An RF pulse given at time points and an extended trapezoid keep their
-    corners, counted in the system's rasters. A file raster must be a whole
-    multiple or a whole fraction of the system's, and every time that places
-    an event or ends a block, every corner among them, on the system's
-    raster.
-
-    The files are expected in the logical frame, and each is moved to
-    ``fov_offset`` with :func:`prescribe` before it is segmented. The
-    prescription's rotation is not applied here: the scanner plays the cache
-    through its rotation matrix, composed after each block's own rotation.
-
-    ADC phase modulation is not stored in the cache. The phase the offset adds
-    to a readout beyond its frequency and phase offsets is applied to the
-    received samples by the reconstruction proxy, which computes it from the
-    sequence and the offset (:class:`~pulserver.proxy.SequenceTable`).
+    The ``NextSequence`` chain starting at the file is read as the subsequences
+    of one scan, segmented under ``grouping`` (``Grouping()`` when left out) and
+    written as the cache, replacing any at the destination. The files are
+    expected in the logical frame, and each is moved to ``fov_offset`` with
+    ``prescribe`` before it is segmented. The prescription's rotation is not
+    applied: the scanner plays the cache through its rotation matrix, composed
+    after each block's own rotation.
 
     Parameters
     ----------
@@ -533,8 +611,7 @@ def convert(
         Limits and rasters the scan is segmented under.
     fov_offset : Sequence[float], default=None
         Translation of the field-of-view centre along the logical readout,
-        phase and slice axes, in metres. None or zero leaves the files as
-        designed.
+        phase and slice axes, in metres; None leaves the files as designed.
     vendor : int, default=0
         ``PULSEG_VENDOR_*`` code; 0 is vendor-neutral.
     label_column_map : Sequence[int], default=(0, 1, 2)
@@ -545,43 +622,27 @@ def convert(
     verify_signature : bool, default=True
         Refuse a file whose contents do not match the signature it carries. A
         file carrying none is read either way.
-    sar_ratios : Sequence[SarRatio], default=None
-        One per file of the chain, as :func:`sar_ratios` returns them, written
+    sar_ratios : Sequence[``SarRatio``], default=None
+        One per file of the chain, as ``sar_ratios`` returns them, written
         into each subsequence of the cache; zero when None.
-    spl_levels : Sequence[SplLevels], default=None
-        One per file of the chain, as :func:`spl_levels` returns them, written
-        into each subsequence of the cache, 0 dB for a file without
-        gradients; -1 when None.
+    spl_levels : Sequence[``SplLevels``], default=None
+        One per file of the chain, as ``spl_levels`` returns them, written
+        into each subsequence (0 dB without gradients); -1 when None.
     profile : VendorProfile, default=None
         What the cache holds its numbers as; every quantity a float in its SI
         unit when left out.
     grouping : Grouping, default=None
-        How the blocks of a repetition are grouped into virtual segments.
-        Left out, ``Grouping()``: a boundary falls only where every gradient
-        is within 100 Hz/m of zero, and must fall where the ``NOROT`` or
-        ``PMC`` label changes and where a section the ``PACK_START`` and
-        ``PACK_END`` labels mark starts or ends, after the pure delays that
-        are its quiet tail.
+        How the blocks of a repetition are grouped into virtual segments;
+        ``Grouping()`` when None.
     timing : SequencerTiming, default=None
-        The sequencer of the playout the cache is for. A pure delay is then a
-        wait of its own where it is at least
-        :attr:`SequencerTiming.shortest_wait_segment_us` long, and the chain is
-        refused unless every segment instance keeps its time: the gap after
-        an instance that is not a pure delay falls in the silence it ends on,
-        at least ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us`` after
-        its last gradient, RF pulse, readout and digital output and the time
-        the playout keeps busy after those, or the pure delay after it gives
-        the rest back and still waits ``min_wait_us``. It is refused too where
-        a digital output keeps the playout busy past the end of its instance's
-        blocks. Left out, nothing is refused.
+        The playout's sequencer; a chain where a segment instance cannot keep
+        its time is refused. Nothing is refused when None.
     wave_budget : WaveBudget, default=None
-        The waveform memory of the playout the cache is for, which the cache
-        lays the waves out in (:func:`plan_waves`); None holds every wave at
-        once on the gradient raster of ``system``.
+        Waveform memory the waves are laid out in (:func:`plan_waves`); None
+        holds every wave at once.
     designed : list[tuple[Path, pypulseqpp.Sequence]], default=None
-        ``(path, sequence)`` pairs of the chain as ``mrd._sequence.designed_chain``
-        returns them, segmented in place of reading and verifying the files
-        and moved to ``fov_offset`` in place.
+        ``(path, sequence)`` pairs as ``mrd._sequence.designed_chain``
+        returns them, segmented instead of the files read.
 
     Returns
     -------
@@ -603,6 +664,50 @@ def convert(
         output's file block and the segment.
     OSError
         If no cache was written.
+
+    Notes
+    -----
+    - RF vendor statistics are left at zero: ``vendor`` only tags the cache for
+      the reader that loads it, which must be built for that vendor.
+    - Each file's sampled RF pulses and arbitrary gradients are resampled onto the
+      rasters of ``system``, evaluated on the line their design plays at the
+      centres of its raster intervals, and the cache holds those rasters. An RF
+      pulse given at time points and an extended trapezoid keep their corners,
+      counted in the system's rasters. A file raster must be a whole multiple or a
+      whole fraction of the system's, and every time that places an event or ends
+      a block, every corner among them, on the system's raster.
+    - ADC phase modulation is not stored in the cache. The phase the offset adds
+      to a readout beyond its frequency and phase offsets is applied to the
+      received samples by the reconstruction proxy, which computes it from the
+      sequence and the offset (:class:`~pulserver.proxy.SequenceTable`).
+    - A ``timing`` makes a pure delay a wait of its own where it is at least
+      :attr:`SequencerTiming.shortest_wait_segment_us` long, and the chain is
+      refused unless every segment instance keeps its time: the gap after an
+      instance that is not a pure delay falls in the silence it ends on, at least
+      ``gap_us`` plus ``tail_us`` plus ``quiet_margin_us`` after its last
+      gradient, RF pulse, readout and digital output and the time the playout
+      keeps busy after those, or the pure delay after it gives the rest back and
+      still waits ``min_wait_us``. It is refused too where a digital output keeps
+      the playout busy past the end of its instance's blocks.
+    - A ``wave_budget`` left out holds every wave at once on the gradient raster of
+      ``system``.
+    - With ``designed``, the sequences are segmented in place of reading and
+      verifying the files and moved to ``fov_offset`` in place.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+    >>> ir.convert(path, system).name
+    'gre.pseg'
+    >>> directory.cleanup()
     """
     cache_path(Path(seq_path), cache_ext).unlink(missing_ok=True)
     payload = _payload(Path(seq_path), system, verify_signature, fov_offset, designed)
@@ -682,7 +787,7 @@ def _write_cache(
     return target
 
 
-def summary(
+def segmentation(
     seq_path: Path | str,
     system: pp.Opts,
     *,
@@ -691,6 +796,36 @@ def summary(
 ) -> dict[str, Any]:
     """Return the segmentation of a sequence: subsequences, segments and readouts.
 
+    A cache is loaded only when the size recorded in it matches the file. The
+    fields reported for each subsequence and segment are listed in Notes.
+
+    Parameters
+    ----------
+    seq_path : Path | str
+        Text or binary Pulseq file, the first of its ``NextSequence`` chain.
+    system : pypulseqpp.Opts
+        Limits and rasters the chain is segmented under; unused with
+        ``cache_ext``.
+    cache_ext : str, default=None
+        Extension of the cache beside the file, dot included; that cache is
+        loaded instead of reading the chain (vendor-neutral caches only).
+    label_column_map : Sequence[int], default=(0, 1, 2)
+        Label state indices of the three readout label columns, as for
+        :func:`convert`; unused with ``cache_ext``.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``num_subsequences``, ``num_segments``, ``max_adc_samples``,
+        ``total_readouts``, ``total_duration_us`` (µs), ``subsequences``, ``segments``.
+
+    Raises
+    ------
+    ValueError
+        If the file cannot be read or the cache cannot be loaded.
+
+    Notes
+    -----
     Each subsequence reports:
 
     - ``rf``: its unique RF definitions, each with the flip angle in degrees at
@@ -706,37 +841,32 @@ def summary(
       -1 when the chain is read and segmented again.
     - ``readout_labels``: per readout in play order, the values of the three
       labels ``label_column_map`` selects, as in force at that readout.
-    - ``waves``: the subsequence's waves, indexed as :func:`play` indexes them,
-      each with its point count and its largest magnitude along x, y and z over
-      that of the largest gradient event it combines.
+    - ``waves``: the subsequence's waves, indexed as :func:`played_blocks` indexes
+      them, each with its point count and its largest magnitude along x, y and z
+      over that of the largest gradient event it combines.
     - ``grad_raster_us``: the system's gradient raster, which the file's
       gradient shapes are resampled onto, in µs.
 
     Each segment reports its duration, blocks and first block, whether it is a
     pure delay or a navigator, and ``has_trigger`` and ``trigger_channel``:
-    whether an instance waits for an input trigger, and the Pulseq channel
-    code of that input (1 ``physio1``, 2 ``physio2``), -1 where none does.
+    whether an instance waits for an input trigger, and the Pulseq channel code
+    of that input (1 ``physio1``, 2 ``physio2``), -1 where none does.
 
-    Parameters
-    ----------
-    seq_path : Path | str
-        Text or binary Pulseq file, the first of its ``NextSequence`` chain.
-    system : pypulseqpp.Opts
-        Limits and rasters the chain is segmented under; unused with
-        ``cache_ext``.
-    cache_ext : str, default=None
-        Extension of the cache beside the file, dot included. When given, that
-        cache is loaded instead of the chain being read and segmented again;
-        this build loads only vendor-neutral caches, and only when the size
-        recorded in the cache matches the file.
-    label_column_map : Sequence[int], default=(0, 1, 2)
-        Label state indices of the three readout label columns, as for
-        :func:`convert`; unused with ``cache_ext``.
-
-    Raises
-    ------
-    ValueError
-        If the file cannot be read or the cache cannot be loaded.
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+    >>> found = ir.segmentation(path, system)
+    >>> found["num_subsequences"], found["total_readouts"]
+    (1, 8)
+    >>> directory.cleanup()
     """
     seq_path = Path(seq_path)
     if cache_ext is None:
@@ -784,7 +914,7 @@ def prescribe(sequence: pp.Sequence, fov_offset: Sequence[float]) -> pp.Sequence
 
 
 def _translation(fov_offset: Sequence[float]) -> pp.TransformFOV | None:
-    """Return the translation :func:`prescribe` applies; None for none.
+    """Return the translation ``prescribe`` applies; None for none.
 
     Applied to the files of a chain in play order, it counts the gradient area
     on from the end of the file before.
@@ -797,7 +927,7 @@ def _translation(fov_offset: Sequence[float]) -> pp.TransformFOV | None:
     return pp.TransformFOV(translation=shift, through_rotation=True)
 
 
-def play(
+def played_blocks(
     seq_path: Path | str, cache_ext: str = ".pseg", *, waveforms: bool = False
 ) -> dict[str, Any]:
     """Walk the cache beside a sequence file as the scanner's playout does.
@@ -819,98 +949,8 @@ def play(
 
     Returns
     -------
-    dict of str to ndarray
-        One entry per played block in each:
-
-        - ``subsequence``, ``segment``: chain file and cache segment indices;
-        - ``duration_us``: block duration, in µs;
-        - ``rf_amp_hz``, ``rf_freq_hz``, ``rf_phase_rad``: RF amplitude
-          (gamma B1) and frequency and phase offsets, with ppm offsets
-          resolved at the field strength the cache was converted under; 0
-          without RF;
-        - ``rf_use``: the ``PULSEG_RF_USE_*`` code of the RF event, 1 for an
-          excitation and 2 for a refocusing pulse; a pulse the file leaves
-          unlabelled takes the use pypulseqpp detects when the chain is read,
-          and an event a cache carries without one is a refocusing pulse at a
-          flip angle of 162 to 198 degrees and an excitation otherwise; 0
-          without RF;
-        - ``rf_delay_us``: RF delay from the block's start, in µs;
-        - ``rf_channels``: the transmit channels the RF waveform holds, one
-          after another over one time base for a dynamic pTx pulse; 0 without
-          RF;
-        - ``rf_grad_constant``, ``rf_grad_level``: 1 where every instance of
-          the block's position plays its RF pulse under one gradient,
-          steady from the pulse's first sample to its last as
-          ``pypulseqpp.Sequence.rf_gradients`` finds it, and the block
-          carries no rotation, so the scanner may move the excitation by a
-          carrier offset; and ``(blocks, 3)``, that gradient along x, y and z
-          over the amplitude of the event playing it there;
-        - ``rf_freq_variable``, ``rf_freq_mean_hz``: 1 where the repetitions
-          play the RF pulse at the block's position within the repetition at
-          more than one frequency offset, the slices of a stack, more than
-          0.5 Hz apart; and the mean offset over them, in Hz, the
-          field-of-view offset included: the centre of the positioned stack,
-          at which the receive-gain prescan plays the pulse. 0 without RF;
-        - ``gradient_hz_per_m``: ``(blocks, 3)``, the amplitude along the
-          logical x, y and z axes: the factor on the shape of the gradient
-          event, or on the wave, the block plays there, each normalised to a
-          largest magnitude of one;
-        - ``wave``: the wave the block plays, as indexed by the
-          subsequence's ``waves`` in :func:`summary`, or -1 for a block that
-          plays its gradient events as they are. A block plays one at every
-          segment position where an instance carries a rotation other than
-          the identity, or plays a gradient definition or shape other than
-          the one the position's events are prepared with: its gradient
-          events combined and turned by its rotation, so that the
-          prescription's rotation is the only one the scanner applies;
-        - ``norot``, ``nopos``: the block's NOROT and NOPOS flags;
-        - ``adc``, ``adc_freq_hz``, ``adc_phase_rad``: whether the block
-          acquires, and its frequency and phase offsets;
-        - ``adc_delay_us``, ``adc_dwell_ns``, ``adc_samples``: the ADC delay
-          from the block's start, dwell time and sample count; 0 without ADC;
-        - ``trid``: the TRID group in force, 0 when ungrouped;
-        - ``trigger_channel``, ``trigger_delay_us``, ``trigger_duration_us``:
-          the Pulseq channel code of the output trigger the block fires (1
-          ``osc0``, 2 ``osc1``, 3 ``ext1``), its delay from the block's start
-          and its duration, in µs; -1, 0 and 0 where it fires none;
-        - ``rf_shim``, ``rf_shim_span``: the complex weight per transmit
-          channel of every RF shim played, concatenated in play order, and
-          ``(blocks, 2)``, the start and stop of each block's weights in it;
-          an empty span for a block without one.
-
-        With ``waveforms``, also:
-
-        - ``rf_center_us``: the time of the RF centre the design records, from
-          the block's start, in µs; NaN without RF;
-        - ``rf_time_us``, ``rf_waveform_hz``: the samples of every played RF
-          pulse, or the corners of one given at time points, concatenated in
-          play order: their times from the block's start, in µs, and the
-          instance's amplitude times the magnitude shape and ``exp(i phase)``
-          of the phase shape its definition carries, complex, in Hz. The
-          pulse plays each sample turned by the phase offset and advancing at
-          the frequency offset from its start. The channels of a pTx pulse
-          follow one another, each over the one time base;
-        - ``rf_span``: ``(blocks, 2)``, the start and stop of each block's
-          RF in those arrays; empty without RF;
-        - ``gradient_time_us``, ``gradient_waveform_hz_per_m``: the corners of
-          every played gradient, concatenated in play order: their times from
-          the block's start, in µs, and the gradient there, the amplitude
-          times the shape or wave the instance plays. A waveform on the
-          gradient raster holds its end values over the half raster
-          intervals before its first sample and after its last. A rotated
-          wave takes the corners of every gradient event it combines, or the
-          raster centres across them when one is an arbitrary gradient on
-          the raster;
-        - ``gradient_span``: ``(blocks, 3, 2)``, the start and stop of each
-          block's gradient along x, y and z in those arrays; empty without
-          one;
-        - ``adc_phase_modulation_rad``: the phase modulation of every played
-          readout, one phase per sample in radians, concatenated in play
-          order; the receiver phase of a sample is the ADC phase offset, plus
-          its frequency offset times the time since the ADC's start, plus
-          this. Empty for a cache converted here;
-        - ``adc_modulation_span``: ``(blocks, 2)``, the start and stop of each
-          block's modulation in that array; empty without one.
+    dict[str, ndarray]
+        One array per key of Notes, one entry per played block in play order.
 
     Raises
     ------
@@ -920,6 +960,117 @@ def play(
         With ``waveforms``, if a block's gradient holds another number of
         samples than the segment position it plays at is prepared with, or
         its wave more points than that position reserves.
+
+    Notes
+    -----
+    Keys of the returned dict, one entry per played block unless stated:
+
+    - ``subsequence``, ``segment``: chain file and cache segment indices;
+    - ``duration_us``: block duration, in µs;
+    - ``rf_amp_hz``, ``rf_freq_hz``, ``rf_phase_rad``: RF amplitude
+      (gamma B1) and frequency and phase offsets, with ppm offsets
+      resolved at the field strength the cache was converted under; 0
+      without RF;
+    - ``rf_use``: the ``PULSEG_RF_USE_*`` code of the RF event, 1 for an
+      excitation and 2 for a refocusing pulse; a pulse the file leaves
+      unlabelled takes the use pypulseqpp detects when the chain is read,
+      and an event a cache carries without one is a refocusing pulse at a
+      flip angle of 162 to 198 degrees and an excitation otherwise; 0
+      without RF;
+    - ``rf_delay_us``: RF delay from the block's start, in µs;
+    - ``rf_channels``: the transmit channels the RF waveform holds, one
+      after another over one time base for a dynamic pTx pulse; 0 without
+      RF;
+    - ``rf_grad_constant``, ``rf_grad_level``: 1 where every instance of
+      the block's position plays its RF pulse under one gradient,
+      steady from the pulse's first sample to its last as
+      ``pypulseqpp.Sequence.rf_gradients`` finds it, and the block
+      carries no rotation, so the scanner may move the excitation by a
+      carrier offset; and ``(blocks, 3)``, that gradient along x, y and z
+      over the amplitude of the event playing it there;
+    - ``rf_freq_variable``, ``rf_freq_mean_hz``: 1 where the repetitions
+      play the RF pulse at the block's position within the repetition at
+      more than one frequency offset, the slices of a stack, more than
+      0.5 Hz apart; and the mean offset over them, in Hz, the
+      field-of-view offset included: the centre of the positioned stack,
+      at which the receive-gain prescan plays the pulse. 0 without RF;
+    - ``gradient_hz_per_m``: ``(blocks, 3)``, the amplitude along the
+      logical x, y and z axes: the factor on the shape of the gradient
+      event, or on the wave, the block plays there, each normalised to a
+      largest magnitude of one;
+    - ``wave``: the wave the block plays, as indexed by the
+      subsequence's ``waves`` in :func:`segmentation`, or -1 for a block that
+      plays its gradient events as they are. A block plays one at every
+      segment position where an instance carries a rotation other than
+      the identity, or plays a gradient definition or shape other than
+      the one the position's events are prepared with: its gradient
+      events combined and turned by its rotation, so that the
+      prescription's rotation is the only one the scanner applies;
+    - ``norot``, ``nopos``: the block's NOROT and NOPOS flags;
+    - ``adc``, ``adc_freq_hz``, ``adc_phase_rad``: whether the block
+      acquires, and its frequency and phase offsets;
+    - ``adc_delay_us``, ``adc_dwell_ns``, ``adc_samples``: the ADC delay
+      from the block's start, dwell time and sample count; 0 without ADC;
+    - ``trid``: the TRID group in force, 0 when ungrouped;
+    - ``trigger_channel``, ``trigger_delay_us``, ``trigger_duration_us``:
+      the Pulseq channel code of the output trigger the block fires (1
+      ``osc0``, 2 ``osc1``, 3 ``ext1``), its delay from the block's start
+      and its duration, in µs; -1, 0 and 0 where it fires none;
+    - ``rf_shim``, ``rf_shim_span``: the complex weight per transmit
+      channel of every RF shim played, concatenated in play order, and
+      ``(blocks, 2)``, the start and stop of each block's weights in it;
+      an empty span for a block without one.
+
+    With ``waveforms``, also:
+
+    - ``rf_center_us``: the time of the RF centre the design records, from
+      the block's start, in µs; NaN without RF;
+    - ``rf_time_us``, ``rf_waveform_hz``: the samples of every played RF
+      pulse, or the corners of one given at time points, concatenated in
+      play order: their times from the block's start, in µs, and the
+      instance's amplitude times the magnitude shape and ``exp(i phase)``
+      of the phase shape its definition carries, complex, in Hz. The
+      pulse plays each sample turned by the phase offset and advancing at
+      the frequency offset from its start. The channels of a pTx pulse
+      follow one another, each over the one time base;
+    - ``rf_span``: ``(blocks, 2)``, the start and stop of each block's
+      RF in those arrays; empty without RF;
+    - ``gradient_time_us``, ``gradient_waveform_hz_per_m``: the corners of
+      every played gradient, concatenated in play order: their times from
+      the block's start, in µs, and the gradient there, the amplitude
+      times the shape or wave the instance plays. A waveform on the
+      gradient raster holds its end values over the half raster
+      intervals before its first sample and after its last. A rotated
+      wave takes the corners of every gradient event it combines, or the
+      raster centres across them when one is an arbitrary gradient on
+      the raster;
+    - ``gradient_span``: ``(blocks, 3, 2)``, the start and stop of each
+      block's gradient along x, y and z in those arrays; empty without
+      one;
+    - ``adc_phase_modulation_rad``: the phase modulation of every played
+      readout, one phase per sample in radians, concatenated in play
+      order; the receiver phase of a sample is the ADC phase offset, plus
+      its frequency offset times the time since the ADC's start, plus
+      this. Empty for a cache converted here;
+    - ``adc_modulation_span``: ``(blocks, 2)``, the start and stop of each
+      block's modulation in that array; empty without one.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> import pypulseqpp as pp
+    >>> from pypulseqpp import sequences
+    >>> from pulserver import ir
+    >>> system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")
+    >>> seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)
+    >>> directory = tempfile.TemporaryDirectory()
+    >>> path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])
+    >>> cache = ir.convert(path, system)
+    >>> played = ir.played_blocks(path)
+    >>> int(played["adc"].sum()), int(played["adc_samples"].max())
+    (8, 64)
+    >>> directory.cleanup()
     """
     seq_path = Path(seq_path)
     return require("play_cache")(

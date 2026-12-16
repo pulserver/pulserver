@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .._plugins import PluginPath, directories
-from ..recon import ReconContext, load_plugin
+from ..recon import ReconContext, load_recon_plugin
 from ..recon._runtime.application import run_application
 from ..recon._runtime.exam import ExamCacheManager
 from ..recon._runtime.readers import deserialize_config
@@ -31,9 +31,18 @@ class LocalReconstruction:
     ----------
     store : Path | str
         Design store, one directory per scan, as the design calls write it; read only.
-    plugins : PluginPath
+    plugins : ``PluginPath``
         Directories of reconstruction plugin files, ``<plugin>.py``, in search
         order.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pulserver.proxy import LocalReconstruction
+    >>> with tempfile.TemporaryDirectory() as store:
+    ...     reconstruction = LocalReconstruction(store, store)
+    >>> reconstruction.exams is not None
+    True
     """
 
     def __init__(self, store: Path | str, plugins: PluginPath) -> None:
@@ -41,7 +50,7 @@ class LocalReconstruction:
         self.plugins = directories(plugins)
         self.exams = ExamCacheManager()
 
-    def run(
+    def reconstruct_series(
         self,
         header: Any,
         items: Iterable[Any],
@@ -57,13 +66,46 @@ class LocalReconstruction:
         A series the proxy would refuse ends with ``pulserver:`` and the
         reason, and a reconstruction that fails with ``pulserver: <plugin>
         failed:`` and the error, as the proxy's client receives them.
+
+        Parameters
+        ----------
+        header : ismrmrd.xsd.ismrmrdHeader
+            Parsed MRD header of the series; enriched in place.
+        items : Iterable
+            Acquisitions and waveforms, in play order.
+        send : Callable
+            Receives each output of the reconstruction, or the refusal text.
+        config : str, default=''
+            Config text naming the reconstruction plugin.
+
+        Returns
+        -------
+        bool
+            False when the series was refused or the reconstruction failed.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> import ismrmrd.xsd
+        >>> from pulserver.proxy import LocalReconstruction
+        >>> header = ismrmrd.xsd.ismrmrdHeader(
+        ...     experimentalConditions=ismrmrd.xsd.experimentalConditionsType(
+        ...         H1resonanceFrequency_Hz=123200000
+        ...     )
+        ... )
+        >>> sent = []
+        >>> with tempfile.TemporaryDirectory() as store:
+        ...     LocalReconstruction(store, store).reconstruct_series(header, [], sent.append)
+        False
+        >>> sent
+        ['pulserver: the header carries no pulserver_scan']
         """
         try:
             design = self.designs.resolve(header)
             plugin = _config_plugin(config)
             path = _plugin_path(self.plugins, plugin)
             enrich_header(header, design.table)
-            reconstruction = load_plugin(path)
+            reconstruction = load_recon_plugin(path)
         except Exception as error:
             send(f"pulserver: {error}")
             return False

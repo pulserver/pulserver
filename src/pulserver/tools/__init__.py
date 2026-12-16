@@ -1,93 +1,24 @@
-"""Small tools a scanner-sequence plugin builds its protocol and its evaluation from.
+"""Measures a sequence plugin's evaluation reads off one designed repetition, and the saturation bands a console prescribes."""
 
-Each tool does one thing and is imported by name where a plugin uses it; no
-plugin evaluates through another's code. The shipped plugins use them, and so
-can a plugin outside pulserver.
-"""
-
-from . import _evaluation, _user
-from ._bands import band_clear_design
+from ._bands import design_clear_of_forbidden_bands
 from ._evaluation import (
-    achieved,
-    axis_views,
-    bandwidth_note,
-    count_excitations,
-    dummies,
-    edge,
-    extremes,
-    first_readout,
-    grad_repetition,
-    heaviest_views,
-    nyquist_spokes,
-    packets,
+    dummy_count,
+    heaviest_encoding,
+    imaging_readout,
     pixel_bandwidth,
-    repetitions_of,
-    rf_layout,
-    rf_power,
-    stack_prescans,
-    stretched_pair,
-    three_d,
-    turned,
-    waved,
+    readout_bandwidth,
 )
-from ._fse import (
-    SolvedTrain,
-    bounding_train,
-    check_centre_first,
-    echo_train_layout,
-    one_train,
-    solved_train,
-)
-from ._saturation import band_arguments, band_entries
-
-#: The directions a readout turned about the slice axis is designed in.
-DIRECTIONS = _evaluation.DIRECTIONS
-#: Prescans of an EPI scan that image the whole stack or slab as volumes of
-#: their own: the field pair and the single-band reference (SBRef).
-STACK_PRESCANS = _evaluation.STACK_PRESCANS
-#: The field pair among :data:`STACK_PRESCANS`, repeated at a period of its own,
-#: ``field_pair``, which no layout of the TR states.
-FIELD_PAIR = _evaluation.FIELD_PAIR
-#: The first user CV a plugin's own controls take, after the shared ones.
-OWN = _user.OWN
-#: The user CV and console name of each shared option, as the keyword arguments
-#: of :func:`~pulserver.design.option`.
-OPTIONS = _user.OPTIONS
+from ._kept import memoized
+from ._saturation import saturation_band_arguments, saturation_band_entries
 
 __all__ = [
-    "DIRECTIONS",
-    "FIELD_PAIR",
-    "OPTIONS",
-    "OWN",
-    "STACK_PRESCANS",
-    "SolvedTrain",
-    "achieved",
-    "axis_views",
-    "band_arguments",
-    "band_clear_design",
-    "band_entries",
-    "bandwidth_note",
-    "bounding_train",
-    "check_centre_first",
-    "count_excitations",
-    "dummies",
-    "echo_train_layout",
-    "edge",
-    "extremes",
-    "first_readout",
-    "grad_repetition",
-    "heaviest_views",
-    "nyquist_spokes",
-    "one_train",
-    "packets",
+    "design_clear_of_forbidden_bands",
+    "dummy_count",
+    "heaviest_encoding",
+    "imaging_readout",
+    "memoized",
     "pixel_bandwidth",
-    "repetitions_of",
-    "rf_layout",
-    "rf_power",
-    "solved_train",
-    "stack_prescans",
-    "stretched_pair",
-    "three_d",
-    "turned",
-    "waved",
+    "readout_bandwidth",
+    "saturation_band_arguments",
+    "saturation_band_entries",
 ]

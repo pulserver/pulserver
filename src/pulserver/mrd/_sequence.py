@@ -186,7 +186,7 @@ class ReadoutTable:
         ``int32`` samples per readout.
     dwell : ndarray
         ``float64`` dwell time, in seconds.
-    labels : dict of str to ndarray
+    labels : dict[str, ndarray]
         Every label the sequence writes, with the ``int32`` value in force at
         each readout. Labels the sequence never writes are absent.
     center_sample : ndarray
@@ -201,7 +201,7 @@ class ReadoutTable:
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.mrd import ReadoutTable
+    >>> from pulserver.mrd._sequence import ReadoutTable
     >>> seq = pp.Sequence(pp.Opts())
     >>> gx = pp.make_trapezoid("x", flat_area=160.0, flat_time=3.2e-3)
     >>> adc = pp.make_adc(num_samples=32, duration=3.2e-3, delay=gx.rise_time)

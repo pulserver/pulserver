@@ -6,7 +6,8 @@ import numpy as np
 import pypulseqpp as pp
 
 from pulserver import ir
-from pulserver.ir import Prescan, WaveBudget
+from pulserver.ir import WaveBudget
+from pulserver.ir._playout import Prescan
 
 SYSTEM = pp.Opts(B0=3.0)
 THICKNESS = 5e-3
@@ -40,7 +41,7 @@ def _excitations(played):
 def test_a_stack_is_flagged_and_reports_the_mean_of_its_offsets(tmp_path):
     offsets = [-1000.0, 0.0, 2500.0, 500.0]
     path, _ = _stack(tmp_path, offsets)
-    played = ir.play(path)
+    played = ir.played_blocks(path)
     rf = _excitations(played)
 
     assert np.unique(played["segment"][rf]).size == 1
@@ -54,7 +55,7 @@ def test_a_stack_is_flagged_and_reports_the_mean_of_its_offsets(tmp_path):
 def test_a_single_slice_off_centre_is_not_flagged(tmp_path):
     """Every instance plays one offset: there is nothing to average away."""
     path, _ = _stack(tmp_path, [1234.5] * 3)
-    played = ir.play(path)
+    played = ir.played_blocks(path)
     rf = _excitations(played)
 
     assert played["rf_freq_variable"].tolist() == [0] * 6
@@ -63,7 +64,7 @@ def test_a_single_slice_off_centre_is_not_flagged(tmp_path):
 
 def test_offsets_within_half_a_hertz_are_one_offset(tmp_path):
     path, _ = _stack(tmp_path, [100.0, 100.25, 100.5])
-    played = ir.play(path)
+    played = ir.played_blocks(path)
 
     assert played["rf_freq_variable"].tolist() == [0] * 6
 
@@ -75,7 +76,7 @@ def test_a_shifted_stack_reports_the_mean_of_its_shifted_offsets(tmp_path):
     centred, amplitude = _stack(tmp_path, [0.0] * 5, name="centred.seq")
     designed = amplitude * spacing * np.arange(-2, 3)
     path, _ = _stack(tmp_path, designed, fov_offset=(0.0, 0.0, shift))
-    played = ir.play(path)
+    played = ir.played_blocks(path)
     rf = _excitations(played)
     offsets = played["rf_freq_hz"][rf]
 
@@ -87,7 +88,7 @@ def test_a_shifted_stack_reports_the_mean_of_its_shifted_offsets(tmp_path):
     np.testing.assert_allclose(
         played["rf_freq_mean_hz"][rf], amplitude * shift, rtol=1e-5
     )
-    assert (ir.play(centred)["rf_freq_mean_hz"] == 0).all()
+    assert (ir.played_blocks(centred)["rf_freq_mean_hz"] == 0).all()
 
 
 def test_the_prescan_plays_a_varying_offset_at_its_mean(tmp_path):

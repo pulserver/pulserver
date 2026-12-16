@@ -89,20 +89,18 @@ def image_version(
 
 
 class Console:
-    """What a scanner console asks of pulserver, answered in this process.
+    r"""What a scanner console asks of pulserver, answered in this process.
 
-    A console lists a plugin's protocol, validates and generates designs with
-    the text blocks the interpreter sends, starts an exam on a subject with
-    one of the virtual scanner's coils, and scans a stored design on it.
-    Images return as DICOM from the reconstruction proxy at ``recon``, or from
-    the plugins of ``recon_plugins`` run in this process as the proxy runs
-    them; with neither, a scan returns no images. A scan names its
-    reconstruction plugin; without one, the design's shipped scanner sequence
-    is reconstructed with the shipped reconstruction paired with it.
+    A console lists a plugin's protocol, validates and generates designs with the
+    text blocks the interpreter sends, starts an exam on a subject with one of the
+    virtual scanner's coils, and scans a stored design on it. Images return as
+    DICOM from the reconstruction proxy at ``recon``, or from the plugins of
+    ``recon_plugins`` run in this process as the proxy runs them; with neither, a
+    scan returns no images.
 
     Parameters
     ----------
-    plugins : PluginPath
+    plugins : ``PluginPath``
         Directories of the scanner-sequence plugins, in search order: a name
         is the plugin of the first directory holding ``<name>.py``.
     limits : str
@@ -113,10 +111,9 @@ class Console:
         imports is stored for a new scan.
     recon : tuple[str, int], default=None
         ``(host, port)`` of the reconstruction proxy.
-    recon_plugins : PluginPath, default=None
-        Directories of reconstruction plugin files, ``<plugin>.py``, in search
-        order, which reconstruct each scan in this process
-        (:class:`~pulserver.proxy.LocalReconstruction`).
+    recon_plugins : ``PluginPath``, default=None
+        Directories of reconstruction plugin files ``<plugin>.py``, in search
+        order, run in this process (:class:`~pulserver.proxy.LocalReconstruction`).
     push : str, default=None
         Recon-side intake each design is pushed to.
     spacing : float, default=0.001
@@ -124,28 +121,52 @@ class Console:
     coil : str, default='body'
         Name of the coil an exam is started with unless it names another.
     fields : Path | str, default=None
-        Directory of the coils' field maps, ``<coil>.npz``, and of the VOPs of
-        those that transmit, ``<coil>_vops.npz``, as mariepy writes them for
-        BrainWeb's head. Every exam is then on BrainWeb, and every design is
-        made under the VOPs of the exam's transmit coil. Without it, the coils
-        are :data:`~pulserver.virtual.COILS`.
+        Directory of the coils' field maps ``<coil>.npz`` and VOPs
+        ``<coil>_vops.npz``; None: the coils are :data:`~pulserver.virtual.COILS`.
     speed : float, default=None
         Scan time elapsed per wall-clock second once the scan's simulation is
         far enough ahead of its clock; as fast as it is simulated without it.
     device : str, default=None
         Device a scan is simulated on, as
-        :class:`~pulserver.virtual.FourierPlayer` takes it.
+        ``FourierPlayer`` takes it.
     motion : RigidMotion, default=None
         How the subject moves during every scan, from each scan's start.
     girf : Girf, default=None
         The impulse response every scan's gradients play through.
     noise : float, default=None
         Standard deviation of the thermal receive noise of a channel, in the
-        units of the readouts, as :meth:`ReceiveNoise.of_tissue
-        <pulserver.virtual.ReceiveNoise.of_tissue>` takes it: the channels
-        of an array are correlated by the overlap of their sensitivities over
-        the subject. Every readout receives it, those of a noise scan included;
-        without it the readouts are noiseless.
+        units of the readouts; None: noiseless readouts.
+
+    Raises
+    ------
+    ValueError
+        If both ``recon`` and ``recon_plugins`` are given, or ``coil`` is
+        not one of the coils.
+
+    Notes
+    -----
+    - A scan names its reconstruction plugin; without one, the design's shipped
+      scanner sequence is reconstructed with the shipped reconstruction paired with
+      it.
+    - ``noise`` is taken as :meth:`ReceiveNoise.from_tissue
+      <pulserver.virtual.ReceiveNoise.from_tissue>` takes it: the channels of an
+      array are correlated by the overlap of their sensitivities over the subject.
+      Every readout receives it, those of a noise scan included.
+    - With ``fields``, every exam is on BrainWeb, as mariepy writes the maps and
+      VOPs for its head, and every design is made under the VOPs of the exam's
+      transmit coil.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from pulserver.virtual import Console
+    >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+    >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+    >>> console.field_t
+    3.0
+    >>> console.coil.name
+    'body'
     """
 
     def __init__(
@@ -208,11 +229,44 @@ class Console:
         self._exams = 0
 
     def design(self, call: str, plugin: str | None = None, block: str = "") -> dict:
-        """Answer a design call; the id of a generated or imported design is ``design``.
+        r"""Answer a design call; the id of a generated or imported design is ``design``.
 
         A generated or imported design is stored as the design of a new scan,
         named in the reply as ``scan`` and found again by :meth:`scan` from the
         design, and scans the store has not used for a day are removed.
+
+        Parameters
+        ----------
+        call : str
+            ``'list'``, ``'validate'``, ``'generate'`` or ``'import'``, as
+            ``pulserver design`` takes it.
+        plugin : str, default=None
+            Plugin name; not used by ``import``.
+        block : str, default=''
+            The call's input text: the protocol block, or the sequence to
+            import.
+
+        Returns
+        -------
+        dict
+            ``status`` (0 on success), ``reply`` (the call's text) and, after
+            ``generate`` or ``import``, ``design`` and ``scan``.
+
+        Raises
+        ------
+        ValueError
+            If ``call`` is not a design call.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> answer = console.design("generate", "gre2d", "[Protocol]\nnx: 32\nny: 32\n[Protocol End]\n")
+        >>> answer["status"], sorted(answer)
+        (0, ['design', 'reply', 'scan', 'status'])
         """
         from ..host._server import answer
         from ..host._store import new_scan, prune
@@ -243,23 +297,69 @@ class Console:
         return answered
 
     def plugin_names(self) -> list[str]:
-        """Return the names of the plugins a console can list."""
+        r"""Return the names of the plugins a console can list.
+
+        Returns
+        -------
+        list of str
+            The shipped plugins and those of the ``plugins`` directories.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> "gre2d" in console.plugin_names()
+        True
+        """
         return names(self.plugins)
 
     def recon_names(self) -> list[str]:
-        """Return the names of the reconstruction plugins a scan can name.
+        r"""Return the names of the reconstruction plugins a scan can name.
 
         The shipped ones and those of ``recon_plugins``. A console that
         reconstructs through a proxy lists the shipped ones only; a name the
         proxy holds is used all the same.
+
+        Returns
+        -------
+        list of str
+            Reconstruction plugin names.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> "cine" in console.recon_names()
+        True
         """
         return recon_names(() if self.local is None else self.local.plugins)
 
     def coils(self) -> list[dict[str, Any]]:
-        """Return each coil an exam can be started with.
+        r"""Return each coil an exam can be started with.
 
         Each entry holds the coil's ``name`` and its ``transmit`` and ``receive``
         channel counts.
+
+        Returns
+        -------
+        list of dict
+            One ``{'name', 'transmit', 'receive'}`` per coil.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> console.coils()[0]
+        {'name': 'body', 'transmit': 1, 'receive': 1}
         """
         return [
             {
@@ -270,17 +370,39 @@ class Console:
             for coil in self._coils.values()
         ]
 
-    def exam(self, subject: str, coil: str | None = None) -> list[bytes]:
-        """Start an exam on a subject, in a coil; return its three-plane localizer as DICOM files.
+    def start_exam(self, subject: str, coil: str | None = None) -> list[bytes]:
+        r"""Start an exam on a subject, in a coil; return its three-plane localizer as DICOM files.
 
         ``brainweb`` names BrainWeb's normal brain, and so does every subject
         of a console with field maps; any other subject, the vials. Without
         ``coil``, the exam keeps the coil it had.
 
+        Parameters
+        ----------
+        subject : str
+            Patient name of the exam.
+        coil : str, default=None
+            Name of the coil to scan with.
+
+        Returns
+        -------
+        list of bytes
+            The axial, coronal and sagittal images, one DICOM file each.
+
         Raises
         ------
         ValueError
             If ``coil`` names none of the virtual scanner's coils.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> len(console.start_exam("phantom"))
+        3
         """
         from ._localizer import localizer
 
@@ -311,30 +433,13 @@ class Console:
         sound: bool = False,
         recon: str | None = None,
     ) -> int:
-        """Scan a stored design on the exam's phantom; return the status of the reconstruction.
+        r"""Scan a stored design on the exam's phantom; return the status of the reconstruction.
 
-        ``emit`` receives the scan clock after each span played, a span
-        lasting at least :data:`_SPAN`, as ``{"clock": s, "duration": s}``,
-        then the reconstruction's images as DICOM, ``{"dicom": base64,
-        "name": file name}``, converting those it returns as MRD, and its
-        texts as ``{"text": ...}``. With ``sound``, each span's sound comes
-        before its clock, once the clock reaches the span's start, as
-        ``{"sound": base64, "rate": Hz, "start": s}``: 16-bit little-endian
-        stereo samples, the first at ``start`` on the scan clock. At a
-        speed, the scan is simulated ahead of its clock, and until the clock
-        starts ``emit`` receives ``{"preparing": s}`` about twice a second,
-        with the wall-clock time left before it does, or ``null`` before there
-        is an estimate. The status is 1 when a text reports a refused or
-        failed series, or when the scan is cancelled.
-
-        The Fourier engine simulates the scan on the phantom's tissue,
-        sampled at ``spacing`` once per exam, where the excitation pulses
-        excite it.
-
-        ``recon`` names the reconstruction plugin. Without it, a design of a
-        shipped scanner sequence is reconstructed with the shipped
-        reconstruction paired with it in ``pulserver._zoo.ZOO_PAIRS``. A
-        console that reconstructs nothing ignores it.
+        The Fourier engine simulates the scan on the phantom's tissue, sampled at
+        ``spacing`` once per exam, where the excitation pulses excite it. The status
+        is 1 when a text reports a refused or failed series, or when the scan is
+        cancelled. ``recon`` names the reconstruction plugin; a console that
+        reconstructs nothing ignores it.
 
         Raises
         ------
@@ -342,6 +447,63 @@ class Console:
             If the console reconstructs, ``recon`` is ``None`` and the design
             is not of a shipped scanner sequence, as an imported design is
             not.
+
+        Parameters
+        ----------
+        design : str
+            Identifier of a stored design, as :meth:`design` returns it.
+        rotation : np.ndarray
+            ``(3, 3)`` rotation of the prescription from logical to physical
+            axes.
+        centre_mm : Sequence[float]
+            ``(3,)`` centre of the prescription along the physical axes, in
+            mm.
+        emit : Callable[[dict], None]
+            Receives each message.
+        cancelled : Callable[[], bool], default=lambda: False
+            Polled during the scan; the scan stops once it returns true.
+        sound : bool, default=False
+            Whether to emit the sound of the gradients.
+        recon : str, default=None
+            Reconstruction plugin name.
+
+        Returns
+        -------
+        int
+            0 on success.
+
+        Notes
+        -----
+        - ``emit`` receives the scan clock after each span played, a span lasting at
+          least 1 s, as ``{"clock": s, "duration": s}``, then the reconstruction's
+          images as DICOM, ``{"dicom": base64, "name": file name}``, converting those
+          it returns as MRD, and its texts as ``{"text": ...}``.
+        - With ``sound``, each span's sound comes before its clock, once the clock
+          reaches the span's start, as ``{"sound": base64, "rate": Hz, "start": s}``:
+          16-bit little-endian stereo samples, the first at ``start`` on the scan
+          clock.
+        - At a speed, the scan is simulated ahead of its clock, and until the clock
+          starts ``emit`` receives ``{"preparing": s}`` about twice a second, with the
+          wall-clock time left before it does, or ``null`` before there is an
+          estimate.
+        - Without ``recon``, a design of a shipped scanner sequence is reconstructed
+          with the shipped reconstruction paired with it.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> import numpy as np
+        >>> block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"
+        >>> design = console.design("generate", "gre2d", block)["design"]
+        >>> _ = console.start_exam("phantom")
+        >>> messages = []
+        >>> status = console.scan(design, rotation=np.eye(3), centre_mm=(0, 0, 0), emit=messages.append)
+        >>> status, "clock" in messages[-1]
+        (0, True)
         """
         from ..host import DesignStore
         from ..host._store import find_scan
@@ -389,7 +551,7 @@ class Console:
             return None
         if tissue.coils == 1:
             return ReceiveNoise(np.eye(1), self.noise)
-        return ReceiveNoise.of_tissue(tissue, self.noise)
+        return ReceiveNoise.from_tissue(tissue, self.noise)
 
     def _limits(self) -> str:
         """Return the limits block of a design: the console's, with the VOP entries of the exam's coil."""
@@ -459,7 +621,8 @@ class Console:
         plugin: str | None,
     ) -> int:
         from ..host import DesignStore
-        from . import SAMPLE_RATE, Scan
+        from . import Scan
+        from ._stream import SAMPLE_RATE
 
         rotation = np.asarray(rotation, dtype=float).reshape(3, 3)
         scan = Scan(
@@ -532,7 +695,7 @@ class Console:
         import pypulseqpp as pp
 
         from ..recon._runtime.mrd2dicom import DicomWithName, MrdDicomBuilder
-        from . import send
+        from . import send_series
         from ._client import _header, _series
 
         if self.recon is None and self.local is None:
@@ -568,7 +731,7 @@ class Console:
                 status = 1 if item.startswith("pulserver:") else status
 
         if self.local is None:
-            for item in send(
+            for item in send_series(
                 self.recon, scan_name, design, readouts, config=config, **series
             ):
                 returned(item)
@@ -582,7 +745,7 @@ class Console:
                 rotation,
                 None,
             )
-            self.local.run(
+            self.local.reconstruct_series(
                 ismrmrd.xsd.CreateFromDocument(header),
                 acquisitions,
                 returned,
@@ -596,7 +759,7 @@ class Console:
         reply: Callable[[dict], None],
         cancelled: Callable[[], bool] = lambda: False,
     ) -> None:
-        """Answer one request of a console, handing ``reply`` each message of the answer.
+        r"""Answer one request of a console, handing ``reply`` each message of the answer.
 
         ``request`` carries its ``call`` and that call's fields, and the
         messages are those ``pulserver console`` sends over its WebSocket,
@@ -604,6 +767,27 @@ class Console:
         sends its clock, images and texts before ``{"done": status}``. A call
         that fails, or is not one of the console's, is answered with
         ``{"error": text}``. A scan stops once ``cancelled`` returns true.
+
+        Parameters
+        ----------
+        request : Mapping[str, Any]
+            The request, with its ``call``.
+        reply : Callable[[dict], None]
+            Receives each message of the answer.
+        cancelled : Callable[[], bool], default=lambda: False
+            Polled during a scan.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from pulserver.virtual import Console
+        >>> limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"
+        >>> console = Console(plugins=[], limits=limits, store=tempfile.mkdtemp())
+        >>> messages = []
+        >>> console.answer({"call": "coils"}, messages.append)
+        >>> messages[0]["coils"][0]["name"]
+        'body'
         """
         call = request.get("call")
         try:
@@ -621,7 +805,7 @@ class Console:
                 )
             elif call == "exam":
                 coil = request.get("coil")
-                files = self.exam(
+                files = self.start_exam(
                     str(request.get("subject", "")), None if coil is None else str(coil)
                 )
                 reply(

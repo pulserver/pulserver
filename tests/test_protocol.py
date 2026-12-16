@@ -8,31 +8,28 @@ import pytest
 from _host import LIMITS, PLUGINS, value_block
 
 from pulserver.design import (
-    ChoiceParam,
+    Choice,
+    Float,
     Protocol,
-    SequencePlugin,
-    TimeParam,
-    load_plugin,
+    load_sequence_plugin,
 )
-from pulserver.host import DesignStore, call, design_identity
+from pulserver.host import DesignStore, answer_design_call
 from pulserver.host._blocks import format_import, parse_import
+from pulserver.host._store import design_identity
 from pulserver.protocol import (
-    FloatKey,
     ImagingMode,
-    Kind,
-    ProtocolKey,
     SequenceType,
     TEPreset,
     TRPreset,
     UIParam,
     UserKey,
     format_listing,
-    format_prescription,
     format_validation,
-    parse_prescription,
     parse_values,
 )
-from pulserver.protocol._keys import StrEnum
+from pulserver.protocol._keys import FloatKey, ProtocolKey, StrEnum
+from pulserver.protocol._schema import Kind
+from pulserver.protocol._wire import format_prescription, parse_prescription
 
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")
 
@@ -136,6 +133,7 @@ GRE2D_LISTING = block(
         "user4_value: int|typein|24|0|128|1|",
         "user6_name: description|Readout oversampling",
         "user6_value: float|typein|2.0|1.0|4.0|0.1|",
+        "nex: float|typein|1.0|1.0|16.0|1.0|",
         "enable_saturation_ui: config|1",
         "exsat_mask: int|typein|0|0|63|1|",
         "exsat1_normal_x: float|typein|1.0|-1.0|1.0|0.001|",
@@ -168,7 +166,6 @@ GRE2D_LISTING = block(
         "exsat6_normal_z: float|typein|1.0|-1.0|1.0|0.001|",
         "exsat6_loc: float|typein|150.0|-500.0|500.0|1.0|mm",
         "exsat6_thickness: float|typein|40.0|5.0|200.0|1.0|mm",
-        "nex: float|typein|1.0|1.0|16.0|1.0|",
         "swap_phase_freq: bool|true",
         *PRESCRIPTION_LISTING,
     ]
@@ -196,13 +193,12 @@ WIRE_REQUEST = {
 
 @pytest.fixture(scope="module")
 def typed():
-    return load_plugin(PLUGINS / "typed.py")
+    return load_sequence_plugin(PLUGINS / "typed.py")
 
 
 def _bound(typed, entries):
-    """A plugin over the application of ``typed`` with ``entries`` as its protocol."""
-    attributes = {"app": type(typed).app, "protocol": entries}
-    return type("Bound", (SequencePlugin,), attributes)()
+    """A plugin generating as ``typed`` does, with ``entries`` as its protocol."""
+    return type("Bound", (type(typed),), {"protocol": entries})()
 
 
 def _wire(typed, changes=None):
@@ -236,20 +232,22 @@ def test_the_design_calls_reply_the_wire_text_the_interpreter_parses(typed, tmp_
     asked = {"plugins": PLUGINS, "plugin": "typed"}
     limits = {"limits": LIMITS}
 
-    assert call("list", **asked) == (0, "PROTOCOL\n" + TYPED_LISTING)
-    assert call("validate", **asked, **limits, block=value_block(WIRE_REQUEST)) == (
+    assert answer_design_call("list", **asked) == (0, "PROTOCOL\n" + TYPED_LISTING)
+    assert answer_design_call(
+        "validate", **asked, **limits, block=value_block(WIRE_REQUEST)
+    ) == (
         0,
         "VALID 0.015\nINFO \n" + TYPED_VALUES,
     )
     invalid = value_block({"TE": 1000, "imaging_mode": 1})
-    assert call("validate", **asked, **limits, block=invalid) == (
+    assert answer_design_call("validate", **asked, **limits, block=invalid) == (
         0,
         "INVALID\nINFO the requested TE of 1.000 ms is shorter than 2.500 ms\n"
         + TYPED_INVALID_VALUES,
     )
 
     store = DesignStore(tmp_path / "designs", "scan")
-    status, reply = call(
+    status, reply = answer_design_call(
         "generate", **asked, **limits, block=value_block(WIRE_REQUEST), store=store
     )
     assert status == 0, reply
@@ -258,7 +256,7 @@ def test_the_design_calls_reply_the_wire_text_the_interpreter_parses(typed, tmp_
 
 
 def test_a_shipped_sequence_is_listed_in_the_wire_text_the_interpreter_parses():
-    assert call("list", plugins=[], plugin="gre2d") == (
+    assert answer_design_call("list", plugins=[], plugin="gre2d") == (
         0,
         "PROTOCOL\n" + GRE2D_LISTING,
     )
@@ -296,18 +294,23 @@ def test_a_choice_is_a_member_of_its_enum_until_the_wire(typed):
 
 
 def test_a_choice_default_is_a_member_of_the_choices_when_the_listing_is_built(typed):
-    explicit = ChoiceParam("mode", ImagingMode, default=ImagingMode.THREE_D)
+    explicit = Choice("mode", ImagingMode, default=ImagingMode.THREE_D)
     listing = _bound(typed, {UIParam.IMAGING_MODE: explicit}).listing()
     assert listing[UIParam.IMAGING_MODE].value is ImagingMode.THREE_D
 
-    foreign = ChoiceParam("mode", ImagingMode, default="4d")
+    foreign = Choice("mode", ImagingMode, default="4d")
     with pytest.raises(ValueError, match="imaging_mode: '4d' is not one of 2d, 3d"):
         _bound(typed, {UIParam.IMAGING_MODE: foreign}).listing()
 
-    # The application's own default is "2d".
-    unnamed = ChoiceParam("mode", SequenceType)
-    with pytest.raises(ValueError, match="'2d' is not one of spin_echo, gradient_echo"):
-        _bound(typed, {UIParam.IMAGING_MODE: unnamed}).listing()
+
+def test_an_entry_binding_an_argument_without_a_default_is_refused_at_its_class_statement(
+    typed,
+):
+    unnamed = Choice("mode", SequenceType)
+    with pytest.raises(
+        ValueError, match="imaging_mode binds 'mode' and states no default"
+    ):
+        _bound(typed, {UIParam.IMAGING_MODE: unnamed})
 
 
 @pytest.mark.parametrize("text", ["bogus", "2", "-1"])
@@ -316,7 +319,7 @@ def test_a_requested_choice_that_names_no_member_is_refused(typed, text):
     with pytest.raises(ValueError, match="is not one of 2d, 3d"):
         parse_values(block([f"imaging_mode: {text}"]), listing)
 
-    status, answer = call(
+    status, answer = answer_design_call(
         "validate",
         plugins=PLUGINS,
         plugin="typed",
@@ -331,7 +334,7 @@ def test_a_requested_choice_that_names_no_member_is_refused(typed, text):
 
 def test_a_choice_param_lists_its_enum_members_and_passes_the_chosen_one(typed):
     Mode = StrEnum("Mode", {"TWO_D": "2d", "THREE_D": "3d"})
-    entry = ChoiceParam("mode", Mode, default=Mode.THREE_D)
+    entry = Choice("mode", Mode, default=Mode.THREE_D)
 
     listed = _bound(typed, {UIParam.IMAGING_MODE: entry})
     mode = listed.listing()[UIParam.IMAGING_MODE]
@@ -390,7 +393,18 @@ def test_the_prescription_entries_keep_the_units_of_the_wire_and_bind_no_argumen
 
 def test_a_callable_preset_is_a_function_of_the_scanner_limits(typed):
     shortest = {TEPreset.MINIMUM: lambda system: 250 * system.grad_raster_time}
-    raster = _bound(typed, {UIParam.TE: TimeParam("te", presets=shortest)})
+    raster = _bound(
+        typed,
+        {
+            UIParam.TE: Float(
+                "te",
+                default=8.0,
+                unit="ms",
+                scale=1e-3,
+                presets=shortest,
+            )
+        },
+    )
     protocol = Protocol.from_wire(
         raster.protocol, {UIParam.TE: TEPreset.MINIMUM}, SYSTEM
     )

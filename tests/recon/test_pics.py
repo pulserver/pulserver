@@ -865,7 +865,7 @@ def test_one_phase_pole_correction_removes_the_poles_the_maps_share():
 
     poles = torch.tensor([[-10.0, -10.0, -10.0], [10.0, 10.0, 10.0]])
     pole = tools.phasepole(
-        input__coils_singularity_positions_=poles.to(torch.complex64),
+        input=poles.to(torch.complex64),
         sample=True,
         dims=(48, 48, 48),
     )
@@ -887,16 +887,14 @@ def test_one_phase_pole_correction_removes_the_poles_the_maps_share():
             return_sensitivities=True,
             cgiter=4,
             sens_os=1.5,
-            w=-1000.0,
-            M=0.001,
-            N=True,
-            S=True,
+            data_scaling=-1000.0,
+            alpha_min=0.001,
+            no_normalize=True,
+            rescale=True,
             **correction,
         )
         try:
-            return tools.phasepole(
-                input__coils_singularity_positions_=maps, estimate=True
-            )
+            return tools.phasepole(input=maps, estimate=True)
         except BartError:  # no pole found, so no output written
             return None
 

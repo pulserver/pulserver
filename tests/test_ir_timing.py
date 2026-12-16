@@ -6,7 +6,7 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 
-from pulserver.ir import convert, summary
+from pulserver.ir import convert, segmentation
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sequences"
 SYSTEM = pp.Opts(
@@ -40,7 +40,7 @@ def packets(path, waits, repeats):
 
 
 def subsequence(path, **kwargs):
-    return summary(path, SYSTEM, **kwargs)["subsequences"][0]
+    return segmentation(path, SYSTEM, **kwargs)["subsequences"][0]
 
 
 def test_every_repetition_is_timed_at_its_own_delay(tmp_path):
