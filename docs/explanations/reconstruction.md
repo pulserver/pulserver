@@ -103,8 +103,8 @@ full echo centred at its k-space origin; readout oversampling removal crops
 the reconstructed field of view along the readout direction. These
 operations are performed as appropriate to the sampling scheme.
 
-Pulserver delegates the numerical operations to the reconstruction engine,
-typically bartorch. Reconstruction using parallel imaging, for example,
+The reconstruction plugin defines the reconstruction algorithm and the
+numerical routines it uses. Reconstruction using parallel imaging, for example,
 requires both a suitable encoding operator and coil sensitivity information.
 When the imaging readouts do not provide sufficient calibration data, the
 plugin can retrieve the calibration from another series of the exam.
