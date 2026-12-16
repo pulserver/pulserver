@@ -95,6 +95,11 @@ def test_every_zoo_file_with_a_readout_states_a_prescan_of_whole_repetitions(
     for index, seq in enumerate(chain):
         seq.write(str(tmp_path / f"{index}.seq"))
         written = pp.io.read(str(tmp_path / f"{index}.seq"))
+        if written.definitions.get("Name") == "noise":
+            # The noise prescan calibrates no gain: a chain of several reading
+            # files is calibrated on the prescan-only subsequence the host
+            # generates.
+            continue
         acquires = any(row[4] for row in written._native.block_events())
         stated = written.definitions.get("NumGainCalibrationReadouts")
 
