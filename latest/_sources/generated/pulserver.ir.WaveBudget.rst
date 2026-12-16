@@ -7,6 +7,17 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.ir.WaveBudget
+   :add-heading: Gallery examples using ``WaveBudget``
+   :heading-level: ^
+
+
+
+
+
+
+
+
 
 
 

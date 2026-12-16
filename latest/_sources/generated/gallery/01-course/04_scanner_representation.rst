@@ -18,29 +18,24 @@
 .. _sphx_glr_generated_gallery_01-course_04_scanner_representation.py:
 
 
-=========================
-4. Scanner representation
-=========================
+==========================================
+4. Safety checks and PulSeg representation
+==========================================
 
-When the operator presses *Scan*, pulserver does three things before the
-scanner plays a single block: it designs the whole scan with your sequence
-function, checks it against the scanner's limits, and converts it into the
-form the scanner plays. In lesson 1 all three were one call,
-``console.design("generate", ...)``. In this lesson you run them one at a
-time and look at what each one produces.
+On *Scan*, pulserver designs the whole scan, checks it against the
+scanner's limits, and converts it into what the scanner plays. Lesson 1 did
+this in one call; here you run each step.
 
 **Learning objectives**
 
-- See which checks a design must pass, and what the operator reads when one
-  fails.
-- Fix a failing design by designing it under gentler limits.
-- See how a scan of hundreds of blocks becomes a couple of segments the
-  scanner prepares once, and what changes each time it plays them.
+- See the checks a design must pass, and what the operator reads on failure.
+- Fix a failing design at a lower slew rate.
+- See a scan of hundreds of blocks become a few segments the scanner
+  prepares once, and what changes each time they play.
 
-Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`, where
-``evaluate()`` approximates a sequence too slow to design one TR of.
+Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 24-27
+.. GENERATED FROM PYTHON SOURCE LINES 19-23
 
 
 
@@ -49,16 +44,14 @@ Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`, where
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 28-34
+.. GENERATED FROM PYTHON SOURCE LINES 24-28
 
 The whole scan
 --------------
 
-The scan is your sequence function called with the final protocol. Here it
-is ``gre2d`` at a 64 by 64 matrix, the protocol you scanned in lesson 1,
-written to a Pulseq file as pulserver writes it.
+``gre2d`` at 64 x 64, as in lesson 1, written to a Pulseq file.
 
-.. GENERATED FROM PYTHON SOURCE LINES 34-49
+.. GENERATED FROM PYTHON SOURCE LINES 28-52
 
 .. code-block:: Python
 
@@ -70,7 +63,16 @@ written to a Pulseq file as pulserver writes it.
     import pypulseqpp as pp
     from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
-    system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=150, slew_unit="T/m/s")
+    system = pp.Opts(
+        max_grad=50,
+        grad_unit="mT/m",
+        max_slew=200,
+        slew_unit="T/m/s",
+        rf_raster_time=2e-6,
+        grad_raster_time=4e-6,
+        adc_raster_time=2e-6,
+        block_duration_raster=4e-6,
+    )
 
     seq = gre2d(system, n_x=64, n_y=64)
     path = Path(tempfile.mkdtemp()) / "gre2d.seq"
@@ -90,26 +92,24 @@ written to a Pulseq file as pulserver writes it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 50-66
+.. GENERATED FROM PYTHON SOURCE LINES 53-67
 
 Hardware checks
 ---------------
 
-A sequence designed under the scanner's limits can still break them, for
-example on a rotated slice, where two gradient axes add up on one physical
-axis. So pulserver checks the design as the scanner will play it, rotated to
-the prescription, with :func:`~pulserver.ir.check`:
+:func:`~pulserver.ir.check_limits` checks the design on the physical gradient
+axes, oblique rotation included:
 
-- the timing: every block on its raster, dead times respected;
-- the gradient amplitude and the slew rate against ``system``;
+- timing: rasters and dead times;
+- gradient amplitude and slew rate;
 - peripheral nerve stimulation (PNS) and mechanical resonances, under the
-  models every scanner sends;
-- acoustic noise, when the scanner has a model of it.
+  scanner's models;
+- acoustic noise, where the scanner has a model.
 
-The PNS model belongs to the gradient coil, and the scanner sends it with
-its limits. Here is an example rheobase-chronaxie model:
+The scanner sends its PNS model with its limits. An example
+rheobase-chronaxie model:
 
-.. GENERATED FROM PYTHON SOURCE LINES 66-76
+.. GENERATED FROM PYTHON SOURCE LINES 67-77
 
 .. code-block:: Python
 
@@ -120,7 +120,7 @@ its limits. Here is an example rheobase-chronaxie model:
     coil = safety.ChronaxieModel(chronaxie=360e-6, rheobase=20, alpha=0.333)
     limits = ir.CheckLimits(pns=coil)
 
-    problems = ir.check(path, system, limits=limits)
+    problems = ir.check_limits(path, system, limits=limits)
     print("\n".join(problems) or "no problems")
 
 
@@ -131,25 +131,21 @@ its limits. Here is an example rheobase-chronaxie model:
 
  .. code-block:: none
 
-    PNS of 104% of the chronaxie threshold exceeds 100%, on z in block 26
+    PNS of 134% of the chronaxie threshold exceeds 100%, on z in block 221
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 77-87
+.. GENERATED FROM PYTHON SOURCE LINES 78-84
 
-The design is refused. On a scanner the design service then designs it again
-at a lower slew rate, as this lesson does by hand below; for a plugin that
-asks to be held strictly, this message is what the operator reads instead
-of a scan starting, and nothing is played.
-:doc:`/explanations/safety-checks` lists every check and what each one
-needs from the scanner.
+Refused. pulserver then designs again at a lower slew rate, as done by hand
+below; a strict plugin (``strict_limits``) shows this message instead
+(:doc:`/explanations/safety-checks`).
 
-The figure shows why. Over the first 12 ms of a TR, the gradients stay
-within 40 mT/m and the slew rate within 150 T/m/s, but the slice rephaser
-ramps fast enough to drive the nerve response just above its threshold.
+Gradients and slew rate stay within limits, but the slice rephaser drives
+the nerve response just above threshold.
 
-.. GENERATED FROM PYTHON SOURCE LINES 87-128
+.. GENERATED FROM PYTHON SOURCE LINES 84-125
 
 
 
@@ -163,25 +159,32 @@ ramps fast enough to drive the nerve response just above its threshold.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 129-136
+.. GENERATED FROM PYTHON SOURCE LINES 126-131
 
-Gentler limits
---------------
+Design at a lower slew rate
+---------------------------
 
-The remedy is a change of design, not of the check: design the sequence
-with a lower slew rate, and check it against the same scanner. A scanner can send
-such design limits with its own (``design_max_slew``), and pulserver then
-hands your sequence function the gentler ``system``.
+Design at a lower slew rate and check against the same scanner. A scanner
+can send such a design limit (``design_max_slew``).
 
-.. GENERATED FROM PYTHON SOURCE LINES 136-160
+.. GENERATED FROM PYTHON SOURCE LINES 131-164
 
 .. code-block:: Python
 
-    gentle = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=100, slew_unit="T/m/s")
+    gentle = pp.Opts(
+        max_grad=50,
+        grad_unit="mT/m",
+        max_slew=100,
+        slew_unit="T/m/s",
+        rf_raster_time=2e-6,
+        grad_raster_time=4e-6,
+        adc_raster_time=2e-6,
+        block_duration_raster=4e-6,
+    )
 
     seq = gre2d(gentle, n_x=64, n_y=64)
     seq.write(path)
-    problems = ir.check(path, system, limits=limits)
+    problems = ir.check_limits(path, system, limits=limits)
     print("\n".join(problems) or "no problems")
 
 
@@ -203,27 +206,24 @@ hands your sequence function the gentler ``system``.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 161-172
+.. GENERATED FROM PYTHON SOURCE LINES 165-173
 
-The same TE and TR, with the nerve response under its threshold.
+Same TE and TR, nerve response under threshold.
 
 Segments
 --------
 
-The scanner does not read the Pulseq file block by block while it plays.
-pulserver first finds what repeats: the TR, here 6 blocks played once per
-line and once per dummy TR (64 lines and 25 dummies). It cuts the TR into **segments**, short runs of
-blocks the scanner prepares once, and lists the order to play them in. The
-result is the **cache** the scanner loads, written beside the Pulseq file by
-:func:`~pulserver.ir.convert`:
+:func:`~pulserver.ir.convert` finds the repeating TR, cuts it into
+**segments** the scanner prepares once, and lists their order. The result is
+the **cache** the scanner loads:
 
-.. GENERATED FROM PYTHON SOURCE LINES 172-184
+.. GENERATED FROM PYTHON SOURCE LINES 173-185
 
 .. code-block:: Python
 
     print(ir.convert(path, system).name)
 
-    report = ir.summary(path, system, cache_ext=".pseg")
+    report = ir.segmentation(path, system, cache_ext=".pseg")
     repetition = report["subsequences"][0]
     print(
         f"{seq.num_blocks} blocks = {repetition['num_trs']} TRs "
@@ -249,10 +249,9 @@ result is the **cache** the scanner loads, written beside the Pulseq file by
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 185-187
+.. GENERATED FROM PYTHON SOURCE LINES 186-187
 
-Segment 0 excites, encodes and reads out; segment 1 is the wait until the
-next TR. Every TR plays the two of them in turn, as the scanner will:
+Segment 0 excites, encodes and reads out; segment 1 waits for the next TR:
 
 .. GENERATED FROM PYTHON SOURCE LINES 187-226
 
@@ -268,27 +267,22 @@ next TR. Every TR plays the two of them in turn, as the scanner will:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 227-244
+.. GENERATED FROM PYTHON SOURCE LINES 227-239
 
 Changes between TRs
 -------------------
 
-Every TR plays the same segments, and what differs between TRs, such as the
-phase encoding, is carried by the segment instances. The scanner prepares a segment's timing and waveform shapes once. Each time it
-plays the segment, the *instance* sets everything else:
+A segment's timing and shapes are prepared once. Each *instance* sets:
 
-- the amplitude of each gradient, and its rotation;
-- another gradient waveform in place of the prepared one, provided its
-  timing is the same;
-- the RF amplitude, its phase and frequency offsets, and the shim of each
-  transmit channel;
-- the ADC phase and frequency offsets, or no acquisition at all;
-- whether it waits for a trigger, and the digital outputs.
+- gradient amplitudes and rotation;
+- a replacement gradient waveform of the same timing;
+- RF amplitude, phase and frequency offsets, and channel shims;
+- ADC phase and frequency offsets, or no acquisition;
+- trigger waits and digital outputs.
 
-:func:`~pulserver.ir.play` walks the cache with the same C library the
-scanner links, one entry per block played, so you can read these values:
+:func:`~pulserver.ir.played_blocks` walks the cache with the scanner's C library:
 
-.. GENERATED FROM PYTHON SOURCE LINES 244-264
+.. GENERATED FROM PYTHON SOURCE LINES 239-259
 
 .. code-block:: Python
 
@@ -310,36 +304,37 @@ scanner links, one entry per block played, so you can read these values:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 265-288
+.. GENERATED FROM PYTHON SOURCE LINES 260-284
 
-The first TRs are the dummy TRs: the same segment, with no phase encoding
-and the ADC off. Then the phase-encoding amplitude steps through the 64
-lines. The RF phase follows the quadratic schedule of RF spoiling, its
-increment growing by 117° per TR. The scanner prepares segment 0 once and
-only changes these numbers, so its preparation does not grow with the
-length of the scan.
+Dummy TRs play segment 0 without phase encoding or ADC. Then the phase
+encode steps through 64 lines, and the RF phase follows the 117° quadratic
+spoiling schedule. Preparation does not grow with the scan
+(:doc:`/explanations/scanner-representation`).
 
-Where the segment boundaries fall can be tuned to the scanner's interpreter;
-:doc:`/explanations/scanner-representation` explains the model.
+Take-home
+---------
 
-Specification
--------------
+- ``ir.check_limits`` tests the design on the physical axes, against the
+  scanner's limits; a refusal names the limit.
+- ``ir.convert`` cuts the scan into segments the scanner prepares once.
+- Between TRs, only amplitudes, phases, offsets and acquisition change.
 
-What this lesson did, stated the way you would ask an agent for it:
+Task statement
+--------------
 
 .. code-block:: text
 
-   Design pypulseqpp's gre2d at 64 x 64 for a 40 mT/m, 150 T/m/s scanner and
-   check it with pulserver.ir.check against a chronaxie PNS model
+   Design pypulseqpp's gre2d at 64 x 64 for a 50 mT/m, 200 T/m/s scanner with GE rasters and
+   check it with pulserver.ir.check_limits against a chronaxie PNS model
    (chronaxie 360 us, rheobase 20 T/m/s, alpha 0.333). If it is refused,
    redesign it at 100 T/m/s and check again. Convert the accepted design
    with pulserver.ir.convert, report its segments, and plot the
-   phase-encoding amplitude and RF phase of every TR from pulserver.ir.play.
+   phase-encoding amplitude and RF phase of every TR from pulserver.ir.played_blocks.
 
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.374 seconds)
+   **Total running time of the script:** (0 minutes 0.952 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_04_scanner_representation.py:

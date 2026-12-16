@@ -18,33 +18,26 @@
 .. _sphx_glr_generated_gallery_01-course_08_receive.py:
 
 
-==============================
-8. Online recon with receive()
-==============================
+======================================
+8. Per-readout processing with gadgets
+======================================
 
-In lesson 7 your recon plugin waited for the last line of the slice, then
-did everything in ``recon``. On a scanner the readouts arrive one by one
-over the whole scan, and the reconstruction host has time between them. A
-product reconstruction uses it: it decorrelates the receive channels,
-compresses them to a few virtual channels and crops the readout
-oversampling on every readout as it arrives, so that when the last line
-lands, ``recon`` only has to solve, on a buffer a fraction of the size.
-
-In pulserver that per-readout work is the plugin's **gadgets**, run by
-``receive()`` on every readout before it is placed in k-space. This lesson
-builds that chain on a 32-channel head coil.
+Readouts arrive one by one over the whole scan. A product reconstruction
+whitens, compresses and crops each one as it arrives, so ``recon`` only
+solves, on a much smaller buffer. In pulserver that work is the plugin's
+**gadgets**. This lesson builds the chain for a 32-channel head coil.
 
 **Learning objectives**
 
-- Use the noise prescan of lesson 2 to prewhiten every readout.
-- Compress 32 channels to 8 virtual channels as the readouts arrive.
-- Write a gadget of your own, and see what each stage hands on.
+- Prewhiten every readout with the shipped noise prescan.
+- Compress 32 channels to 6 as readouts arrive, as the shipped ``pics`` does.
+- Write a gadget and see what each stage hands on.
 - Keep ``recon`` to the solve.
 
-Previous: :doc:`07_recon_plugin`. This is the last lesson of the course; the
+Previous: :doc:`07_recon_plugin`. Last lesson; the
 :doc:`tours </examples/tours>` follow.
 
-.. GENERATED FROM PYTHON SOURCE LINES 28-206
+.. GENERATED FROM PYTHON SOURCE LINES 21-75
 
 
 
@@ -59,19 +52,16 @@ Previous: :doc:`07_recon_plugin`. This is the last lesson of the course; the
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 207-216
+.. GENERATED FROM PYTHON SOURCE LINES 76-82
 
-The series
-----------
+Simulated series
+----------------
 
-The virtual scanner records the plugin of lesson 3 at 64 lines, on a
-phantom inside a 32-channel head array, with thermal noise correlated
-between the channels the way an array's is (the code is in the notebook).
-The stream opens with the 32 readouts of the noise scan, then the 64 lines;
-the dummies acquire nothing. Every readout carries 32 channels of 256
-samples, twice the matrix along the readout.
+The shipped ``gre2d`` of lesson 3 at 64 lines, in a 32-channel head array
+with correlated noise. The stream holds the readouts of the noise prescan,
+then 64 lines, each 32 channels of 256 samples.
 
-.. GENERATED FROM PYTHON SOURCE LINES 216-224
+.. GENERATED FROM PYTHON SOURCE LINES 82-90
 
 .. code-block:: Python
 
@@ -97,41 +87,34 @@ samples, twice the matrix along the readout.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 225-256
+.. GENERATED FROM PYTHON SOURCE LINES 91-115
 
 Gadget chain
 ------------
 
-Three gadgets pulserver ships, in this order, each calling bartorch:
+The gadgets of the shipped ``pics`` reconstruction, in order:
 
-1. :class:`~pulserver.recon.Prewhiten` collects the noise readouts and
-   consumes them. At the first readout that is not noise it computes the
-   matrix :math:`W` that turns the channels' noise covariance
-   :math:`\Psi` into the identity, :math:`W \Psi W^H = I`
-   (:func:`bartorch.tools.whiten`), and from then on multiplies every
-   readout by it. After it, every channel carries noise of unit variance,
-   uncorrelated with the others, which is what a least-squares solver and
-   a root sum of squares assume.
-2. :class:`~pulserver.recon.CompressChannels` projects the whitened
-   channels onto 8 virtual channels (:func:`bartorch.tools.cc`). The basis
-   comes from the readouts up to the centre of k-space, which it holds
-   until then; every later readout is projected as it arrives.
-3. :class:`~pulserver.recon.RemoveReadoutOversampling` crops each readout
-   to the field of view, 128 samples.
+1. :class:`~pulserver.recon.Prewhiten` consumes the noise readouts and
+   computes :math:`W` with :math:`W \Psi W^H = I` for the noise
+   covariance :math:`\Psi` (``bartorch.tools.whiten``), then applies it
+   to every readout.
+2. :class:`~pulserver.recon.CompressChannels` projects onto 6 virtual
+   channels (``bartorch.tools.cc``), with a basis from the readouts up
+   to the k-space centre.
+3. :class:`~pulserver.recon.ZeroFillAsymmetricEcho` completes a partial
+   echo to a full one; this scan reads full echoes, so it hands them on.
+4. :class:`~pulserver.recon.RemoveReadoutOversampling` crops to 128
+   samples.
 
-The order matters. Whitening comes first, so the compression ranks
-channels by signal over *white* noise; the crop comes after both, which
-act on all the samples.
+Whitening first, so compression ranks channels against white noise.
 
 A custom gadget
 ---------------
 
-A gadget is a class with a ``__call__(acquisition, data)`` that returns
-the samples to hand on, or ``None`` to drop the readout. Here is one that
-changes nothing: it notes the shape of what passes, so you can put a copy
-after every stage and watch the chain work.
+A gadget's ``__call__(acquisition, data)`` returns the samples to hand on,
+or ``None``. This one only records the shape passing through:
 
-.. GENERATED FROM PYTHON SOURCE LINES 256-272
+.. GENERATED FROM PYTHON SOURCE LINES 115-131
 
 .. code-block:: Python
 
@@ -158,16 +141,15 @@ after every stage and watch the chain work.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 273-279
+.. GENERATED FROM PYTHON SOURCE LINES 132-137
 
 The recon plugin
 ----------------
 
-The gadgets do the per-readout work; ``recon`` only estimates the coil
-maps with nlinv (:func:`bartorch.apps.nlinv_maps`) on the 8 virtual
-channels, and solves with ``pics``, as in lesson 7.
+``recon`` estimates coil maps (``bartorch.apps.nlinv_maps``) on the 6
+virtual channels and solves with ``pics``, with the settings of lesson 7.
 
-.. GENERATED FROM PYTHON SOURCE LINES 279-321
+.. GENERATED FROM PYTHON SOURCE LINES 137-181
 
 .. code-block:: Python
 
@@ -186,8 +168,9 @@ channels, and solves with ``pics``, as in lesson 7.
                     Watch("arrived"),
                     recon.Prewhiten(required=True),
                     Watch("whitened"),
-                    recon.CompressChannels(8),
+                    recon.CompressChannels(6),
                     Watch("compressed"),
+                    recon.ZeroFillAsymmetricEcho(),
                     recon.RemoveReadoutOversampling(),
                     Watch("cropped"),
                 ],
@@ -197,14 +180,15 @@ channels, and solves with ``pics``, as in lesson 7.
         def recon(self, context, branch, data):  # noqa: ARG002
             start = time.perf_counter()
             kspace = torch.from_numpy(data.data.kspace)[:, None]  # (coils, z, y, x)
-            maps = apps.nlinv_maps(kspace)
-            image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.002))
+            maps = apps.nlinv_maps(kspace, size=48, radius=24, phase_pole=6)
+            wavelet = priors.Wavelet((-1, -2), 0.005)
+            image = apps.pics(kspace, maps, regularizers=wavelet, maxiter=30)
             timing["recon"] = time.perf_counter() - start
             timing["buffer"] = data.data.kspace.shape, data.data.kspace.nbytes
             return recon.ReconResult(image.abs().squeeze(0).numpy())
 
 
-    outputs = Pics().run(str(series), store=str(store))
+    outputs = Pics().reconstruct_file(str(series), store=str(store))
     image = np.squeeze(
         next(output for output in outputs if isinstance(output, ismrmrd.Image)).data
     )
@@ -223,20 +207,18 @@ channels, and solves with ``pics``, as in lesson 7.
 
        arrived:  96 readouts, 32 x 256
       whitened:  64 readouts, 32 x 256
-    compressed:  64 readouts, 8 x 256
-       cropped:  64 readouts, 8 x 128
+    compressed:  64 readouts, 6 x 256
+       cropped:  64 readouts, 6 x 128
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 322-326
+.. GENERATED FROM PYTHON SOURCE LINES 182-184
 
-Read it from the top. All 96 readouts arrive with 32 channels. The 32
-noise readouts never get past the prewhitening, which consumed them to
-estimate :math:`W`. The 64 lines leave the compression with 8 channels and
-the crop with 128 samples.
+96 readouts arrive with 32 channels. Prewhitening consumes the 32 noise
+readouts. The 64 lines leave with 6 channels and 128 samples.
 
-.. GENERATED FROM PYTHON SOURCE LINES 326-387
+.. GENERATED FROM PYTHON SOURCE LINES 184-245
 
 .. code-block:: Python
 
@@ -249,7 +231,7 @@ the crop with 128 samples.
 
 
 .. image-sg:: /generated/gallery/01-course/images/sphx_glr_08_receive_001.png
-   :alt: noise, as received, noise, whitened, image, 8 virtual channels
+   :alt: noise, as received, noise, whitened, image, 6 virtual channels
    :srcset: /generated/gallery/01-course/images/sphx_glr_08_receive_001.png
    :class: sphx-glr-single-img
 
@@ -258,61 +240,232 @@ the crop with 128 samples.
 
  .. code-block:: none
 
-    buffer recon receives: (8, 64, 128), 0.52 MB
-    recon after the last line: 0.14 s
+    buffer recon receives: (6, 64, 128), 0.39 MB
+    recon after the last line: 0.10 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 388-430
+.. GENERATED FROM PYTHON SOURCE LINES 246-259
 
-Left, the correlation between the 32 channels' noise as the scanner sends
-it: neighbouring loops share noise through the sample they both see. In the
-middle, the same noise readouts after :math:`W`: the identity, each channel
-its own. Right, the image ``recon`` returns.
+Left: noise correlation between neighbouring loops. Middle: after
+:math:`W`, the identity. Right: the image.
 
-The buffer ``recon`` receives holds 8 channels of 128 samples instead of
-32 of 256, a sixteenth of the raw data, and it is filled while the scan is
-still running. On a long scan, or a time series that reconstructs a volume
-every TR, that is the difference between a reconstruction that keeps up
-with the scanner and one that does not.
+``recon`` receives an eighth of the raw data, filled during the scan. On a
+long scan or a time series, that decides whether the reconstruction keeps
+up.
 
-Your turn
----------
+Exercise
+--------
 
-Move ``RemoveReadoutOversampling`` to the front of the chain and run again.
-What changes in the stages' shapes, and why would you still keep it last?
+Move ``RemoveReadoutOversampling`` to the front. What changes, and why
+keep it last?
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 261-285
+
+Readout gadgets
+---------------
+
+
+Two gadgets bring readouts to the reconstruction matrix, in this order.
+:class:`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial echo to be
+symmetric about ``center_sample`` and marks the zeros discarded.
+:class:`~pulserver.recon.RemoveReadoutOversampling` crops to the readout field
+of view. A gadget states the echo it returns through ``center_sample``,
+``discard_pre`` and ``discard_post`` of its (copied) acquisition:
+
+.. code-block:: pycon
+
+   >>> import ismrmrd
+   >>> from pulserver import recon
+   >>> acquisition = ismrmrd.Acquisition()
+   >>> acquisition.resize(5, 2)
+   >>> acquisition.center_sample = 1
+   >>> full = recon.ZeroFillAsymmetricEcho()(acquisition, np.ones((2, 5), dtype=np.complex64))
+   >>> full.shape[-1], acquisition.discard_pre, acquisition.center_sample
+   (8, 3, 4)
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 287-354
+
+Coil sensitivities, noise and compression
+-----------------------------------------
+
+
+:func:`~pulserver.recon.coil_maps` returns a unit's coil sensitivities, a
+complex torch tensor ``(coils, [z,] y, x)`` on the host, estimated from
+``data.ref`` by the function passed, or taken from the stream or the exam
+(:doc:`/developer-guide/internals/calibration`).
+:class:`~pulserver.recon.Prewhiten` is a gadget,
+:class:`~pulserver.recon.CoilCompression` a step called from ``recon``, and
+:class:`~pulserver.recon.CompressChannels` a gadget that compresses readouts
+on arrival. All compute with bartorch.
+
+.. code-block:: python
+
+   # recon/gre.py
+   import torch
+
+   from bartorch import apps, priors
+   from pulserver import mrd, recon
+
+
+   class Pics(recon.ReconPlugin):
+       def __init__(self):
+           super().__init__(
+               gadgets=[
+                   recon.Prewhiten(),
+                   recon.ZeroFillAsymmetricEcho(),
+                   recon.RemoveReadoutOversampling(),
+               ],
+               triggers={"imaging": mrd.AcquisitionFlag.LAST_IN_SLICE},
+           )
+           self.compression = recon.CoilCompression(6)
+
+       def recon(self, context, branch, data):
+           data = self.compression(context, data)
+           maps = recon.coil_maps(context, data, estimate=apps.nlinv_maps)
+           if data.data is None:  # a unit of calibration readouts only
+               return None
+           kspace = torch.from_numpy(data.data.kspace)
+           image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+           return recon.ReconResult(image.abs().numpy())
+
+
+   PLUGIN = Pics()
+
+
+``Prewhiten`` whitens every readout with the stream's noise readouts, or the
+exam's noise covariance. Without either it passes readouts unchanged and warns
+once; ``Prewhiten(required=True)`` raises.
+
+``CoilCompression(n)`` keeps ``n`` virtual channels, with one basis per slice
+location from its first unit's calibration (or imaging) k-space;
+``by_slice=False`` keeps one basis per stream. Compress before requesting maps.
+
+``CompressChannels(n)`` goes after ``Prewhiten`` and before ``ZeroFillAsymmetricEcho``. Its
+basis comes from:
+
+- the leading calibration readouts of the first contrast, held until the first
+  imaging readout;
+- otherwise, for Cartesian scans, the readouts up to the k-space centre line;
+- otherwise, with ``leading=m``, the first ``m`` readouts. Without it a
+  non-Cartesian scan passes unchanged, for a ``CoilCompression`` step.
+
+Navigator and phase-reference readouts are projected with their neighbours.
+``batch=b`` projects up to ``b`` readouts at once on ``context.device``.
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 356-406
+
+Per-series memoization
+----------------------
+
+
+:meth:`~pulserver.recon.ReconContext.memoized` computes a value once per
+stream and key, such as a slice's coil maps, a density compensation or an
+encoding's largest eigenvalue. The key names what the value depends on:
+
+.. code-block:: python
+
+   def recon(self, context, branch, data):
+       location = (data.counters.get("slice", 0), data.counters.get("set", 0))
+       maps = context.memoized(
+           ("maps", *location), lambda: estimate(data), what="coil maps"
+       )
+
+
+``what`` logs the computation once at ``INFO`` with its time.
+
+``apps.pics`` computes where the maps are. An encoding built with
+``device=context.device``, such as ``bartorch.linop.CartesianSense``, runs on the
+GPU with the data kept on the host.
+
+A calibration unit (``data.data`` is ``None``) stores maps for its slice. A
+calibration series leaves maps to the exam through
+``context.coil_sensitivities``; a noise series leaves its whitening with
+:meth:`~pulserver.recon.Prewhiten.publish`:
+
+.. code-block:: python
+
+   class Calibration(recon.ReconPlugin):
+       def recon(self, context, branch, data):
+           recon.coil_maps(context, data, estimate=apps.nlinv_maps)
+           context.coil_sensitivities = context.coil_maps[data.counters["slice"]]
+
+
+   class Noise(recon.ReconPlugin):
+       def __init__(self):
+           super().__init__(gadgets=[recon.Prewhiten()])
+
+       def recon(self, context, branch, data):
+           return None
+
+       def finish(self, context):
+           self.gadget(recon.Prewhiten).publish()
+
+
+A later series receives the exam's maps where they apply; otherwise
+:class:`~pulserver.recon.MissingCalibration` names each source and why it
+failed, and the client shows it. ``required=False`` returns ``None``.
+
+.. GENERATED FROM PYTHON SOURCE LINES 408-431
+
+Exam images, encoding spaces and labels
+---------------------------------------
+
+A calibration series stores an image under the exam as an
+:class:`~pulserver.recon.ExamImage` (a B1 map, say) with the geometry it was
+measured on. A later series reads it resampled onto its own grid with
+``context.b1_map.resample_to_unit(context, data)``, from the two geometries
+alone and without registration.
+
+:class:`~pulserver.mrd.EncodingSpace` describes the buffer layout of one
+encoding space of the MRD header, and
+:func:`~pulserver.mrd.acquisition_label` reads one label of an acquisition by
+its MRD field name, the way a gadget does:
+
+.. code-block:: pycon
+
+   >>> import pulserver.mrd as mrd
+   >>> space = mrd.EncodingSpace(
+   ...     index=0, coils=4, readout=64, phase_encodes=32, partitions=1,
+   ...     loops=("slice",), loop_sizes=(2,), recon_matrix=(32, 32),
+   ... )
+   >>> space.shape
+   (4, 2, 32, 64)
+
+.. GENERATED FROM PYTHON SOURCE LINES 433-454
 
 Take-home
 ---------
 
-- Work that needs one readout at a time goes in gadgets, which run as the
-  readouts arrive; ``recon`` keeps what needs the whole slice: maps and the
-  solve.
-- Prewhitening needs noise readouts: that is why the sequence plays a
-  noise prescan.
-- Compress first in the chain, after whitening: everything downstream works
-  on 8 channels.
-- A gadget is a ``__call__`` that hands on samples or drops a readout;
-  use it to look inside the chain too.
+- Per-readout work goes in gadgets; ``recon`` keeps maps and the solve.
+- Prewhitening needs the noise prescan.
+- Compress right after whitening, so everything downstream has 6 channels.
+- A gadget hands on samples or drops a readout.
 
-Specification
--------------
+Task statement
+--------------
 
 .. code-block:: text
 
    Write a pulserver recon plugin for the gre2d plugin of lesson 3 with
    gadgets, in order: Prewhiten(required=True) on the noise prescan,
-   CompressChannels(8), RemoveReadoutOversampling(); trigger on
-   LAST_IN_SLICE. In recon, estimate maps with bartorch.apps.nlinv_maps and
-   solve with bartorch.apps.pics and a wavelet prior. Show the shape after
+   CompressChannels(6), ZeroFillAsymmetricEcho(),
+   RemoveReadoutOversampling(); trigger on LAST_IN_SLICE. In recon, estimate
+   maps with bartorch.apps.nlinv_maps(size=48, radius=24, phase_pole=6) and
+   solve with bartorch.apps.pics, a wavelet prior of 0.005 and 30 iterations. Show the shape after
    each gadget with a pass-through gadget, the channel noise correlation
    before and after whitening, and the size of the buffer recon receives.
 
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 5.167 seconds)
+   **Total running time of the script:** (0 minutes 5.662 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_08_receive.py:

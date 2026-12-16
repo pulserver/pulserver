@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.virtual.ReceiveNoise
+   :add-heading: Gallery examples using ``ReceiveNoise``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -14,7 +23,9 @@
    :toctree:
    :nosignatures:
 
-   ~ReceiveNoise.of_tissue
+   ~ReceiveNoise.from_tissue
    ~ReceiveNoise.readouts
+
+
 
 

@@ -21,7 +21,7 @@ reader then has to reconstruct the standard concept from a description of it.
 Repeating the correct technical term is always preferable to varying the
 wording.
 
-## 1. Terminology is the substance
+## 1. Established terms
 
 Use the established term. Do not explain around it.
 
@@ -45,7 +45,7 @@ Use the established term. Do not explain around it.
 | the reconstruction's code | the reconstruction plugin |
 | the sequence's code | the scanner-sequence plugin, the sequence function |
 
-### Distinctions that must not be blurred
+### Definitions
 
 **Protocol.** A *prescription* or *requested protocol* is what the operator
 enters. The *resolved protocol* is what the design achieves and what the
@@ -56,9 +56,8 @@ design choice, not a time.
 **Design.** A *sequence function* is a function of the scanner limits and the
 protocol arguments that returns the designed sequences, a chain with the
 prescans first and the main sequence last. A *scanner sequence* is the
-pulserver `SequencePlugin` that binds a sequence function, its `app`
-attribute, to protocol entries. "App" names that attribute only; in prose the
-bound function is the *sequence function*. A *plugin* is the file a scanner sequence or a reconstruction is loaded
+pulserver `SequencePlugin` that binds protocol entries to the arguments of the
+sequence function its `generate()` calls. A *plugin* is the file a scanner sequence or a reconstruction is loaded
 from; say which kind. The *evaluation* of a prescription is what the scanner
 sequence's `evaluate` returns: the resolved protocol, the scan time, a note and,
 optionally, the *RF layout*. An RF layout is the RF *definitions* of a sequence
@@ -130,8 +129,8 @@ design is not a `.seq` file, and the IR cache is not the design of record.
 ## 2. Register
 
 Write direct technical prose for an MR scientist. Address the reader as
-"you" where they act (write a plugin, run a scan), lead with what they get,
-and keep each sentence to one claim. Technical, not cumbersome: a short plain
+"you" only in the instructions of Course lessons; elsewhere state what the
+object does. Keep each sentence to one claim. Technical, not cumbersome: a short plain
 sentence in the field's vocabulary is preferred to a long precise-sounding one.
 
 **No personification.** A server does not decide, a design does not know, a
@@ -230,7 +229,7 @@ establish scanner or patient safety.
 - A valid `VALIDATE` reply means the plugin's evaluation accepted the
   prescription under the scanner limits it was given. State that, not more.
 
-## 6. Source of truth
+## 6. Verification sources
 
 Existing documentation is not evidence. Before writing or changing a
 substantive statement, verify it against, in order of authority:
@@ -248,7 +247,7 @@ leave the rest undocumented rather than guessing.
 Do not print measured constants that are not guaranteed across releases or
 hardware.
 
-## 7. What to document, and what not to
+## 7. Documentation scope
 
 The `Docstrings` section of `AGENTS.md` governs docstrings: document what the
 name, signature and annotations do not already state, and write no docstring
@@ -262,7 +261,7 @@ implementation detail and for a choice a reader would otherwise undo.
 - C and C++ documentation comments are Doxygen-style and follow this guide's
   terminology and register rules in full.
 
-## 9. Do not churn
+## 9. Editing correct text
 
 Rewriting correct technical prose for stylistic preference wastes review effort
 and risks introducing errors. Leave alone documentation that already uses the

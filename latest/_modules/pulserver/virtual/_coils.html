@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -457,21 +469,21 @@
 <span class="n">HELMET</span> <span class="o">=</span> <span class="s2">"HELMET"</span>
 
 <span class="c1">#: Semi-axes, in m, left-right, anterior-posterior and head-foot, of the</span>
-<span class="c1">#: ellipsoid the loop centres of :data:`HELMET` lie on, centred on the</span>
+<span class="c1">#: ellipsoid the loop centres of ``HELMET`` lie on, centred on the</span>
 <span class="c1">#: isocentre; loops sit no lower than ``HELMET_LOWEST`` of the head-foot</span>
 <span class="c1">#: semi-axis below the centre.</span>
 <span class="n">HELMET_SEMI_AXES</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.095</span><span class="p">,</span> <span class="mf">0.115</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">)</span>
 <span class="n">HELMET_LOWEST</span> <span class="o">=</span> <span class="mf">0.45</span>
 
-<span class="c1">#: Radius, in m, of each loop of :data:`HELMET`.</span>
+<span class="c1">#: Radius, in m, of each loop of ``HELMET``.</span>
 <span class="n">HELMET_LOOP_RADIUS</span> <span class="o">=</span> <span class="mf">0.035</span>
 
-<span class="c1">#: Samples per axis of the grid :data:`HELMET` is evaluated on: a pitch of</span>
-<span class="c1">#: 4 mm over :data:`MODEL_FOV`, fine against the centimetre scale on which a</span>
+<span class="c1">#: Samples per axis of the grid ``HELMET`` is evaluated on: a pitch of</span>
+<span class="c1">#: 4 mm over ``MODEL_FOV``, fine against the centimetre scale on which a</span>
 <span class="c1">#: loop's field varies inside the head.</span>
 <span class="n">_HELMET_SAMPLES</span> <span class="o">=</span> <span class="mi">64</span>
 
-<span class="c1">#: Straight segments each loop of :data:`HELMET` is integrated over.</span>
+<span class="c1">#: Straight segments each loop of ``HELMET`` is integrated over.</span>
 <span class="n">_HELMET_SEGMENTS</span> <span class="o">=</span> <span class="mi">48</span>
 
 <span class="c1">#: Distance, in m, below which the field of a segment is evaluated as at this</span>
@@ -502,24 +514,47 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Coil</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The transmit and receive RF coils of an exam, fixed in the physical frame.</span>
 
-<span class="sd">    ``name`` is ``transmit/receive``, or one coil's name where it does both.</span>
-<span class="sd">    Each side is a coil model and the number of its channels the coil takes,</span>
-<span class="sd">    or the file of the coil's field maps :func:`coils` reads; a side without</span>
-<span class="sd">    either is one channel of unit sensitivity everywhere, as a body coil is</span>
-<span class="sd">    taken to be. A model is BART's ``HEAD_2D_8CH`` or ``HEAD_3D_64CH``, of</span>
-<span class="sd">    which the coil takes the first channels, as ``phantom -S`` selects them,</span>
-<span class="sd">    or :data:`HELMET`, an array of that many loops close about the head. A</span>
-<span class="sd">    model is sampled on first use over :data:`MODEL_FOV` along the physical</span>
-<span class="sd">    axes and interpolated linearly; ``HEAD_2D_8CH`` is constant along z.</span>
+<span class="sd">    ``name`` is ``transmit/receive``, or one coil's name where it does both. Each</span>
+<span class="sd">    side is a coil model and the number of its channels the coil takes, or the</span>
+<span class="sd">    file of the coil's field maps ``coils`` reads; a side without either is one</span>
+<span class="sd">    channel of unit sensitivity everywhere, as a body coil is taken to be. Receive</span>
+<span class="sd">    sensitivities are scaled to a root sum of squares of 1 at the isocentre, and</span>
+<span class="sd">    transmit sensitivities so that the :attr:`default_shim` plays a pulse at its</span>
+<span class="sd">    nominal amplitude at the isocentre.</span>
 
-<span class="sd">    Receive sensitivities are scaled to a root sum of squares of 1 at the</span>
-<span class="sd">    isocentre, and transmit sensitivities so that the :attr:`default_shim`</span>
-<span class="sd">    plays a pulse at its nominal amplitude at the isocentre. Its weights have a</span>
-<span class="sd">    root sum of squares of 1, so the channels driven by it carry together the</span>
-<span class="sd">    power of one channel at that amplitude, as an RF shim of the same</span>
-<span class="sd">    normalisation does. A model's</span>
-<span class="sd">    transmit sensitivities are the complex conjugates of its receive</span>
-<span class="sd">    sensitivities, the quasi-static limit of reciprocity.</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    name : str</span>
+<span class="sd">        ``transmit/receive``, or one coil's name.</span>
+<span class="sd">    transmit_model : tuple[str, int] | Path, default=None</span>
+<span class="sd">        Model name and channel count, or the field-map file, of the transmit</span>
+<span class="sd">        side.</span>
+<span class="sd">    receive_model : tuple[str, int] | Path, default=None</span>
+<span class="sd">        The same for the receive side.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - A model is BART's ``HEAD_2D_8CH`` or ``HEAD_3D_64CH``, of which the coil</span>
+<span class="sd">      takes the first channels, as ``phantom -S`` selects them, or ``HELMET``, an</span>
+<span class="sd">      array of that many loops close about the head. A model is sampled on first</span>
+<span class="sd">      use over ``MODEL_FOV`` along the physical axes and interpolated linearly;</span>
+<span class="sd">      ``HEAD_2D_8CH`` is constant along z.</span>
+<span class="sd">    - The weights of ``default_shim`` have a root sum of squares of 1, so the</span>
+<span class="sd">      channels driven by it carry together the power of one channel at that</span>
+<span class="sd">      amplitude, as an RF shim of the same normalisation does.</span>
+<span class="sd">    - A model's transmit sensitivities are the complex conjugates of its receive</span>
+<span class="sd">      sensitivities, the quasi-static limit of reciprocity.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    The body coil, and a 4-channel receive array under the body coil:</span>
+
+<span class="sd">    &gt;&gt;&gt; from pulserver.virtual import COILS, Coil</span>
+<span class="sd">    &gt;&gt;&gt; COILS["body"].receive_channels</span>
+<span class="sd">    1</span>
+<span class="sd">    &gt;&gt;&gt; array = Coil("body/array", receive_model=("HEAD_2D_8CH", 4))</span>
+<span class="sd">    &gt;&gt;&gt; array.transmit_channels, array.receive_channels</span>
+<span class="sd">    (1, 4)</span>
 <span class="sd">    """</span>
 
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
@@ -555,6 +590,26 @@
 <span class="w">        </span><span class="sd">"""Return each channel's transmit sensitivity at ``(n, 3)`` physical points, in m.</span>
 
 <span class="sd">        ``(n, channels)``; None for one uniform channel.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        points : np.ndarray</span>
+<span class="sd">            ``(n, 3)`` physical points, in m.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        np.ndarray or None</span>
+<span class="sd">            Complex sensitivities, scaled so that :attr:`default_shim` plays a</span>
+<span class="sd">            pulse at its nominal amplitude at the isocentre.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import COILS</span>
+<span class="sd">        &gt;&gt;&gt; COILS["body"].transmit(np.zeros((2, 3))) is None</span>
+<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; COILS["head8/head32"].transmit(np.zeros((2, 3))).shape</span>
+<span class="sd">        (2, 8)</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">transmit_model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -567,6 +622,25 @@
 <span class="w">        </span><span class="sd">"""Return each coil's receive sensitivity at ``(n, 3)`` physical points, in m.</span>
 
 <span class="sd">        ``(n, coils)``; None for one uniform coil.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        points : np.ndarray</span>
+<span class="sd">            ``(n, 3)`` physical points, in m.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        np.ndarray or None</span>
+<span class="sd">            Complex sensitivities, scaled to a root sum of squares of 1 at the</span>
+<span class="sd">            isocentre.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import Coil</span>
+<span class="sd">        &gt;&gt;&gt; array = Coil("array", receive_model=("HEAD_2D_8CH", 4))</span>
+<span class="sd">        &gt;&gt;&gt; array.receive(np.zeros((2, 3))).shape</span>
+<span class="sd">        (2, 4)</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">receive_model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -580,17 +654,29 @@
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        dict of str to str</span>
-<span class="sd">            Empty unless the transmit maps ``&lt;coil&gt;.npz`` have</span>
-<span class="sd">            ``&lt;coil&gt;_vops.npz`` beside them. Otherwise: ``vop_file``, the VOP</span>
-<span class="sd">            file; ``vop_drive_per_hz``, the drive of every channel, in the unit</span>
-<span class="sd">            of the maps and the VOPs, per Hz of a pulse's amplitude, with which</span>
-<span class="sd">            the channels' rotating fields, half their ``minus``, add up to the</span>
-<span class="sd">            pulse's nominal amplitude at the isocentre through the</span>
-<span class="sd">            :attr:`default_shim`; ``vop_default_shim``, that shim, a magnitude</span>
-<span class="sd">            and a phase per channel; and ``vop_head_limit`` and</span>
-<span class="sd">            ``vop_local_limit``, :data:`HEAD_SAR_LIMIT` and</span>
-<span class="sd">            :data:`LOCAL_SAR_LIMIT`.</span>
+<span class="sd">        dict[str, str]</span>
+<span class="sd">            Entries listed in Notes; empty unless the transmit maps</span>
+<span class="sd">            ``&lt;coil&gt;.npz`` have ``&lt;coil&gt;_vops.npz`` beside them.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        ``vop_file``</span>
+<span class="sd">            The VOP file.</span>
+<span class="sd">        ``vop_drive_per_hz``</span>
+<span class="sd">            Drive of every channel, in the unit of the maps and the VOPs, per</span>
+<span class="sd">            Hz of a pulse's amplitude, with which the channels' rotating</span>
+<span class="sd">            fields, half their ``minus``, add up to the pulse's nominal</span>
+<span class="sd">            amplitude at the isocentre through the :attr:`default_shim`.</span>
+<span class="sd">        ``vop_default_shim``</span>
+<span class="sd">            That shim, a magnitude and a phase per channel.</span>
+<span class="sd">        ``vop_head_limit``, ``vop_local_limit``</span>
+<span class="sd">            ``HEAD_SAR_LIMIT`` and ``LOCAL_SAR_LIMIT``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import COILS</span>
+<span class="sd">        &gt;&gt;&gt; COILS["body"].limits()</span>
+<span class="sd">        {}</span>
 <span class="sd">        """</span>
         <span class="n">maps</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">transmit_model</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="n">Path</span><span class="p">):</span>
@@ -726,14 +812,14 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">phantom</span>
 
     <span class="n">three</span> <span class="o">=</span> <span class="n">model</span> <span class="o">==</span> <span class="s2">"HEAD_3D_64CH"</span>
-    <span class="n">maps</span> <span class="o">=</span> <span class="n">phantom</span><span class="p">((</span><span class="n">_SAMPLES</span><span class="p">,)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">3</span> <span class="k">if</span> <span class="n">three</span> <span class="k">else</span> <span class="mi">2</span><span class="p">),</span> <span class="n">S</span><span class="o">=</span><span class="n">channels</span><span class="p">,</span> <span class="n">coil</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
+    <span class="n">maps</span> <span class="o">=</span> <span class="n">phantom</span><span class="p">((</span><span class="n">_SAMPLES</span><span class="p">,)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">3</span> <span class="k">if</span> <span class="n">three</span> <span class="k">else</span> <span class="mi">2</span><span class="p">),</span> <span class="n">output_coils</span><span class="o">=</span><span class="n">channels</span><span class="p">,</span> <span class="n">coil</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">maps</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span>
         <span class="n">channels</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">_SAMPLES</span><span class="p">,</span> <span class="n">_SAMPLES</span>
     <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_helmet_centres</span><span class="p">(</span><span class="n">channels</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the ``(channels, 3)`` centres and outward unit normals of the loops of :data:`HELMET`.</span>
+<span class="w">    </span><span class="sd">"""Return the ``(channels, 3)`` centres and outward unit normals of the loops of ``HELMET``.</span>
 
 <span class="sd">    The centres are spread over the helmet's cap by farthest-point sampling of</span>
 <span class="sd">    a dense golden-angle spiral, starting from its vertex.</span>
@@ -758,7 +844,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_helmet</span><span class="p">(</span><span class="n">channels</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the receive sensitivities of :data:`HELMET` of ``channels`` loops: ``(channels, z, y, x)``.</span>
+<span class="w">    </span><span class="sd">"""Return the receive sensitivities of ``HELMET`` of ``channels`` loops: ``(channels, z, y, x)``.</span>
 
 <span class="sd">    Each is ``Bx + j By`` of a unit current around its loop, by the</span>
 <span class="sd">    Biot-Savart law over straight segments, at the points of a grid of</span>

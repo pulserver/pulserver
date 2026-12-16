@@ -17,28 +17,18 @@ from.
    SequencePlugin
    Evaluation
    Protocol
-   load_plugin
+   load_sequence_plugin
    load_exam
+   DesignPeriod
    design_period
-   option
-   OptionParam
-   OptionError
-   recon_parameters
-   RECON_PARAMETERS
+   set_recon_parameters
    RfLayout
    GradLayout
    GradRepetition
-   GradShape
-   TimeParam
-   FloatParam
-   IntParam
-   BoolParam
-   ChoiceParam
-   AveragesParam
-   FrequencyDirectionParam
-   StatedParam
-   ConfigParam
-   Description
+   Float
+   Int
+   Choice
+   Flag
 
 .. currentmodule:: pulserver.host
 
@@ -46,11 +36,23 @@ from.
    :toctree: generated
    :nosignatures:
 
-   call
+   answer_design_call
    DesignStore
    prune
-   design_identity
    design_id
+
+.. currentmodule:: pulserver.protocol
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   format_listing
+   parse_listing
+   format_values
+   parse_values
+   format_validation
+   parse_validation
 
 .. currentmodule:: pulserver.ir
 
@@ -58,43 +60,24 @@ from.
    :toctree: generated
    :nosignatures:
 
-   convert
-   prescribe
-   check
-   CheckLimits
-   sar_ratios
-   SarRatio
-   spl_levels
-   SplLevels
-   played_rf
-   summary
-   play
    plan_waves
-   played_time
    SequencerTiming
-   PlayedTime
    WaveBudget
    Grouping
    VendorProfile
    read_vendor
-   Quantity
-   sample_wave
    playout
-   Prescan
-   channel_drives
-   receive_calibration
-   receive_calibration_sequence
-   gradient_stretch
-   heaviest_repetitions
-   chain
-   cache_path
 
 .. autosummary::
    :toctree: generated
    :nosignatures:
-   :template: autosummary/enum.rst
 
-   Format
+   convert
+   check_limits
+   CheckLimits
+   segmentation
+   played_blocks
+   chain_files
 
 .. currentmodule:: pulserver.mrd
 
@@ -104,23 +87,10 @@ from.
 
    has_acquisition_flag
    acquisition_label
-   acquisition_labels
    AcquisitionBucket
-   AcquisitionBucketStats
-   MrdMetadata
    EncodingSpace
-   LOOP_COUNTERS
    user_parameter
-   max_stored_value
    diffusion_table
-   ACCELERATION_PER_SOLVE
-   DIFFUSION_TABLE
-   coil_combine
-   center_crop
-   as_numpy
-   read_chain
-   SequenceDefinitions
-   ReadoutTable
 
 .. autosummary::
    :toctree: generated
@@ -135,59 +105,17 @@ from.
    :toctree: generated
    :nosignatures:
 
-   Parameter
-   ProtocolKey
    UIParam
-   PRESCRIPTION
-   FOV_OFFSET
-   FOV_ROTATION
-   prescribed_offset
-   prescribed_rotation
-   PROTOCOL_BEGIN
-   PROTOCOL_END
-   format_listing
-   parse_listing
-   format_values
-   parse_values
-   format_prescription
-   parse_prescription
-   Validation
-   Display
-   parse_display
-   format_validation
-   parse_validation
-   RfDefinitionRecord
-   format_rf_definitions
-   parse_rf_definitions
-   RfLayoutRecord
-   format_rf_layout
-   parse_rf_layout
-   GradLayoutRecord
-   GradShapeRecord
-   GradRepetitionRecord
-   format_grad_layout
-   parse_grad_layout
-   format_tr_padding
-   parse_tr_padding
-   DesignPeriod
-   parse_design_periods
 
 .. autosummary::
    :toctree: generated
    :nosignatures:
    :template: autosummary/enum.rst
 
-   Kind
-   InputMode
    TEPreset
    TRPreset
-   FloatKey
-   IntKey
-   BoolKey
-   EnumKey
    ConfigKey
    UserKey
-   UserNameKey
    SequenceType
    ImagingMode
    PreparationType
@@ -204,13 +132,9 @@ from.
    ReconServer
    DicomReceiver
    LocalReconstruction
-   DesignCache
    Design
-   SCAN_PARAMETER
-   DESIGN_PARAMETER
    DesignIntake
    SequenceTable
-   TableSpace
    enrich_header
    enrich_acquisition
 
@@ -222,32 +146,21 @@ from.
 
    ReconPlugin
    Gadget
-   load_plugin
-   AsymmetricEcho
+   load_recon_plugin
+   ZeroFillAsymmetricEcho
    CompressChannels
    Prewhiten
    RemoveReadoutOversampling
    ReconContext
    ExamCache
    ExamImage
-   B0_MAP
-   B1_MAP
-   COIL_SENSITIVITIES
-   NOISE_COVARIANCE
-   EXAM_ARTIFACTS
    coil_maps
-   volume_coil_maps
-   CoilSensitivities
    MissingCalibration
    CoilCompression
    Corrections
-   fermi_filtered
-   gradient_unwarped
-   IntensityCorrection
    ReconData
    ReconBuffer
    ReconResult
-   figure_rgb
 
 .. currentmodule:: pulserver.tools
 
@@ -255,41 +168,15 @@ from.
    :toctree: generated
    :nosignatures:
 
-   OWN
-   OPTIONS
-   band_entries
-   band_arguments
-   band_clear_design
-   achieved
-   extremes
-   edge
-   axis_views
-   nyquist_spokes
-   turned
-   DIRECTIONS
-   waved
-   three_d
-   dummies
-   packets
-   repetitions_of
-   count_excitations
-   first_readout
+   dummy_count
    pixel_bandwidth
-   bandwidth_note
-   rf_layout
-   rf_power
-   grad_repetition
-   heaviest_views
-   SolvedTrain
-   bounding_train
-   solved_train
-   check_centre_first
-   one_train
-   echo_train_layout
-   STACK_PRESCANS
-   FIELD_PAIR
-   stack_prescans
-   stretched_pair
+   readout_bandwidth
+   imaging_readout
+   heaviest_encoding
+   design_clear_of_forbidden_bands
+   memoized
+   saturation_band_entries
+   saturation_band_arguments
 
 .. currentmodule:: pulserver.validate
 
@@ -298,12 +185,6 @@ from.
    :nosignatures:
 
    validate
-   Comparison
-   ChannelAgreement
-   gradient_tolerance_mt_per_m
-   read_waveform_xml
-   PlayedWaveforms
-   VENDORS
 
 .. currentmodule:: pulserver.virtual
 
@@ -312,24 +193,18 @@ from.
    :nosignatures:
 
    simulate
-   FourierPlayer
-   Tissue
    RigidMotion
    Girf
    ReceiveNoise
    PhysiologicalField
-   COIL_NOISE
    Scan
-   Chunk
-   SAMPLE_RATE
-   export
    Phantom
    BrainWeb
    Ellipse
    localizer
    Coil
    COILS
-   send
-   record
+   send_series
+   write_series
    Console
 

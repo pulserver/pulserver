@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.virtual.Coil
+   :add-heading: Gallery examples using ``Coil``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -17,6 +26,8 @@
    ~Coil.limits
    ~Coil.receive
    ~Coil.transmit
+
+
 
 
 

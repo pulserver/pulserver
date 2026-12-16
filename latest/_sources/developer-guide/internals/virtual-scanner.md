@@ -1,4 +1,4 @@
-# Virtual scanner
+# Virtual scanner implementation
 
 Implementation of the virtual scanner
 ({doc}`../../explanations/virtual-scanner`): the virtual interpreter, the
@@ -24,7 +24,7 @@ prepared with, which `pulseg_get_rf_magnitude` and `pulseg_get_rf_phase`
 return, the phase in cycles as Pulseq stores it, at the block's amplitude.
 A wave plays as the IR defines it, linear between its points; how a
 playout's hardware plays the samples it loads on its own raster is not
-modelled. {func}`~pulserver.ir.play` walks the same cache with the cursor and
+modelled. {func}`~pulserver.ir.played_blocks` walks the same cache with the cursor and
 resolves each block by its own instance, and the test suite holds the two to
 the same waveforms, bit for bit.
 
@@ -38,7 +38,7 @@ cache ({doc}`../../explanations/scanner-representation`): the virtual
 interpreter is given it, as a playout is, and turns each block's gradients,
 which carry the block's own rotation, by $R$, except in the segment instances
 whose blocks are labelled `NOROT`, which play as the cache holds them. This is
-the frame {func}`~pulserver.ir.check` checks in. Under the identity the
+the frame {func}`~pulserver.ir.check_limits` checks in. Under the identity the
 physical axes are the logical ones. An excitation returns $\mathbf{k}$ to
 zero, and a refocusing pulse negates it, at the RF centre the design records,
 which the cache carries for each RF event with its use; each file of a chain
@@ -48,7 +48,7 @@ checks, and the trajectory of the identity to the one the enrichment states.
 
 ## Signal model
 
-The Fourier engine ({class}`~pulserver.virtual.FourierPlayer`) acquires a
+The Fourier engine (`FourierPlayer`) acquires a
 phantom's tissue under the pulses, gradients and readouts the cache plays. It
 separates what happens to the magnetization of each kind of tissue over time,
 which extended phase graphs give, from where that tissue is, which the
@@ -59,7 +59,7 @@ trajectory encodes.
 The phantom lies in the physical frame, where a rotation and a position place
 it ({class}`~pulserver.virtual.Phantom`).
 {meth}`~pulserver.virtual.Phantom.tissue` samples it as cubes of uniform
-magnetization ({class}`~pulserver.virtual.Tissue`), $\Delta$ wide along the
+magnetization (`Tissue`), $\Delta$ wide along the
 axes the phantom spans: a square in the plane of a phantom of ellipses, a
 cube of BrainWeb's head. Each cube $j$ holds a proton density $\rho_j$,
 relaxation times $T_{1,j}$, $T_{2,j}$ and $T'_{2,j}$, and a frequency $f_j$
@@ -274,7 +274,7 @@ electromagnetic and susceptibility models of BrainWeb's head instead
 
 ## Fourier engine
 
-{class}`~pulserver.virtual.FourierPlayer` builds the acquisition of a tissue
+`FourierPlayer` builds the acquisition of a tissue
 once, from the whole playout, and then acquires any range of readouts from it.
 `src/pulserver/virtual/_fourier.py` holds the engine and
 `src/pulserver/virtual/_timeline.py` the timeline it reads; the integration of
@@ -413,7 +413,7 @@ the images whatever its samples.
 A Bloch simulator that reads Pulseq files integrates the Bloch equation
 through every RF pulse, which the Fourier engine reduces to a rotation at its
 centre. A simulation of the design would test
-the design alone; {func}`~pulserver.virtual.export` writes the blocks the
+the design alone; `export` writes the blocks the
 cache plays instead, so that a simulation of the file tests the IR as the
 virtual interpreter does. Each played block becomes one block of a Pulseq
 1.5.1 file, of the duration it plays:
@@ -442,6 +442,35 @@ gradient's amplitude to six significant figures, and a turned gradient's
 amplitude is written as the rotation leaves it, so the k-space of a file
 exported under an oblique prescription agrees with the played trajectory to a
 relative $10^{-5}$ of its extent.
+
+## Console messages
+
+Each request is a JSON object carrying `call` and an `id` that every reply to
+it repeats:
+
+| `call` | Fields | Replies |
+| --- | --- | --- |
+| `plugins` | | `plugins`: the scanner-sequence plugin names |
+| `recons` | | `recons`: the reconstruction plugin names, the shipped ones and those of `--recon-plugins` |
+| `coils` | | `coils`: each coil's `name` and its `transmit` and `receive` channels |
+| `version` | | `image`: the digest of the image the console runs in, named by `PULSERVER_IMAGE` as `<repository>@<digest>`; `latest`: the digest the registry publishes for that repository's `latest` tag; each `null` where it is not known |
+| `list`, `validate`, `generate`, `import` | `plugin`, `block` | `status` and `reply`, as `pulserver design` answers; `design` for a generated or imported design |
+| `exam` | `subject`, `coil` | `localizer`: the axial, coronal and sagittal images of the subject's phantom, as base64 DICOM files |
+| `scan` | `design`, `rotation` (nine elements), `centre_mm`, `sound`, `recon` | At a speed, `preparing` about twice a second until the clock starts, the wall-clock time left in s or `null` before there is an estimate; `clock` and `duration` after each span played, a span lasting at least a second; when asked, each span's `sound` before its clock, once the clock reaches the span's `start`, as base64 of 16-bit little-endian stereo samples at `rate` Hz; `dicom` and `name` for each image the reconstruction returns, `text`, then `done` with the status |
+| `cancel` | | Stops the scan in progress |
+
+The `recon` field of a `scan` names the reconstruction plugin of the scan,
+independently of the plugin the design was generated from. Without it, a
+design of a shipped sequence is reconstructed with the shipped reconstruction
+paired with it ({ref}`shipped-sequences`), and any other design, such as an
+imported one, is refused with an `error` naming the missing reconstruction. A
+console that reconstructs through a proxy lists the shipped reconstructions
+only, and accepts any name the proxy holds.
+
+{meth}`Console.answer <pulserver.virtual.Console.answer>` answers one request
+in process with the same replies, without the `id`, for a console that reaches
+pulserver by a route other than a WebSocket, such as the messages of a Web
+Worker running pulserver beside a browser page.
 
 ## Test coverage
 
@@ -561,7 +590,7 @@ the readouts of its blocks, as {func}`~pulserver.virtual.simulate` returns
 them, and the sound of the gradients it plays. At a speed, a span is released
 once the wall clock, running that many times as fast as the scan, has passed
 its end, so that a reconstruction receives the readouts at the rate a scanner
-acquires them; {func}`~pulserver.virtual.send` sends each readout as it is
+acquires them; {func}`~pulserver.virtual.send_series` sends each readout as it is
 released.
 
 The scan is simulated in a thread of its own, ahead of its release, a stretch

@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.ReconBuffer
+   :add-heading: Gallery examples using ``ReconBuffer``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -21,6 +30,8 @@
    ~ReconBuffer.readouts
    ~ReconBuffer.release
    ~ReconBuffer.select
+
+
 
 
 

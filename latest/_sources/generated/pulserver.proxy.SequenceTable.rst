@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.proxy.SequenceTable
+   :add-heading: Gallery examples using ``SequenceTable``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -18,6 +27,8 @@
    ~SequenceTable.read
    ~SequenceTable.readout_k
    ~SequenceTable.readout_phase_modulation
+
+
 
 
 

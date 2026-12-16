@@ -36,7 +36,7 @@ separated by spaces.
 | `TI` | the sequence function | the proxy | Inversion time in s, written to the MRD header |
 | `EchoSpacing` | the sequence function | the shipped evaluation | Echo spacing in s |
 | `SliceThickness` | the sequence function | the shipped evaluation | Slice thickness in m |
-| `ReconParameters` | {func}`~pulserver.design.recon_parameters` | the proxy | Names of the definitions copied into the MRD header as user parameters, such as `QsmAnatomy` |
+| `ReconParameters` | {func}`~pulserver.design.set_recon_parameters` | the proxy | Names of the definitions copied into the MRD header as user parameters, such as `QsmAnatomy` |
 
 A sequence function writes further definitions for its own reconstruction or
 for record, such as `TRPeriphery` and `EchoTrainLengthPeriphery` of a

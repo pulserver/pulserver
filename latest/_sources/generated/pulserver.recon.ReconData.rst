@@ -7,6 +7,17 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.ReconData
+   :add-heading: Gallery examples using ``ReconData``
+   :heading-level: ^
+
+
+
+
+
+
+
+
 
 
 

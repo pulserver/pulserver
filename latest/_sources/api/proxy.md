@@ -1,33 +1,16 @@
 # Reconstruction proxy
 
-The reconstruction computer's service: it receives each series from the
-scanner's reconstruction client, enriches it from the sequence that played it,
-and runs it on a reconstruction worker.
+The reconstruction service: it receives each series, enriches it from its
+design, and runs it on a worker.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.proxy
 ```
 
-The proxy listens on a TCP port and is started with
-
-```bash
-pulserver proxy --store DIR --port N --plugins DIR [--intake-port N] [--slots N] [--spares 1] [--dicom-receiver HOST:PORT --dicom-receiver-title AE [--viewer-port N]] [--save-data DIR] [--idle-timeout S]
-pulserver proxy --store DIR --port N --forward HOST:PORT [--forward-config NAME] [--dicom]
-```
-
-the second forwarding every enriched series to the reconstruction server at
-`HOST:PORT`, which is started with
-
-```bash
-pulserver recon --plugins DIR --port N [--slots N] [--spares 1] [--save-data DIR] [--idle-timeout S]
-```
-
-The MRD header of a series names the design it was played from; the proxy
-reads that design's sequence chain and fills in the header and every
-acquisition. The readouts arrive demodulated to the prescribed field-of-view
-centre by the playout, and are passed on as received. Routing, slots and the
-queue are described in {doc}`../explanations/reconstruction`, and the messages
-and fields of a series in {doc}`../user-guide/reconstruction-client`.
+The commands and options are in {doc}`../user-guide/running`; routing, slots
+and the queue in {doc}`../explanations/reconstruction-session`; enrichment in
+{doc}`../explanations/raw-data`; and the messages and fields of a series in
+{doc}`../developer-guide/internals/reconstruction-client`.
 
 ## Reconstruction of a series
 
@@ -42,10 +25,7 @@ and fields of a series in {doc}`../user-guide/reconstruction-client`.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.proxy.DesignCache` | The designs of a store, the most recently read kept tabulated. |
 | {obj}`~pulserver.proxy.Design` | A stored design as the reconstruction side reads it. |
-| {obj}`~pulserver.proxy.SCAN_PARAMETER` | Header user parameter naming the scan a series was played in. |
-| {obj}`~pulserver.proxy.DESIGN_PARAMETER` | Header user parameter naming the design a series was played from. |
 | {obj}`~pulserver.proxy.DesignIntake` | HTTP endpoint receiving pushed designs into the store the proxy reads. |
 
 ## Enrichment
@@ -53,6 +33,5 @@ and fields of a series in {doc}`../user-guide/reconstruction-client`.
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.proxy.SequenceTable` | The readouts of a sequence chain as MRD describes them, in play order. |
-| {obj}`~pulserver.proxy.TableSpace` | One encoding space of a sequence table. |
 | {obj}`~pulserver.proxy.enrich_header` | Describe the table's encoding spaces and sequence parameters in an MRD header. |
 | {obj}`~pulserver.proxy.enrich_acquisition` | Apply one row of the table to an acquisition, in place. |

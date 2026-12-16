@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.proxy.ReconProxy
+   :add-heading: Gallery examples using ``ReconProxy``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -18,6 +27,8 @@
    ~ReconProxy.close
    ~ReconProxy.serve
    ~ReconProxy.stop
+
+
 
 
 

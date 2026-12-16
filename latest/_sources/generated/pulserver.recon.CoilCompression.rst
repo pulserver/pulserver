@@ -7,5 +7,16 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.CoilCompression
+   :add-heading: Gallery examples using ``CoilCompression``
+   :heading-level: ^
+
+
+
+
+
+
+
+
 
 

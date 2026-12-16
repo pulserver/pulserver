@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.ir.VendorProfile
+   :add-heading: Gallery examples using ``VendorProfile``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -15,6 +24,8 @@
    :nosignatures:
 
    ~VendorProfile.as_pairs
+
+
 
 
 

@@ -1,0 +1,771 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Shipped reconstructions &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../../_static/pulserver.css?v=af6c1046" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../_static/documentation_options.js?v=b1def801"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'developer-guide/internals/shipped-recons';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/latest/developer-guide/internals/shipped-recons.html" />
+    <link rel="icon" href="../../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Site packages" href="site-packages.html" />
+    <link rel="prev" title="Sequence definitions" href="sequence-definitions.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="latest" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../index.html">
+                    Homepage
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../index.html">Developer guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">Internals</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="design-calls.html">Design call implementation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="layout.html">Design store and interfaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="virtual-scanner.html">Virtual scanner implementation</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/support.html">Reporting problems</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/developer-guide/internals/shipped-recons.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fdeveloper-guide/internals/shipped-recons.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../_sources/developer-guide/internals/shipped-recons.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Shipped reconstructions</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Corrections</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fermi-filter">Fermi filter</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-nonlinearity">Gradient nonlinearity</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#receive-field">Receive field</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plugins">Plugins</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics"><code class="docutils literal notranslate"><span class="pre">pics</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#cine"><code class="docutils literal notranslate"><span class="pre">cine</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-train"><code class="docutils literal notranslate"><span class="pre">pics_train</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-wave"><code class="docutils literal notranslate"><span class="pre">pics_wave</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-train-wave"><code class="docutils literal notranslate"><span class="pre">pics_train_wave</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-noncart"><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-noncart-train"><code class="docutils literal notranslate"><span class="pre">pics_noncart_train</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#epi-2d"><code class="docutils literal notranslate"><span class="pre">epi_2d</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#epi-3d"><code class="docutils literal notranslate"><span class="pre">epi_3d</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#qsm"><code class="docutils literal notranslate"><span class="pre">qsm</span></code></a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="shipped-reconstructions">
+<h1>Shipped reconstructions<a class="headerlink" href="#shipped-reconstructions" title="Link to this heading">#</a></h1>
+<p>The ten reconstruction plugins pulserver ships, and the corrections each applies
+to its images. The table of the plugins, with the console’s pairing, and the
+user-facing switches are in
+<a class="reference internal" href="../../api/zoo.html"><span class="doc">Shipped plugins</span></a>.</p>
+<p>Every shipped plugin returns the values of its transform or solve, unscaled but
+for the corrections below. Each whitens its readouts with
+<a class="reference internal" href="../../generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>, compresses more than six receive channels
+to six virtual channels, and sends a volume as one image per partition:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pics</span></code> and <code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code> compress the readouts as they arrive
+(<a class="reference internal" href="../../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>); <code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code> takes the basis
+from its first readouts where the scan has no calibration readouts.</p></li>
+<li><p>The others compress a unit at a time
+(<a class="reference internal" href="../../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a>).</p></li>
+</ul>
+<section id="id1">
+<span id="corrections"></span><h2>Corrections<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<p>Every shipped plugin corrects each image in three steps, in this order
+(<a class="reference internal" href="../../generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections" title="pulserver.recon.Corrections"><code class="xref py py-class docutils literal notranslate"><span class="pre">Corrections</span></code></a>):</p>
+<section id="fermi-filter">
+<h3>Fermi filter<a class="headerlink" href="#fermi-filter" title="Link to this heading">#</a></h3>
+<p>The k-space of the complex image the solve returns, over its encoded axes, is multiplied by a radial Fermi window, half height at the Nyquist edge and a transition of ten samples of the longest axis (<code class="docutils literal notranslate"><span class="pre">fermi_filtered</span></code>); for a linear reconstruction of fully sampled k-space this is the apodization of the acquired k-space. The window multiplies the solved image’s k-space rather than the measured samples because, before a regularised solve, it would reweight the data term against the regularisation and leave the k-space the solve fills in unfiltered beside filtered samples. A stack of non-Cartesian planes, whose planes are solved apart, is filtered along its partitions before they are transformed and in its plane after; the bands of a multiband unit, slices several slices apart, each in its own plane</p>
+<p>DICOM history entry <code class="docutils literal notranslate"><span class="pre">FERMI</span></code>; recon parameter <code class="docutils literal notranslate"><span class="pre">KSpaceFilter</span></code>; plugin argument <code class="docutils literal notranslate"><span class="pre">kspace_filter</span></code>.</p>
+</section>
+<section id="gradient-nonlinearity">
+<h3>Gradient nonlinearity<a class="headerlink" href="#gradient-nonlinearity" title="Link to this heading">#</a></h3>
+<p>The image is resampled from where its voxels were acquired to where they belong, from the gradient coil’s table the header states as <code class="docutils literal notranslate"><span class="pre">gradient_coefficients</span></code> (<code class="docutils literal notranslate"><span class="pre">gradient_unwarped</span></code>); a 2D slice in its plane, and each band of a multiband unit in its own plane at its own position. The correction of each slice position and orientation is built once per series</p>
+<p>DICOM history entry <code class="docutils literal notranslate"><span class="pre">GRADUNWARP</span></code>; recon parameter <code class="docutils literal notranslate"><span class="pre">GradientUnwarp</span></code>; plugin argument <code class="docutils literal notranslate"><span class="pre">gradient_unwarp</span></code>.</p>
+</section>
+<section id="receive-field">
+<h3>Receive field<a class="headerlink" href="#receive-field" title="Link to this heading">#</a></h3>
+<p>The magnitude images are divided by the field N4 estimates from the first magnitude image of each slice and set (<code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code>); later contrasts and repetitions take the same field, so echoes and time points keep their intensity ratios. The field is fitted at four levels of N4’s B-spline mesh, which removes the centre-bright shading of a head coil at 7 T and compresses the intensity ratios between separate compartments, such as the vials of a phantom, towards one; at two levels (<code class="docutils literal notranslate"><span class="pre">IntensityCorrectionLevels</span></code> 2) it keeps those ratios and leaves that shading, the setting for quantitative phantom work. An image whose object falls apart into separate compartments, its largest connected part less than half of it, such as a few vials in air, is not divided, since N4 cannot tell their contrast from shading; nor is one whose object is under a hundredth of the image. Each slice of a 2D multi-slice series, each band of a multiband unit included, takes a field of its own, normalised to mean 1 inside that slice’s object, so intensity ratios between slices are not kept. The mask the field is fitted over is Otsu’s threshold of the log magnitude, its holes filled, so the dim centre of a head under a close-fitting array’s bright rim is inside it. An <code class="docutils literal notranslate"><span class="pre">epi</span></code> slice is divided instead by the field N4 finds in its calibration’s proton-density image, which the exam keeps; a later <code class="docutils literal notranslate"><span class="pre">pics</span></code> series takes the field of its slice from there, so a contrast that nulls or brightens a tissue, which N4 cannot tell from shading, is divided by a field measured where the contrast is flat. Real, imaginary and phase images, and the maps <code class="docutils literal notranslate"><span class="pre">qsm</span></code> makes from them, are not divided</p>
+<p>DICOM history entry <code class="docutils literal notranslate"><span class="pre">N4</span></code>; recon parameter <code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code>; plugin argument <code class="docutils literal notranslate"><span class="pre">intensity_correction</span></code>.</p>
+<p>The recon parameters and plugin arguments that turn a step off are in
+<a class="reference internal" href="../../api/zoo.html"><span class="doc">Shipped plugins</span></a>;
+<code class="docutils literal notranslate"><span class="pre">IntensityCorrectionLevels</span></code> is four where absent.</p>
+<p>When a series starts, the log states which steps are on and why any is off, such
+as a header that states no gradient coil table, and each step logs a line when
+it corrects the series’ first image. A step that cannot run, such as the receive
+field without SimpleITK, sends the image on as it was and logs why.</p>
+</section>
+</section>
+<section id="plugins">
+<h2>Plugins<a class="headerlink" href="#plugins" title="Link to this heading">#</a></h2>
+<section id="pics">
+<h3><code class="docutils literal notranslate"><span class="pre">pics</span></code><a class="headerlink" href="#pics" title="Link to this heading">#</a></h3>
+<p>One image per slice, contrast, cardiac phase, set and repetition, averages summed, from readouts placed by their encoding counters, whitened, compressed to six virtual channels from the calibration readouts that lead the scan, completed to full echoes and cropped to the reconstruction field of view as they arrive (<code class="docutils literal notranslate"><span class="pre">Prewhiten</span></code>, <code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code>, <code class="docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code>, <code class="docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code>). Each image is solved as <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-R</span> <span class="pre">W</span></code> over the coil sensitivities of <a class="reference internal" href="../../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">PHASE_POLE_STEP</span></code> of the unit’s calibration readouts, else the maps stored for its slice or the exam’s, else a fit to the unit’s own low-resolution centre); maps estimated from calibration readouts are logged, and a fit to the unit’s own centre is logged with why no other source served it, as a warning where the series’ own calibration was refused. An image with a partial-Fourier axis is solved again for a real image times the phase of the first solve over the k-space sampled on both sides of the centre (the homodyne phase), so the k-space it leaves unsampled is the conjugate of what it samples. A scan of more than one contrast also sends the real and imaginary parts of each image, series 1 and 2 beside the magnitude’s 0; with partial Fourier their phase is that phase. A unit of calibration readouts only makes no image and stores its maps. A unit of a non-Cartesian encoding space, such as a wave-CAIPI volume, is refused.</p>
+</section>
+<section id="cine">
+<h3><code class="docutils literal notranslate"><span class="pre">cine</span></code><a class="headerlink" href="#cine" title="Link to this heading">#</a></h3>
+<p>Every frame of a 2D Cartesian slice solved together by ADMM over a wavelet and a temporal total-variation term, the frames sharing the coil maps: cardiac phases labelled <code class="docutils literal notranslate"><span class="pre">PHS</span></code> (prospective), interpolated from readouts placed in their beat by the recorded triggers, systole (<code class="docutils literal notranslate"><span class="pre">SYSTOLE_FRACTION</span></code> of the median beat, scaled with the square root of the interval) and diastole mapped separately onto the median beat (retrospective), binned from a golden free-running series, real-time frames of a golden series, or the interleaved real-time frames labelled <code class="docutils literal notranslate"><span class="pre">PHS</span></code>, regularised in time as golden real-time frames are; beats whose interval differs from the median by more than <code class="docutils literal notranslate"><span class="pre">ARRHYTHMIA_REJECTION</span></code> of it are rejected, and fill only the cardiac phases of a line no regular beat reaches; a prospective beat off the median is stretched to the median beat, and its readouts after the next trigger are dropped. Follows the <code class="docutils literal notranslate"><span class="pre">Gating</span></code>, <code class="docutils literal notranslate"><span class="pre">Ordering</span></code> and <code class="docutils literal notranslate"><span class="pre">CardiacPhases</span></code> recon parameters.</p>
+</section>
+<section id="pics-train">
+<h3><code class="docutils literal notranslate"><span class="pre">pics_train</span></code><a class="headerlink" href="#pics-train" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">pics</span></code>’s images from readouts that number their place in an echo train or an inversion shot (<code class="docutils literal notranslate"><span class="pre">contrast</span></code>, <code class="docutils literal notranslate"><span class="pre">ECO</span></code>), merged so that the readouts of every place fill one image; its channels are compressed a unit at a time, as a train mixes calibration and imaging lines.</p>
+</section>
+<section id="pics-wave">
+<h3><code class="docutils literal notranslate"><span class="pre">pics_wave</span></code><a class="headerlink" href="#pics-wave" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">pics</span></code>’s images, and those of wave-CAIPI volumes: the readouts’ wave, their k-space along the phase encodes less that of the wave-free calibration readout of the same line, is fitted to the calibration region for its gradient scale and delay (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.wave_calibrate</span></code>), its point-spread function made from it (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.wave_psf</span></code>), and the volume solved as <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-R</span> <span class="pre">W</span></code> through it (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.WaveSense</span></code>) over nlinv maps of the calibration region, the readout oversampling the wave spreads the image into kept. A plugin of compact buffers solves its whole sampled readouts without the grid. The wave-free scans and calibrations of a wave scan are <code class="docutils literal notranslate"><span class="pre">pics</span></code>’s.</p>
+</section>
+<section id="pics-train-wave">
+<h3><code class="docutils literal notranslate"><span class="pre">pics_train_wave</span></code><a class="headerlink" href="#pics-train-wave" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">pics_train</span></code>’s images, a wave-CAIPI volume’s as <code class="docutils literal notranslate"><span class="pre">pics_wave</span></code> makes them.</p>
+</section>
+<section id="pics-noncart">
+<h3><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code><a class="headerlink" href="#pics-noncart" title="Link to this heading">#</a></h3>
+<p>The images of <code class="docutils literal notranslate"><span class="pre">pics</span></code> for a radial or spiral trajectory or a stack of them, each solved as <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-t</span> <span class="pre">-R</span> <span class="pre">W</span></code> over <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">PHASE_POLE_STEP</span> <span class="pre">-t</span></code> sensitivities of the unit’s samples near the k-space centre, fitted once per slice and set. The readouts of every segment of a unit enter one solve; a trajectory that encodes the partition direction without a partition axis, and a stack, its partitions the kz encodes of its shots, are each solved as one volume.</p>
+<p>The coil sensitivities are kept as their k-space kernels on the grid they were fitted on, the low-resolution centre, rather than as zero-filled maps on the image grid, and are applied with <code class="docutils literal notranslate"><span class="pre">kernels=True</span></code> (<code class="docutils literal notranslate"><span class="pre">bartorch.maps_to_kernels</span></code>). The encoding, <code class="docutils literal notranslate"><span class="pre">bartorch.linop.NoncartesianSense</span></code>, is built with the trajectory on <code class="docutils literal notranslate"><span class="pre">context.device</span></code> and the rest on the host.</p>
+</section>
+<section id="pics-noncart-train">
+<h3><code class="docutils literal notranslate"><span class="pre">pics_noncart_train</span></code><a class="headerlink" href="#pics-noncart-train" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code>’s images from readouts that number their place in a train of excitations (<code class="docutils literal notranslate"><span class="pre">contrast</span></code>, <code class="docutils literal notranslate"><span class="pre">ECO</span></code>), merged so that the readouts of every place fill one image.</p>
+</section>
+<section id="epi-2d">
+<h3><code class="docutils literal notranslate"><span class="pre">epi_2d</span></code><a class="headerlink" href="#epi-2d" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Images from 2D slice and multiband EPI readouts, each whitened, projected, <code class="docutils literal notranslate"><span class="pre">EPI_COMPRESSION_BATCH</span></code> at a time on the reconstruction’s device, onto the virtual channels of a geometric basis, one per position along the readout on the readout’s grid, resampled by position onto the readout grid of a field pair on its own matrix (<code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code>, BART <code class="docutils literal notranslate"><span class="pre">cc</span> <span class="pre">-G</span></code>, <code class="docutils literal notranslate"><span class="pre">EPI_VIRTUAL_COILS_ACCELERATED</span></code> of them where the header’s acceleration per joint solve, in-plane line step times partition step times bands over every shot of the unit, a CAIPI slab counted by the line-partition pairs it reads (R 4 x 2: 8), is at least <code class="docutils literal notranslate"><span class="pre">EPI_ACCELERATED_SOLVE</span></code>), resampled off its ramps onto the matrix along its k-space trajectory and corrected for its odd/even phase as it arrives, against the blip-free reference train or the shot’s navigator (<code class="docutils literal notranslate"><span class="pre">bart</span></code> ramp operator, <code class="docutils literal notranslate"><span class="pre">estimate_epi_echo_phase</span></code>, <code class="docutils literal notranslate"><span class="pre">estimate_epi_phase</span></code>).</p></li>
+<li><p>The first reference or navigator also gives the read-gradient delay, by which every later readout’s trajectory is delayed before it is resampled.</p></li>
+<li><p>The coil sensitivities of the whole stack are estimated once by nlinv from the calibration the scan opens with (FLEET’s EPI shots, each slice on its own, each polarity’s maps unfolding the images of its set), cropped to their support (<code class="docutils literal notranslate"><span class="pre">EPI_MAP_CROP</span></code>, widened by <code class="docutils literal notranslate"><span class="pre">EPI_MAP_MARGIN_MM</span></code>); from a single-band slice’s SBRef on (set 4, the scan’s train at its echo time, reconstructed and sent as no image), the slice takes the maps nlinv fits to every line of that reference, its lattice gaps first filled by SPIRiT from the slice’s calibration.</p></li>
+<li><p>A single-shot unit is filled by GRAPPA and combined by its maps (the least-squares SENSE combination, <code class="docutils literal notranslate"><span class="pre">bartorch.linop.MultiplySum</span></code> adjoint): a multiband unit separated band by band by split-slice GRAPPA (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.SliceGrappa</span></code>, kernels fitted to the bands’ SBRefs), every plane filled in plane from its slice’s calibration (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.Grappa</span></code>).</p></li>
+<li><p>A segmented unit, or one without a GRAPPA calibration, is solved by SENSE at <code class="docutils literal notranslate"><span class="pre">EPI_LINEAR_L2</span></code> (<code class="docutils literal notranslate"><span class="pre">l2</span></code>), the same linear map for every volume, in closed form per aliasing set where its lattice allows (<code class="docutils literal notranslate"><span class="pre">bartorch.apps.SenseUnfolding</span></code>), otherwise <code class="docutils literal notranslate"><span class="pre">EPI_LINEAR_ITERATIONS</span></code> conjugate-gradient steps from zero.</p></li>
+<li><p>The lines partial Fourier leaves out stay zero, as product fMRI reconstructions leave them.</p></li>
+<li><p>A segmented unit (<code class="docutils literal notranslate"><span class="pre">SEG</span></code>) is solved with the phase each shot adds to the image (MUSE, Chen et al. 2013): each shot’s phase relative to the first’s, a sum of Legendre polynomials of degree <code class="docutils literal notranslate"><span class="pre">SHOT_PHASE_ORDER</span></code> in plane per band, is fitted by Gauss-Newton against the slice’s SBRef, the forward planes of its field pair for a forward-encoded unit, or else the SENSE image of its first shot alone, alternating with the joint solve (<code class="docutils literal notranslate"><span class="pre">bartorch.tools.shot_encoding</span></code>) until the data residual settles; the phases are kept only if they lower it (<code class="docutils literal notranslate"><span class="pre">Epi2dRecon(shot_phase=False)</span></code> solves every unit as one).</p></li>
+<li><p>A multiband unit whose bands lie on calibrated slices is filtered and corrected band by band, as the slices it holds.</p></li>
+<li><p>The phase-encode-reversed reference set is reconstructed and sent as no image.</p></li>
+<li><p>With PyHySCO installed (GPL-3.0, not a dependency; the Docker image carries it), one displacement field is estimated from the field pair the scan opens with (set 2 forward, set 3 reversed, both reconstructed and sent as no image, a fully encoded pair fitted as the root sum of squares of its channels (<code class="docutils literal notranslate"><span class="pre">bartorch.rss</span></code>) rather than its SENSE image, whose maps, from the undistorted calibration, would bias the field towards none, and the field estimated from zero, without bartorch pre-aligning the pair by its profiles, which fat and wrap mislead; a spin-echo pair, as the 2D EPI sequence plays by default and states (<code class="docutils literal notranslate"><span class="pre">FieldPairSpinEcho</span></code>), or a gradient-echo one), the intensity term of that fit (the full Jacobian for a spin-echo pair) and of every unwarp weighted by kappa = 1 - TE/T2* from the header’s echo time (<code class="docutils literal notranslate"><span class="pre">TrainEchoTime</span></code>, else the first <code class="docutils literal notranslate"><span class="pre">TE</span></code>; the fit at the pair’s own <code class="docutils literal notranslate"><span class="pre">FieldPairEchoTime</span></code> where the header states one) and <code class="docutils literal notranslate"><span class="pre">PAIR_T2STAR</span></code> (28 ms, grey matter at 7 T), since a gradient-echo pair and a scan at its echo time pile up only 1 + kappa db/dy of the displaced signal (<code class="docutils literal notranslate"><span class="pre">Epi2dRecon(t2star=None)</span></code> keeps the full Jacobian, <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code> gives kappa directly; a diffusion scan’s spin-echo pair keeps the full Jacobian), and every image is corrected by it, interpolated between the pair’s planes; the field is kept for the exam and a later series without a pair takes it where it shares the pair’s slice direction, in-plane matrix and field of view, dwell time and phase-encode line step; a pair designed apart from the scan, at its own matrix, sampling and echo time (the 3D EPI sequence’s <code class="docutils literal notranslate"><span class="pre">field_pair_n_x</span></code>, …), states its geometry (<code class="docutils literal notranslate"><span class="pre">FieldPairEchoSpacing</span></code>, <code class="docutils literal notranslate"><span class="pre">FieldPairLineStep</span></code>) and the scan its own (<code class="docutils literal notranslate"><span class="pre">TrainEchoSpacing</span></code>, <code class="docutils literal notranslate"><span class="pre">TrainLineStep</span></code>), and a series sampled otherwise takes its field rescaled by the ratio of the two displacements per Hz (echo spacing over line step times the phase-encode field of view) and resampled onto its grid (<code class="docutils literal notranslate"><span class="pre">bartorch.interpolate</span></code>, linear); history <code class="docutils literal notranslate"><span class="pre">HYSCO</span></code>, logged as the corrections are; an image left uncorrected, for want of PyHySCO or of the field pair, is logged with the reason as a warning.</p></li>
+<li><p>A unit closes at the last readout of its slice (<code class="docutils literal notranslate"><span class="pre">EPI_UNIT_ENDS</span></code>) and is reconstructed in a worker thread while the readouts that follow are taken in (<code class="docutils literal notranslate"><span class="pre">recon_in_worker</span></code>).</p></li>
+</ul>
+</section>
+<section id="epi-3d">
+<h3><code class="docutils literal notranslate"><span class="pre">epi_3d</span></code><a class="headerlink" href="#epi-3d" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Images from 3D slab EPI readouts, each whitened, projected, <code class="docutils literal notranslate"><span class="pre">EPI_COMPRESSION_BATCH</span></code> at a time on the reconstruction’s device, onto the virtual channels of a geometric basis, one per position along the readout on the readout’s grid, resampled by position onto the readout grid of a field pair on its own matrix (<code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code>, BART <code class="docutils literal notranslate"><span class="pre">cc</span> <span class="pre">-G</span></code>, <code class="docutils literal notranslate"><span class="pre">EPI_VIRTUAL_COILS_ACCELERATED</span></code> of them where the header’s acceleration per joint solve, in-plane line step times partition step times bands over every shot of the unit, a CAIPI slab counted by the line-partition pairs it reads (R 4 x 2: 8), is at least <code class="docutils literal notranslate"><span class="pre">EPI_ACCELERATED_SOLVE</span></code>), resampled off its ramps onto the matrix along its k-space trajectory and corrected for its odd/even phase as it arrives, against the blip-free reference train or the shot’s navigator (<code class="docutils literal notranslate"><span class="pre">bart</span></code> ramp operator, <code class="docutils literal notranslate"><span class="pre">estimate_epi_echo_phase</span></code>, <code class="docutils literal notranslate"><span class="pre">estimate_epi_phase</span></code>).</p></li>
+<li><p>The first reference or navigator also gives the read-gradient delay, by which every later readout’s trajectory is delayed before it is resampled.</p></li>
+<li><p>The coil sensitivities are estimated once by nlinv from the slab calibration the scan opens with (each polarity’s maps unfolding the images of its set), cropped to their support (<code class="docutils literal notranslate"><span class="pre">EPI_MAP_CROP</span></code>, widened by <code class="docutils literal notranslate"><span class="pre">EPI_MAP_MARGIN_MM</span></code>).</p></li>
+<li><p>Each excitation has its phase, a constant and a linear term across the readout, fitted from its navigator, scaled from the navigator’s echo time to the train’s (<code class="docutils literal notranslate"><span class="pre">TrainEchoTime</span></code> over <code class="docutils literal notranslate"><span class="pre">NavigatorEchoTime</span></code>), and removed from its readouts as they arrive.</p></li>
+<li><p>A slab whose shots are not posed is filled on its CAIPI lattice by GRAPPA (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.Grappa</span></code>, kernels fitted once per lattice to the forward slab calibration) and combined by its maps (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.MultiplySum</span></code> adjoint).</p></li>
+<li><p>A segmented slab has each shot’s rigid pose fitted jointly with the slab’s image on data consistency, the object turning inside fixed coils (mcSENSE, Chen, Wu and Chiew 2024; <code class="docutils literal notranslate"><span class="pre">bartorch.tools.estimate_rigid_motion</span></code> on the central <code class="docutils literal notranslate"><span class="pre">SHOT_MOTION_CENTRE</span></code> of k-space, <code class="docutils literal notranslate"><span class="pre">bartorch.tools.shot_sense</span></code> Fourier-shear encoding, the base built once per series and posed per volume), and is solved in those poses, so each volume’s image sits in the pose of its first shot and motion between volumes is left to the series’ realignment (<code class="docutils literal notranslate"><span class="pre">Epi3dRecon(shot_motion=False)</span></code> reads every shot in one pose and fills the slab by GRAPPA).</p></li>
+<li><p>A slab without a GRAPPA calibration is solved by SENSE at <code class="docutils literal notranslate"><span class="pre">EPI_LINEAR_L2</span></code>, in closed form per aliasing set where its lattice allows (<code class="docutils literal notranslate"><span class="pre">bartorch.apps.SenseUnfolding</span></code>), otherwise by <code class="docutils literal notranslate"><span class="pre">EPI_LINEAR_ITERATIONS</span></code> conjugate-gradient steps.</p></li>
+<li><p>The lines partial Fourier leaves out stay zero.</p></li>
+<li><p>The field pair’s planes lie on the slab’s partitions and take the slab’s maps at their partition, held until the slab calibration is estimated.</p></li>
+<li><p>With PyHySCO installed (GPL-3.0, not a dependency; the Docker image carries it), one displacement field is estimated from the field pair the scan opens with (set 2 forward, set 3 reversed, both reconstructed and sent as no image, a fully encoded pair fitted as the root sum of squares of its channels (<code class="docutils literal notranslate"><span class="pre">bartorch.rss</span></code>) rather than its SENSE image, whose maps, from the undistorted calibration, would bias the field towards none, and the field estimated from zero, without bartorch pre-aligning the pair by its profiles, which fat and wrap mislead; a spin-echo pair, as the sequence plays by default and states (<code class="docutils literal notranslate"><span class="pre">FieldPairSpinEcho</span></code>), or a gradient-echo one), the intensity term of that fit (the full Jacobian for a spin-echo pair) and of every unwarp weighted by kappa = 1 - TE/T2* from the header’s echo time (<code class="docutils literal notranslate"><span class="pre">TrainEchoTime</span></code>, else the first <code class="docutils literal notranslate"><span class="pre">TE</span></code>; the fit at the pair’s own <code class="docutils literal notranslate"><span class="pre">FieldPairEchoTime</span></code> where the header states one) and <code class="docutils literal notranslate"><span class="pre">PAIR_T2STAR</span></code> (28 ms, grey matter at 7 T), since a gradient-echo pair and a scan at its echo time pile up only 1 + kappa db/dy of the displaced signal (<code class="docutils literal notranslate"><span class="pre">Epi3dRecon(t2star=None)</span></code> keeps the full Jacobian, <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code> gives kappa directly; a diffusion scan’s spin-echo pair keeps the full Jacobian), and every image is corrected by it, interpolated between the pair’s planes; the field is kept for the exam and a later series without a pair takes it where it shares the pair’s slice direction, in-plane matrix and field of view, dwell time and phase-encode line step; a pair designed apart from the scan, at its own matrix, sampling and echo time (the 3D EPI sequence’s <code class="docutils literal notranslate"><span class="pre">field_pair_n_x</span></code>, …), states its geometry (<code class="docutils literal notranslate"><span class="pre">FieldPairEchoSpacing</span></code>, <code class="docutils literal notranslate"><span class="pre">FieldPairLineStep</span></code>) and the scan its own (<code class="docutils literal notranslate"><span class="pre">TrainEchoSpacing</span></code>, <code class="docutils literal notranslate"><span class="pre">TrainLineStep</span></code>), and a series sampled otherwise takes its field rescaled by the ratio of the two displacements per Hz (echo spacing over line step times the phase-encode field of view) and resampled onto its grid (<code class="docutils literal notranslate"><span class="pre">bartorch.interpolate</span></code>, linear); history <code class="docutils literal notranslate"><span class="pre">HYSCO</span></code>, logged as the corrections are; an image left uncorrected, for want of PyHySCO or of the field pair, is logged with the reason as a warning.</p></li>
+<li><p>A slab, whose design writes no slice counter, closes at the last readout of its repetition or set (<code class="docutils literal notranslate"><span class="pre">EPI_UNIT_ENDS</span></code>), and is reconstructed in a worker thread while the next is read (<code class="docutils literal notranslate"><span class="pre">recon_in_worker</span></code>).</p></li>
+</ul>
+</section>
+<section id="qsm">
+<h3><code class="docutils literal notranslate"><span class="pre">qsm</span></code><a class="headerlink" href="#qsm" title="Link to this heading">#</a></h3>
+<p>A multi-echo 3D gradient echo: the echoes themselves are not sent. <code class="docutils literal notranslate"><span class="pre">pics</span></code> makes each echo; once the last echo of a volume is in, fast-qsm (an optional dependency; without it the root sum of squares alone) makes, each its own series: the root sum of squares over the echoes’ intensity-corrected magnitudes (3) and T2* of the whole object (4) for every anatomy; then for the <code class="docutils literal notranslate"><span class="pre">QsmAnatomy</span></code> recon parameter 0 (phantom) QSM by PDF and MEDI+0 referenced to the water (5), 1 (brain) QSM by V-SHARP and iLSQR inside the SynthStrip brain mask (5; FreeSurfer’s weights at <code class="docutils literal notranslate"><span class="pre">share/fastqsm/synthstrip.1.pt</span></code> in the site library or the environment, or the file <code class="docutils literal notranslate"><span class="pre">FASTQSM_SYNTHSTRIP_WEIGHTS</span></code> names), the minimum intensity projection of SWI (6) from the echo nearest <code class="docutils literal notranslate"><span class="pre">SWI_TE_3T</span></code> scaled by 3 T / B0, and the DECOMPOSE paramagnetic (8) and diamagnetic (9) component susceptibilities, 2 (body) QSM by mask-free total field inversion (5) and SWI (6) as for the brain. The maps are sent in the order of their series, so a GE system, which numbers series by arrival from <code class="docutils literal notranslate"><span class="pre">100</span> <span class="pre">×</span> <span class="pre">measurementID</span> <span class="pre">+</span> <span class="pre">1</span></code>, numbers a map alike for every scan of one anatomy. A single-echo scan is <code class="docutils literal notranslate"><span class="pre">pics_wave</span></code>’s magnitude image. A partial-Fourier axis makes the echoes real, without the field’s phase: QSM scans sample all of k-space.</p>
+<p>A plugin file that re-exports one under another name,
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pulserver.recon.handlers.pics</span> <span class="pre">import</span> <span class="pre">PLUGIN</span></code>, is the same reconstruction.</p>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="sequence-definitions.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Sequence definitions</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="site-packages.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Site packages</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Corrections</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fermi-filter">Fermi filter</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-nonlinearity">Gradient nonlinearity</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#receive-field">Receive field</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plugins">Plugins</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics"><code class="docutils literal notranslate"><span class="pre">pics</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#cine"><code class="docutils literal notranslate"><span class="pre">cine</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-train"><code class="docutils literal notranslate"><span class="pre">pics_train</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-wave"><code class="docutils literal notranslate"><span class="pre">pics_wave</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-train-wave"><code class="docutils literal notranslate"><span class="pre">pics_train_wave</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-noncart"><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pics-noncart-train"><code class="docutils literal notranslate"><span class="pre">pics_noncart_train</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#epi-2d"><code class="docutils literal notranslate"><span class="pre">epi_2d</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#epi-3d"><code class="docutils literal notranslate"><span class="pre">epi_3d</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#qsm"><code class="docutils literal notranslate"><span class="pre">qsm</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

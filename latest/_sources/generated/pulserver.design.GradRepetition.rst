@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.design.GradRepetition
+   :add-heading: Gallery examples using ``GradRepetition``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -14,7 +23,9 @@
    :toctree:
    :nosignatures:
 
-   ~GradRepetition.of
+   ~GradRepetition.from_sequence
+
+
 
 
 

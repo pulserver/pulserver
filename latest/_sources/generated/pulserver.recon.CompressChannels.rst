@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.CompressChannels
+   :add-heading: Gallery examples using ``CompressChannels``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -16,6 +25,8 @@
 
    ~CompressChannels.release
    ~CompressChannels.startup
+
+
 
 
 

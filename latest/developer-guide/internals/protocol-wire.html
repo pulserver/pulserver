@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -66,8 +66,8 @@
     <link rel="icon" href="../../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Reconstruction proxy" href="reconstruction-proxy.html" />
-    <link rel="prev" title="IR cache" href="ir-cache.html" />
+    <link rel="next" title="Reconstruction client messages" href="reconstruction-client.html" />
+    <link rel="prev" title="Design store and interfaces" href="layout.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -198,41 +198,43 @@
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../index.html">Developer guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="../installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">Internals</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3 current active"><a class="current reference internal" href="#">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -240,38 +242,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -512,7 +524,7 @@
 <p>The text blocks in which the design calls and the interpreter exchange
 protocols and the RF and gradient descriptions of a protocol
 (<a class="reference internal" href="../../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>). The
-grammar is implemented in <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.protocol</span></code> for the host and in
+grammar is implemented by the functions of <a class="reference internal" href="../../api/host.html"><span class="doc">Wire blocks</span></a> for the host and in
 <code class="docutils literal notranslate"><span class="pre">pulseg_protocol.h</span></code> for the interpreter.</p>
 <section id="rf-layout">
 <span id="id1"></span><h2>RF layout<a class="headerlink" href="#rf-layout" title="Link to this heading">#</a></h2>
@@ -534,10 +546,8 @@ peak of the definition in its own evaluation, and the amplitude stated includes
 that change, so that the product of the amplitude and the listed <code class="docutils literal notranslate"><span class="pre">peak_hz</span></code> is the
 peak RF amplitude the instance plays.</p>
 <p>A layout is one TR: the instances one TR plays, and the TR as its <code class="docutils literal notranslate"><span class="pre">period</span></code>,
-over which a scanner averages their RF. Its size does not depend on the matrix.
-The shipped plugins state the first TR of the repetition they design, its shot
-repeated once per slice of the largest packet, and a balanced steady state the
-TR after its half-angle pulse. A definition is named by its number in the
+over which a scanner averages their RF. Its size does not depend on the matrix;
+the TR the shipped plugins state is in <a class="reference internal" href="design-calls.html"><span class="doc">Design call implementation</span></a>. A definition is named by its number in the
 sequence the evaluation builds, in the order of first play. The listing carries
 the definitions of the evaluation at the default protocol, and a layout names
 the pulses of the listing only where the protocol does not change which pulses
@@ -548,14 +558,12 @@ them without listing again: the listing’s evaluation places every band the
 plugin offers and its fat saturation, and the shipped plugins number the
 saturation pulses after the others, so one placed or removed changes no other
 number. The layout is always one TR of the main sequence, the last of the
-chain, which the console’s entries set. A prescan of the chain that repeats at
-its own TR, such as the calibration or the field pair of the EPI plugins, is
-costed by a scanner over its own repetition when the design is checked, never
-on the TR; a period of its own that the scanner may lengthen is stated in the
-<code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block (<a class="reference internal" href="#padding-block"><span class="std std-ref">TR padding</span></a>).</p>
-<p>The layout is an estimate for the prescription. An evaluation that states none
-states no estimate and is valid, and what the scanner checks before the scan is
-the stored design (<a class="reference internal" href="../../explanations/architecture.html"><span class="doc">Architecture</span></a>).</p>
+chain, which the console’s entries set. A prescan that repeats at its own TR
+is costed over its own repetition when the design is checked; a period of its
+own that the scanner may lengthen is stated in the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block
+(<a class="reference internal" href="#padding-block"><span class="std std-ref">TR padding</span></a>).</p>
+<p>The layout is optional; what the scanner checks before the scan is the stored
+design.</p>
 </section>
 <section id="grad-layout">
 <span id="gradient-layout"></span><h2>Gradient layout<a class="headerlink" href="#grad-layout" title="Link to this heading">#</a></h2>
@@ -567,7 +575,7 @@ the subsequence’s repetition of most gradient energy, how many copies of it on
 period plays, in how many alike groups, and the period.</p>
 <p>The repetition is chosen by the rule the scanner’s check of the stored design
 starts its second stretch at (<a class="reference internal" href="ir-cache.html#heaviest-repetition"><span class="std std-ref">Heaviest repetition</span></a>):
-<a class="reference internal" href="../../generated/pulserver.ir.heaviest_repetitions.html#pulserver.ir.heaviest_repetitions" title="pulserver.ir.heaviest_repetitions"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_repetitions()</span></code></a> segments the sequences an
+<code class="docutils literal notranslate"><span class="pre">heaviest_repetitions</span></code> segments the sequences an
 evaluation designed, writing no cache, and returns the corner points of that
 repetition along the logical axes, each block at its own duration. A period
 plays <code class="docutils literal notranslate"><span class="pre">groups</span></code> alike groups, each <code class="docutils literal notranslate"><span class="pre">copies</span></code> copies of it back to back and then
@@ -584,7 +592,7 @@ period is the design’s own, such as that of an EPI calibration’s shots or of
 its field pair, which nothing the console sets lengthens. Where a period does not fit, a scanner in server mode
 can lower the gradient amplitude the plugin is designed under,
 <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code>, which the next <code class="docutils literal notranslate"><span class="pre">validate</span></code> and <code class="docutils literal notranslate"><span class="pre">generate</span></code> carry
-(<a class="reference internal" href="../../user-guide/running.html#scanner-limits"><span class="std std-ref">Scanner limits</span></a>); every file records the amplitude it was designed
+(<a class="reference internal" href="../../user-guide/scanner-limits.html#scanner-limits"><span class="std std-ref">Scanner limits</span></a>); every file records the amplitude it was designed
 under as <code class="docutils literal notranslate"><span class="pre">DesignMaxGrad</span></code>. A repetition is stated as the evaluation designs
 it, under the limits of the call, so a layout validated under a lower
 <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code> states the weaker gradients.</p>
@@ -598,20 +606,20 @@ repetitions that print alike sent once.</p>
 <section id="keys-and-values">
 <h2>Keys and values<a class="headerlink" href="#keys-and-values" title="Link to this heading">#</a></h2>
 <p>The keys of a protocol are members of the key enums of
-<code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.protocol</span></code>, of which <a class="reference internal" href="../../generated/pulserver.protocol.ProtocolKey.html#pulserver.protocol.ProtocolKey" title="pulserver.protocol.ProtocolKey"><code class="xref py py-data docutils literal notranslate"><span class="pre">ProtocolKey</span></code></a> is
+<a class="reference internal" href="../../api/protocol.html"><span class="doc">pulserver.protocol</span></a>, of which <code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code> is
 the union. A key is a <code class="docutils literal notranslate"><span class="pre">str</span></code> that equals and hashes as its wire name, so a plain
 string indexes a mapping of keys, and a scanner sequence stores a plain string
 in <code class="docutils literal notranslate"><span class="pre">protocol</span></code> as the member it names. A <a class="reference internal" href="../../generated/pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a>
 maps each key to its value in the units of the sequence function’s argument: seconds for a
 time, the argument’s unit for a float, a member of the enum for a
-<a class="reference internal" href="../../generated/pulserver.design.ChoiceParam.html#pulserver.design.ChoiceParam" title="pulserver.design.ChoiceParam"><code class="xref py py-class docutils literal notranslate"><span class="pre">ChoiceParam</span></code></a>. The prescription entries bind no
+<a class="reference internal" href="../../generated/pulserver.design.Choice.html#pulserver.design.Choice" title="pulserver.design.Choice"><code class="xref py py-class docutils literal notranslate"><span class="pre">Choice</span></code></a>. The prescription entries bind no
 argument and keep the units of the wire.</p>
 <p>The wire carries the same protocol as integer microseconds, values in the
 entry’s UI unit and, for a choice, the index of the chosen option.
 <a class="reference internal" href="../../generated/pulserver.design.Protocol.from_wire.html#pulserver.design.Protocol.from_wire" title="pulserver.design.Protocol.from_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_wire()</span></code></a> and
 <a class="reference internal" href="../../generated/pulserver.design.Protocol.to_wire.html#pulserver.design.Protocol.to_wire" title="pulserver.design.Protocol.to_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_wire()</span></code></a> are the only conversions between
-the two, and the formatting and parsing functions of
-<code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.protocol</span></code> are the only conversions between keys and values and
+the two, and the functions of
+<a class="reference internal" href="../../api/host.html"><span class="doc">Wire blocks</span></a> are the only conversions between keys and values and
 the text of a block. A value block that names no option of a choice is refused
 when it is parsed, and a request that names none is invalid when it is given
 to <a class="reference internal" href="../../generated/pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> as a mapping.</p>
@@ -632,10 +640,10 @@ chosen option and the options:</p>
 </div>
 <p>A value block carries <code class="docutils literal notranslate"><span class="pre">name:</span> <span class="pre">value</span></code> lines only, a string list as the index of
 its chosen option.</p>
-<p>An option (<a class="reference internal" href="../../user-guide/scanner-sequences.html#plugin-options"><span class="std std-ref">Options</span></a>) is an integer user entry, the index of its
-choice. Its mode, <code class="docutils literal notranslate"><span class="pre">dropdown</span></code> with the indices as options (<code class="docutils literal notranslate"><span class="pre">0|1</span></code> for a flag),
-marks it as an option; an interpreter shows it as a number, like any user entry:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>user36_value: int|dropdown|0|0|1|1||0|1
+<p>An option (<a class="reference internal" href="../../generated/gallery/01-course/05_fse_evaluate.html#plugin-options"><span class="std std-ref">Options</span></a>) is a type-in integer user entry, the index of
+its choice, named by its description; an interpreter shows it like any user
+entry:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>user36_value: int|typein|0|0|1|1|
 user36_name: description|Navigator: 0 off, 1 on
 </pre></div>
 </div>
@@ -718,13 +726,13 @@ carry nine significant digits and the shapes’ values seven, a float32’s. A
 reader that allocates from the counts can read the block one token at a time:
 the corner stream it costs for a repetition is the shape’s corners repeated
 <code class="docutils literal notranslate"><span class="pre">copies</span></code> times, each copy <code class="docutils literal notranslate"><span class="pre">duration_us</span></code> after the last, then zero until
-<code class="docutils literal notranslate"><span class="pre">period_us</span> <span class="pre">/</span> <span class="pre">groups</span></code> (<a class="reference internal" href="../../generated/pulserver.protocol.GradLayoutRecord.corner_points.html#pulserver.protocol.GradLayoutRecord.corner_points" title="pulserver.protocol.GradLayoutRecord.corner_points"><code class="xref py py-meth docutils literal notranslate"><span class="pre">corner_points()</span></code></a>);
+<code class="docutils literal notranslate"><span class="pre">period_us</span> <span class="pre">/</span> <span class="pre">groups</span></code> (<code class="docutils literal notranslate"><span class="pre">GradLayoutRecord.corner_points</span></code>);
 the least TR is <code class="docutils literal notranslate"><span class="pre">groups</span></code> times the least group period that fits.</p>
 <p>The layout is a proxy made at the slew rate of the evaluation, and the
 stored design’s check has the final word. It states what the stored design
 plays where <code class="docutils literal notranslate"><span class="pre">generate</span></code> designs at that slew rate: where the evaluation states
 a representative sequence, validation lowers the slew rate for nerve
-stimulation as <code class="docutils literal notranslate"><span class="pre">generate</span></code> does (<a class="reference internal" href="../../user-guide/scanner-sequences.html#evaluating-a-protocol"><span class="std std-ref">Protocol evaluation</span></a>); where it
+stimulation as <code class="docutils literal notranslate"><span class="pre">generate</span></code> does (<a class="reference internal" href="../../generated/gallery/01-course/03_evaluate.html#evaluating-a-protocol"><span class="std std-ref">Protocol evaluation</span></a>); where it
 states none, as <code class="docutils literal notranslate"><span class="pre">epi3d</span></code>, a request is evaluated at the slew rate the last
 <code class="docutils literal notranslate"><span class="pre">generate</span></code> of the plugin lowered it to, and until then at the design limits,
 so a scan whose design <code class="docutils literal notranslate"><span class="pre">generate</span></code> lowers states the shots of a faster design
@@ -762,7 +770,7 @@ process and, under a warm server, for every call after the first that asks.</p>
 <p>A design may also state periods a scanner may lengthen without changing the
 TR: the repetition period of a prescan subsequence, such as the spin-echo
 field pair of an EPI chain, whose RF power is costed on its own span and not
-on the scan TR (<a class="reference internal" href="../../generated/pulserver.protocol.DesignPeriod.html#pulserver.protocol.DesignPeriod" title="pulserver.protocol.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a>). Each is one line
+on the scan TR (<code class="docutils literal notranslate"><span class="pre">DesignPeriod</span></code>). Each is one line
 after <code class="docutils literal notranslate"><span class="pre">tr_padding</span></code>:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[Padding]
 tr_padding: allowed
@@ -776,14 +784,14 @@ the period in µs as the protocol prescribes it, its shortest where it
 prescribes none, as a Minimum TR is the plugin’s own. A scanner that lengthens
 one sends the longer period back as the design limit <code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code>,
 scaling from the stated period; the plugin reads it with
-<a class="reference internal" href="../../generated/pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_period()</span></code></a>, the design records it as
+<code class="docutils literal notranslate"><span class="pre">design_period</span></code>, the design records it as
 <code class="docutils literal notranslate"><span class="pre">DesignPeriod&lt;Name&gt;</span></code> in s, and the evaluation states the same period and TR and
 a longer scan.</p>
 </section>
 <section id="display-block">
 <span id="display-figures"></span><h2>Display figures<a class="headerlink" href="#display-block" title="Link to this heading">#</a></h2>
 <p>An evaluation may state figures of its design that a console shows and the
-operator does not set (<a class="reference internal" href="../../generated/pulserver.protocol.Display.html#pulserver.protocol.Display" title="pulserver.protocol.Display"><code class="xref py py-class docutils literal notranslate"><span class="pre">Display</span></code></a>): the echo spacing
+operator does not set (<code class="docutils literal notranslate"><span class="pre">Display</span></code>): the echo spacing
 of an EPI or FSE train, the receive bandwidth across one pixel of the readout
 field of view, and the time one frame of a time series or cine takes. A valid
 <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply that states any ends with a <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block, one line per
@@ -815,20 +823,20 @@ would be too large by the oversampling factor.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="ir-cache.html"
+       href="layout.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">IR cache</p>
+        <p class="prev-next-title">Design store and interfaces</p>
       </div>
     </a>
     <a class="right-next"
-       href="reconstruction-proxy.html"
+       href="reconstruction-client.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Reconstruction proxy</p>
+        <p class="prev-next-title">Reconstruction client messages</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

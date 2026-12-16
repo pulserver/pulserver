@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -429,7 +441,7 @@
   <h1>Source code for pulserver.proxy._enrich</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""Enrichment of an MRD stream from the sequence that produced it.</span>
 
-<span class="sd">The chain's :class:`~pulserver.mrd.ReadoutTable` rows are mapped onto MRD</span>
+<span class="sd">The chain's ``ReadoutTable`` rows are mapped onto MRD</span>
 <span class="sd">counters, flags and encoding spaces, and acquisitions are matched to rows in</span>
 <span class="sd">stream order.</span>
 <span class="sd">"""</span>
@@ -499,8 +511,6 @@
 <span class="n">_STANDARD_LIMITS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"LIN"</span><span class="p">,</span> <span class="s2">"PAR"</span><span class="p">,</span> <span class="s2">"AVG"</span><span class="p">,</span> <span class="s2">"SLC"</span><span class="p">,</span> <span class="s2">"ECO"</span><span class="p">,</span> <span class="s2">"PHS"</span><span class="p">,</span> <span class="s2">"REP"</span><span class="p">,</span> <span class="s2">"SET"</span><span class="p">,</span> <span class="s2">"SEG"</span><span class="p">)</span>
 
 
-<div class="viewcode-block" id="TableSpace">
-<a class="viewcode-back" href="../../../generated/pulserver.proxy.TableSpace.html#pulserver.proxy.TableSpace">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">TableSpace</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""One encoding space of a :class:`SequenceTable`.</span>
@@ -559,8 +569,7 @@
     <span class="n">readout_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">partitions</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">ramp_sampled</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="n">bands</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span></div>
-
+    <span class="n">bands</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
 
 
 <div class="viewcode-block" id="SequenceTable">
@@ -570,60 +579,72 @@
 <span class="w">    </span><span class="sd">"""The readouts of a sequence chain as MRD describes them, in play order.</span>
 
 <span class="sd">    k-space is not tabulated: :meth:`readout_k` integrates a readout's when</span>
-<span class="sd">    asked, through the :class:`~pulserver.mrd.ReadoutTable` of its chain file.</span>
+<span class="sd">    asked, through the ``ReadoutTable`` of its chain file. A counter no file of</span>
+<span class="sd">    the chain writes is absent from ``counters`` and 0 on every readout.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
-<span class="sd">    counters : dict of str to ndarray</span>
-<span class="sd">        Every label of ``MRD_COUNTERS`` some file of the chain writes, one</span>
-<span class="sd">        ``int32`` value per readout, 0 in a file that never writes it. A</span>
-<span class="sd">        counter no file writes is absent, and 0 on every readout.</span>
+<span class="sd">    counters : dict[str, ndarray]</span>
+<span class="sd">        Every label of ``MRD_COUNTERS`` some file writes, one ``int32`` per</span>
+<span class="sd">        readout, 0 in a file that never writes it.</span>
 <span class="sd">    flags : ndarray</span>
-<span class="sd">        ``uint64`` ISMRMRD flag masks: the non-boundary flags the sequence</span>
-<span class="sd">        sets, first/last flags of every counter the sequence writes, and</span>
-<span class="sd">        ``LAST_IN_MEASUREMENT`` on the final readout of the chain. A boundary</span>
-<span class="sd">        is read within its encoding space and the other image-selecting</span>
-<span class="sd">        counters, so a slice closes once per echo.</span>
+<span class="sd">        ``uint64`` ISMRMRD flag masks: the sequence's non-boundary flags,</span>
+<span class="sd">        first/last flags of each counter, ``LAST_IN_MEASUREMENT`` on the last.</span>
 <span class="sd">    center_sample, num_samples : ndarray</span>
-<span class="sd">        As :class:`~pulserver.mrd.ReadoutTable` states them, over the chain.</span>
+<span class="sd">        As ``ReadoutTable`` states them, over the chain.</span>
 <span class="sd">    trajectory_dimensions : ndarray</span>
-<span class="sd">        ``int8`` axes of k a readout carries as its trajectory: every axis its</span>
-<span class="sd">        encoding space varies along, up to the last, including those constant</span>
-<span class="sd">        across the readout; 0 for a readout whose k does not move and for</span>
-<span class="sd">        every readout of a Cartesian space not :attr:`TableSpace.ramp_sampled`.</span>
+<span class="sd">        ``int8`` axes of k a readout carries as trajectory; 0 where k does</span>
+<span class="sd">        not move and in a Cartesian space not ``TableSpace.ramp_sampled``.</span>
 <span class="sd">    sample_time_us : ndarray</span>
 <span class="sd">        ``float32`` dwell, in µs.</span>
 <span class="sd">    encoding_space : ndarray</span>
 <span class="sd">        ``int32`` index into :attr:`spaces`.</span>
 <span class="sd">    slice_offset_m : ndarray</span>
-<span class="sd">        ``float64`` centre of each readout's slice along the logical slice</span>
-<span class="sd">        axis from the field-of-view centre, in m: the ``SlicePositions`` entry</span>
-<span class="sd">        its ``SLC`` indexes, in a file whose readouts are slices of a stack</span>
-<span class="sd">        (:class:`TableSpace`), and 0 elsewhere.</span>
+<span class="sd">        ``float64`` slice centre along the logical slice axis from the</span>
+<span class="sd">        field-of-view centre, in m (``SlicePositions``); 0 outside a stack.</span>
 <span class="sd">    spaces : tuple of TableSpace</span>
 <span class="sd">        Numbered in chain order: each subsequence's primary space, then its</span>
-<span class="sd">        navigator space when it has ``NAV`` readouts.</span>
-<span class="sd">    sequence_parameters : dict of str to list of float</span>
-<span class="sd">        From the :class:`~pulserver.mrd.SequenceDefinitions` of the main</span>
-<span class="sd">        sequence, the last of the chain, so that a prescan, such as the</span>
-<span class="sd">        gradient-echo calibration ahead of an accelerated EPI, does not</span>
-<span class="sd">        annotate the images: the ``TR`` and ``TI`` minima and every distinct</span>
-<span class="sd">        ``TE`` in ascending order, in ms, and every distinct ``FlipAngle`` in</span>
-<span class="sd">        ascending order, in degrees. A parameter the main sequence neither</span>
-<span class="sd">        defines nor measures is taken over the whole chain; keys no file</span>
-<span class="sd">        defines or measures are absent.</span>
+<span class="sd">        navigator space when it has ``NAV`` readouts; a noise prescan has none.</span>
+<span class="sd">    sequence_parameters : dict[str, list[float]]</span>
+<span class="sd">        ``TR`` and ``TI`` minima and every distinct ``TE`` ascending, in ms,</span>
+<span class="sd">        and every distinct ``FlipAngle`` ascending, in degrees.</span>
 <span class="sd">    fov_offset_m : tuple of float</span>
-<span class="sd">        The field-of-view shift the scanner plays the chain at, in m, along</span>
-<span class="sd">        the axes the design's blocks are rotated onto, as</span>
-<span class="sd">        :func:`pulserver.ir.prescribe` takes it.</span>
+<span class="sd">        Field-of-view shift the chain is played at, in m, as ``prescribe``</span>
+<span class="sd">        takes it.</span>
 <span class="sd">    diffusion : tuple of ndarray or None</span>
-<span class="sd">        ``(b, g)`` read from the table file the first file of the chain to</span>
-<span class="sd">        name one names (:func:`pypulseqpp.io.get_diffusion_table`); None when</span>
-<span class="sd">        no file names one or the table cannot be read.</span>
-<span class="sd">    recon_parameters : dict of str to str</span>
-<span class="sd">        The definitions the chain's files list in ``ReconParameters``</span>
-<span class="sd">        (:func:`pulserver.design.recon_parameters`), by name, their values as</span>
-<span class="sd">        written; a later file's value replaces an earlier one's.</span>
+<span class="sd">        ``(b, g)`` from the first chain file's diffusion table</span>
+<span class="sd">        (:func:`pypulseqpp.io.get_diffusion_table`); None if none or unreadable.</span>
+<span class="sd">    recon_parameters : dict[str, str]</span>
+<span class="sd">        ``ReconParameters`` definitions as written</span>
+<span class="sd">        (:func:`pulserver.design.set_recon_parameters`); a later file wins.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - ``flags`` boundaries are read within the readout's encoding space and the</span>
+<span class="sd">      other image-selecting counters, so a slice closes once per echo.</span>
+<span class="sd">    - ``trajectory_dimensions`` counts every axis the encoding space varies along,</span>
+<span class="sd">      up to the last, including those constant across the readout.</span>
+<span class="sd">    - ``sequence_parameters`` come from the main sequence, the last of the chain,</span>
+<span class="sd">      so that a prescan, such as the gradient-echo calibration ahead of an</span>
+<span class="sd">      accelerated EPI, does not annotate the images; a parameter the main sequence</span>
+<span class="sd">      neither defines nor measures is taken over the whole chain, and keys no file</span>
+<span class="sd">      defines or measures are absent.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.proxy import SequenceTable</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; table = SequenceTable.read(path)</span>
+<span class="sd">    &gt;&gt;&gt; len(table), table.spaces[0].matrix</span>
+<span class="sd">    (8, (32, 8, 1))</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
 
     <span class="n">counters</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span>
@@ -651,6 +672,31 @@
 <span class="w">        </span><span class="sd">"""Return the k-space position of each sample of one readout, in 1/m.</span>
 
 <span class="sd">        ``(3, num_samples)``, absolute, with block rotations applied.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        index : int</span>
+<span class="sd">            Readout, in play order.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        numpy.ndarray</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">        &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.proxy import SequenceTable</span>
+<span class="sd">        &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">        &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">        &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">        &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">        &gt;&gt;&gt; table = SequenceTable.read(path)</span>
+<span class="sd">        &gt;&gt;&gt; table.readout_k(0).shape</span>
+<span class="sd">        (3, 64)</span>
+<span class="sd">        &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">        """</span>
         <span class="n">last</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_last_k</span>
         <span class="k">if</span> <span class="n">last</span> <span class="ow">and</span> <span class="n">last</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">index</span><span class="p">:</span>
@@ -714,10 +760,39 @@
 <span class="sd">        ``n``-voxel axis. The grid is centred instead, its voxel centres</span>
 <span class="sd">        symmetric about the field-of-view centre, which puts voxel ``n // 2``</span>
 <span class="sd">        half a voxel past it along each axis of even ``n``: ``FOV / (2 n)``,</span>
-<span class="sd">        and 0 along an axis of odd ``n`` or one voxel. A navigator space that</span>
-<span class="sd">        states no matrix size or field of view is on the grid of its file's</span>
-<span class="sd">        imaging space, so its readouts carry the phase of the readouts they</span>
-<span class="sd">        navigate; any other such space is at zero.</span>
+<span class="sd">        and 0 along an axis of odd ``n`` or one voxel.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        index : int</span>
+<span class="sd">            Readout, in play order.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        numpy.ndarray</span>
+<span class="sd">            ``(3,)`` offset along the logical readout, phase and slice axes.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        - A navigator space that states no matrix size or field of view is on the grid</span>
+<span class="sd">          of its file's imaging space, so its readouts carry the phase of the readouts</span>
+<span class="sd">          they navigate; any other such space is at zero.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">        &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.proxy import SequenceTable</span>
+<span class="sd">        &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">        &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">        &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">        &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">        &gt;&gt;&gt; table = SequenceTable.read(path)</span>
+<span class="sd">        &gt;&gt;&gt; table.grid_offset_m(0).shape</span>
+<span class="sd">        (3,)</span>
+<span class="sd">        &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_grid_offsets</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">encoding_space</span><span class="p">[</span><span class="n">index</span><span class="p">])]</span></div>
 
@@ -746,13 +821,47 @@
 <span class="sd">        What the shift :attr:`fov_offset_m` the cache was converted at adds</span>
 <span class="sd">        beyond the frequency and phase offsets the scanner plays: the</span>
 <span class="sd">        curvature about the line through the middle of the sampling window,</span>
-<span class="sd">        computed from this table's k-space. ``fov_offset_m``, in m along the</span>
-<span class="sd">        logical axes, is the position the object is at when it differs from</span>
-<span class="sd">        that shift: the difference is applied in full, as</span>
-<span class="sd">        ``2 pi (fov_offset_m - self.fov_offset_m) . k``. A phase modulation</span>
-<span class="sd">        the sequence file stores is not applied: Pulseq carries a shift</span>
-<span class="sd">        computed at design time there, and the shift applied is the</span>
-<span class="sd">        converted one. None when nothing is applied.</span>
+<span class="sd">        computed from this table's k-space. None when nothing is applied.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        index : int</span>
+<span class="sd">            Readout, in play order.</span>
+<span class="sd">        fov_offset_m : array_like, default=None</span>
+<span class="sd">            Position of the object along the logical readout, phase and slice</span>
+<span class="sd">            axes, in m; the converted shift when None.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        numpy.ndarray or None</span>
+<span class="sd">            One phase per sample, in rad.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        - ``fov_offset_m``, in m along the logical axes, is the position the object is</span>
+<span class="sd">          at when it differs from the converted shift: the difference is applied in</span>
+<span class="sd">          full, as ``2 pi (fov_offset_m - self.fov_offset_m) . k``.</span>
+<span class="sd">        - A phase modulation the sequence file stores is not applied: Pulseq carries a</span>
+<span class="sd">          shift computed at design time there, and the shift applied is the converted</span>
+<span class="sd">          one.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">        &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.proxy import SequenceTable</span>
+<span class="sd">        &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">        &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">        &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">        &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">        &gt;&gt;&gt; table = SequenceTable.read(path)</span>
+<span class="sd">        &gt;&gt;&gt; table.readout_phase_modulation(0) is None</span>
+<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; table.readout_phase_modulation(0, (0.0, 0.0, 0.01)).shape</span>
+<span class="sd">        (64,)</span>
+<span class="sd">        &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">        """</span>
         <span class="n">converted</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fov_offset_m</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="n">moved</span> <span class="o">=</span> <span class="p">(</span>
@@ -775,12 +884,40 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SequenceTable</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Tabulate the ``NextSequence`` chain starting at a sequence file.</span>
 
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        path : Path | str</span>
+<span class="sd">            The first file of the chain.</span>
+<span class="sd">        fov_offset_m : tuple of float, default=(0.0, 0.0, 0.0)</span>
+<span class="sd">            Field-of-view shift the chain was converted at, in m, recorded as</span>
+<span class="sd">            :attr:`fov_offset_m`.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        SequenceTable</span>
+
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        FileNotFoundError</span>
 <span class="sd">            If a file of the chain does not exist.</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            If the chain names a file it has already played.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">        &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.proxy import SequenceTable</span>
+<span class="sd">        &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">        &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">        &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">        &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">        &gt;&gt;&gt; table = SequenceTable.read(path)</span>
+<span class="sd">        &gt;&gt;&gt; table.sequence_parameters["TE"]</span>
+<span class="sd">        [8.0]</span>
+<span class="sd">        &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">        """</span>
         <span class="n">parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">files</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ReadoutTable</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
@@ -819,8 +956,12 @@
         <span class="n">encoding_space</span> <span class="o">=</span> <span class="n">joined</span><span class="p">(</span><span class="s2">"encoding_space"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
         <span class="n">moving</span> <span class="o">=</span> <span class="n">joined</span><span class="p">(</span><span class="s2">"trajectory_dimensions"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">)</span>
         <span class="n">widest</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">spaces</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">)</span>
-        <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">widest</span><span class="p">,</span> <span class="n">encoding_space</span><span class="p">,</span> <span class="n">moving</span><span class="p">)</span>
-        <span class="n">widest</span><span class="p">[[</span><span class="ow">not</span> <span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">trajectory</span> <span class="ow">or</span> <span class="n">space</span><span class="o">.</span><span class="n">ramp_sampled</span><span class="p">)</span> <span class="k">for</span> <span class="n">space</span> <span class="ow">in</span> <span class="n">spaces</span><span class="p">]]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="n">spaces</span><span class="p">:</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">widest</span><span class="p">,</span> <span class="n">encoding_space</span><span class="p">,</span> <span class="n">moving</span><span class="p">)</span>
+            <span class="n">widest</span><span class="p">[</span>
+                <span class="p">[</span><span class="ow">not</span> <span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">trajectory</span> <span class="ow">or</span> <span class="n">space</span><span class="o">.</span><span class="n">ramp_sampled</span><span class="p">)</span> <span class="k">for</span> <span class="n">space</span> <span class="ow">in</span> <span class="n">spaces</span><span class="p">]</span>
+            <span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">moving</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">moving</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">widest</span><span class="p">[</span><span class="n">encoding_space</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span>
 
         <span class="c1"># The main sequence's, where it states them, else the whole chain's.</span>
         <span class="n">tr</span><span class="p">,</span> <span class="n">te</span><span class="p">,</span> <span class="n">ti</span><span class="p">,</span> <span class="n">flip</span> <span class="o">=</span> <span class="p">(</span>
@@ -855,7 +996,7 @@
             <span class="p">},</span>
             <span class="n">flags</span><span class="o">=</span><span class="n">flags</span><span class="p">,</span>
             <span class="n">center_sample</span><span class="o">=</span><span class="n">joined</span><span class="p">(</span><span class="s2">"center_sample"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
-            <span class="n">trajectory_dimensions</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">moving</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">widest</span><span class="p">[</span><span class="n">encoding_space</span><span class="p">],</span> <span class="mi">0</span><span class="p">),</span>
+            <span class="n">trajectory_dimensions</span><span class="o">=</span><span class="n">moving</span><span class="p">,</span>
             <span class="n">sample_time_us</span><span class="o">=</span><span class="n">joined</span><span class="p">(</span><span class="s2">"sample_time_us"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span>
             <span class="n">encoding_space</span><span class="o">=</span><span class="n">encoding_space</span><span class="p">,</span>
             <span class="n">num_samples</span><span class="o">=</span><span class="n">joined</span><span class="p">(</span><span class="s2">"num_samples"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
@@ -1010,21 +1151,65 @@
 <span class="w">    </span><span class="sd">"""Write the table's encoding spaces and sequence parameters into an MRD header, in place.</span>
 
 <span class="sd">    For every space, sets ``reconSpace`` from the sequence's matrix and field</span>
-<span class="sd">    of view when defined, and ``encodedSpace`` from them with the readout of a</span>
-<span class="sd">    Cartesian space widened to the samples of its full echo</span>
-<span class="sd">    (:attr:`TableSpace.readout_samples`) and its partitions to those its</span>
-<span class="sd">    readouts encode where they exceed the matrix (:attr:`TableSpace.partitions`),</span>
-<span class="sd">    the field of view along each growing in proportion, so that the ratio of</span>
-<span class="sd">    the encoded to the reconstructed field of view is the oversampling. ``encodingLimits`` are the extremes of</span>
-<span class="sd">    the counters of its readouts, with the centre the sequence defines for</span>
-<span class="sd">    ``kspace_encoding_step_1`` and ``_2`` and the middle of the range for the</span>
-<span class="sd">    others, and ``trajectory`` is ``OTHER`` or ``CARTESIAN``. Other fields of</span>
-<span class="sd">    an existing encoding are kept; missing encodings are appended. Sequence</span>
-<span class="sd">    parameters the table holds replace the header's, and its diffusion table</span>
-<span class="sd">    becomes the ``diffusion_table`` user parameter string, one ``x y z b`` row</span>
-<span class="sd">    per volume (:func:`pulserver.mrd.diffusion_table`). Each recon parameter</span>
-<span class="sd">    of the table becomes a user parameter string of its name, and</span>
-<span class="sd">    :func:`acceleration_per_solve` the ``ACCELERATION_PER_SOLVE`` one.</span>
+<span class="sd">    of view when defined, and ``encodedSpace``, ``encodingLimits`` and</span>
+<span class="sd">    ``trajectory`` (``OTHER`` or ``CARTESIAN``). Other fields of an existing</span>
+<span class="sd">    encoding are kept; missing encodings are appended. Sequence parameters the</span>
+<span class="sd">    table holds replace the header's.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    header : ismrmrd.xsd.ismrmrdHeader</span>
+<span class="sd">        Parsed MRD header; modified in place.</span>
+<span class="sd">    table : SequenceTable</span>
+<span class="sd">        Readouts of the chain the series was played from.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - ``encodedSpace`` is set from the matrix and field of view with the readout</span>
+<span class="sd">      of a Cartesian space widened to the samples of its full echo</span>
+<span class="sd">      (``TableSpace.readout_samples``) and its partitions to those its readouts</span>
+<span class="sd">      encode where they exceed the matrix (``TableSpace.partitions``), the field</span>
+<span class="sd">      of view along each growing in proportion, so that the ratio of the encoded</span>
+<span class="sd">      to the reconstructed field of view is the oversampling.</span>
+<span class="sd">    - ``encodingLimits`` are the extremes of the counters of its readouts, with</span>
+<span class="sd">      the centre the sequence defines for ``kspace_encoding_step_1`` and</span>
+<span class="sd">      ``kspace_encoding_step_2`` and the middle of the range for the others.</span>
+<span class="sd">    - The diffusion table becomes the ``diffusion_table`` user parameter string,</span>
+<span class="sd">      one ``x y z b`` row per volume (:func:`pulserver.mrd.diffusion_table`). Each</span>
+<span class="sd">      recon parameter of the table becomes a user parameter string of its name,</span>
+<span class="sd">      and ``acceleration_per_solve`` the ``ACCELERATION_PER_SOLVE`` one.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.proxy import SequenceTable</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; table = SequenceTable.read(path)</span>
+<span class="sd">    &gt;&gt;&gt; import ismrmrd.xsd</span>
+<span class="sd">    &gt;&gt;&gt; space = (</span>
+<span class="sd">    ...     "&lt;matrixSize&gt;&lt;x&gt;1&lt;/x&gt;&lt;y&gt;1&lt;/y&gt;&lt;z&gt;1&lt;/z&gt;&lt;/matrixSize&gt;"</span>
+<span class="sd">    ...     "&lt;fieldOfView_mm&gt;&lt;x&gt;1&lt;/x&gt;&lt;y&gt;1&lt;/y&gt;&lt;z&gt;1&lt;/z&gt;&lt;/fieldOfView_mm&gt;"</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; document = (</span>
+<span class="sd">    ...     '&lt;ismrmrdHeader xmlns="http://www.ismrm.org/ISMRMRD"&gt;'</span>
+<span class="sd">    ...     "&lt;experimentalConditions&gt;&lt;H1resonanceFrequency_Hz&gt;123200000"</span>
+<span class="sd">    ...     "&lt;/H1resonanceFrequency_Hz&gt;&lt;/experimentalConditions&gt;"</span>
+<span class="sd">    ...     f"&lt;encoding&gt;&lt;encodedSpace&gt;{space}&lt;/encodedSpace&gt;"</span>
+<span class="sd">    ...     f"&lt;reconSpace&gt;{space}&lt;/reconSpace&gt;&lt;encodingLimits/&gt;"</span>
+<span class="sd">    ...     "&lt;trajectory&gt;cartesian&lt;/trajectory&gt;&lt;/encoding&gt;&lt;/ismrmrdHeader&gt;"</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; header = ismrmrd.xsd.CreateFromDocument(document)</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.proxy import enrich_header</span>
+<span class="sd">    &gt;&gt;&gt; enrich_header(header, table)</span>
+<span class="sd">    &gt;&gt;&gt; header.encoding[0].encodedSpace.matrixSize.y</span>
+<span class="sd">    8</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
     <span class="n">_set_user_string</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">ENRICHED</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">)</span>
     <span class="n">_set_user_string</span><span class="p">(</span>
@@ -1133,29 +1318,64 @@
 <span class="sd">    ``encoding_space_ref``, and ``center_sample`` unless k does not move</span>
 <span class="sd">    across the readout, in which case the received value stays. A readout</span>
 <span class="sd">    whose k moves gets it as ``traj``, trailing constant axes dropped, unless</span>
-<span class="sd">    it is a Cartesian readout sampled on its flat top alone. The received</span>
-<span class="sd">    ``position``, the field-of-view centre, is moved along ``slice_dir`` to</span>
-<span class="sd">    the centre of the readout's slice (:attr:`SequenceTable.slice_offset_m`),</span>
-<span class="sd">    and along each axis to the centre of the voxel an FFT reconstructs there,</span>
-<span class="sd">    :meth:`SequenceTable.grid_offset_m`, so that the reconstruction grid is</span>
-<span class="sd">    centred on the field of view.</span>
+<span class="sd">    it is a Cartesian readout sampled on its flat top alone. A readout shorter</span>
+<span class="sd">    than the scanner's frame, the longest readout of the scan, arrives padded</span>
+<span class="sd">    to it with its own samples first: it is cut to the row's count.</span>
 
-<span class="sd">    The samples are left as received, except where</span>
-<span class="sd">    :meth:`SequenceTable.readout_phase_modulation` gives a phase, with the</span>
-<span class="sd">    object at ``fov_offset_m`` when given, moved by the grid offset. That is</span>
-<span class="sd">    the part of a shifted field of view a receiver cannot apply itself: under a</span>
-<span class="sd">    gradient that holds one value, a shift is a phase and a frequency offset,</span>
-<span class="sd">    but under one that does not, the phase curves over the readout and is</span>
-<span class="sd">    applied here; and the half voxel that centres the grid.</span>
-
-<span class="sd">    A readout shorter than the scanner's frame arrives padded to the frame,</span>
-<span class="sd">    the longest readout of the scan, its own samples first: it is cut to the</span>
-<span class="sd">    row's count.</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    acquisition : ismrmrd.Acquisition</span>
+<span class="sd">        A received readout; modified in place.</span>
+<span class="sd">    table : SequenceTable</span>
+<span class="sd">        Readouts of the chain the series was played from.</span>
+<span class="sd">    index : int</span>
+<span class="sd">        Row of ``table`` the acquisition is, in play order.</span>
+<span class="sd">    fov_offset_m : array_like, default=None</span>
+<span class="sd">        Position of the object along the logical readout, phase and slice</span>
+<span class="sd">        axes, in m, as for :meth:`SequenceTable.readout_phase_modulation`.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the acquisition has fewer samples than the row.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The received ``position``, the field-of-view centre, is moved along</span>
+<span class="sd">      ``slice_dir`` to the centre of the readout's slice</span>
+<span class="sd">      (:attr:`SequenceTable.slice_offset_m`), and along each axis to the centre of</span>
+<span class="sd">      the voxel an FFT reconstructs there, :meth:`SequenceTable.grid_offset_m`, so</span>
+<span class="sd">      that the reconstruction grid is centred on the field of view.</span>
+<span class="sd">    - The samples are left as received, except where</span>
+<span class="sd">      :meth:`SequenceTable.readout_phase_modulation` gives a phase, with the</span>
+<span class="sd">      object at ``fov_offset_m`` when given, moved by the grid offset. That is the</span>
+<span class="sd">      part of a shifted field of view a receiver cannot apply itself: under a</span>
+<span class="sd">      gradient that holds one value, a shift is a phase and a frequency offset,</span>
+<span class="sd">      but under one that does not, the phase curves over the readout and is</span>
+<span class="sd">      applied here; and the half voxel that centres the grid.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.proxy import SequenceTable</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; table = SequenceTable.read(path)</span>
+<span class="sd">    &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.proxy import enrich_acquisition</span>
+<span class="sd">    &gt;&gt;&gt; acquisition = ismrmrd.Acquisition.from_array(</span>
+<span class="sd">    ...     np.ones((2, int(table.num_samples[0])), np.complex64)</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; enrich_acquisition(acquisition, table, 0)</span>
+<span class="sd">    &gt;&gt;&gt; acquisition.sample_time_us, acquisition.center_sample</span>
+<span class="sd">    (10.0, 32)</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
     <span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">num_samples</span><span class="p">[</span><span class="n">index</span><span class="p">])</span>
     <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition</span><span class="o">.</span><span class="n">number_of_samples</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">count</span><span class="p">:</span>
@@ -1275,7 +1495,10 @@
     <span class="n">subsequence</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
     <span class="n">first_space</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="n">TableSpace</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""Rows and encoding spaces of one subsequence, spaces numbered from ``first_space``."""</span>
+<span class="w">    </span><span class="sd">"""Rows and encoding spaces of one subsequence, spaces numbered from ``first_space``.</span>
+
+<span class="sd">    A subsequence whose every readout is a noise measurement has no space.</span>
+<span class="sd">    """</span>
     <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">readouts</span><span class="p">)</span>
     <span class="n">labels</span> <span class="o">=</span> <span class="n">readouts</span><span class="o">.</span><span class="n">labels</span>
     <span class="n">counters</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">labels</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">MRD_COUNTERS</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">labels</span><span class="p">}</span>
@@ -1288,6 +1511,21 @@
     <span class="n">reverse</span> <span class="o">=</span> <span class="p">(</span><span class="n">flags</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">uint64</span><span class="p">(</span><span class="n">_F</span><span class="o">.</span><span class="n">IS_REVERSE</span><span class="o">.</span><span class="n">value</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">0</span>
     <span class="n">local_space</span> <span class="o">=</span> <span class="n">navigator</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
     <span class="n">_mark_boundaries</span><span class="p">(</span><span class="n">flags</span><span class="p">,</span> <span class="n">counters</span><span class="p">,</span> <span class="n">local_space</span><span class="p">,</span> <span class="nb">set</span><span class="p">(</span><span class="n">labels</span><span class="p">))</span>
+    <span class="n">noise</span> <span class="o">=</span> <span class="p">(</span><span class="n">flags</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">uint64</span><span class="p">(</span><span class="n">_F</span><span class="o">.</span><span class="n">IS_NOISE_MEASUREMENT</span><span class="o">.</span><span class="n">value</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">count</span> <span class="ow">and</span> <span class="n">noise</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+        <span class="c1"># A noise prescan encodes nothing: its readouts refer to space 0, as</span>
+        <span class="c1"># ISMRMRD noise acquisitions do, and it adds no encoding space.</span>
+        <span class="n">part</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"counters"</span><span class="p">:</span> <span class="n">counters</span><span class="p">,</span>
+            <span class="s2">"flags"</span><span class="p">:</span> <span class="n">flags</span><span class="p">,</span>
+            <span class="s2">"center_sample"</span><span class="p">:</span> <span class="n">readouts</span><span class="o">.</span><span class="n">center_sample</span><span class="p">,</span>
+            <span class="s2">"trajectory_dimensions"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">),</span>
+            <span class="s2">"sample_time_us"</span><span class="p">:</span> <span class="mf">1e6</span> <span class="o">*</span> <span class="n">readouts</span><span class="o">.</span><span class="n">dwell</span><span class="p">,</span>
+            <span class="s2">"encoding_space"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
+            <span class="s2">"num_samples"</span><span class="p">:</span> <span class="n">readouts</span><span class="o">.</span><span class="n">num_samples</span><span class="p">,</span>
+            <span class="s2">"slice_offset_m"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">count</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="k">return</span> <span class="n">part</span><span class="p">,</span> <span class="p">[]</span>
 
     <span class="n">stack</span> <span class="o">=</span> <span class="n">_is_slice_stack</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">definitions</span><span class="p">)</span>
     <span class="n">bands</span> <span class="o">=</span> <span class="n">_multiband_stack</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">definitions</span><span class="p">)</span>
@@ -1356,7 +1594,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_encoded_partitions</span><span class="p">(</span>
     <span class="n">partitions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">members</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">centre</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return :attr:`TableSpace.partitions` of the readouts ``members``."""</span>
+<span class="w">    </span><span class="sd">"""Return ``TableSpace.partitions`` of the readouts ``members``."""</span>
     <span class="k">if</span> <span class="n">partitions</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">centre</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="n">written</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">partitions</span><span class="p">)[</span><span class="n">members</span><span class="p">]</span>
@@ -1569,7 +1807,7 @@
 
 <span class="sd">    With ``widened``, a defined matrix has as many samples along the readout as</span>
 <span class="sd">    the space's full echo, and as many partitions as its readouts encode where</span>
-<span class="sd">    those are more than it states (:attr:`TableSpace.partitions`); a defined</span>
+<span class="sd">    those are more than it states (``TableSpace.partitions``); a defined</span>
 <span class="sd">    field of view grows along each axis in the same proportion.</span>
 <span class="sd">    """</span>
     <span class="n">grown</span> <span class="o">=</span> <span class="mf">1.0</span>

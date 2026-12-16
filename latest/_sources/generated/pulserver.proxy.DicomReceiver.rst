@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.proxy.DicomReceiver
+   :add-heading: Gallery examples using ``DicomReceiver``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -16,6 +25,8 @@
 
    ~DicomReceiver.show
    ~DicomReceiver.store
+
+
 
 
 

@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -66,6 +66,8 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="CompressChannels.release" href="pulserver.recon.CompressChannels.release.html" />
+    <link rel="prev" title="ZeroFillAsymmetricEcho.startup" href="pulserver.recon.ZeroFillAsymmetricEcho.startup.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -194,43 +196,45 @@
                 </a>
             </li>
         </ul>
-        <ul class="nav bd-sidenav">
+        <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -238,38 +242,48 @@
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../api/index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3 current active"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -489,6 +503,9 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.CompressChannels"><code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-compresschannels">Gallery examples using <code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code></a><ul class="nav section-nav flex-column">
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -509,68 +526,11 @@
 <p>Project the receive channels of each readout onto <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> virtual channels as it arrives.</p>
 <p>The calibration readouts (<code class="docutils literal notranslate"><span class="pre">REF</span></code> or <code class="docutils literal notranslate"><span class="pre">IMA</span></code>) that lead a scan are held
 until the first readout that is not one, and, where the header’s encoding
-limits state several slices, until every slice has given calibration
-readouts, as a stack of single-shot trains each carrying its own does: a
-basis from one slice of a stack leaves out the sensitivities of a
-close-fitting array at the others. The basis is the eigenvectors of
-the channel covariance of every sample of the held readouts of the first
-contrast, of all of them where none is of the first contrast
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.cc()</span></code>), of which the <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> with the largest
-eigenvalues are kept. It is stored in <code class="docutils literal notranslate"><span class="pre">context.coil_compression</span></code>, so the
-maps <a class="reference internal" href="pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> estimates record it. The held
-readouts are then given on, projected, ahead of that readout, and every
-later readout is projected as it arrives, so a buffer holds
-<code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> channels. Readouts held when the stream ends are given on
-by <a class="reference internal" href="pulserver.recon.CompressChannels.release.html#pulserver.recon.CompressChannels.release" title="pulserver.recon.CompressChannels.release"><code class="xref py py-meth docutils literal notranslate"><span class="pre">release()</span></code></a>.</p>
-<p>Navigator and odd/even phase-reference readouts are held, projected and
-given on with the readouts around them, so every readout of a buffer or a
-phase fit has the same channels; they give no basis. A Cartesian stream
-whose first readout of neither kind is not a calibration readout holds
-its readouts until every slice its header’s encoding limits state has
-read the k-space centre line of their encoding space, the header’s
-<code class="docutils literal notranslate"><span class="pre">center</span></code>, and they give the basis. A stream of an encoding
-space the header does not state as Cartesian that opens without
-calibration holds its first <code class="docutils literal notranslate"><span class="pre">leading</span></code> readouts of neither kind, as a
-non-Cartesian scan whose every readout crosses the k-space centre does,
-and they give the basis; with <code class="docutils literal notranslate"><span class="pre">leading</span></code> 0 it passes unchanged. A stream
-whose readouts have no more than <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> channels passes unchanged,
-as do noise readouts. Place the gadget after
-<a class="reference internal" href="pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>, so the basis is that of whitened channels, and before
-any gadget that changes the header of a readout: a held readout is given
-on with its acquisition as this gadget received it.</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">geometric</span></code>, the basis is one per position along the readout in
-image space, estimated from the held calibration readouts on their
-readout grid, neighbouring bases rotated onto each other so each virtual
-channel’s sensitivity stays smooth along the readout (Zhang et al., Magn
-Reson Med 2013, doi:10.1002/mrm.24267), and each readout is projected
-position by position. A
-readout is taken onto its grid by <code class="docutils literal notranslate"><span class="pre">grid(acquisition,</span> <span class="pre">samples)</span></code>, which
-returns <code class="docutils literal notranslate"><span class="pre">(matrix,</span> <span class="pre">reverse[,</span> <span class="pre">on_grid])</span></code> with <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">&#64;</span> <span class="pre">matrix</span></code> the
-readout on the grid, run backwards where <code class="docutils literal notranslate"><span class="pre">reverse</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> for a
-readout sampled on its grid; the projected readout is returned on its own
-samples, so the resampling that follows takes it onto the grid unchanged,
-or with <code class="docutils literal notranslate"><span class="pre">on_grid</span></code> on the grid itself, marked so that the resampling
-passes it on. Without
-<code class="docutils literal notranslate"><span class="pre">grid</span></code> every readout is taken as sampled on its grid. A readout whose
-grid is of another length than the basis’s, as that of a field pair
-sampled on its own matrix, is projected by the basis resampled onto its
-grid by physical position (<code class="xref py py-func docutils literal notranslate"><span class="pre">geometric_basis_on()</span></code>), the two grids’
-<code class="docutils literal notranslate"><span class="pre">(columns,</span> <span class="pre">fov)</span></code> given by <code class="docutils literal notranslate"><span class="pre">geometry(space)</span></code> for their encoding
-spaces; without <code class="docutils literal notranslate"><span class="pre">geometry</span></code> it cannot be projected.</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">batch</span></code> above 1, readouts after the basis are held and given on
-projected together, in the order they arrived, by one product on the
-reconstruction’s device (<code class="docutils literal notranslate"><span class="pre">context.device</span></code>, the host where <code class="docutils literal notranslate"><span class="pre">None</span></code>;
-<code class="xref py py-func docutils literal notranslate"><span class="pre">projected_readouts()</span></code>): once <code class="docutils literal notranslate"><span class="pre">batch</span></code> are held, and at a readout
-that ends an image or a segment (<code class="docutils literal notranslate"><span class="pre">LAST_IN_SLICE</span></code>, <code class="docutils literal notranslate"><span class="pre">CONTRAST</span></code>,
-<code class="docutils literal notranslate"><span class="pre">PHASE</span></code>, <code class="docutils literal notranslate"><span class="pre">REPETITION</span></code>, <code class="docutils literal notranslate"><span class="pre">SET</span></code>, <code class="docutils literal notranslate"><span class="pre">AVERAGE</span></code>, <code class="docutils literal notranslate"><span class="pre">SEGMENT</span></code> or
-<code class="docutils literal notranslate"><span class="pre">MEASUREMENT</span></code>), so a unit closing at any of them waits for none. A
-navigator or phase-reference readout, and the readout after a run of
-them, is given on at once with those held before it: the fits later
-gadgets make of it, such as a read-gradient delay, can change the grid
-the next readouts are projected through. The readouts are those
-<code class="docutils literal notranslate"><span class="pre">batch</span></code> 1 gives, to single-precision round-off.</p>
-<p>Corresponds to Gadgetron’s <code class="docutils literal notranslate"><span class="pre">PCACoilGadget</span></code> and
-<code class="docutils literal notranslate"><span class="pre">CoilReductionGadget</span></code>.</p>
+limits state several slices, until every slice has given some. The basis
+is the <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> eigenvectors of largest eigenvalue of their channel
+covariance (<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.cc.html#bartorch.tools.cc" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.cc()</span></code></a>), from the readouts of the first
+contrast, or from all where none is of it; it is stored in
+<code class="docutils literal notranslate"><span class="pre">context.coil_compression</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -593,16 +553,107 @@ direction.</p></li>
 </ul>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<ul class="simple">
+<li><p>The held readouts are then given on, projected, ahead of the readout that
+released them, and every later readout is projected as it arrives, so a
+buffer holds <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> channels. Readouts held when the stream ends are
+given on by <a class="reference internal" href="pulserver.recon.CompressChannels.release.html#pulserver.recon.CompressChannels.release" title="pulserver.recon.CompressChannels.release"><code class="xref py py-meth docutils literal notranslate"><span class="pre">release()</span></code></a>. The maps <a class="reference internal" href="pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a>
+estimates record the basis.</p></li>
+<li><p>Navigator and odd/even phase-reference readouts are held, projected and given
+on with the readouts around them, so every readout of a buffer or a phase
+fit has the same channels; they give no basis.</p></li>
+<li><p>A Cartesian stream whose first readout of neither kind is not a calibration
+readout holds its readouts until every slice its header’s encoding limits
+state has read the k-space centre line of their encoding space, the
+header’s <code class="docutils literal notranslate"><span class="pre">center</span></code>, and they give the basis.</p></li>
+<li><p>A stream of an encoding space the header does not state as Cartesian that
+opens without calibration holds its first <code class="docutils literal notranslate"><span class="pre">leading</span></code> readouts of neither
+kind, as a non-Cartesian scan whose every readout crosses the k-space
+centre does, and they give the basis; with <code class="docutils literal notranslate"><span class="pre">leading</span></code> 0 it passes
+unchanged.</p></li>
+<li><p>A stream whose readouts have no more than <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> channels passes
+unchanged, as do noise readouts.</p></li>
+<li><p>Place the gadget after <a class="reference internal" href="pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>, so the basis is that of whitened
+channels, and before any gadget that changes the header of a readout: a held
+readout is given on with its acquisition as this gadget received it.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">geometric</span></code>, the basis is one per position along the readout in image
+space, estimated from the held calibration readouts on their readout grid,
+neighbouring bases rotated onto each other so each virtual channel’s
+sensitivity stays smooth along the readout (Zhang et al., Magn Reson Med
+2013, doi:10.1002/mrm.24267), and each readout is projected position by
+position.</p></li>
+<li><p>A readout is taken onto its grid by <code class="docutils literal notranslate"><span class="pre">grid(acquisition,</span> <span class="pre">samples)</span></code>, which
+returns <code class="docutils literal notranslate"><span class="pre">(matrix,</span> <span class="pre">reverse[,</span> <span class="pre">on_grid])</span></code> with <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">&#64;</span> <span class="pre">matrix</span></code> the readout
+on the grid, run backwards where <code class="docutils literal notranslate"><span class="pre">reverse</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> for a readout
+sampled on its grid; the projected readout is returned on its own samples,
+so the resampling that follows takes it onto the grid unchanged, or with
+<code class="docutils literal notranslate"><span class="pre">on_grid</span></code> on the grid itself, marked so that the resampling passes it on.
+Without <code class="docutils literal notranslate"><span class="pre">grid</span></code> every readout is taken as sampled on its grid. A readout
+whose grid is of another length than the basis’s, as that of a field pair
+sampled on its own matrix, is projected by the basis resampled onto its grid
+by physical position (<code class="docutils literal notranslate"><span class="pre">geometric_basis_on</span></code>), the two grids’
+<code class="docutils literal notranslate"><span class="pre">(columns,</span> <span class="pre">fov)</span></code> given by <code class="docutils literal notranslate"><span class="pre">geometry(space)</span></code> for their encoding spaces;
+without <code class="docutils literal notranslate"><span class="pre">geometry</span></code> it cannot be projected.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">batch</span></code> above 1, readouts after the basis are held and given on
+projected together, in the order they arrived, by one product on the
+reconstruction’s device (<code class="docutils literal notranslate"><span class="pre">context.device</span></code>, the host where <code class="docutils literal notranslate"><span class="pre">None</span></code>;
+<code class="docutils literal notranslate"><span class="pre">projected_readouts</span></code>): once <code class="docutils literal notranslate"><span class="pre">batch</span></code> are held, and at a readout that ends
+an image or a segment (<code class="docutils literal notranslate"><span class="pre">LAST_IN_SLICE</span></code>, <code class="docutils literal notranslate"><span class="pre">CONTRAST</span></code>, <code class="docutils literal notranslate"><span class="pre">PHASE</span></code>,
+<code class="docutils literal notranslate"><span class="pre">REPETITION</span></code>, <code class="docutils literal notranslate"><span class="pre">SET</span></code>, <code class="docutils literal notranslate"><span class="pre">AVERAGE</span></code>, <code class="docutils literal notranslate"><span class="pre">SEGMENT</span></code> or <code class="docutils literal notranslate"><span class="pre">MEASUREMENT</span></code>), so a
+unit closing at any of them waits for none. A navigator or phase-reference
+readout, and the readout after a run of them, is given on at once with
+those held before it: the fits later gadgets make of it, such as a
+read-gradient delay, can change the grid the next readouts are projected
+through. The readouts are those <code class="docutils literal notranslate"><span class="pre">batch</span></code> 1 gives, to single-precision
+round-off.</p></li>
+<li><p>Corresponds to Gadgetron’s <code class="docutils literal notranslate"><span class="pre">PCACoilGadget</span></code> and <code class="docutils literal notranslate"><span class="pre">CoilReductionGadget</span></code>.</p></li>
+</ul>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span> <span class="k">as</span> <span class="n">NS</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">ismrmrd</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pulserver.recon</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">recon</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">readout</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="n">acquisition</span> <span class="o">=</span> <span class="n">ismrmrd</span><span class="o">.</span><span class="n">Acquisition</span><span class="o">.</span><span class="n">from_array</span><span class="p">(</span><span class="n">samples</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">))</span>
+<span class="gp">... </span>    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<span class="gp">... </span>        <span class="nb">setattr</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="k">return</span> <span class="n">acquisition</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">xyz</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">:</span> <span class="n">NS</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="n">z</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">space</span> <span class="o">=</span> <span class="n">NS</span><span class="p">(</span><span class="n">matrixSize</span><span class="o">=</span><span class="n">xyz</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">fieldOfView_mm</span><span class="o">=</span><span class="n">xyz</span><span class="p">(</span><span class="mf">200.0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">header</span> <span class="o">=</span> <span class="n">NS</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">encoding</span><span class="o">=</span><span class="p">[</span><span class="n">NS</span><span class="p">(</span><span class="n">encodedSpace</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">reconSpace</span><span class="o">=</span><span class="n">space</span><span class="p">)],</span>
+<span class="gp">... </span>    <span class="n">acquisitionSystemInformation</span><span class="o">=</span><span class="n">NS</span><span class="p">(</span><span class="n">receiverChannels</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">context</span> <span class="o">=</span> <span class="n">recon</span><span class="o">.</span><span class="n">ReconContext</span><span class="o">.</span><span class="n">offline</span><span class="p">(</span><span class="n">header</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">gadget</span> <span class="o">=</span> <span class="n">recon</span><span class="o">.</span><span class="n">CompressChannels</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">gadget</span><span class="o">.</span><span class="n">startup</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="n">acquisition</span> <span class="o">=</span> <span class="n">readout</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="mi">2</span><span class="p">,</span> <span class="mi">8</span><span class="p">)))</span>
+<span class="gp">... </span>    <span class="n">acquisition</span><span class="o">.</span><span class="n">idx</span><span class="o">.</span><span class="n">kspace_encode_step_1</span> <span class="o">=</span> <span class="n">line</span>
+<span class="gp">... </span>    <span class="n">given</span> <span class="o">=</span> <span class="n">gadget</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">acquisition</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">readout</span><span class="o">.</span><span class="n">shape</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">readout</span> <span class="ow">in</span> <span class="n">given</span><span class="p">]</span>
+<span class="go">[(1, 8), (1, 8), (1, 8)]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span><span class="o">.</span><span class="n">n_virtual</span>
+<span class="go">1</span>
+</pre></div>
+</div>
 </dd></dl>
 
-<p class="rubric">Methods</p>
+<section id="gallery-examples-using-compresschannels">
+<h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code><a class="headerlink" href="#gallery-examples-using-compresschannels" title="Link to this heading">#</a></h2>
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Readouts arrive one by one over the whole scan. A product reconstruction whitens, compresses and crops each one as it arrives, so recon only solves, on a much smaller buffer. In pulserver that work is the plugin&#x27;s gadgets. This lesson builds the chain for a 32-channel head coil."><img alt="" src="../_images/sphx_glr_08_receive_thumb.png" />
+<p><a class="reference internal" href="gallery/01-course/08_receive.html"><span class="doc">8. Per-readout processing with gadgets</span></a></p>
+  <div class="sphx-glr-thumbnail-title">8. Per-readout processing with gadgets</div>
+</div></div><p class="rubric">Methods</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.CompressChannels.release.html#pulserver.recon.CompressChannels.release" title="pulserver.recon.CompressChannels.release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">release</span></code></a></p></td>
 <td><p>Return the readouts held, projected onto the basis they give, in the order they arrived.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.CompressChannels.startup.html#pulserver.recon.CompressChannels.startup" title="pulserver.recon.CompressChannels.startup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">startup</span></code></a></p></td>
-<td><p>Prepare for one stream; the default stores <code class="docutils literal notranslate"><span class="pre">context</span></code>, so overrides call it.</p></td>
+<td><p>Begin a stream with no readout held.</p></td>
 </tr>
 </tbody>
 </table>
@@ -620,6 +671,7 @@ direction.</p></li>
 </table>
 </div>
 </section>
+</section>
 
 
                 </article>
@@ -632,6 +684,24 @@ direction.</p></li>
                 <footer class="prev-next-footer d-print-none">
                   
 <div class="prev-next-area">
+    <a class="left-prev"
+       href="pulserver.recon.ZeroFillAsymmetricEcho.startup.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">ZeroFillAsymmetricEcho.startup</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="pulserver.recon.CompressChannels.release.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">CompressChannels.release</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
 </div>
                 </footer>
               
@@ -651,6 +721,9 @@ direction.</p></li>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.CompressChannels"><code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-compresschannels">Gallery examples using <code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code></a><ul class="nav section-nav flex-column">
+</ul>
+</li>
 </ul>
   </nav></div>
 

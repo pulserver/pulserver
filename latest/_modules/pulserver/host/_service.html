@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -433,7 +445,7 @@
 <span class="sd">:mod:`pulserver.protocol` and one status line. Nothing outlives a call but</span>
 <span class="sd">the designs it adds to a :class:`~pulserver.host.DesignStore` and, under a</span>
 <span class="sd">warm server, what the server keeps for the calls after it</span>
-<span class="sd">(:mod:`pulserver.host._memo`): the replies of ``list`` and ``validate``, the</span>
+<span class="sd">(``_memo``): the replies of ``list`` and ``validate``, the</span>
 <span class="sd">RF a plugin lists, the slew rate each request was lowered to, whether a</span>
 <span class="sd">plugin's TR may be padded, the module-role plans of a derated peak B1, what</span>
 <span class="sd">a plugin keeps of its own, such as the effective TE and RMS angle of a solved</span>
@@ -444,9 +456,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
@@ -465,36 +475,34 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span><span class="p">,</span> <span class="n">_plugins</span><span class="p">,</span> <span class="n">ir</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.._accelerators</span><span class="w"> </span><span class="kn">import</span> <span class="n">require</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.._plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">PluginPath</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">OptionError</span><span class="p">,</span>
-    <span class="n">OptionParam</span><span class="p">,</span>
-    <span class="n">SequencePlugin</span><span class="p">,</span>
-    <span class="n">load_plugin</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..design._plugin</span><span class="w"> </span><span class="kn">import</span> <span class="n">requested_options</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..design</span><span class="w"> </span><span class="kn">import</span> <span class="n">SequencePlugin</span><span class="p">,</span> <span class="n">load_sequence_plugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..design._entries</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_option</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..design._plugin</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptionError</span><span class="p">,</span> <span class="n">requested_options</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..ir._calibration</span><span class="w"> </span><span class="kn">import</span> <span class="n">receive_calibration_sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..ir._checks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">_RASTERS</span><span class="p">,</span>
     <span class="n">RESONANCE_WINDOW</span><span class="p">,</span>
+    <span class="n">SplLevels</span><span class="p">,</span>
     <span class="n">_resonance</span><span class="p">,</span>
     <span class="n">enables_pmc</span><span class="p">,</span>
     <span class="n">played_over</span><span class="p">,</span>
+    <span class="n">sar_ratios</span><span class="p">,</span>
+    <span class="n">spl_levels</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..ir._convert</span><span class="w"> </span><span class="kn">import</span> <span class="n">_payload</span><span class="p">,</span> <span class="n">_played_time</span><span class="p">,</span> <span class="n">_read_chain</span><span class="p">,</span> <span class="n">_write_cache</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..ir._convert</span><span class="w"> </span><span class="kn">import</span> <span class="n">_payload</span><span class="p">,</span> <span class="n">_played_time</span><span class="p">,</span> <span class="n">_read_chain</span><span class="p">,</span> <span class="n">_write_cache</span><span class="p">,</span> <span class="n">played_time</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..mrd._sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">designed_chain</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..protocol</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">Parameter</span><span class="p">,</span>
-    <span class="n">ProtocolKey</span><span class="p">,</span>
     <span class="n">TRPreset</span><span class="p">,</span>
     <span class="n">UIParam</span><span class="p">,</span>
-    <span class="n">Validation</span><span class="p">,</span>
     <span class="n">format_listing</span><span class="p">,</span>
-    <span class="n">format_rf_definitions</span><span class="p">,</span>
     <span class="n">format_validation</span><span class="p">,</span>
     <span class="n">format_values</span><span class="p">,</span>
     <span class="n">parse_values</span><span class="p">,</span>
-    <span class="n">prescribed_offset</span><span class="p">,</span>
-    <span class="n">prescribed_rotation</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol._keys</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolKey</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol._prescription</span><span class="w"> </span><span class="kn">import</span> <span class="n">prescribed_offset</span><span class="p">,</span> <span class="n">prescribed_rotation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol._schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parameter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol._wire</span><span class="w"> </span><span class="kn">import</span> <span class="n">Validation</span><span class="p">,</span> <span class="n">format_rf_definitions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_b1_roles</span><span class="p">,</span> <span class="n">_memo</span><span class="p">,</span> <span class="n">_slew</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._blocks</span><span class="w"> </span><span class="kn">import</span> <span class="n">import_averages</span><span class="p">,</span> <span class="n">parse_import</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._limits</span><span class="w"> </span><span class="kn">import</span> <span class="n">design_system</span><span class="p">,</span> <span class="n">follows_poses</span><span class="p">,</span> <span class="n">split_limits</span>
@@ -568,7 +576,7 @@
     <span class="n">entries</span> <span class="o">=</span> <span class="p">{</span>
         <span class="n">key</span><span class="p">:</span> <span class="n">parameter</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="n">default</span><span class="o">.</span><span class="n">listing</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="n">OptionParam</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">is_option</span><span class="p">(</span><span class="n">default</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
     <span class="p">}</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">values</span> <span class="o">=</span> <span class="n">parse_values</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">entries</span><span class="p">,</span> <span class="n">unlisted</span><span class="o">=</span><span class="s2">"skip"</span><span class="p">)</span>
@@ -576,11 +584,6 @@
     <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">CallError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
     <span class="n">changed</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="o">!=</span> <span class="n">default</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="n">n</span><span class="p">]}</span>
-    <span class="c1"># An option's default may follow another option's value: hold each stated</span>
-    <span class="c1"># option against the defaults of the variant the changed ones select.</span>
-    <span class="k">if</span> <span class="n">changed</span><span class="p">:</span>
-        <span class="n">chosen</span> <span class="o">=</span> <span class="n">_plugin</span><span class="p">(</span><span class="n">_Variant</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">changed</span><span class="o">.</span><span class="n">items</span><span class="p">())),</span> <span class="n">content</span><span class="p">))</span>
-        <span class="n">changed</span> <span class="o">|=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="o">!=</span> <span class="n">chosen</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="n">n</span><span class="p">]}</span>
     <span class="k">return</span> <span class="n">_Variant</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">changed</span><span class="o">.</span><span class="n">items</span><span class="p">())),</span> <span class="n">content</span><span class="p">)</span>
 
 
@@ -665,12 +668,12 @@
 <span class="sd">    call that asks, and kept in this process and, under a warm server, for</span>
 <span class="sd">    the calls after it. ``exam`` is the directory of the current</span>
 <span class="sd">    exam's cache, which the plugin's hooks read where they take it. The</span>
-<span class="sd">    plugin is loaded at the options of ``block``, as :func:`list_protocol`</span>
+<span class="sd">    plugin is loaded at the options of ``block``, as ``list_protocol``</span>
 <span class="sd">    loads it, and the block is read against that listing. Where the</span>
 <span class="sd">    evaluation states a representative sequence and the plugin is not strict,</span>
 <span class="sd">    the request is evaluated again at a lower slew rate while that sequence</span>
-<span class="sd">    exceeds the nerve-stimulation or slew-rate limit, as :func:`generate`</span>
-<span class="sd">    designs it, and the slew rate it ends at is where :func:`generate` starts.</span>
+<span class="sd">    exceeds the nerve-stimulation or slew-rate limit, as ``generate``</span>
+<span class="sd">    designs it, and the slew rate it ends at is where ``generate`` starts.</span>
 <span class="sd">    A derated peak B1 is split across module roles by the last plan of the</span>
 <span class="sd">    plugin variant (:func:`_by_role`); with ``plan_b1_roles`` set among the</span>
 <span class="sd">    limits, the request is planned afresh and no kept reply answers it, as an</span>
@@ -679,7 +682,7 @@
 <span class="sd">    Under a warm server the reply is kept, and replied again to the same call</span>
 <span class="sd">    while the plugin file, what it holds and the files the limits name are</span>
 <span class="sd">    unchanged, the request is still remembered at the slew rate the reply was</span>
-<span class="sd">    evaluated under, which a :func:`generate` that lowers it further changes,</span>
+<span class="sd">    evaluated under, which a ``generate`` that lowers it further changes,</span>
 <span class="sd">    and, for a plugin whose hooks take ``exam``, the files of the exam's</span>
 <span class="sd">    cache are.</span>
 <span class="sd">    """</span>
@@ -729,7 +732,7 @@
 
 <span class="sd">    The plan of a request is kept by :func:`_b1_roles.plan_key` for the life</span>
 <span class="sd">    of the process and, under a warm server, for the calls after it</span>
-<span class="sd">    (:mod:`pulserver.host._memo`). Without ``fresh``, as for a validation, a</span>
+<span class="sd">    (``_memo``). Without ``fresh``, as for a validation, a</span>
 <span class="sd">    request not planned before takes the last plan of its plugin variant, so</span>
 <span class="sd">    a protocol edit costs no extra evaluation; the first request of a variant</span>
 <span class="sd">    is planned.</span>
@@ -811,7 +814,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_tr_padding</span><span class="p">(</span><span class="n">variant</span><span class="p">:</span> <span class="n">_Variant</span><span class="p">,</span> <span class="n">limits</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return whether the TR of a plugin variant may be padded; see :func:`validate`."""</span>
+<span class="w">    </span><span class="sd">"""Return whether the TR of a plugin variant may be padded; see ``validate``."""</span>
     <span class="n">key</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">([</span><span class="nb">repr</span><span class="p">(</span><span class="n">variant</span><span class="p">),</span> <span class="n">_mtimes</span><span class="p">(</span><span class="n">variant</span><span class="p">)])</span>
     <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_PADDINGS</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">_PADDINGS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
@@ -850,21 +853,21 @@
 <span class="sd">    out with the design dead times, written in the logical frame,</span>
 <span class="sd">    checked in the physical frame of the</span>
 <span class="sd">    prescription rotation against the scanner limits with</span>
-<span class="sd">    :func:`pulserver.ir.check`, converted to the IR cache at the prescribed</span>
+<span class="sd">    :func:`pulserver.ir.check_limits`, converted to the IR cache at the prescribed</span>
 <span class="sd">    field-of-view offset, and stored in place of the scan's previous design.</span>
 <span class="sd">    A request that resolves to other values</span>
 <span class="sd">    is designed from the resolved values, so a design is a function of its</span>
 <span class="sd">    identifier. With ``push``, the URL of a design intake, the design is sent</span>
 <span class="sd">    there unless the intake holds it already. ``exam`` is passed as</span>
-<span class="sd">    :func:`validate` passes it; for a plugin whose hooks take it, the files of</span>
+<span class="sd">    ``validate`` passes it; for a plugin whose hooks take it, the files of</span>
 <span class="sd">    the exam's cache are part of the design's identity.</span>
 
 <span class="sd">    A design whose only problems a lower slew rate eases -- nerve stimulation,</span>
 <span class="sd">    slew rate on a physical axis or, for a scan following poses, summed over</span>
 <span class="sd">    the axes -- is made again at a lower slew rate, at most</span>
-<span class="sd">    ``_slew.PASSES`` times, starting where :func:`validate` left the request,</span>
+<span class="sd">    ``_slew.PASSES`` times, starting where ``validate`` left the request,</span>
 <span class="sd">    in this process or, under a warm server, in the call that validated it; a</span>
-<span class="sd">    request no validation searched is searched here first as :func:`validate`</span>
+<span class="sd">    request no validation searched is searched here first as ``validate``</span>
 <span class="sd">    searches it, on the representative sequence of its evaluation, so the</span>
 <span class="sd">    scan is designed once wherever that sequence bounds it. Its other</span>
 <span class="sd">    problems are checked again on each new design. Each file then</span>
@@ -884,7 +887,7 @@
 <span class="sd">    (``ir_wave_*``) is refused, naming the TR from which they would be; at a</span>
 <span class="sd">    *Minimum* TR it is validated and designed again at that TR, at most</span>
 <span class="sd">    ``_WAVE_RETRIES`` times, so its files, its resolved protocol and the</span>
-<span class="sd">    manifest's ``scan_time`` state the TR it plays. :func:`validate` states</span>
+<span class="sd">    manifest's ``scan_time`` state the TR it plays. ``validate`` states</span>
 <span class="sd">    the shortest TR the evaluation finds, which can be shorter.</span>
 
 <span class="sd">    Raises</span>
@@ -1039,7 +1042,7 @@
     <span class="n">passes</span><span class="p">,</span>
     <span class="n">strict</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Resolve, design, check and store a request with the slew rate capped at ``ceiling``; see :func:`generate`."""</span>
+<span class="w">    </span><span class="sd">"""Resolve, design, check and store a request with the slew rate capped at ``ceiling``; see ``generate``."""</span>
     <span class="n">_</span><span class="p">,</span> <span class="n">options</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">split_limits</span><span class="p">(</span><span class="n">limits</span><span class="p">)</span>
     <span class="n">design</span> <span class="o">=</span> <span class="n">design_system</span><span class="p">(</span>
         <span class="n">limits</span><span class="p">,</span> <span class="n">any_rotation</span><span class="o">=</span><span class="n">_any_rotation</span><span class="p">(</span><span class="n">limits</span><span class="p">,</span> <span class="n">scanner</span><span class="p">),</span> <span class="n">max_slew</span><span class="o">=</span><span class="n">ceiling</span>
@@ -1133,7 +1136,7 @@
     <span class="n">passes</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
     <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Design under ``design``, check, convert and store ``validation``'s values; see :func:`generate`.</span>
+<span class="w">    </span><span class="sd">"""Design under ``design``, check, convert and store ``validation``'s values; see ``generate``.</span>
 
 <span class="sd">    Raises :class:`_SlewExcess` for a design whose problems include one a</span>
 <span class="sd">    lower slew rate eases.</span>
@@ -1253,7 +1256,7 @@
 <span class="sd">    chain the scan of ``store`` already holds is returned; otherwise it is copied, its main sequence, the last file, is</span>
 <span class="sd">    played as many times as the block's ``nex`` line asks, written into its</span>
 <span class="sd">    block table as binary Pulseq, and the chain is checked and converted as</span>
-<span class="sd">    :func:`generate` does, stored and pushed as :func:`generate` stores and</span>
+<span class="sd">    ``generate`` does, stored and pushed as ``generate`` stores and</span>
 <span class="sd">    pushes it. The first</span>
 <span class="sd">    file is also reachable as ``sequence.seq``.</span>
 
@@ -1341,15 +1344,61 @@
     <span class="k">return</span> <span class="n">identified</span>
 
 
-<div class="viewcode-block" id="call">
-<a class="viewcode-back" href="../../../generated/pulserver.host.call.html#pulserver.host.call">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">call</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">inputs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<div class="viewcode-block" id="answer_design_call">
+<a class="viewcode-back" href="../../../generated/pulserver.host.answer_design_call.html#pulserver.host.answer_design_call">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">answer_design_call</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">inputs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Answer one design call: exit status 0 and its reply, or 1 and an ``ERROR`` line.</span>
 
 <span class="sd">    ``name`` is ``list``, ``validate``, ``generate`` or ``import``, and</span>
-<span class="sd">    ``inputs`` the keyword arguments of :func:`list_protocol`,</span>
-<span class="sd">    :func:`validate`, :func:`generate` or :func:`import_chain`. An exception a</span>
+<span class="sd">    ``inputs`` the keyword arguments of ``list_protocol``,</span>
+<span class="sd">    ``validate``, ``generate`` or ``import_chain``. An exception a</span>
 <span class="sd">    plugin raises is an ``ERROR`` reply like any other.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    name : str</span>
+<span class="sd">        ``list``, ``validate``, ``generate`` or ``import``.</span>
+<span class="sd">    **inputs</span>
+<span class="sd">        Keyword arguments of the call named.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple of (int, str)</span>
+<span class="sd">        Exit status and the reply text.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import host</span>
+<span class="sd">    &gt;&gt;&gt; source = '''</span>
+<span class="sd">    ... import pypulseqpp as pp</span>
+<span class="sd">    ... from pulserver.design import Evaluation, SequencePlugin, Int</span>
+<span class="sd">    ... from pulserver.protocol import UIParam</span>
+<span class="sd">    ...</span>
+<span class="sd">    ... def delay(system=None, *, n_repetitions=4):</span>
+<span class="sd">    ...     seq = pp.Sequence(system)</span>
+<span class="sd">    ...     for _ in range(n_repetitions):</span>
+<span class="sd">    ...         seq.add_block(pp.make_delay(1e-3))</span>
+<span class="sd">    ...     return seq</span>
+<span class="sd">    ...</span>
+<span class="sd">    ... class Delay(SequencePlugin):</span>
+<span class="sd">    ...     protocol = {UIParam.NX: Int("n_repetitions", default=4, range_min=1, range_max=64)}</span>
+<span class="sd">    ...</span>
+<span class="sd">    ...     def evaluate(self, system, protocol):</span>
+<span class="sd">    ...         return Evaluation(protocol, 1e-3 * protocol.arguments["n_repetitions"])</span>
+<span class="sd">    ...</span>
+<span class="sd">    ...     def generate(self, system, protocol):</span>
+<span class="sd">    ...         return delay(system, **protocol.arguments)</span>
+<span class="sd">    ... '''</span>
+<span class="sd">    &gt;&gt;&gt; with tempfile.TemporaryDirectory() as plugins:</span>
+<span class="sd">    ...     _ = (Path(plugins) / "delay.py").write_text(source)</span>
+<span class="sd">    ...     status, reply = host.answer_design_call("list", plugins=plugins, plugin="delay")</span>
+<span class="sd">    ...     failed = host.answer_design_call("list", plugins=plugins, plugin="absent")[0]</span>
+<span class="sd">    &gt;&gt;&gt; status, reply.splitlines()[:3]</span>
+<span class="sd">    (0, ['PROTOCOL', '[Protocol]', 'nx: int|typein|4|1|64|1|'])</span>
+<span class="sd">    &gt;&gt;&gt; failed</span>
+<span class="sd">    1</span>
 <span class="sd">    """</span>
     <span class="n">calls</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"list"</span><span class="p">:</span> <span class="n">list_protocol</span><span class="p">,</span>
@@ -1406,7 +1455,7 @@
 
 <span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="mi">32</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_cached</span><span class="p">(</span><span class="n">variant</span><span class="p">:</span> <span class="n">_Variant</span><span class="p">,</span> <span class="n">mtimes_ns</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">SequencePlugin</span><span class="p">:</span>  <span class="c1"># noqa: ARG001 -- part of the key</span>
-    <span class="k">return</span> <span class="n">load_plugin</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">variant</span><span class="o">.</span><span class="n">path</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">variant</span><span class="o">.</span><span class="n">options</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">load_sequence_plugin</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">variant</span><span class="o">.</span><span class="n">path</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">variant</span><span class="o">.</span><span class="n">options</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_mtimes</span><span class="p">(</span><span class="n">variant</span><span class="p">:</span> <span class="n">_Variant</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
@@ -1441,23 +1490,12 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_source</span><span class="p">(</span><span class="n">variant</span><span class="p">:</span> <span class="n">_Variant</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return a digest of the code that designs with the plugin of a variant.</span>
 
-<span class="sd">    Covers the plugin file, the source file of the app it binds, the</span>
-<span class="sd">    installed pypulseqpp and pulserver (:func:`_installed_source`), declared</span>
-<span class="sd">    requirements and site-library installation metadata. A</span>
-<span class="sd">    :func:`functools.partial` app is covered through the function it wraps.</span>
-<span class="sd">    Other imports need a dependency declaration to identify their installed</span>
-<span class="sd">    distribution.</span>
+<span class="sd">    Covers the plugin file, the installed pypulseqpp and pulserver</span>
+<span class="sd">    (:func:`_installed_source`), declared requirements and site-library</span>
+<span class="sd">    installation metadata. Other imports need a dependency declaration to</span>
+<span class="sd">    identify their installed distribution.</span>
 <span class="sd">    """</span>
     <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">variant</span><span class="o">.</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
-    <span class="n">app</span> <span class="o">=</span> <span class="n">_plugin</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span><span class="o">.</span><span class="n">app</span>
-    <span class="k">while</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="n">functools</span><span class="o">.</span><span class="n">partial</span><span class="p">):</span>
-        <span class="n">app</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">func</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">module</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">getsourcefile</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
-    <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
-        <span class="n">module</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">module</span><span class="p">:</span>
-        <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">module</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
     <span class="n">dependencies</span> <span class="o">=</span> <span class="n">_dependencies</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">dependencies</span><span class="p">:</span>
         <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">dependencies</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
@@ -1522,7 +1560,7 @@
 <span class="sd">    :data:`_HELD` of its limit, not to the limit: the representative sequence</span>
 <span class="sd">    bounds the nerve response of the scan, not its slew rate on every</span>
 <span class="sd">    oblique prescription. The slew rate a valid request</span>
-<span class="sd">    ends at is remembered for :func:`generate`, and for the plugin's next</span>
+<span class="sd">    ends at is remembered for ``generate``, and for the plugin's next</span>
 <span class="sd">    request, which starts where the readings of this one, fitted, reach</span>
 <span class="sd">    their target. A request still past :data:`_HELD` of a limit after</span>
 <span class="sd">    ``_slew.PASSES`` passes is invalid.</span>
@@ -1641,7 +1679,7 @@
 <span class="w">    </span><span class="sd">"""Return ``validation`` refused where a segment of the representative sequence cannot keep its time.</span>
 
 <span class="sd">    The representative sequence is segmented as the conversion segments it,</span>
-<span class="sd">    under the limits' sequencer timing (:func:`pulserver.ir.played_time`), so</span>
+<span class="sd">    under the limits' sequencer timing (``played_time``), so</span>
 <span class="sd">    a protocol whose design the conversion would refuse for a gap neither a</span>
 <span class="sd">    quiet tail nor a pure delay gives back is invalid, with the conversion's</span>
 <span class="sd">    reason. Nothing changes without a timing or a sequence, or where the</span>
@@ -1654,7 +1692,7 @@
         <span class="k">return</span> <span class="n">validation</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"evaluated.seq"</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">ir</span><span class="o">.</span><span class="n">played_time</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">designed</span><span class="o">=</span><span class="p">[(</span><span class="n">path</span><span class="p">,</span> <span class="n">sequence</span><span class="p">)],</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+        <span class="n">played_time</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">designed</span><span class="o">=</span><span class="p">[(</span><span class="n">path</span><span class="p">,</span> <span class="n">sequence</span><span class="p">)],</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
     <span class="k">except</span> <span class="n">require</span><span class="p">(</span><span class="s2">"SegmentTimingError"</span><span class="p">)</span> <span class="k">as</span> <span class="n">refusal</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">Validation</span><span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">refusal</span><span class="p">),</span> <span class="n">validation</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
@@ -1675,7 +1713,7 @@
 <span class="c1">#: k-space the representative does not: over random rotations it read up to</span>
 <span class="c1">#: 11 % more slew rate on a physical axis. The margin takes up the first</span>
 <span class="c1">#: 3 % of that; past it the check of the generated design finds the excess</span>
-<span class="c1">#: and :func:`generate` lowers the slew rate again.</span>
+<span class="c1">#: and ``generate`` lowers the slew rate again.</span>
 <span class="n">_HELD</span> <span class="o">=</span> <span class="mf">0.97</span>
 
 <span class="c1">#: The ``x`` of the nerve response ``A S / (S + x)`` the last search of each</span>
@@ -1733,7 +1771,7 @@
     <span class="n">rotation</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">any_rotation</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the gradient readings of a representative sequence rotated to the prescription, as :func:`pulserver.ir.check` fills its ``readings``."""</span>
+<span class="w">    </span><span class="sd">"""Return the gradient readings of a representative sequence rotated to the prescription, as :func:`pulserver.ir.check_limits` fills its ``readings``."""</span>
     <span class="n">opts</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">system</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_RASTERS</span><span class="p">:</span>
         <span class="nb">setattr</span><span class="p">(</span><span class="n">opts</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
@@ -1760,21 +1798,8 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_any_rotation</span><span class="p">(</span><span class="n">limits</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">scanner</span><span class="p">:</span> <span class="n">SequencePlugin</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Whether ``scanner`` is designed for every rotation: the site follows poses and its sequence asks for them.</span>
-
-<span class="sd">    A sequence function states that it sets ``EnablePmc`` by an</span>
-<span class="sd">    ``enable_pmc`` attribute, on itself or on any function it wraps.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">follows_poses</span><span class="p">(</span><span class="n">limits</span><span class="p">):</span>
-        <span class="k">return</span> <span class="kc">False</span>
-    <span class="n">app</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">scanner</span><span class="p">)</span><span class="o">.</span><span class="n">app</span>
-    <span class="n">seen</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="k">while</span> <span class="n">app</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">id</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
-        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">app</span><span class="p">))</span>
-        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="s2">"enable_pmc"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
-            <span class="k">return</span> <span class="kc">True</span>
-        <span class="n">app</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="s2">"__wrapped__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="s2">"func"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="k">return</span> <span class="kc">False</span>
+<span class="w">    </span><span class="sd">"""Whether ``scanner`` is designed for every rotation: the site follows poses and the plugin sets ``enable_pmc``."""</span>
+    <span class="k">return</span> <span class="n">follows_poses</span><span class="p">(</span><span class="n">limits</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">type</span><span class="p">(</span><span class="n">scanner</span><span class="p">)</span><span class="o">.</span><span class="n">enable_pmc</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_exam_digest</span><span class="p">(</span><span class="n">exam</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -1832,7 +1857,7 @@
     <span class="k">return</span> <span class="n">warning</span>
 
 
-<span class="c1"># The kinds of entries a warm server keeps (:mod:`pulserver.host._memo`).</span>
+<span class="c1"># The kinds of entries a warm server keeps (``_memo``).</span>
 <span class="n">_REPLIES</span> <span class="o">=</span> <span class="s2">"reply"</span>
 <span class="n">_LISTED_RF</span> <span class="o">=</span> <span class="s2">"listed-rf"</span>
 <span class="n">_PADDING</span> <span class="o">=</span> <span class="s2">"tr-padding"</span>
@@ -1944,7 +1969,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_chain</span><span class="p">(</span><span class="n">first</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-    <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">ir</span><span class="o">.</span><span class="n">chain</span><span class="p">(</span><span class="n">first</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">ir</span><span class="o">.</span><span class="n">chain_files</span><span class="p">(</span><span class="n">first</span><span class="p">)]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_and_convert</span><span class="p">(</span>
@@ -1960,22 +1985,22 @@
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Check the chain in the frame of ``rotation`` while its cache is written; return the problems.</span>
 
-<span class="sd">    ``readings`` is filled as :func:`pulserver.ir.check` fills it.</span>
+<span class="sd">    ``readings`` is filled as :func:`pulserver.ir.check_limits` fills it.</span>
 
 <span class="sd">    The chain is ``designed`` when given, else read once from ``seq_path`` and</span>
 <span class="sd">    verified. A receive calibration generated from it</span>
-<span class="sd">    (:func:`~pulserver.ir.receive_calibration_sequence`) joins it as its last</span>
+<span class="sd">    (``receive_calibration_sequence``) joins it as its last</span>
 <span class="sd">    subsequence, so it is checked, costed and written like any other. Its</span>
 <span class="sd">    sound pressure levels are taken first, held to the limits by the check</span>
 <span class="sd">    and written into the cache. The cache is segmented from copies of the</span>
 <span class="sd">    chain moved to ``fov_offset`` while the check rotates the chain in place.</span>
 <span class="sd">    Where the limits state the sequencer's segment</span>
-<span class="sd">    timing, the time the chain plays (:func:`pulserver.ir.played_time`) is</span>
+<span class="sd">    timing, the time the chain plays (``played_time``) is</span>
 <span class="sd">    put into ``record`` as ``played_time_s``, beside ``blocks_time_s``.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">designed</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">designed</span> <span class="o">=</span> <span class="n">_read_chain</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">),</span> <span class="kc">True</span><span class="p">)</span>
-    <span class="n">calibration</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">receive_calibration_sequence</span><span class="p">([</span><span class="n">s</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">designed</span><span class="p">],</span> <span class="n">system</span><span class="p">)</span>
+    <span class="n">calibration</span> <span class="o">=</span> <span class="n">receive_calibration_sequence</span><span class="p">([</span><span class="n">s</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">designed</span><span class="p">],</span> <span class="n">system</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">calibration</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">designed</span> <span class="o">=</span> <span class="p">[</span>
             <span class="o">*</span><span class="n">designed</span><span class="p">,</span>
@@ -1984,7 +2009,7 @@
     <span class="n">levels</span> <span class="o">=</span> <span class="p">(</span>
         <span class="kc">None</span>
         <span class="k">if</span> <span class="n">checked</span><span class="o">.</span><span class="n">acoustic</span> <span class="ow">is</span> <span class="kc">None</span>
-        <span class="k">else</span> <span class="n">ir</span><span class="o">.</span><span class="n">spl_levels</span><span class="p">(</span><span class="n">seq_path</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">checked</span><span class="p">,</span> <span class="n">designed</span><span class="p">,</span> <span class="n">rotation</span><span class="p">)</span>
+        <span class="k">else</span> <span class="n">spl_levels</span><span class="p">(</span><span class="n">seq_path</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">checked</span><span class="p">,</span> <span class="n">designed</span><span class="p">,</span> <span class="n">rotation</span><span class="p">)</span>
     <span class="p">)</span>
     <span class="n">writer</span> <span class="o">=</span> <span class="n">_converting</span><span class="p">(</span>
         <span class="n">seq_path</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">checked</span><span class="p">,</span> <span class="n">fov_offset</span><span class="p">,</span> <span class="n">options</span><span class="p">,</span> <span class="n">designed</span><span class="p">,</span> <span class="n">levels</span>
@@ -2003,7 +2028,7 @@
                 <span class="o">**</span><span class="n">options</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="p">)</span>
-        <span class="n">problems</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">check</span><span class="p">(</span>
+        <span class="n">problems</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">check_limits</span><span class="p">(</span>
             <span class="n">seq_path</span><span class="p">,</span>
             <span class="n">system</span><span class="p">,</span>
             <span class="n">rotation</span><span class="o">=</span><span class="n">rotation</span><span class="p">,</span>
@@ -2027,7 +2052,7 @@
     <span class="n">fov_offset</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
     <span class="n">options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="n">designed</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">]],</span>
-    <span class="n">spl_levels</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ir</span><span class="o">.</span><span class="n">SplLevels</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spl_levels</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">SplLevels</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Path</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Move the chain to ``fov_offset`` and return the call that writes its cache.</span>
 
@@ -2037,7 +2062,7 @@
     <span class="n">ratios</span> <span class="o">=</span> <span class="p">(</span>
         <span class="kc">None</span>
         <span class="k">if</span> <span class="n">checked</span><span class="o">.</span><span class="n">vops</span> <span class="ow">is</span> <span class="kc">None</span>
-        <span class="k">else</span> <span class="n">ir</span><span class="o">.</span><span class="n">sar_ratios</span><span class="p">(</span><span class="n">seq_path</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">checked</span><span class="p">,</span> <span class="n">designed</span><span class="p">)</span>
+        <span class="k">else</span> <span class="n">sar_ratios</span><span class="p">(</span><span class="n">seq_path</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">checked</span><span class="p">,</span> <span class="n">designed</span><span class="p">)</span>
     <span class="p">)</span>
     <span class="n">payload</span> <span class="o">=</span> <span class="n">_payload</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">),</span> <span class="n">system</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="n">fov_offset</span><span class="p">,</span> <span class="n">designed</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">partial</span><span class="p">(</span>

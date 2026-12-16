@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -472,8 +484,6 @@
 <span class="n">_FORMER_END</span> <span class="o">=</span> <span class="s2">"[NimPulseqGUI Protocol End]"</span>
 
 
-<div class="viewcode-block" id="Display">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.Display.html#pulserver.protocol.Display">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Display</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""What a design states about itself that a console shows and nobody sets.</span>
@@ -496,8 +506,7 @@
 
     <span class="n">echo_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">pixel_bandwidth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">frame_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
-
+    <span class="n">frame_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
 
 <span class="c1">#: The names of the figures of a ``[Display]`` block, by attribute of</span>
@@ -515,15 +524,17 @@
 
 
 <div class="viewcode-block" id="DesignPeriod">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.DesignPeriod.html#pulserver.protocol.DesignPeriod">[docs]</a>
+<a class="viewcode-back" href="../../../generated/pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">DesignPeriod</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A period of the design that a scanner may lengthen: the repetition time of a prescan the console does not set.</span>
 
+<span class="sd">    A plugin states it in :class:`~pulserver.design.Evaluation` ``periods``.</span>
 <span class="sd">    A scanner whose safety models find the subsequences at this period over</span>
 <span class="sd">    a limit asks a longer one back as the design limit</span>
-<span class="sd">    ``design_period_&lt;name&gt;_us``, which :func:`pulserver.design.design_period` reads from the</span>
-<span class="sd">    design limits; the protocol's TR is never one.</span>
+<span class="sd">    ``design_period_&lt;name&gt;_us``, which :func:`~pulserver.design.design_period`</span>
+<span class="sd">    reads from the design limits; the protocol's TR is never one. A period</span>
+<span class="sd">    asked back lengthens what is played, not ``period``.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -534,14 +545,19 @@
 <span class="sd">        from 0 in chain order, prescans first.</span>
 <span class="sd">    period</span>
 <span class="sd">        The period in seconds the protocol prescribes, its shortest where it</span>
-<span class="sd">        prescribes none; a period asked back lengthens what is played, not</span>
-<span class="sd">        this.</span>
+<span class="sd">        prescribes none.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the name is not a token, no subsequence is given, a subsequence is</span>
 <span class="sd">        negative or the period is not positive.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.design import DesignPeriod</span>
+<span class="sd">    &gt;&gt;&gt; DesignPeriod("field_pair", (1, 2), 1.5)</span>
+<span class="sd">    DesignPeriod(name='field_pair', subsequences=(1, 2), period=1.5)</span>
 <span class="sd">    """</span>
 
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
@@ -566,8 +582,6 @@
 
 
 
-<div class="viewcode-block" id="Validation">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.Validation.html#pulserver.protocol.Validation">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Validation</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reply of the ``validate`` design call.</span>
@@ -606,8 +620,7 @@
     <span class="n">rf_layout</span><span class="p">:</span> <span class="n">RfLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">display</span><span class="p">:</span> <span class="n">Display</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">Display</span><span class="p">)</span>
     <span class="n">grad_layout</span><span class="p">:</span> <span class="n">GradLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">periods</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span></div>
-
+    <span class="n">periods</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_key</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProtocolKey</span> <span class="o">|</span> <span class="nb">str</span><span class="p">:</span>
@@ -668,18 +681,70 @@
 
 
 <div class="viewcode-block" id="format_listing">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_listing.html#pulserver.protocol.format_listing">[docs]</a>
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_listing.html#pulserver.design.format_listing">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_listing</span><span class="p">(</span><span class="n">parameters</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Format a protocol with its schema, as the ``list`` design call replies it."""</span>
+<span class="w">    </span><span class="sd">"""Format a protocol with its schema, as the ``list`` design call replies it.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    parameters : dict[str, ``Parameter``]</span>
+<span class="sd">        The entries in reply order.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str</span>
+<span class="sd">        The ``[Protocol]`` block, one ``name: kind|...`` line per entry.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam, SequenceType, format_listing</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol._schema import InputMode, Kind, Parameter</span>
+<span class="sd">    &gt;&gt;&gt; listing = {</span>
+<span class="sd">    ...     UIParam.NX: Parameter(Kind.INT, 128, InputMode.TYPEIN, 64, 512, 2),</span>
+<span class="sd">    ...     UIParam.FAT_SAT: Parameter(Kind.BOOL, True),</span>
+<span class="sd">    ...     UIParam.SEQUENCE_TYPE: Parameter(</span>
+<span class="sd">    ...         Kind.STRINGLIST,</span>
+<span class="sd">    ...         SequenceType.SPIN_ECHO,</span>
+<span class="sd">    ...         InputMode.DROPDOWN,</span>
+<span class="sd">    ...         options=tuple(SequenceType),</span>
+<span class="sd">    ...     ),</span>
+<span class="sd">    ... }</span>
+<span class="sd">    &gt;&gt;&gt; print(format_listing(listing))</span>
+<span class="sd">    [Protocol]</span>
+<span class="sd">    nx: int|typein|128|64|512|2|</span>
+<span class="sd">    FatSat: bool|true</span>
+<span class="sd">    sequence_type: stringlist|0|spin_echo|gradient_echo</span>
+<span class="sd">    [Protocol End]</span>
+<span class="sd">    &lt;BLANKLINE&gt;</span>
+<span class="sd">    """</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">_listing_line</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
     <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">PROTOCOL_BEGIN</span><span class="p">,</span> <span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="n">PROTOCOL_END</span><span class="p">])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span></div>
 
 
 
 <div class="viewcode-block" id="parse_listing">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_listing.html#pulserver.protocol.parse_listing">[docs]</a>
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_listing.html#pulserver.design.parse_listing">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_listing</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Read a protocol with its schema from a listing block."""</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Read a protocol with its schema from a listing block.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    text : str</span>
+<span class="sd">        A block as :func:`~pulserver.protocol.format_listing` writes it; lines may be commented</span>
+<span class="sd">        out with ``#``. A name outside the interpreter's table is kept as text.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict[str, ``Parameter``]</span>
+<span class="sd">        The entries in block order.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import parse_listing</span>
+<span class="sd">    &gt;&gt;&gt; listing = parse_listing("[Protocol]\nnx: int|typein|128|64|512|2|\n[Protocol End]")</span>
+<span class="sd">    &gt;&gt;&gt; listing</span>
+<span class="sd">    {&lt;IntKey.NX: 'nx'&gt;: Parameter(kind=&lt;Kind.INT: 'int'&gt;, value=128, mode=&lt;InputMode.TYPEIN: 'typein'&gt;, range_min=64, range_max=512, range_incr=2, unit='', options=())}</span>
+<span class="sd">    """</span>
     <span class="n">parameters</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">wire_name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_block_lines</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
         <span class="n">name</span> <span class="o">=</span> <span class="n">_key</span><span class="p">(</span><span class="n">wire_name</span><span class="p">)</span>
@@ -715,7 +780,7 @@
 
 
 <div class="viewcode-block" id="format_values">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_values.html#pulserver.protocol.format_values">[docs]</a>
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_values.html#pulserver.design.format_values">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_values</span><span class="p">(</span>
     <span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">],</span>
     <span class="n">listing</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">],</span>
@@ -724,6 +789,42 @@
 
 <span class="sd">    A stringlist travels as its option index, as the interpreter sends it.</span>
 <span class="sd">    Read-only entries are left out.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    values : dict[str, float | int | bool | str]</span>
+<span class="sd">        Values to send; each key must be in ``listing``.</span>
+<span class="sd">    listing : dict[str, ``Parameter``]</span>
+<span class="sd">        The schema that gives each value its kind and options.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str</span>
+<span class="sd">        The ``[Protocol]`` block, one ``name: value`` line per editable entry.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam, SequenceType, format_values</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol._schema import InputMode, Kind, Parameter</span>
+<span class="sd">    &gt;&gt;&gt; listing = {</span>
+<span class="sd">    ...     UIParam.NX: Parameter(Kind.INT, 128, InputMode.TYPEIN, 64, 512, 2),</span>
+<span class="sd">    ...     UIParam.FAT_SAT: Parameter(Kind.BOOL, True),</span>
+<span class="sd">    ...     UIParam.SEQUENCE_TYPE: Parameter(</span>
+<span class="sd">    ...         Kind.STRINGLIST,</span>
+<span class="sd">    ...         SequenceType.SPIN_ECHO,</span>
+<span class="sd">    ...         InputMode.DROPDOWN,</span>
+<span class="sd">    ...         options=tuple(SequenceType),</span>
+<span class="sd">    ...     ),</span>
+<span class="sd">    ... }</span>
+<span class="sd">    &gt;&gt;&gt; values = {UIParam.NX: 256, UIParam.FAT_SAT: False,</span>
+<span class="sd">    ...           UIParam.SEQUENCE_TYPE: SequenceType.GRADIENT_ECHO}</span>
+<span class="sd">    &gt;&gt;&gt; print(format_values(values, listing))</span>
+<span class="sd">    [Protocol]</span>
+<span class="sd">    nx: 256</span>
+<span class="sd">    FatSat: false</span>
+<span class="sd">    sequence_type: 1</span>
+<span class="sd">    [Protocol End]</span>
+<span class="sd">    &lt;BLANKLINE&gt;</span>
 <span class="sd">    """</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -742,18 +843,32 @@
 
 
 <div class="viewcode-block" id="parse_values">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_values.html#pulserver.protocol.parse_values">[docs]</a>
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_values.html#pulserver.design.parse_values">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_values</span><span class="p">(</span>
     <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">listing</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">],</span>
     <span class="n">unlisted</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"refuse"</span><span class="p">,</span> <span class="s2">"skip"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"refuse"</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Read a value block against the listing it was edited from.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Read a value block against the listing it was edited from.</span>
 
 <span class="sd">    Lines for read-only entries are ignored, and with ``unlisted="skip"`` so</span>
 <span class="sd">    are lines naming a parameter the listing does not declare. A stringlist's</span>
 <span class="sd">    value is the option object the listing holds, which is a member of the</span>
 <span class="sd">    choices' enum where the listing comes from a scanner sequence.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    text : str</span>
+<span class="sd">        A block as :func:`~pulserver.protocol.format_values` writes it.</span>
+<span class="sd">    listing : dict[str, ``Parameter``]</span>
+<span class="sd">        The schema the values are read against.</span>
+<span class="sd">    unlisted : str, default="refuse"</span>
+<span class="sd">        ``"refuse"`` or ``"skip"``: what to do with a line naming a parameter ``listing`` does not declare.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict[str, float | int | bool | str]</span>
+<span class="sd">        Values of the editable entries named in ``text``.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -761,6 +876,23 @@
 <span class="sd">        If a line names a parameter the listing does not declare and</span>
 <span class="sd">        ``unlisted`` is ``"refuse"``, or carries a value that parameter cannot</span>
 <span class="sd">        take, which the message names.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam, SequenceType, parse_values</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol._schema import InputMode, Kind, Parameter</span>
+<span class="sd">    &gt;&gt;&gt; listing = {</span>
+<span class="sd">    ...     UIParam.NX: Parameter(Kind.INT, 128, InputMode.TYPEIN, 64, 512, 2),</span>
+<span class="sd">    ...     UIParam.FAT_SAT: Parameter(Kind.BOOL, True),</span>
+<span class="sd">    ...     UIParam.SEQUENCE_TYPE: Parameter(</span>
+<span class="sd">    ...         Kind.STRINGLIST,</span>
+<span class="sd">    ...         SequenceType.SPIN_ECHO,</span>
+<span class="sd">    ...         InputMode.DROPDOWN,</span>
+<span class="sd">    ...         options=tuple(SequenceType),</span>
+<span class="sd">    ...     ),</span>
+<span class="sd">    ... }</span>
+<span class="sd">    &gt;&gt;&gt; parse_values("[Protocol]\nnx: 256\nsequence_type: 1\n[Protocol End]", listing)</span>
+<span class="sd">    {&lt;IntKey.NX: 'nx'&gt;: 256, &lt;EnumKey.SEQUENCE_TYPE: 'sequence_type'&gt;: &lt;SequenceType.GRADIENT_ECHO: 'gradient_echo'&gt;}</span>
 <span class="sd">    """</span>
     <span class="n">values</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_block_lines</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
@@ -778,20 +910,15 @@
 
 
 
-<div class="viewcode-block" id="format_prescription">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_prescription.html#pulserver.protocol.format_prescription">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_prescription</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Format prescription entries as the ``name: value`` lines of a block.</span>
 
 <span class="sd">    The offset is in mm and the rotation unitless, as the entries of a</span>
 <span class="sd">    protocol carry them.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">_number</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span></div>
+    <span class="k">return</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">_number</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
 
 
-
-<div class="viewcode-block" id="parse_prescription">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_prescription.html#pulserver.protocol.parse_prescription">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_prescription</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Read the prescription entries out of the ``name: value`` lines of a block.</span>
 
@@ -807,12 +934,11 @@
         <span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">": "</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">PRESCRIPTION</span><span class="p">:</span>
             <span class="n">found</span><span class="p">[</span><span class="n">_key</span><span class="p">(</span><span class="n">name</span><span class="p">)]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">found</span></div>
-
+    <span class="k">return</span> <span class="n">found</span>
 
 
 <div class="viewcode-block" id="format_validation">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_validation.html#pulserver.protocol.format_validation">[docs]</a>
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_validation.html#pulserver.design.format_validation">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_validation</span><span class="p">(</span>
     <span class="n">validation</span><span class="p">:</span> <span class="n">Validation</span><span class="p">,</span>
     <span class="n">listing</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">],</span>
@@ -825,16 +951,66 @@
 <span class="w">    </span><span class="sd">"""Format a ``validate`` reply: status line, info line, value block.</span>
 
 <span class="sd">    Whitespace in the info text, newlines included, is folded to single spaces.</span>
-<span class="sd">    With ``rf_layout``, a valid reply that holds an RF layout continues with</span>
-<span class="sd">    its ``[RfLayout]`` block, as :func:`format_rf_layout` formats it over</span>
-<span class="sd">    ``listed_peak_hz``. With ``grad_layout``, a valid reply that holds a</span>
-<span class="sd">    gradient layout continues with its ``[GradLayout]`` block, as</span>
-<span class="sd">    :func:`format_grad_layout` formats it. With ``tr_padding`` not ``None``,</span>
-<span class="sd">    a valid reply continues with the ``[Padding]`` block</span>
-<span class="sd">    (:func:`format_tr_padding`), with the evaluation's periods. A valid reply whose evaluation states a figure for</span>
-<span class="sd">    display ends with a ``[Display]`` block of ``Name: value`` lines, one per</span>
-<span class="sd">    figure stated: ``EchoSpacing`` and ``FrameTime`` in seconds,</span>
-<span class="sd">    ``PixelBandwidth`` in Hz.</span>
+<span class="sd">    A valid reply whose evaluation states a figure for display ends with a</span>
+<span class="sd">    ``[Display]`` block of ``Name: value`` lines, one per figure stated:</span>
+<span class="sd">    ``EchoSpacing`` and ``FrameTime`` in seconds, ``PixelBandwidth`` in Hz.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    validation : ``Validation``</span>
+<span class="sd">        The reply to format.</span>
+<span class="sd">    listing : dict[str, ``Parameter``]</span>
+<span class="sd">        The schema of ``validation.values``.</span>
+<span class="sd">    rf_layout : bool, default=False</span>
+<span class="sd">        Append the ``[RfLayout]`` block.</span>
+<span class="sd">    listed_peak_hz : sequence of float, default=()</span>
+<span class="sd">        Peak RF amplitude in Hz the listing states per RF definition.</span>
+<span class="sd">    grad_layout : bool, default=False</span>
+<span class="sd">        Append the ``[GradLayout]`` block.</span>
+<span class="sd">    tr_padding : bool or None, default=None</span>
+<span class="sd">        Whether the ``[Padding]`` block states TR padding; ``None`` omits the</span>
+<span class="sd">        block.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str</span>
+<span class="sd">        ``VALID &lt;duration in s&gt;`` or ``INVALID``, an ``INFO`` line and the</span>
+<span class="sd">        value block, then any optional blocks.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Blocks a valid reply continues with, before ``[Display]``:</span>
+
+<span class="sd">    - With ``rf_layout``, the ``[RfLayout]`` block of a reply that holds an RF</span>
+<span class="sd">      layout, as ``format_rf_layout`` formats it over ``listed_peak_hz``.</span>
+<span class="sd">    - With ``grad_layout``, the ``[GradLayout]`` block of a reply that holds a</span>
+<span class="sd">      gradient layout, as ``format_grad_layout`` formats it.</span>
+<span class="sd">    - With ``tr_padding`` not ``None``, the ``[Padding]`` block</span>
+<span class="sd">      (``format_tr_padding``), with the evaluation's periods.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam, SequenceType, format_validation</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol._schema import InputMode, Kind, Parameter</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol._wire import Validation</span>
+<span class="sd">    &gt;&gt;&gt; listing = {</span>
+<span class="sd">    ...     UIParam.NX: Parameter(Kind.INT, 128, InputMode.TYPEIN, 64, 512, 2),</span>
+<span class="sd">    ...     UIParam.FAT_SAT: Parameter(Kind.BOOL, True),</span>
+<span class="sd">    ...     UIParam.SEQUENCE_TYPE: Parameter(</span>
+<span class="sd">    ...         Kind.STRINGLIST,</span>
+<span class="sd">    ...         SequenceType.SPIN_ECHO,</span>
+<span class="sd">    ...         InputMode.DROPDOWN,</span>
+<span class="sd">    ...         options=tuple(SequenceType),</span>
+<span class="sd">    ...     ),</span>
+<span class="sd">    ... }</span>
+<span class="sd">    &gt;&gt;&gt; reply = Validation(True, 12.5, "ok", {UIParam.NX: 256})</span>
+<span class="sd">    &gt;&gt;&gt; print(format_validation(reply, listing))</span>
+<span class="sd">    VALID 12.5</span>
+<span class="sd">    INFO ok</span>
+<span class="sd">    [Protocol]</span>
+<span class="sd">    nx: 256</span>
+<span class="sd">    [Protocol End]</span>
+<span class="sd">    &lt;BLANKLINE&gt;</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
         <span class="n">duration</span> <span class="o">=</span> <span class="s2">"?"</span> <span class="k">if</span> <span class="n">validation</span><span class="o">.</span><span class="n">duration</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="n">validation</span><span class="o">.</span><span class="n">duration</span><span class="p">)</span>
@@ -867,8 +1043,6 @@
     <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">_DISPLAY</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="n">_DISPLAY</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
 
 
-<div class="viewcode-block" id="parse_display">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_display.html#pulserver.protocol.parse_display">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_display</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Display</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read the ``[Display]`` block of a ``validate`` reply; a reply without one states no figure."""</span>
     <span class="n">attributes</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">attribute</span> <span class="k">for</span> <span class="n">attribute</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_DISPLAY_NAMES</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -884,19 +1058,53 @@
             <span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">": "</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">attributes</span><span class="p">:</span>
                 <span class="n">found</span><span class="p">[</span><span class="n">attributes</span><span class="p">[</span><span class="n">name</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">Display</span><span class="p">(</span><span class="o">**</span><span class="n">found</span><span class="p">)</span></div>
-
+    <span class="k">return</span> <span class="n">Display</span><span class="p">(</span><span class="o">**</span><span class="n">found</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="parse_validation">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_validation.html#pulserver.protocol.parse_validation">[docs]</a>
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_validation.html#pulserver.design.parse_validation">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_validation</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">listing</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Validation</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Read a ``validate`` reply.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Read a ``validate`` reply.</span>
 
 <span class="sd">    The ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]`` blocks are left</span>
-<span class="sd">    to :func:`parse_rf_layout`, :func:`parse_grad_layout` and</span>
-<span class="sd">    :func:`parse_tr_padding`; the ``[Display]`` block is read into</span>
-<span class="sd">    :attr:`Validation.display`.</span>
+<span class="sd">    to ``parse_rf_layout``, ``parse_grad_layout`` and</span>
+<span class="sd">    ``parse_tr_padding``; the ``[Display]`` block is read into</span>
+<span class="sd">    ``Validation.display``.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    text : str</span>
+<span class="sd">        A reply as :func:`~pulserver.protocol.format_validation` writes it.</span>
+<span class="sd">    listing : dict[str, ``Parameter``]</span>
+<span class="sd">        The schema the value block is read against.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ``Validation``</span>
+<span class="sd">        ``duration`` is ``None`` for ``VALID ?``; ``rf_layout``,</span>
+<span class="sd">        ``grad_layout`` and ``periods`` are not read.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam, SequenceType, parse_validation</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol._schema import InputMode, Kind, Parameter</span>
+<span class="sd">    &gt;&gt;&gt; listing = {</span>
+<span class="sd">    ...     UIParam.NX: Parameter(Kind.INT, 128, InputMode.TYPEIN, 64, 512, 2),</span>
+<span class="sd">    ...     UIParam.FAT_SAT: Parameter(Kind.BOOL, True),</span>
+<span class="sd">    ...     UIParam.SEQUENCE_TYPE: Parameter(</span>
+<span class="sd">    ...         Kind.STRINGLIST,</span>
+<span class="sd">    ...         SequenceType.SPIN_ECHO,</span>
+<span class="sd">    ...         InputMode.DROPDOWN,</span>
+<span class="sd">    ...         options=tuple(SequenceType),</span>
+<span class="sd">    ...     ),</span>
+<span class="sd">    ... }</span>
+<span class="sd">    &gt;&gt;&gt; reply = parse_validation(</span>
+<span class="sd">    ...     "VALID 12.5\nINFO ok\n[Protocol]\nnx: 256\n[Protocol End]\n", listing</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; reply.valid, reply.duration, reply.info</span>
+<span class="sd">    (True, 12.5, 'ok')</span>
+<span class="sd">    &gt;&gt;&gt; reply.values</span>
+<span class="sd">    {&lt;IntKey.NX: 'nx'&gt;: 256}</span>
 <span class="sd">    """</span>
     <span class="n">status</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">block</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
     <span class="n">word</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">duration</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">" "</span><span class="p">)</span>
@@ -911,8 +1119,6 @@
 
 
 
-<div class="viewcode-block" id="RfDefinitionRecord">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.RfDefinitionRecord.html#pulserver.protocol.RfDefinitionRecord">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">RfDefinitionRecord</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""One RF definition of an ``[RfDefinitions]`` block.</span>
@@ -953,12 +1159,9 @@
     <span class="n">center</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">time</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-    <span class="n">waveform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></div>
+    <span class="n">waveform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
 
 
-
-<div class="viewcode-block" id="RfLayoutRecord">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.RfLayoutRecord.html#pulserver.protocol.RfLayoutRecord">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">RfLayoutRecord</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The contents of an ``[RfLayout]`` block, one entry per instance of one TR in play order.</span>
@@ -976,8 +1179,7 @@
 
     <span class="n">period</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">definition</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
-    <span class="n">amplitude</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span></div>
-
+    <span class="n">amplitude</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 
 
 <span class="n">_RF_DEFINITIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"[RfDefinitions]"</span><span class="p">,</span> <span class="s2">"[RfDefinitions End]"</span><span class="p">)</span>
@@ -1024,8 +1226,6 @@
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">calc_rf_bandwidth</span><span class="p">(</span><span class="n">event</span><span class="p">))</span>
 
 
-<div class="viewcode-block" id="format_rf_definitions">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_rf_definitions.html#pulserver.protocol.format_rf_definitions">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_rf_definitions</span><span class="p">(</span><span class="n">instances</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">RfInstances</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Format the RF definitions of an evaluation, as the ``list`` design call replies them.</span>
 
@@ -1059,8 +1259,7 @@
             <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_numbers</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">real</span><span class="p">))</span>
             <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_numbers</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">imag</span><span class="p">))</span>
     <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
-    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span></div>
-
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_over_listed_peaks</span><span class="p">(</span>
@@ -1078,8 +1277,6 @@
     <span class="k">return</span> <span class="n">factors</span>
 
 
-<div class="viewcode-block" id="format_rf_layout">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_rf_layout.html#pulserver.protocol.format_rf_layout">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_rf_layout</span><span class="p">(</span><span class="n">layout</span><span class="p">:</span> <span class="n">RfLayout</span><span class="p">,</span> <span class="n">listed_peak_hz</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Format the RF layout of a validation, as the ``validate`` design call replies it.</span>
 
@@ -1115,8 +1312,7 @@
     <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">itertools</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
         <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"run "</span> <span class="o">+</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">" </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">group</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
-    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span></div>
-
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_block</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">begin</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -1136,8 +1332,6 @@
     <span class="k">return</span> <span class="kc">None</span>
 
 
-<div class="viewcode-block" id="parse_rf_definitions">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_rf_definitions.html#pulserver.protocol.parse_rf_definitions">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_rf_definitions</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">RfDefinitionRecord</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Read the ``[RfDefinitions]`` block of a ``list`` reply.</span>
 
@@ -1181,12 +1375,9 @@
             <span class="p">)</span>
         <span class="p">)</span>
         <span class="n">at</span> <span class="o">+=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">channels</span>
-    <span class="k">return</span> <span class="n">found</span></div>
+    <span class="k">return</span> <span class="n">found</span>
 
 
-
-<div class="viewcode-block" id="parse_rf_layout">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_rf_layout.html#pulserver.protocol.parse_rf_layout">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_rf_layout</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RfLayoutRecord</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read the ``[RfLayout]`` block of a ``validate`` reply.</span>
 
@@ -1217,12 +1408,9 @@
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a line of an RF layout: </span><span class="si">{</span><span class="n">line</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">period</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"an RF layout states its period"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">RfLayoutRecord</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">definition</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">amplitude</span><span class="p">))</span></div>
+    <span class="k">return</span> <span class="n">RfLayoutRecord</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">definition</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">amplitude</span><span class="p">))</span>
 
 
-
-<div class="viewcode-block" id="GradShapeRecord">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.GradShapeRecord.html#pulserver.protocol.GradShapeRecord">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">GradShapeRecord</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""One shape of a ``[GradLayout]`` block: the corner points of one repetition at unit peak.</span>
@@ -1242,12 +1430,9 @@
 
     <span class="n">duration_us</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">time_us</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-    <span class="n">gradient</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></div>
+    <span class="n">gradient</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
 
 
-
-<div class="viewcode-block" id="GradRepetitionRecord">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.GradRepetitionRecord.html#pulserver.protocol.GradRepetitionRecord">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">GradRepetitionRecord</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""One repetition of a ``[GradLayout]`` block.</span>
@@ -1275,12 +1460,9 @@
     <span class="n">shape</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">amplitude_hz_per_m</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">copies</span><span class="p">:</span> <span class="nb">int</span>
-    <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span></div>
+    <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
 
 
-
-<div class="viewcode-block" id="GradLayoutRecord">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.GradLayoutRecord.html#pulserver.protocol.GradLayoutRecord">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">GradLayoutRecord</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The contents of a ``[GradLayout]`` block.</span>
@@ -1296,8 +1478,6 @@
     <span class="n">shapes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">GradShapeRecord</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
     <span class="n">repetitions</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">GradRepetitionRecord</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 
-<div class="viewcode-block" id="GradLayoutRecord.corner_points">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.GradLayoutRecord.corner_points.html#pulserver.protocol.GradLayoutRecord.corner_points">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">corner_points</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">period_us</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
@@ -1331,9 +1511,7 @@
         <span class="c1"># Where one copy's last corner meets the next copy's first, the later</span>
         <span class="c1"># one stands, as a scanner joins blocks.</span>
         <span class="n">later</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">time</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-6</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">time</span><span class="p">[</span><span class="n">later</span><span class="p">],</span> <span class="n">gradient</span><span class="p">[</span><span class="n">later</span><span class="p">]</span></div>
-</div>
-
+        <span class="k">return</span> <span class="n">time</span><span class="p">[</span><span class="n">later</span><span class="p">],</span> <span class="n">gradient</span><span class="p">[</span><span class="n">later</span><span class="p">]</span>
 
 
 <span class="n">_GRAD_LAYOUT</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"[GradLayout]"</span><span class="p">,</span> <span class="s2">"[GradLayout End]"</span><span class="p">)</span>
@@ -1344,8 +1522,6 @@
     <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.0</span><span class="si">:</span><span class="s2">.7g</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span>
 
 
-<div class="viewcode-block" id="format_grad_layout">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_grad_layout.html#pulserver.protocol.format_grad_layout">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_grad_layout</span><span class="p">(</span><span class="n">layout</span><span class="p">:</span> <span class="n">GradLayout</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Format the gradient layout of a validation, as the ``validate`` design call replies it.</span>
 
@@ -1381,12 +1557,9 @@
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_g</span><span class="p">(</span><span class="n">peak</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">copies</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">repetition</span><span class="o">.</span><span class="n">groups</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="n">begin</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">_GRAD_LAYOUT</span>
-    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">begin</span><span class="p">,</span> <span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="o">*</span><span class="n">played</span><span class="p">,</span> <span class="n">end</span><span class="p">])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span></div>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">begin</span><span class="p">,</span> <span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="o">*</span><span class="n">played</span><span class="p">,</span> <span class="n">end</span><span class="p">])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
 
 
-
-<div class="viewcode-block" id="parse_grad_layout">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_grad_layout.html#pulserver.protocol.parse_grad_layout">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_grad_layout</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradLayoutRecord</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read the ``[GradLayout]`` block of a ``validate`` reply.</span>
 
@@ -1435,16 +1608,13 @@
             <span class="n">at</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a line of a gradient layout: </span><span class="si">{</span><span class="n">lines</span><span class="p">[</span><span class="n">at</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">GradLayoutRecord</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">shapes</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">repetitions</span><span class="p">))</span></div>
-
+    <span class="k">return</span> <span class="n">GradLayoutRecord</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">shapes</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">repetitions</span><span class="p">))</span>
 
 
 <span class="n">_PADDING</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"[Padding]"</span><span class="p">,</span> <span class="s2">"[Padding End]"</span><span class="p">)</span>
 <span class="n">_TR_PADDING</span> <span class="o">=</span> <span class="p">{</span><span class="kc">True</span><span class="p">:</span> <span class="s2">"allowed"</span><span class="p">,</span> <span class="kc">False</span><span class="p">:</span> <span class="s2">"none"</span><span class="p">}</span>
 
 
-<div class="viewcode-block" id="format_tr_padding">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.format_tr_padding.html#pulserver.protocol.format_tr_padding">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_tr_padding</span><span class="p">(</span><span class="n">allowed</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">periods</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">]</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Format the ``[Padding]`` block of a ``validate`` reply.</span>
 
@@ -1459,27 +1629,21 @@
     <span class="k">for</span> <span class="n">period</span> <span class="ow">in</span> <span class="n">periods</span><span class="p">:</span>
         <span class="n">files</span> <span class="o">=</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">period</span><span class="o">.</span><span class="n">subsequences</span><span class="p">)</span>
         <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"period </span><span class="si">{</span><span class="n">period</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">files</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">round</span><span class="p">(</span><span class="mf">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">period</span><span class="o">.</span><span class="n">period</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="n">_PADDING</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span></div>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="n">_PADDING</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
 
 
-
-<div class="viewcode-block" id="parse_tr_padding">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_tr_padding.html#pulserver.protocol.parse_tr_padding">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_tr_padding</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read the ``[Padding]`` block of a ``validate`` reply: whether the TR may be padded, ``None`` where the text holds no block.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the block is malformed (:func:`parse_design_periods`).</span>
+<span class="sd">        If the block is malformed (``parse_design_periods``).</span>
 <span class="sd">    """</span>
     <span class="n">found</span> <span class="o">=</span> <span class="n">_padding</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">found</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></div>
+    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">found</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
 
-
-<div class="viewcode-block" id="parse_design_periods">
-<a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_design_periods.html#pulserver.protocol.parse_design_periods">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_design_periods</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Read the periods of the ``[Padding]`` block of a ``validate`` reply; none where the text holds no block.</span>
 
@@ -1490,8 +1654,7 @@
 <span class="sd">        allowed`` or ``tr_padding: none``, or a later line is not a period.</span>
 <span class="sd">    """</span>
     <span class="n">found</span> <span class="o">=</span> <span class="n">_padding</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">()</span> <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">found</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span></div>
-
+    <span class="k">return</span> <span class="p">()</span> <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">found</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_padding</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>

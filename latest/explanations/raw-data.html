@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -200,41 +200,43 @@
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -242,38 +244,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -492,14 +504,11 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#field-of-view-phase">Field-of-view phase</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#enrichment-and-trajectory">Enrichment and trajectory</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#counters-and-encoding-spaces">Counters and encoding spaces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#trajectory">Trajectory</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#field-of-view-phase">Field-of-view phase</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-design-table-in-code">The design table in code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
 </ul>
             </nav>
         </div>
@@ -516,103 +525,80 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>The proxy rewrites each MRD stream from the design the header names, before any reconstruction code reads it.</p></li>
-<li><p>Every readout gets its counters from your labels, its flags, echo sample and, where k moves, its trajectory.</p></li>
-<li><p>The samples are left as received, except for the field-of-view phase the scanner’s offsets cannot apply.</p></li>
+<li><p>Readouts reach the proxy without the line and slice they encode; the proxy restores the MRD counters from the stored design’s labels.</p></li>
+<li><p>Non-Cartesian and ramp-sampled readouts get their trajectory, integrated from the gradients.</p></li>
+<li><p>The field-of-view phase the scanner cannot apply on non-constant readout gradients is applied by the proxy.</p></li>
 </ul>
 </div>
-<p>A scanner plays the IR cache and records samples, so the MRD stream its client
-sends says every readout is line 0 of slice 0. The sequence knows which line,
-slice, echo and navigator each readout is, and where each sample lies in
-k-space. The proxy writes that into the stream, which stays ISMRMRD v1, so your
-recon plugin receives what a Gadgetron reconstruction receives from a product
-sequence. Lesson 4 of the <a class="reference internal" href="../examples/course.html"><span class="doc">Course</span></a> prints the stream
-before and after.</p>
-<section id="capabilities">
-<h2>Capabilities<a class="headerlink" href="#capabilities" title="Link to this heading">#</a></h2>
-<div class="capabilities docutils container">
-<ul>
-<li><p><strong>Sets each readout’s encoding counters from the Pulseq labels in force at it.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>counters are the labels each readout sees</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>); <em>labels are the values in force at each readout</em> (<code class="docutils literal notranslate"><span class="pre">test_mrd_sequence.py</span></code>).</p>
-</li>
-<li><p><strong>Sets the first-in and last-in flags from the counters, and the flags your labels set, such as navigator data.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>a slice closes once per echo</em>; <em>only the last readout of a chain ends the measurement</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
-</li>
-<li><p><strong>Describes each encoding space from the sequence: full-echo readout, 2D slices as slices, navigators apart.</strong></p>
-<p>Code: <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.proxy</span></code>. Tests: <em>the header describes each encoding space</em>; <em>the encoded readout is the full echo with its oversampling</em>; <em>the slices of a 2d design reach the reconstruction as slices not partitions</em>; <em>navigator readouts form their own encoding space</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
-</li>
-<li><p><strong>Centres the encoding limits on the k-space centre the sequence defines.</strong></p>
-<p>Code: <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.proxy</span></code>. Tests: <em>the limits centre is the centre line the sequence defines</em>; <em>the limits centre is the middle of the lines when the sequence defines none</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
-</li>
-<li><p><strong>Gives each readout the echo sample the design puts at the k-space centre.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>the echo index is the design centre sample</em>; <em>reversed lines meet the echo at the mirrored sample</em>; <em>a spiral out echo is its first sample</em> (<code class="docutils literal notranslate"><span class="pre">test_mrd_sequence.py</span></code>).</p>
-</li>
-<li><p><strong>Attaches the trajectory to non-Cartesian and ramp-sampled readouts only.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">Sequence.adc_kspace</span></code> (pypulseqpp). Tests: <em>a non cartesian readout carries its absolute k</em>; <em>a ramp sampled cartesian readout carries its k as one axis</em>; <em>a cartesian readout sampled on its flat top carries no trajectory</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
-</li>
-<li><p><strong>Integrates k a run of readouts at a time, so memory does not grow with the scan.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>k integrated a run at a time is k integrated from the first block</em>; <em>a spin echo train keeps the k its refocusing pulses reverse</em>; <em>a table keeps the k of two runs at most</em> (<code class="docutils literal notranslate"><span class="pre">test_mrd_sequence.py</span></code>).</p>
-</li>
-<li><p><strong>Applies the field-of-view phase the scanner’s offsets cannot, and any later position change in the header.</strong></p>
-<p>Code: <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.proxy</span></code>. Tests: <em>a curving readout carries the phase its receiver cannot apply</em>; <em>a steady readout needs no curve</em>; <em>a stated position away from the converted shift adds its whole phase</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
-</li>
-<li><p><strong>Centres the reconstruction grid on the field of view, voxel centres symmetric about the prescribed centre.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">SequenceTable.grid_offset_m</span></code>. Tests: <em>the reconstruction grid is centred half a voxel from an fft one</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>); <em>a point off the centre reconstructs where it was acquired</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Writes TR, TE, TI and flip angles into the header, measuring the ones the sequence does not define.</strong></p>
-<p>Code: <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.mrd</span></code>. Tests: <em>te and tr a sequence does not define are the ones pypulseqpp measures</em>; <em>the header lists every flip angle the sequence plays</em> (<code class="docutils literal notranslate"><span class="pre">test_mrd_sequence.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
-</li>
-<li><p><strong>Refuses a stream that does not match the design.</strong></p>
-<p>Code: <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.proxy</span></code>. Tests: <em>a gap in the scan counters stops the series unreconstructed</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>); <em>an acquisition of the wrong length is refused</em>; <em>a slice counter beyond the slice positions is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
-</li>
-</ul>
-</div>
-</section>
-<section id="division-of-responsibility">
-<h2>Division of responsibility<a class="headerlink" href="#division-of-responsibility" title="Link to this heading">#</a></h2>
+<p>A scanner sends raw data as a stream of readouts, each a block of complex samples per receiver channel with a header. The readouts of a Pulseq sequence reach the reconstruction proxy without the line and slice they encode; the proxy completes the stream from the stored design, so that a reconstruction plugin receives what a product reconstruction receives, and carries the field-of-view offset into the data.</p>
+<section id="counters-and-encoding-spaces">
+<h2>Counters and encoding spaces<a class="headerlink" href="#counters-and-encoding-spaces" title="Link to this heading">#</a></h2>
+<p>The header fields the reconstruction relies on, the <strong>counters</strong>, state which line, slice, echo and repetition each readout belongs to. A product sequence writes them from its loop structure. A Pulseq sequence has no loops the scanner understands. Its readouts carry <strong>labels</strong> (<code class="docutils literal notranslate"><span class="pre">LIN</span></code>, <code class="docutils literal notranslate"><span class="pre">SLC</span></code>, <code class="docutils literal notranslate"><span class="pre">ECO</span></code>, …) that say what each encodes, and its definitions give the matrix and field of view. The scanner’s client does not see them, so every readout reaches the proxy as line 0 of slice 0 and cannot be sorted into k-space.</p>
+<p>The proxy writes into the stream, which stays ISMRMRD v1:</p>
 <ul class="simple">
-<li><p><strong>The scanner’s client</strong> sends every readout in play order, dummies and navigators included, with the design identifier and the recon plugin’s name (<a class="reference internal" href="../user-guide/reconstruction-client.html"><span class="doc">Reconstruction client</span></a>).</p></li>
-<li><p><strong>Your recon plugin</strong> sorts the readouts into k-space by their counters (<a class="reference internal" href="reconstruction.html"><span class="doc">Reconstruction plugins and calibration context</span></a>).</p></li>
+<li><p>the counters, from the labels in force at each readout;</p></li>
+<li><p>first-in, last-in and navigator flags;</p></li>
+<li><p>the encoding spaces: the full-echo readout with its oversampling, 2D slices as slices and navigators apart;</p></li>
+<li><p>the encoding limits, centred on the sequence’s k-space centre or, when it defines none, on the middle of the lines;</p></li>
+<li><p>the echo sample of each readout, at the design’s k-space centre; reversed lines meet the echo at the mirrored sample;</p></li>
+<li><p>TR, TE, TI and every flip angle, measured where the sequence does not define them.</p></li>
 </ul>
+<p>A stream that does not match the design is refused: a gap in the scan counters stops the series unreconstructed.</p>
+<p>Worked example. The gradient echo’s 128 readouts, of 128 samples each with twofold readout oversampling, arrive all labelled line 0 of slice 0. The design lists 128 readouts in play order, with line numbers 0 to 63 in its <code class="docutils literal notranslate"><span class="pre">LIN</span></code> labels and slices 0 and 1 in its <code class="docutils literal notranslate"><span class="pre">SLC</span></code> labels. The proxy matches the n-th acquisition to the n-th readout of the design and writes both counters, and the reconstruction sorts each slice’s readouts by line into a 64 x 128 k-space.</p>
 </section>
-<section id="method">
-<h2>Method<a class="headerlink" href="#method" title="Link to this heading">#</a></h2>
-<section id="field-of-view-phase">
-<h3>Field-of-view phase<a class="headerlink" href="#field-of-view-phase" title="Link to this heading">#</a></h3>
-<p>The scanner plays the offset as frequency and phase offsets at the middle of
-each window (<a class="reference internal" href="scanner-representation.html"><span class="doc">PulSeg representation</span></a>), which is the whole phase only
-under a constant readout gradient. On ramp-sampled and non-Cartesian readouts
-the proxy applies the remainder, computed from the unshifted design and the
-offset. An ADC phase modulation the file stores is not applied: Pulseq carries
-a shift computed at design time there, which would add to the converted one.</p>
+<section id="trajectory">
+<h2>Trajectory<a class="headerlink" href="#trajectory" title="Link to this heading">#</a></h2>
+<p>k is the gradient integral</p>
 <div class="math notranslate nohighlight">
-\[\phi(t) = 2\pi\, \mathbf{c} \cdot \bigl(\mathbf{k}(t) - \mathbf{k}(t_c)
-- \dot{\mathbf{k}}(t_c)\,(t - t_c)\bigr),\]</div>
-<p>with <span class="math notranslate nohighlight">\(\mathbf{c}\)</span> the offset along the logical axes and <span class="math notranslate nohighlight">\(t_c\)</span> the window centre.</p>
-</section>
-<section id="enrichment-and-trajectory">
-<h3>Enrichment and trajectory<a class="headerlink" href="#enrichment-and-trajectory" title="Link to this heading">#</a></h3>
-<p>The proxy tabulates the design’s readouts in play order
-(<a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>) and matches each acquisition to its
-row by position in the stream. k is the integral of the gradients with block
-rotations applied, in 1/m, integrated one run of readouts at a time from the
-last excitation, which resets it. A Cartesian readout on its flat top is placed
-by its counters and <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> alone. A plugin reads the trajectory in grid
-units through <a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.grid_trajectory.html#pulserver.recon.ReconBuffer.grid_trajectory" title="pulserver.recon.ReconBuffer.grid_trajectory"><code class="xref py py-meth docutils literal notranslate"><span class="pre">grid_trajectory()</span></code></a>. The full
-rules are in <a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html"><span class="doc">Reconstruction proxy</span></a>.</p>
-</section>
-</section>
-<section id="examples">
-<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
+\[\mathbf{k}(t) = \frac{\gamma}{2\pi} \int_{t_0}^{t} \mathbf{g}(\tau)\, d\tau,\]</div>
+<p>where:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a>: the stream of
-<code class="docutils literal notranslate"><span class="pre">gre2d</span></code> before and after enrichment.</p></li>
-<li><p><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html"><span class="doc">FOV offset in the IR cache and in the recon</span></a>: enrichment and
-reconstruction of a simulated series at a field-of-view offset.</p></li>
-<li><p><a class="reference internal" href="../user-guide/reconstruction-client.html"><span class="doc">Reconstruction client</span></a>: the messages and header a client
-sends.</p></li>
-<li><p><a class="reference internal" href="../api/proxy.html"><span class="doc">Reconstruction proxy</span></a>: the enrichment interface.</p></li>
+<li><p><span class="math notranslate nohighlight">\(\mathbf{g}\)</span> is the gradient waveform on the logical axes, in T/m;</p></li>
+<li><p><span class="math notranslate nohighlight">\(\gamma/2\pi\)</span> is the gyromagnetic ratio in Hz/T;</p></li>
+<li><p><span class="math notranslate nohighlight">\(t_0\)</span> is the most recent excitation, where k is reset;</p></li>
+<li><p><span class="math notranslate nohighlight">\(\mathbf{k}\)</span> is in 1/m.</p></li>
 </ul>
+<p>A trajectory is attached to non-Cartesian and ramp-sampled readouts only; a Cartesian readout on the flat top needs none. k is integrated one run of readouts at a time, so memory does not grow with the scan, and a spin echo train keeps the k its refocusing pulses reverse. Acquisitions are matched to the design’s readouts by position in the stream. A plugin reads k in grid units through <a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.grid_trajectory.html#pulserver.recon.ReconBuffer.grid_trajectory" title="pulserver.recon.ReconBuffer.grid_trajectory"><code class="xref py py-meth docutils literal notranslate"><span class="pre">grid_trajectory()</span></code></a>, and the reconstruction grid is centred half a voxel from an FFT one, so a point off the centre reconstructs where it was acquired.</p>
+</section>
+<section id="field-of-view-phase">
+<h2>Field-of-view phase<a class="headerlink" href="#field-of-view-phase" title="Link to this heading">#</a></h2>
+<p>The scanner plays a field-of-view offset as a frequency and phase offset at the centre of each readout window. That is the whole phase only under a constant readout gradient. On ramp-sampled and non-Cartesian readouts the proxy applies the remainder:</p>
+<div class="math notranslate nohighlight">
+\[\phi(t) = 2\pi\, \mathbf{c} \cdot \bigl(\mathbf{k}(t) - \mathbf{k}(t_c) - \dot{\mathbf{k}}(t_c)\,(t - t_c)\bigr),\]</div>
+<p>where:</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(\mathbf{c}\)</span> is the offset along the logical axes, in m;</p></li>
+<li><p><span class="math notranslate nohighlight">\(t_c\)</span> is the centre of the readout window;</p></li>
+<li><p><span class="math notranslate nohighlight">\(\mathbf{k}\)</span> is the trajectory and <span class="math notranslate nohighlight">\(\dot{\mathbf{k}}\)</span> its derivative, in 1/m and 1/(m s).</p></li>
+</ul>
+<p>An ADC phase modulation stored in the file is not applied, since it would add to the shift the conversion already made. Samples are otherwise left as received.</p>
+</section>
+<section id="the-design-table-in-code">
+<h2>The design table in code<a class="headerlink" href="#the-design-table-in-code" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.proxy</span><span class="w"> </span><span class="kn">import</span> <span class="n">SequenceTable</span>
+
+<span class="n">table</span> <span class="o">=</span> <span class="n">SequenceTable</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<span class="nb">len</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>                 <span class="c1"># readouts the design plays</span>
+<span class="n">table</span><span class="o">.</span><span class="n">spaces</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">matrix</span>     <span class="c1"># (readout, phase encodes, partitions)</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.read.html#pulserver.proxy.SequenceTable.read" title="pulserver.proxy.SequenceTable.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> reads the stored design’s Pulseq file and lists its readouts in play order, with the counters, flags, echo sample and trajectory of each.</p></li>
+<li><p>The proxy matches the n-th acquisition of the stream to the n-th row and writes that row into the acquisition’s header.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">spaces</span></code> describes each encoding space, from which the proxy writes the encoding section of the MRD header.</p></li>
+</ul>
+</section>
+<section id="wrapping-up">
+<h2>Wrapping up<a class="headerlink" href="#wrapping-up" title="Link to this heading">#</a></h2>
+<p>The 128 readouts of the gradient echo reach the reconstruction with their line and slice, their echo sample and, where needed, their trajectory. An enriched stream is one series, but an exam sends several, each needing a worker, memory and possibly a GPU while the next one is already arriving (<a class="reference internal" href="reconstruction-session.html"><span class="doc">Reconstruction session</span></a>).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a> holds the design’s readouts, and <a class="reference internal" href="../api/proxy.html"><span class="doc">Reconstruction proxy</span></a> and <a class="reference internal" href="../api/mrd.html"><span class="doc">MRD data</span></a> list the enrichment and the MRD objects. <a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html"><span class="doc">Reconstruction proxy implementation</span></a> states the placement rules.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a> prints a stream before and after enrichment.</p>
+</div>
 </section>
 </section>
 
@@ -663,14 +649,11 @@ sends.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#field-of-view-phase">Field-of-view phase</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#enrichment-and-trajectory">Enrichment and trajectory</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#counters-and-encoding-spaces">Counters and encoding spaces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#trajectory">Trajectory</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#field-of-view-phase">Field-of-view phase</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-design-table-in-code">The design table in code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
 </ul>
   </nav></div>
 

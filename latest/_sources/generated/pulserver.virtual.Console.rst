@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.virtual.Console
+   :add-heading: Gallery examples using ``Console``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -17,9 +26,11 @@
    ~Console.answer
    ~Console.coils
    ~Console.design
-   ~Console.exam
    ~Console.plugin_names
    ~Console.recon_names
    ~Console.scan
+   ~Console.start_exam
+
+
 
 

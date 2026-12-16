@@ -7,6 +7,17 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.proxy.Design
+   :add-heading: Gallery examples using ``Design``
+   :heading-level: ^
+
+
+
+
+
+
+
+
 
 
 
@@ -16,7 +27,7 @@
    :toctree:
    :nosignatures:
 
-   ~Design.description
    ~Design.prospective_motion
+   ~Design.sequence_waveforms
    ~Design.directory
    ~Design.table

@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.proxy.LocalReconstruction
+   :add-heading: Gallery examples using ``LocalReconstruction``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -14,6 +23,8 @@
    :toctree:
    :nosignatures:
 
-   ~LocalReconstruction.run
+   ~LocalReconstruction.reconstruct_series
+
+
 
 

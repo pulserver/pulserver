@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.proxy.DesignIntake
+   :add-heading: Gallery examples using ``DesignIntake``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -16,6 +25,8 @@
 
    ~DesignIntake.close
    ~DesignIntake.start
+
+
 
 
 

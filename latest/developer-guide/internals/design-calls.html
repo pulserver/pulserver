@@ -1,0 +1,1036 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Design call implementation &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../../_static/pulserver.css?v=af6c1046" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../_static/documentation_options.js?v=b1def801"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'developer-guide/internals/design-calls';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/latest/developer-guide/internals/design-calls.html" />
+    <link rel="icon" href="../../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="IR cache" href="ir-cache.html" />
+    <link rel="prev" title="Continuous integration and publishing" href="continuous-integration.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="latest" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../index.html">
+                    Homepage
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../index.html">Developer guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">Internals</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Design call implementation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="layout.html">Design store and interfaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="virtual-scanner.html">Virtual scanner implementation</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/support.html">Reporting problems</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/developer-guide/internals/design-calls.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fdeveloper-guide/internals/design-calls.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../_sources/developer-guide/internals/design-calls.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Design call implementation</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#peak-b1">Peak B1</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#peak-b1-by-module-role">Peak B1 by module role</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-and-slew-limits">Gradient and slew limits</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#slew-rate-search">Slew-rate search</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#waves-and-the-minimum-tr">Waves and the minimum TR</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sequencer-timing">Sequencer timing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#warm-design-server">Warm design server</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sequence-description">Sequence description</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-intake">Design intake</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shipped-plugin-evaluation">Shipped plugin evaluation</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#scan-time">Scan time</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#resolved-values">Resolved values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#representative-sequence">Representative sequence</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-layout">RF layout</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-layout">Gradient layout</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#display-figures">Display figures</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#refocusing-train-of-fse3d">Refocusing train of <code class="docutils literal notranslate"><span class="pre">fse3d</span></code></a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="design-call-implementation">
+<h1>Design call implementation<a class="headerlink" href="#design-call-implementation" title="Link to this heading">#</a></h1>
+<p>Limits, server caches, sequence description and design intake. Commands are in
+<a class="reference internal" href="../../user-guide/running.html"><span class="doc">Command-line services</span></a>, the interface in <a class="reference internal" href="../../api/host.html"><span class="doc">Design calls</span></a>.</p>
+<section id="peak-b1">
+<h2>Peak B1<a class="headerlink" href="#peak-b1" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">max_b1</span></code> is the peak B1 the transmit chain allows and <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> the peak
+the pulses are designed to, both in µT; a <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> above <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>
+leaves <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>. pypulseqpp’s selective and non-selective excitation and
+refocusing modules keep their duration while the pulse peaks within
+<code class="docutils literal notranslate"><span class="pre">pypulseqpp.MAX_B1_DERATE</span></code> of the lower of the two. Otherwise they are
+lengthened, flip angle and time-bandwidth product held, until it does: the
+energy of the pulse falls with its peak and its share of the TR grows.
+The adiabatic inversions, the fat inversion and the T2 preparation are
+lengthened at their adiabaticity up to <code class="docutils literal notranslate"><span class="pre">ADIABATIC_MAX_STRETCH</span></code> times their
+duration, then lowered in adiabaticity to no less than <code class="docutils literal notranslate"><span class="pre">ADIABATICITY_FLOOR</span></code> of
+it, both set by pypulseqpp’s excitation modules; below that the protocol
+is invalid. The shortest TE and TR a plugin reports follow, and an echo
+spacing or TE given explicitly that a longer pulse no longer fits makes the
+protocol invalid. Spectral, spectral-spatial, two-dimensional, multiband,
+saturation and diffusion-preparation pulses are designed as given.</p>
+<section id="peak-b1-by-module-role">
+<h3>Peak B1 by module role<a class="headerlink" href="#peak-b1-by-module-role" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">design_b1_by_role</span></code> is the floor of the scanner’s peak-B1 search as a fraction
+of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>. With it, a <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> is split across the
+module roles of the request:</p>
+<ul class="simple">
+<li><p>A role is in slack when its pulses, fitted to the floor of their own peak,
+change no value the plugin reports but the scan time (TE, TE2, TR, TI, echo
+train; a prescan’s own period may grow).</p></li>
+<li><p>The other roles, and pulses of no module, are critical.</p></li>
+<li><p>A role whose pulses a peak-B1 ceiling does not lengthen is in neither group.</p></li>
+</ul>
+<p>As <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> falls from <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> to the floor, the slack roles are lowered
+first, each from its own peak to the floor of it, over their share of the
+evaluation’s RF energy, and the critical roles over the rest, to the floor of
+<code class="docutils literal notranslate"><span class="pre">max_b1</span></code>. The cap of the critical roles, which pulses of no module take too, is
+never below <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>, so a prescan pulse the evaluation does not play
+is derated at most as without the split. Each cap falls with <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>,
+so a search over it stays a search over one value, and at the floor every role
+is at least as low as a scan-wide <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> would leave it.</p>
+<p>The roles are found by evaluating the request once per role: once per request
+a design call designs, while a validation of a request not planned before
+takes the last plan of its plugin variant. <code class="docutils literal notranslate"><span class="pre">plan_b1_roles</span></code> set to 1 plans
+afresh.</p>
+</section>
+</section>
+<section id="gradient-and-slew-limits">
+<h2>Gradient and slew limits<a class="headerlink" href="#gradient-and-slew-limits" title="Link to this heading">#</a></h2>
+<p>A design limit above the scanner’s leaves the scanner’s, and one left out is
+the scanner’s; a design dead time below the scanner’s leaves the scanner’s.
+The design dead times are the room a playout needs around an RF pulse or a
+readout in some layouts and not in others, such as a readout that starts right
+after its excitation. Designs make it everywhere; the checks hold a file to the
+scanner’s own dead times and do not ask it of an imported chain.</p>
+<p>The plugin designs under the limits derated once by
+<code class="docutils literal notranslate"><span class="pre">pypulseqpp.apply_system_derates</span></code>: the gradient amplitude, slew rate and peak B1
+scaled by <code class="docutils literal notranslate"><span class="pre">pypulseqpp.MAX_GRAD_DERATE</span></code>, <code class="docutils literal notranslate"><span class="pre">MAX_SLEW_DERATE</span></code> and <code class="docutils literal notranslate"><span class="pre">MAX_B1_DERATE</span></code>.
+The checks, the design’s identity and its manifest keep the limits as sent.
+<code class="docutils literal notranslate"><span class="pre">validate</span></code> resolves a request under the same limits as <code class="docutils literal notranslate"><span class="pre">generate</span></code>.</p>
+<p>A sequence that sets <code class="docutils literal notranslate"><span class="pre">EnablePmc</span></code> is turned during the scan by the poses its
+reconstruction publishes when <code class="docutils literal notranslate"><span class="pre">pmc_enable</span></code> is 1, through rotations neither its
+design nor the check saw. It is designed under the <code class="docutils literal notranslate"><span class="pre">_any_rotation</span></code> limits, and
+the check also holds its gradient amplitude and slew rate summed over the three
+axes to <code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and <code class="docutils literal notranslate"><span class="pre">max_slew</span></code>, since a rotation can put the whole vector on
+one physical axis. The manifest’s <code class="docutils literal notranslate"><span class="pre">design_rotation</span></code> records <code class="docutils literal notranslate"><span class="pre">any</span></code> or
+<code class="docutils literal notranslate"><span class="pre">prescribed</span></code>.</p>
+<section id="slew-rate-search">
+<span id="id1"></span><h3>Slew-rate search<a class="headerlink" href="#slew-rate-search" title="Link to this heading">#</a></h3>
+<p>A design past <code class="docutils literal notranslate"><span class="pre">pns_limit</span></code>, or, for a scan following poses, past <code class="docutils literal notranslate"><span class="pre">max_slew</span></code>
+summed over the axes, is designed again at a lower slew rate, at most
+three times, and every problem is
+checked again on each new design. <code class="docutils literal notranslate"><span class="pre">validate</span></code> runs the same search on the
+representative sequence a plugin’s evaluation states
+(<a class="reference internal" href="../../generated/gallery/01-course/03_evaluate.html#evaluating-a-protocol"><span class="std std-ref">Protocol evaluation</span></a>), so the console shows what <code class="docutils literal notranslate"><span class="pre">generate</span></code> designs.</p>
+<ul class="simple">
+<li><p>Each step is modelled on the readings gathered so far. The first step uses
+the nerve response the plugin’s last search found, or that of one ramp under
+the nerve model, so a request past a limit is mostly evaluated twice.</p></li>
+<li><p>Readings are held to 97 % of each limit. The check of the generated design
+finds what the representative sequence does not bound
+(<a class="reference internal" href="#representative-sequence"><span class="std std-ref">Representative sequence</span></a>), and <code class="docutils literal notranslate"><span class="pre">generate</span></code> lowers the slew rate again.</p></li>
+<li><p>Where the plugin cannot lay the design out at the modelled rate, the rate is
+lowered further.</p></li>
+<li><p>A request still past its limits after the last pass is refused, and so is a
+design past a gradient amplitude limit, which no slew rate brings down.</p></li>
+<li><p>The slew rate a request ends at is remembered: <code class="docutils literal notranslate"><span class="pre">generate</span></code> starts there, the
+same request validated again is evaluated there once, and the plugin’s next
+request under the same limits is tried first where the readings of this one
+reach their target. It is kept where the new readings are within their limits
+and near them, and otherwise raised or lowered once, as modelled.</p></li>
+<li><p>The search runs under the <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code> the call carries. A lower
+amplitude makes smaller steps, which stimulate less, so the search can keep a
+faster slew rate; each set of limits is remembered apart.</p></li>
+</ul>
+<p>Each file records what it was designed under, per logical axis, with the design
+margin taken: <code class="docutils literal notranslate"><span class="pre">DesignMaxSlew</span></code> in T/m/s, <code class="docutils literal notranslate"><span class="pre">DesignMaxGrad</span></code> in mT/m and, where the
+pulses are limited, <code class="docutils literal notranslate"><span class="pre">DesignMaxB1</span></code> in µT. The manifest records them as
+<code class="docutils literal notranslate"><span class="pre">design_max_slew_t_per_m_per_s</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_grad_mt_per_m</span></code> and
+<code class="docutils literal notranslate"><span class="pre">design_max_b1_ut</span></code> (<code class="docutils literal notranslate"><span class="pre">null</span></code> without a B1 limit), the passes as <code class="docutils literal notranslate"><span class="pre">slew_passes</span></code>, and
+the limits as sent under <code class="docutils literal notranslate"><span class="pre">limits</span></code>. A strict plugin
+(<a class="reference internal" href="../../generated/pulserver.design.SequencePlugin.strict_limits.html#pulserver.design.SequencePlugin.strict_limits" title="pulserver.design.SequencePlugin.strict_limits"><code class="xref py py-attr docutils literal notranslate"><span class="pre">strict_limits</span></code></a>), or a design whose
+sequence sets <code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code>, is refused as designed; the manifest’s
+<code class="docutils literal notranslate"><span class="pre">strict_limits</span></code> records which. An imported chain is never designed again and is
+checked against <code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and <code class="docutils literal notranslate"><span class="pre">max_slew</span></code> alone.</p>
+</section>
+</section>
+<section id="waves-and-the-minimum-tr">
+<h2>Waves and the minimum TR<a class="headerlink" href="#waves-and-the-minimum-tr" title="Link to this heading">#</a></h2>
+<p>A design whose waves are streamed and cannot be loaded in time is refused,
+naming the TR from which they would be. At a <em>Minimum</em> TR, <code class="docutils literal notranslate"><span class="pre">generate</span></code> designs it
+again at that TR, up to six times, so the design’s <code class="docutils literal notranslate"><span class="pre">TR</span></code> definition, its resolved
+protocol and the manifest’s <code class="docutils literal notranslate"><span class="pre">scan_time</span></code> state the TR it plays. Whether waves are
+streamed depends on every wave of the scan, which only the design holds, so the
+shortest TR <code class="docutils literal notranslate"><span class="pre">validate</span></code> states can be shorter than the one the design plays.</p>
+</section>
+<section id="sequencer-timing">
+<h2>Sequencer timing<a class="headerlink" href="#sequencer-timing" title="Link to this heading">#</a></h2>
+<p>Under <code class="docutils literal notranslate"><span class="pre">segment_*</span></code> limits (<a class="reference internal" href="../../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>) a design plays
+exactly the time its file states or is refused. The manifest records the time
+the scan plays, <code class="docutils literal notranslate"><span class="pre">played_time_s</span></code>, beside the time its blocks take,
+<code class="docutils literal notranslate"><span class="pre">blocks_time_s</span></code>; they differ only by the gaps of delays that wait for a trigger
+and the gap after the last segment.</p>
+<ul class="simple">
+<li><p>The gap after a segment falls in the silence the segment ends on, where it
+leaves at least the gap, the tail and the margin after the last gradient, RF
+pulse, readout or digital output and the time the playout stays busy after
+them; or in the pure delay after it. A pure delay at least the least wait
+plus two gaps and a tail long is a wait of its own and gives the gap back; a
+shorter one stays in its segment.</p></li>
+<li><p>A segment followed at once by the next with too little silence at its end
+refuses the validation and the design, naming the segment, the file block it
+ends on and the silence missing. So does a digital output whose busy time runs
+past the end of its segment, naming the output’s file block.</p></li>
+<li><p>Under a sequencer that ends segments early, a design ends each repetition its
+readout builds on that silence, and its shortest TR includes it
+(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts.segment_dead_time</span></code> and <code class="docutils literal notranslate"><span class="pre">segment_ringdown_time</span></code>, set from
+the limits).</p></li>
+<li><p>A train marked with the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels plays as one
+segment, so only its end needs the silence or the delay.</p></li>
+</ul>
+<p>Segmentation is specified in <a class="reference internal" href="ir-cache.html"><span class="doc">IR cache</span></a>.</p>
+</section>
+<section id="warm-design-server">
+<h2>Warm design server<a class="headerlink" href="#warm-design-server" title="Link to this heading">#</a></h2>
+<p>A call answered in its own process spends most of its time importing the design
+engine. The server imports it once; designs, checks and converts one sequence
+of its own; imports blochsim and PyTorch without designing a refocusing train
+with them, since a forked child cannot differentiate after its parent has; and
+imports every plugin of its <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> directories. Each call forwarded to its
+socket runs in a child forked from it, so a plugin that ends its process fails
+only its own call, with <code class="docutils literal notranslate"><span class="pre">ERROR</span> <span class="pre">the</span> <span class="pre">design</span> <span class="pre">call</span> <span class="pre">ended</span> <span class="pre">with</span> <span class="pre">exit</span> <span class="pre">status</span> <span class="pre">N</span></code>.</p>
+<p>A child ends with its call, and what it worked out in memory with it. The server
+therefore keeps, in a directory it makes under the system’s temporary
+directory when it starts and removes when it stops:</p>
+<ul class="simple">
+<li><p>the reply of each <code class="docutils literal notranslate"><span class="pre">list</span></code> and <code class="docutils literal notranslate"><span class="pre">validate</span></code> call, replied again to the same call
+while the plugin file, what it holds and the files the limits name are
+unchanged. A <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply is also dropped when a <code class="docutils literal notranslate"><span class="pre">generate</span></code> lowers the
+slew rate of its request further, and, for a plugin whose hooks take <code class="docutils literal notranslate"><span class="pre">exam</span></code>,
+when the files of the exam’s cache change;</p></li>
+<li><p>the RF definitions a plugin lists under given limits, over which <code class="docutils literal notranslate"><span class="pre">validate</span></code>
+states its <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> amplitudes;</p></li>
+<li><p>the slew rate each request was lowered to, and the one the plugin’s last
+request ended at;</p></li>
+<li><p>whether each plugin’s TR may be padded, found by the first <code class="docutils literal notranslate"><span class="pre">validate</span></code> that
+asks, by designing the default protocol twice, once per plugin file and
+options;</p></li>
+<li><p>the effective TE of the Busse echo train of <code class="docutils literal notranslate"><span class="pre">fse3d</span></code>, or why no train realizes
+it, once per train and limits;</p></li>
+<li><p>the SLR pulses pypulseqpp designs, which it caches only in the process that
+designed them: a selective spin echo, a saturation band or a fat saturation is
+designed by the first call that plays it and read by the calls after it.</p></li>
+</ul>
+<p>The replies, listed RF, slew rates and padding are keyed on what the plugin file
+holds as well as its path, and the replies, listed RF and padding also on its
+modification time. Another plugin staged at the same slot, or a slot linked to
+another plugin file, therefore starts from none of these, and a file replaced
+by an identical copy keeps its slew rate. The solved trains and pulses are
+keyed on their own arguments and shared by every plugin that asks for them.</p>
+<p>Nothing kept outlives the server, which is restarted to take up a changed
+package. A call answered in its own process keeps nothing.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">PULSERVER_MODULE_COSTS</span></code> set to anything but <code class="docutils literal notranslate"><span class="pre">0</span></code>, every evaluation logs the
+load of each sequence-module role (<code class="docutils literal notranslate"><span class="pre">pypulseqpp.module_costs</span></code>): one <code class="docutils literal notranslate"><span class="pre">module</span> <span class="pre">cost</span></code>
+line per role for the RF of the representative sequence’s first repetition with
+the RF layout’s period, and one per role for each subsequence of the gradient
+layout over its heaviest repetition with its share of the period. Energies are
+in Hz² s and (Hz/m)² s per channel axis.</p>
+</section>
+<section id="sequence-description">
+<h2>Sequence description<a class="headerlink" href="#sequence-description" title="Link to this heading">#</a></h2>
+<p>Whether forwarded or reconstructed by a worker, a series carries after its
+header and before its first acquisition ISMRMRD waveforms that describe the
+sequence chain for a signal simulation, so that every MRD writer keeps them
+with the series. Per file of the chain there is a header (<code class="docutils literal notranslate"><span class="pre">waveform_id</span></code> 1024)
+and an event list (1025), and per RF definition one waveform (1026), in the
+word layout <code class="docutils literal notranslate"><span class="pre">pulserver.proxy._seqdesc.waveforms</span></code> documents. The
+description is not relayed back to the client.</p>
+<ul class="simple">
+<li><p>The event list holds one row per block of one repetition: RF at the pulse
+centre, ADC at the sample nearest the k-space centre.</p></li>
+<li><p>The repetition is the one whose readout passes nearest the k-space centre,
+navigators aside, as <code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.repetition</span></code> divides the file; a file
+that does not repeat is described whole.</p></li>
+<li><p>An RF definition states the bandwidth its slice is selected over, which with
+the event’s slice-select gradient gives the thickness.</p></li>
+</ul>
+</section>
+<section id="design-intake">
+<h2>Design intake<a class="headerlink" href="#design-intake" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="../../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignIntake</span></code></a> is an HTTP endpoint that writes pushed
+designs into the proxy’s <code class="docutils literal notranslate"><span class="pre">--store</span></code>:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Request</p></th>
+<th class="head"><p>Reply</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">HEAD</span> <span class="pre">/designs/&lt;scan&gt;/&lt;id&gt;</span></code></p></td>
+<td><p>200 when the scan holds the design, 404 otherwise; a stored design’s scan is marked as used for <code class="docutils literal notranslate"><span class="pre">prune</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/designs/&lt;scan&gt;/&lt;id&gt;</span></code></p></td>
+<td><p>201 for a stored bundle, 200 for a design already stored, 400 with the reason for a bundle that is not the design its path names</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A bundle is a gzip-compressed tar of the files of a design’s directory, stored
+only when every file has the SHA-256 its manifest records.</p>
+</section>
+<section id="shipped-plugin-evaluation">
+<h2>Shipped plugin evaluation<a class="headerlink" href="#shipped-plugin-evaluation" title="Link to this heading">#</a></h2>
+<p>Each shipped sequence plugin evaluates a protocol from a few repetitions of the
+scan, without dummy repetitions: the lines or partitions at the centre and edge
+of k-space, eight spokes or interleaves, an echo train, or an inversion shot of
+one slice. Most call the sequence function with the arguments that reduce it to
+those repetitions; <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> builds one repetition from the modules its function
+is built from. Where the angles of a train are solved for, the train at their
+largest angle lasts as long, so <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> designs that train and asks the solve
+for the effective TE, for whether a train exists and for the RMS of its angles,
+once per train under a warm design server.</p>
+<section id="scan-time">
+<h3>Scan time<a class="headerlink" href="#scan-time" title="Link to this heading">#</a></h3>
+<p>The duration of the repetition times the number of repetitions the prescription
+plays, with the slices that share a TR counted in the packets the sequence
+plays them in, plus the dummy repetitions: those of <code class="docutils literal notranslate"><span class="pre">user0</span></code> or, at −1, the
+count <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.sequences.steady_state_dummies.html#pypulseqpp.sequences.steady_state_dummies" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.sequences.steady_state_dummies()</span></code></a> gives for that TR and
+flip angle.</p>
+</section>
+<section id="resolved-values">
+<h3>Resolved values<a class="headerlink" href="#resolved-values" title="Link to this heading">#</a></h3>
+<p>The values the main sequence states for the prescription, where the plugin has
+the entry:</p>
+<ul class="simple">
+<li><p>the echo time and repetition time in its <code class="docutils literal notranslate"><span class="pre">TE</span></code> and <code class="docutils literal notranslate"><span class="pre">TR</span></code> definitions
+(<code class="docutils literal notranslate"><span class="pre">EffectiveEchoTime</span></code> takes precedence where supplied); a multi-echo sequence
+lists every echo time and the <code class="docutils literal notranslate"><span class="pre">TE</span></code> entry holds the first;</p></li>
+<li><p>the receiver bandwidth as the inverse of the dwell time of the first ADC
+event;</p></li>
+<li><p>the slice thickness in its <code class="docutils literal notranslate"><span class="pre">SliceThickness</span></code> definition.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code> and <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> state in the protocol’s note why the bandwidth differs from
+the one asked: the sampling interval is a multiple of the ADC raster, EPI adds
+samples at that interval to cover the gradient-limited acquisition window, and
+where the receiver’s sample limit prevents that count the interval increases
+instead. The displayed pixel bandwidth uses the achieved ADC window duration.
+A prescription the design refuses is invalid, with the message of its error.</p>
+</section>
+<section id="representative-sequence">
+<span id="id2"></span><h3>Representative sequence<a class="headerlink" href="#representative-sequence" title="Link to this heading">#</a></h3>
+<p>The representative sequence is what the design service checks for nerve
+stimulation and slew rate before the scan is designed.</p>
+<ul class="simple">
+<li><p>A Cartesian sequence designs the views at the centre and at the edge of each
+phase-encoding axis, a lattice at half the matrix with no calibration region,
+partial Fourier or CAIPI shift: the largest phase encode of each axis, at one
+edge of k-space.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mprage3d</span></code> designs them as short shots beside the shot its scan time and RF
+are read from.</p></li>
+<li><p>A sequence that turns one readout about the slice axis, a spoke or an
+interleaf, designs eight of them, evenly spread in angle.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code> designs the packed echo train, startup echoes included, at a constant
+refocusing angle, the largest of the Busse train. <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> states none.</p></li>
+</ul>
+<p>The nerve response read on these is the scan’s largest under a nerve model that
+is the same on every axis, and so are the slew rate and the amplitude on an
+axis-aligned prescription. The slew rate on a physical axis of an oblique
+prescription is not bounded, since the scan plays the other edge of k-space
+too.</p>
+</section>
+<section id="rf-layout">
+<h3>RF layout<a class="headerlink" href="#rf-layout" title="Link to this heading">#</a></h3>
+<p>The first TR of the repetition, its shot repeated once per slice of the largest
+packet, with the TR as its period. The TR of a fast spin echo holds an echo
+train, that of an MPRAGE an inversion shot, that of <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> a volume; for the
+balanced steady state it is the TR after the half-angle pulse.</p>
+<p>The prescans of <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> and <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> each repeat at their own shortest TR, which
+the console’s TR does not set: the calibration (FLEET or gradient echo), the
+volumes of the whole stack or slab, the field pair and the SBRef. The layout is
+the TR of the main sequence alone; a scanner costs each prescan over its own
+repetition when it checks the design, lowering the peak B1 and, for the field
+pair, lengthening the pair’s own period (<code class="docutils literal notranslate"><span class="pre">field_pair</span></code> in the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code>
+block), never the TR. The fat saturation of <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> is numbered after the
+excitation, so the excitation keeps the number the listing gives it with the
+fat saturation on or off.</p>
+</section>
+<section id="gradient-layout">
+<h3>Gradient layout<a class="headerlink" href="#gradient-layout" title="Link to this heading">#</a></h3>
+<p>The heaviest repetition of the representative design, repeated as the TR plays
+it, over the TR: once, or once per shot of the largest packet, for the plugins
+whose evaluation designs a few repetitions.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code>: the shots of a packet in one group per shot of a slice, each cycle
+closed by its wait.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">epi3d</span></code>: one group per shot of a volume, a shot built from its modules with
+every encode at the edge of k-space, which bounds every shot’s gradients.</p></li>
+<li><p>Both state their calibration’s shot, FLEET or gradient echo, at its shortest,
+over the period the calibration plays, named <code class="docutils literal notranslate"><span class="pre">calibration</span></code>. <code class="docutils literal notranslate"><span class="pre">epi2d</span></code> states the
+heaviest shot of the calibration it designs for one slice group; <code class="docutils literal notranslate"><span class="pre">epi3d</span></code> that
+of the calibration as it plays, or its edge shot where a shot is not one
+repetition, as where a reversed shot leaves line 0 unsampled.</p></li>
+<li><p>Both state the field pair’s shots over the pair’s own TR, named <code class="docutils literal notranslate"><span class="pre">field_pair</span></code>;
+<code class="docutils literal notranslate"><span class="pre">epi3d</span></code>’s pair reads the scan’s lines, without partial Fourier. The SBRef
+states none.</p></li>
+<li><p>The balanced SSFP cine states the heaviest TR of its centre and edge lines.</p></li>
+<li><p>The fast spin echo states its whole echo train and <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code> its whole
+inversion shot, each the train the evaluation designs with its phase encodes
+rescaled to those of the scan’s train of most encode energy
+(<a class="reference internal" href="../../generated/pulserver.tools.heaviest_encoding.html#pulserver.tools.heaviest_encoding" title="pulserver.tools.heaviest_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_encoding()</span></code></a>). The stacks of stars and spirals
+state the inversion shot of their edge partition.</p></li>
+</ul>
+<p>Each is stated at its shortest, at the slew rate the evaluation is made at, over
+the TR.</p>
+</section>
+<section id="display-figures">
+<h3>Display figures<a class="headerlink" href="#display-figures" title="Link to this heading">#</a></h3>
+<p>Every plugin states the bandwidth of a pixel of its readout, the inverse of the
+first readout’s sampling window, which an oversampled readout needs: the
+console’s own quotient of the receive bandwidth by the readout matrix is too
+large by the oversampling. The fast spin echo and the EPIs state their echo
+spacing; the time series and the cine their frame time.</p>
+</section>
+</section>
+<section id="refocusing-train-of-fse3d">
+<h2>Refocusing train of <code class="docutils literal notranslate"><span class="pre">fse3d</span></code><a class="headerlink" href="#refocusing-train-of-fse3d" title="Link to this heading">#</a></h2>
+<p>The refocusing train is Busse’s (Busse et al., Magn Reson Med 2006): a
+pseudo-steady-state signal prescribed by the minimum, centre and maximum
+angles, its angles solved by inverse EPG with blochsim.</p>
+<ul class="simple">
+<li><p>At generation the three angles are fitted, each within 20° of its
+prescription and the maximum at most the prescribed, to lower the train’s RF
+energy plus the width of its point-spread function for a set of tissues and B1
+scales. The contrast of the reference pair changes by at most 4.5 %, the
+energy stays within the prescribed train’s, and the effective TE stays within
+0.1 ms (or 5 % of the echo spacing) of the prescribed train’s. blochsim’s
+forward EPG gives the gradients of the objective by automatic
+differentiation.</p></li>
+<li><p>Every train is packed: the read prephaser shares the excitation block and each
+echo’s rewinders end in the next refocusing pulse’s dead time, so the train
+plays as one segment. Startup pulses play without acquisition.</p></li>
+<li><p>The TE entry prescribes the effective TE, the echo time at which a
+constant-flip CPMG train of reference T1/T2 1000/100 ms gives the centre
+echo’s signal. The nearest feasible centre echo is chosen, and the effective
+TE it gives is stated as TE and recorded in <code class="docutils literal notranslate"><span class="pre">EffectiveEchoTime</span></code>.</p></li>
+<li><p>The console’s RF estimate plays the refocusing pulses at the RMS of the
+solved angles. <code class="docutils literal notranslate"><span class="pre">busse_radial</span></code> requires the centre acquired echo 0 and is
+refused at evaluation otherwise.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code> is costed under the SAR burst limits.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="continuous-integration.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Continuous integration and publishing</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="ir-cache.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">IR cache</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#peak-b1">Peak B1</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#peak-b1-by-module-role">Peak B1 by module role</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-and-slew-limits">Gradient and slew limits</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#slew-rate-search">Slew-rate search</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#waves-and-the-minimum-tr">Waves and the minimum TR</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sequencer-timing">Sequencer timing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#warm-design-server">Warm design server</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sequence-description">Sequence description</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-intake">Design intake</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shipped-plugin-evaluation">Shipped plugin evaluation</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#scan-time">Scan time</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#resolved-values">Resolved values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#representative-sequence">Representative sequence</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-layout">RF layout</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-layout">Gradient layout</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#display-figures">Display figures</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#refocusing-train-of-fse3d">Refocusing train of <code class="docutils literal notranslate"><span class="pre">fse3d</span></code></a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

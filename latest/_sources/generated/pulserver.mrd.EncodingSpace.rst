@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.mrd.EncodingSpace
+   :add-heading: Gallery examples using ``EncodingSpace``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -17,6 +26,8 @@
    ~EncodingSpace.all_from_header
    ~EncodingSpace.from_header
    ~EncodingSpace.offset
+
+
 
 
 

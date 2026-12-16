@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Virtual scanner &#8212; pulserver documentation</title>
+    <title>Virtual scanner model &#8212; pulserver documentation</title>
   
   
   
@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -69,7 +69,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Examples" href="../examples/index.html" />
-    <link rel="prev" title="Reconstruction plugins and calibration context" href="reconstruction.html" />
+    <link rel="prev" title="Calibration context" href="calibration-context.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -200,41 +200,43 @@
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -242,38 +244,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -482,7 +494,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Virtual scanner</h1>
+    <h1>Virtual scanner model</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -492,14 +504,15 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limitations">Limitations</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#played-trajectory">Played trajectory</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fourier-engine">Fourier engine</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-scanner">Simulated scanner</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#phantom-and-coils">Phantom and coils</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#played-trajectory">Played trajectory</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extended-phase-graphs">Extended phase graphs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fourier-engine">Fourier engine</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#diffusion-motion-and-gradient-response">Diffusion, motion and gradient response</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-limitations">Model limitations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-virtual-acquisition-in-code">A virtual acquisition in code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
 </ul>
             </nav>
         </div>
@@ -511,117 +524,107 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="virtual-scanner">
-<h1>Virtual scanner<a class="headerlink" href="#virtual-scanner" title="Link to this heading">#</a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="virtual-scanner-model">
+<h1>Virtual scanner model<a class="headerlink" href="#virtual-scanner-model" title="Link to this heading">#</a></h1>
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>The virtual scanner replaces the scanner and its interpreter, and nothing else: design calls, IR, proxy and plugins are production code.</p></li>
-<li><p>It plays the IR cache through the C library and acquires a phantom with the Fourier engine: extended phase graphs per tissue class, encoded by a NUFFT.</p></li>
-<li><p>Diffusion, rigid motion and a gradient impulse response are modelled where a scan needs them.</p></li>
+<li><p>The virtual scanner plays the IR cache the scanner would play on a phantom and sends the readouts to the proxy.</p></li>
+<li><p>blochsim (EPG) simulates the spins and bartorch does every transform, including the NUFFT.</p></li>
+<li><p>Design calls, IR conversion, proxy and plugins run unchanged; what the model leaves out needs a scanner.</p></li>
 </ul>
 </div>
-<p>Data sampled where the enrichment says k-space lies cannot test the
-enrichment, and a design compared with itself cannot test the IR. So the
-virtual scanner acquires a phantom along the trajectory the cache plays, under
-the pulses the cache plays, and sends the readouts as a scanner’s client does.
-Lesson 6 of the <a class="reference internal" href="../examples/course.html"><span class="doc">Course</span></a> runs a sequence on it; a
-browser build of its console is at <a class="reference external" href="https://pulserver.github.io/MaRGE/">https://pulserver.github.io/MaRGE/</a>.</p>
-<section id="capabilities">
-<h2>Capabilities<a class="headerlink" href="#capabilities" title="Link to this heading">#</a></h2>
-<div class="capabilities docutils container">
-<ul>
-<li><p><strong>Plays the IR cache through the C library’s playout stages, as an interpreter does.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a>. Tests: <em>the played trajectory is the one each file designs turned as it is checked</em>; <em>the prescription turns a block after its own rotation unless it is labelled norot</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>); <em>every shipped sequence plays its design turned as it is checked</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_sequences.py</span></code>).</p>
-</li>
-<li><p><strong>Acquires along the played trajectory, so the trajectory enrichment states is tested against it.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-func docutils literal notranslate"><span class="pre">simulate()</span></code></a>. Tests: <em>the enrichment states the trajectory the scanner plays</em>; <em>a virtual scan reconstructs the phantom where it is prescribed</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
-</li>
-<li><p><strong>Simulates each tissue class with extended phase graphs, and encodes the images they weight by a NUFFT.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.FourierPlayer.html#pulserver.virtual.FourierPlayer" title="pulserver.virtual.FourierPlayer"><code class="xref py py-class docutils literal notranslate"><span class="pre">FourierPlayer</span></code></a>. Tests: <em>the fourier engine acquires what a bloch simulation does of a phantom filling its slices</em>; <em>the fourier engine acquires what a bloch simulation does of an unspoiled steady state</em>; <em>each readout reads the pathway that passes the centre during it</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>).</p>
-</li>
-<li><p><strong>Plays each RF pulse with the flip angle, phase and profile a Bloch simulation of its waveform gives, including spectral-spatial selection.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.FourierPlayer.html#pulserver.virtual.FourierPlayer" title="pulserver.virtual.FourierPlayer"><code class="xref py py-class docutils literal notranslate"><span class="pre">FourierPlayer</span></code></a>. Tests: <em>a pulse played without a gradient selects by frequency</em>; <em>a spectral spatial pulse selects by frequency and by position along its slab</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>); <em>fat saturation leaves each shift what its designed pulse leaves it</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
-</li>
-<li><p><strong>Places an object at the prescription, so a field-of-view offset is tested end to end.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>. Tests: <em>an object posed as prescribed is acquired as at the isocentre</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>); <em>every shipped sequence scans an object posed as prescribed as at the isocentre</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_sequences.py</span></code>).</p>
-</li>
-<li><p><strong>Models chemical shift and off-resonance at the magnet’s field.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Tissue.html#pulserver.virtual.Tissue" title="pulserver.virtual.Tissue"><code class="xref py py-class docutils literal notranslate"><span class="pre">Tissue</span></code></a>. Tests: <em>fat precesses at its chemical shift at the field of the magnet</em>; <em>off resonance accrues from the excitation and refocuses at the echo</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
-</li>
-<li><p><strong>Receives with the scanner’s coils, the body coil or BART’s head-array models, with the default shim on transmit.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.COILS.html#pulserver.virtual.COILS" title="pulserver.virtual.COILS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COILS</span></code></a>. Tests: <em>the body coil is one channel of unit sensitivity each way</em>; <em>receive sensitivities have a root sum of squares of one at the isocentre</em>; <em>a pulse without an rf shim plays its amplitude at the isocentre through the default shim</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_coils.py</span></code>).</p>
-</li>
-<li><p><strong>Scans BrainWeb’s head, with in vivo relaxation at the field and the field its susceptibility adds.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>. Tests: <em>brain t1 follows rooney s fits and csf s holds at 4 3 s</em>; <em>brain t2 matches cox and gowland at the fields they measured</em>; <em>brain t2 star matches peters at the fields they measured</em>; <em>csf has no static dephasing at any field</em>; <em>each entry precesses at the mean field its head adds over its cube</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_brainweb.py</span></code>).</p>
-</li>
-<li><p><strong>Adds diffusion, rigid motion inside receive coils that stay in place, and a gradient impulse response.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-class docutils literal notranslate"><span class="pre">Girf</span></code></a>. Tests: <em>a diffusing tissue loses exp minus b d of its echo to the lobes</em>; <em>a subject held in a pose acquires what a phantom placed in it does</em>; <em>a moved subject is received by coils that stay in place</em>; <em>a subject at rest until imaging moves only in the last file</em>; <em>a delaying girf plays the moment its delay later</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>).</p>
-</li>
-<li><p><strong>Releases readouts in real time and plays the sound of the gradients.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan" title="pulserver.virtual.Scan"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scan</span></code></a>. Tests: <em>a scan played at a speed yields each span once its clock passes it</em>; <em>the spans of a scan sound as its design sounds</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_clock.py</span></code>).</p>
-</li>
-<li><p><strong>Runs a console that makes only the design calls a scanner makes, and returns DICOM.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.virtual</span></code> console. Tests: <em>a console makes only the design calls</em>; <em>a scan streams its clock and returns the reconstruction as dicom</em> (<code class="docutils literal notranslate"><span class="pre">test_console.py</span></code>).</p>
-</li>
-<li><p><strong>Exports a cache as Pulseq 1.5.1 for an external Bloch simulator.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.virtual</span></code> export. Test: <em>every shipped sequence exports the trajectory its cache plays</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_export.py</span></code>).</p>
-</li>
-</ul>
-</div>
-</section>
-<section id="limitations">
-<h2>Limitations<a class="headerlink" href="#limitations" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><strong>RF pulses</strong> act at their centre, without relaxation, as ideal rotations; the phase a selective pulse leaves across its slab is left out.</p></li>
-<li><p><strong>pTx pulses</strong> sum their channels at unit, in-phase sensitivity.</p></li>
-<li><p><strong>Coil models</strong> are BART’s, not electromagnetic simulations, unless a console is given field maps.</p></li>
-</ul>
-</section>
-<section id="method">
-<h2>Method<a class="headerlink" href="#method" title="Link to this heading">#</a></h2>
+<p>Testing a sequence plugin and a reconstruction on a scanner takes scanner time. The virtual scanner stands in for the scanner’s interpreter and reconstruction client, so the whole chain, from a protocol edit to an image, runs on a workstation. On the virtual scanner an exam runs unchanged; the scanner’s part is replaced by a signal model, which acquires a phantom along the trajectory and under the pulses the IR cache plays.</p>
+<section id="simulated-scanner">
+<h2>Simulated scanner<a class="headerlink" href="#simulated-scanner" title="Link to this heading">#</a></h2>
+<p>The virtual scanner plays the IR cache the scanner would play, simulates the signal a phantom gives under the played pulses and gradients, and sends the readouts to the proxy as a scanner’s client does. Design calls, IR conversion, the proxy and the plugins run unchanged, so it tests the IR and the enrichment end to end. blochsim simulates the spin physics and bartorch performs every transform, including the NUFFT.</p>
 <figure class="only-light align-default" id="id1">
 <img alt="../_images/virtual.svg" src="../_images/virtual.svg" />
 <figcaption>
-<p><span class="caption-text">The stand-ins between pulserver’s production code: interpreter, physics and client.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+<p><span class="caption-text">The stand-ins for the interpreter, the physics and the client.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <figure class="only-dark align-default" id="id2">
 <img alt="../_images/virtual-dark.svg" src="../_images/virtual-dark.svg" />
 <figcaption>
-<p><span class="caption-text">The stand-ins between pulserver’s production code: interpreter, physics and client.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+<p><span class="caption-text">The stand-ins for the interpreter, the physics and the client.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
+</section>
+<section id="phantom-and-coils">
+<h2>Phantom and coils<a class="headerlink" href="#phantom-and-coils" title="Link to this heading">#</a></h2>
+<p>A phantom is a set of tissues, each with relaxation times <span class="math notranslate nohighlight">\(T_1\)</span>, <span class="math notranslate nohighlight">\(T_2\)</span> and <span class="math notranslate nohighlight">\(T_2'\)</span>, magnetization and chemical shift, placed at the prescription so that field-of-view offsets are tested end to end. Chemical shift and off-resonance are modelled at the magnet’s field: fat precesses at its shift, and off-resonance accrues from the excitation and refocuses at the echo. A head phantom from BrainWeb carries in vivo relaxation times at the field strength.</p>
+<p>Receive sensitivities <span class="math notranslate nohighlight">\(s_c(\mathbf{r})\)</span> come from the body coil (one channel of unit sensitivity), BART’s head arrays or simulated field maps, normalised to a root sum of squares of one at the isocentre.</p>
+</section>
 <section id="played-trajectory">
-<h3>Played trajectory<a class="headerlink" href="#played-trajectory" title="Link to this heading">#</a></h3>
-<p>The virtual interpreter plays the cache and integrates the gradients into k,
-in 1/m along the physical axes, turned by the prescription except in <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>
-blocks. An excitation resets k and a refocusing pulse negates it, at the RF
-centre the design records.</p>
+<h2>Played trajectory<a class="headerlink" href="#played-trajectory" title="Link to this heading">#</a></h2>
+<p>The gradients are integrated into k, in 1/m on the physical axes, and rotated by the prescription except in <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> blocks. An excitation resets k and a refocusing pulse negates it, at the RF centre.</p>
+</section>
+<section id="extended-phase-graphs">
+<h2>Extended phase graphs<a class="headerlink" href="#extended-phase-graphs" title="Link to this heading">#</a></h2>
+<p>The signal a tissue gives under a sequence is computed with extended phase graphs (EPG). The magnetization of an isochromat population is expanded in <strong>configuration states</strong>: the transverse states <span class="math notranslate nohighlight">\(\tilde F_k\)</span>, the parts dephased by <span class="math notranslate nohighlight">\(k\)</span> cycles of gradient moment with <span class="math notranslate nohighlight">\(k\)</span> of either sign, and the longitudinal states <span class="math notranslate nohighlight">\(\tilde Z_k\)</span>. The state vector evolves by three operations:</p>
+<ul class="simple">
+<li><p>an <strong>RF pulse</strong> of flip angle <span class="math notranslate nohighlight">\(\alpha\)</span> and phase <span class="math notranslate nohighlight">\(\phi\)</span> mixes <span class="math notranslate nohighlight">\(\tilde F_k\)</span>, <span class="math notranslate nohighlight">\(\tilde F_{-k}^{*}\)</span> and <span class="math notranslate nohighlight">\(\tilde Z_k\)</span> of each order by a 3x3 matrix <span class="math notranslate nohighlight">\(T(\alpha, \phi)\)</span>;</p></li>
+<li><p>a <strong>gradient</strong> of <span class="math notranslate nohighlight">\(m\)</span> cycles moves each <span class="math notranslate nohighlight">\(\tilde F_k\)</span> to order <span class="math notranslate nohighlight">\(k+m\)</span> and leaves <span class="math notranslate nohighlight">\(\tilde Z_k\)</span> unchanged;</p></li>
+<li><p><strong>relaxation</strong> multiplies <span class="math notranslate nohighlight">\(\tilde F_k\)</span> by <span class="math notranslate nohighlight">\(e^{-t/T_2}\)</span> and <span class="math notranslate nohighlight">\(\tilde Z_k\)</span> by <span class="math notranslate nohighlight">\(e^{-t/T_1}\)</span>, and recovers <span class="math notranslate nohighlight">\(\tilde Z_0\)</span> towards equilibrium.</p></li>
+</ul>
+<p>The signal is <span class="math notranslate nohighlight">\(\tilde F_0\)</span> at the echo.</p>
+<p>Worked example. At equilibrium only <span class="math notranslate nohighlight">\(\tilde Z_0 = 1\)</span> is non-zero. A 90° pulse of phase 0 gives <span class="math notranslate nohighlight">\(\tilde F_0 = -i\sin\alpha = -i\)</span> and <span class="math notranslate nohighlight">\(\tilde Z_0 = \cos\alpha = 0\)</span>, the signal an ADC would read right after it. A gradient of one cycle moves the state to <span class="math notranslate nohighlight">\(\tilde F_1 = -i\)</span>, and nothing is observable at order 0. A 180° pulse maps <span class="math notranslate nohighlight">\(\tilde F_1\)</span> to <span class="math notranslate nohighlight">\(\tilde F_{-1}^{*}\)</span>, so the state is at order <span class="math notranslate nohighlight">\(-1\)</span>. A second gradient of one cycle moves it to order 0, where <span class="math notranslate nohighlight">\(\tilde F_0\)</span> is the echo, scaled by <span class="math notranslate nohighlight">\(e^{-t/T_2}\)</span> over the time elapsed.</p>
 </section>
 <section id="fourier-engine">
-<h3>Fourier engine<a class="headerlink" href="#fourier-engine" title="Link to this heading">#</a></h3>
-<p>What happens to the magnetization over time is separated from where the tissue
-is. Each class of tissue (equal <span class="math notranslate nohighlight">\(T_1\)</span>, <span class="math notranslate nohighlight">\(T_2\)</span>, <span class="math notranslate nohighlight">\(T'_2\)</span>) is simulated by
-blochsim’s extended phase graphs over the pulses and gradient moments the cache
-plays; the images those signals weight are encoded along the trajectory by
-bartorch’s NUFFT, one per coil:</p>
+<h2>Fourier engine<a class="headerlink" href="#fourier-engine" title="Link to this heading">#</a></h2>
+<p>Each tissue class (equal <span class="math notranslate nohighlight">\(T_1\)</span>, <span class="math notranslate nohighlight">\(T_2\)</span>, <span class="math notranslate nohighlight">\(T_2'\)</span>) is simulated by EPG over the played pulses and gradient moments. Each RF pulse acts at its centre as a rotation computed from a Bloch simulation of its waveform, so a pulse played without a gradient selects by frequency and a spectral-spatial pulse selects by frequency and by position along its slab. The images these signals weight are encoded along the trajectory by a NUFFT, per coil:</p>
 <div class="math notranslate nohighlight">
-\[S_c(n) = e^{i\psi_n} \sum_t w_t(n) \int s_c(\mathbf{r})\, m_t(\mathbf{r})\,
-e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{r}}\, d\mathbf{r}.\]</div>
-<p>A few terms <span class="math notranslate nohighlight">\(t\)</span> span the signals of every class and cube, so the number of
-transforms is set by the terms, not by the tissue. The playout then demodulates by the
-ADC offsets, as the scanner does. The full model is in
-<a class="reference internal" href="../developer-guide/internals/virtual-scanner.html"><span class="doc">Virtual scanner</span></a>.</p>
-</section>
-</section>
-<section id="examples">
-<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
+\[S_c(n) = e^{i\psi_n} \sum_t w_t(n) \int s_c(\mathbf{r})\, m_t(\mathbf{r})\, e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{r}}\, d\mathbf{r},\]</div>
+<p>where:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="../generated/gallery/01-course/08_receive.html"><span class="doc">8. Online recon with receive()</span></a>: a sequence plugin and a recon plugin played and reconstructed on the virtual scanner.</p></li>
-<li><p><a class="reference internal" href="../api/virtual.html"><span class="doc">Virtual scanner</span></a>: the phantom, the Fourier engine, the scan clock, the client and the export.</p></li>
-<li><p><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html"><span class="doc">Virtual scanner</span></a>: the signal model, its streams, bases and grids, and what a run establishes.</p></li>
+<li><p><span class="math notranslate nohighlight">\(S_c(n)\)</span> is the sample <span class="math notranslate nohighlight">\(n\)</span> of coil <span class="math notranslate nohighlight">\(c\)</span>;</p></li>
+<li><p><span class="math notranslate nohighlight">\(\psi_n\)</span> is the demodulation phase of the ADC offsets;</p></li>
+<li><p><span class="math notranslate nohighlight">\(w_t(n)\)</span> is the weight of term <span class="math notranslate nohighlight">\(t\)</span> at sample <span class="math notranslate nohighlight">\(n\)</span>, from the EPG signals;</p></li>
+<li><p><span class="math notranslate nohighlight">\(s_c(\mathbf{r})\)</span> is the receive sensitivity of coil <span class="math notranslate nohighlight">\(c\)</span>;</p></li>
+<li><p><span class="math notranslate nohighlight">\(m_t(\mathbf{r})\)</span> is the image weighted by term <span class="math notranslate nohighlight">\(t\)</span>;</p></li>
+<li><p><span class="math notranslate nohighlight">\(\mathbf{k}(n)\)</span> is the played trajectory, in 1/m.</p></li>
 </ul>
+<p>A few terms <span class="math notranslate nohighlight">\(t\)</span> span the signals of all tissue classes, so the number of transforms is set by the terms, not by the tissue. Contrast follows from the sequence’s own pulses and gradients, not from a model of the sequence.</p>
+</section>
+<section id="diffusion-motion-and-gradient-response">
+<h2>Diffusion, motion and gradient response<a class="headerlink" href="#diffusion-motion-and-gradient-response" title="Link to this heading">#</a></h2>
+<p>A diffusing tissue loses <span class="math notranslate nohighlight">\(e^{-bD}\)</span> of its echo to the gradient lobes, with <span class="math notranslate nohighlight">\(b\)</span> the diffusion weighting in s/mm² and <span class="math notranslate nohighlight">\(D\)</span> the diffusivity in mm²/s. A subject held in a pose acquires what a phantom placed in that pose does, and the played gradients can be filtered by a gradient impulse response. A scan plays in real time with the gradient sound, and a cache exports as Pulseq 1.5.1 for an external Bloch simulator.</p>
+</section>
+<section id="model-limitations">
+<h2>Model limitations<a class="headerlink" href="#model-limitations" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>RF pulses act at their centre as ideal rotations, without relaxation or the phase across a selective slab.</p></li>
+<li><p>pTx pulses sum their channels at unit, in-phase sensitivity.</p></li>
+<li><p>Coil models are BART’s, not electromagnetic simulations, unless the console is given field maps.</p></li>
+</ul>
+</section>
+<section id="a-virtual-acquisition-in-code">
+<h2>A virtual acquisition in code<a class="headerlink" href="#a-virtual-acquisition-in-code" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">virtual</span>
+
+<span class="n">phantom</span> <span class="o">=</span> <span class="n">virtual</span><span class="o">.</span><span class="n">Phantom</span><span class="p">([</span><span class="n">virtual</span><span class="o">.</span><span class="n">Ellipse</span><span class="p">((</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.08</span><span class="p">,</span> <span class="mf">0.065</span><span class="p">),</span> <span class="n">t1</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">t2</span><span class="o">=</span><span class="mf">0.08</span><span class="p">)])</span>
+<span class="n">tissue</span> <span class="o">=</span> <span class="n">phantom</span><span class="o">.</span><span class="n">tissue</span><span class="p">(</span><span class="mf">2e-3</span><span class="p">,</span> <span class="n">field_t</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">coil</span><span class="o">=</span><span class="n">virtual</span><span class="o">.</span><span class="n">COILS</span><span class="p">[</span><span class="s2">"head8/head32"</span><span class="p">])</span>
+<span class="n">readouts</span> <span class="o">=</span> <span class="n">virtual</span><span class="o">.</span><span class="n">simulate</span><span class="p">(</span><span class="n">design</span> <span class="o">/</span> <span class="s2">"sequence.seq"</span><span class="p">,</span> <span class="n">tissue</span><span class="p">)</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a> is a set of objects, each with its relaxation times; an ellipse here, in metres.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tissue</span></code> samples the phantom as cubes 2 mm wide at 3 T and receives it with a 32-channel head array.</p></li>
+<li><p><a class="reference internal" href="../generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-func docutils literal notranslate"><span class="pre">simulate()</span></code></a> plays the stored design’s IR cache on the tissue and returns the readouts a scanner’s client sends.</p></li>
+</ul>
+</section>
+<section id="wrapping-up">
+<h2>Wrapping up<a class="headerlink" href="#wrapping-up" title="Link to this heading">#</a></h2>
+<p>The whole exam runs unchanged on a workstation, with the scanner replaced by the signal model above. The images that come back are those of the reconstruction plugin of <a class="reference internal" href="reconstruction.html"><span class="doc">Reconstruction units</span></a>, run on the simulated readouts; what the model leaves out is listed above, and it is what only a scanner can test.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-class docutils literal notranslate"><span class="pre">Girf</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan" title="pulserver.virtual.Scan"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scan</span></code></a> and <a class="reference internal" href="../generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-func docutils literal notranslate"><span class="pre">simulate()</span></code></a> implement the model; <a class="reference internal" href="../api/virtual.html"><span class="doc">Virtual scanner</span></a> lists the objects and <a class="reference internal" href="../developer-guide/internals/virtual-scanner.html"><span class="doc">Virtual scanner implementation</span></a> the full signal model.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p><a class="reference internal" href="../generated/gallery/01-course/08_receive.html"><span class="doc">8. Per-readout processing with gadgets</span></a> runs a sequence and a reconstruction plugin on the virtual scanner.</p>
+</div>
 </section>
 </section>
 
@@ -637,12 +640,12 @@ ADC offsets, as the scanner does. The full model is in
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="reconstruction.html"
+       href="calibration-context.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Reconstruction plugins and calibration context</p>
+        <p class="prev-next-title">Calibration context</p>
       </div>
     </a>
     <a class="right-next"
@@ -672,14 +675,15 @@ ADC offsets, as the scanner does. The full model is in
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limitations">Limitations</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#played-trajectory">Played trajectory</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fourier-engine">Fourier engine</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-scanner">Simulated scanner</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#phantom-and-coils">Phantom and coils</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#played-trajectory">Played trajectory</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extended-phase-graphs">Extended phase graphs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fourier-engine">Fourier engine</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#diffusion-motion-and-gradient-response">Diffusion, motion and gradient response</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-limitations">Model limitations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-virtual-acquisition-in-code">A virtual acquisition in code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
 </ul>
   </nav></div>
 

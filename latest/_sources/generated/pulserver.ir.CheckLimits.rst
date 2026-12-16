@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.ir.CheckLimits
+   :add-heading: Gallery examples using ``CheckLimits``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -15,6 +24,8 @@
    :nosignatures:
 
    ~CheckLimits.acoustic_response
+
+
 
 
 

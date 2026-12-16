@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.ir.Grouping
+   :add-heading: Gallery examples using ``Grouping``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -15,6 +24,8 @@
    :nosignatures:
 
    ~Grouping.as_values
+
+
 
 
 

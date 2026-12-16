@@ -23,52 +23,35 @@ Tours
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="This tour resolves prescriptions of a 2D gradient echo as a design call does for the scanner UI, and shows two values the resolved protocol depends on: the receiver bandwidth the readout achieves on the sampling rasters, and the minimum echo time of the readout.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This tour writes the evaluate() of a 3D gradient echo with pulserver.tools and the layouts of pulserver.design, and checks each value against the whole scan.">
 
 .. only:: html
 
-  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_01_protocol_resolution_thumb.png
+  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_01_evaluation_tools_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/02-tours/01_protocol_resolution`
+  :doc:`/generated/gallery/02-tours/01_evaluation_tools`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">Bandwidth and minimum TE of a 2D GRE</div>
+      <div class="sphx-glr-thumbnail-title">Evaluation tools on a 3D gradient echo</div>
     </div>
 
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="This tour converts shipped pypulseqpp sequences into the scanner representation and reports the repetition of each subsequence, the virtual segments it is cut into, and how those counts scale with the scan length.">
+    <div class="sphx-glr-thumbcontainer" tooltip="A spiral readout is an arbitrary gradient waveform, and a scanner plays it from a waveform memory of fixed size on each gradient axis. This tour converts a 2D spiral gradient echo for a given memory and sequencer, and plays the cache as the scanner&#x27;s playout would.">
 
 .. only:: html
 
-  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_02_segmentation_thumb.png
+  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_02_waveform_memory_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/02-tours/02_segmentation`
+  :doc:`/generated/gallery/02-tours/02_waveform_memory`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">Virtual segments of the shipped sequences</div>
-    </div>
-
-
-.. raw:: html
-
-    <div class="sphx-glr-thumbcontainer" tooltip="This tour moves the field of view of two designs away from the isocentre and shows where the phase of the offset is applied. The scanner applies it as the frequency and phase offsets of each readout. The reconstruction proxy applies the part those offsets cannot carry when the readout gradient varies during sampling.">
-
-.. only:: html
-
-  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_03_fov_offset_enrichment_thumb.png
-    :alt:
-
-  :doc:`/generated/gallery/02-tours/03_fov_offset_enrichment`
-
-.. raw:: html
-
-      <div class="sphx-glr-thumbnail-title">FOV offset in the IR cache and in the recon</div>
+      <div class="sphx-glr-thumbnail-title">Fitting a spiral scan into the waveform memory</div>
     </div>
 
 
@@ -82,7 +65,6 @@ Tours
 .. toctree::
    :hidden:
 
-   /generated/gallery/02-tours/01_protocol_resolution
-   /generated/gallery/02-tours/02_segmentation
-   /generated/gallery/02-tours/03_fov_offset_enrichment
+   /generated/gallery/02-tours/01_evaluation_tools
+   /generated/gallery/02-tours/02_waveform_memory
 

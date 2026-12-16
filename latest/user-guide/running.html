@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Services &#8212; pulserver documentation</title>
+    <title>Command-line services &#8212; pulserver documentation</title>
   
   
   
@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Scanner sequences" href="scanner-sequences.html" />
+    <link rel="next" title="Scanner limits" href="scanner-limits.html" />
     <link rel="prev" title="User guide" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -198,41 +198,43 @@
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">User guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -240,38 +242,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -480,7 +492,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Services</h1>
+    <h1>Command-line services</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -492,7 +504,6 @@
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-calls">Design calls</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#import-block">Import block</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#scanner-limits">Scanner limits</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#in-process-calls">In-process calls</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-store">Design store</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-push">Design push</a></li>
@@ -505,14 +516,15 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#proxy-lifetime">Proxy lifetime</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#exam-directory">Exam directory</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#forwarding">Forwarding</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sequence-description">Sequence description</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-intake">Design intake</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sequence-description-and-design-intake">Sequence description and design intake</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#network-exposure">Network exposure</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-server">Reconstruction server</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#series-replay">Series replay</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#playout-validation">Playout validation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plugin-logs">Plugin logs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#site-packages">Site packages</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
 </ul>
             </nav>
@@ -525,20 +537,15 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="services">
-<h1>Services<a class="headerlink" href="#services" title="Link to this heading">#</a></h1>
-<p>pulserver runs two services. The design calls answer the scanner’s interpreter
-host processes: they resolve protocols and write the designs the scanner plays
-into a design store, one command per call or through a warm design server. The
-reconstruction proxy receives each series from the scanner’s reconstruction
-client, reads the design it was played from in a design store, and returns the
-images.</p>
-<p>When the two run on different computers, either the design store is a
-directory both can reach, or the proxy keeps a store of its own and its design
-intake receives each design the design calls push to it. When the
-reconstructions run on a computer of their own, a reconstruction server runs
-there and the proxy forwards each series to it. The services and the design
-store are described in <a class="reference internal" href="../explanations/architecture.html"><span class="doc">Architecture</span></a>.</p>
+  <section class="tex2jax_ignore mathjax_ignore" id="command-line-services">
+<h1>Command-line services<a class="headerlink" href="#command-line-services" title="Link to this heading">#</a></h1>
+<p>pulserver runs two services. The design calls answer the scanner’s
+interpreter: they resolve protocols and store the designs the scanner plays.
+The reconstruction proxy receives each series from the scanner’s
+reconstruction client, reads its design and returns the images.</p>
+<p>On two computers, either share the design store or let the design calls push
+each design to the proxy’s intake. A reconstruction server on a third computer
+can take series the proxy forwards. See <a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>.</p>
 <section id="design-calls">
 <h2>Design calls<a class="headerlink" href="#design-calls" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>design<span class="w"> </span>list<span class="w">     </span>--plugins<span class="w"> </span>DIR<span class="w"> </span>--plugin<span class="w"> </span>NAME<span class="w"> </span><span class="o">[</span>--values<span class="w"> </span>FILE<span class="o">]</span><span class="w"> </span><span class="o">[</span>--limits<span class="w"> </span>FILE<span class="w"> </span>--rf-definitions<span class="o">]</span><span class="w"> </span><span class="o">[</span>--socket<span class="w"> </span>PATH<span class="o">]</span>
@@ -549,14 +556,13 @@ pulserver<span class="w"> </span>design<span class="w"> </span>push<span class="
 pulserver<span class="w"> </span>design<span class="w"> </span>prune<span class="w">    </span>--store<span class="w"> </span>DIR<span class="w"> </span><span class="o">[</span>--max-age-days<span class="w"> </span>D<span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-bytes<span class="w"> </span>B<span class="o">]</span>
 </pre></div>
 </div>
-<p>Each call is answered from its arguments and standard input alone and writes
-its reply to standard output; <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pulserver.host</span></code> takes the same
-arguments. <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> is a directory of scanner-sequence plugin files,
-<code class="docutils literal notranslate"><span class="pre">&lt;plugin&gt;.py</span></code>, and may be repeated: a plugin is the file of the first directory
-that holds it, and the shipped plugins are searched last
-(<a class="reference internal" href="scanner-sequences.html#shipped-sequences"><span class="std std-ref">Shipped sequences</span></a>). <code class="docutils literal notranslate"><span class="pre">--store</span></code> is the design store, created when
-missing, and <code class="docutils literal notranslate"><span class="pre">--scan</span></code> the name of the scan the design is stored for: one
-directory name, not starting with <code class="docutils literal notranslate"><span class="pre">.</span></code>.</p>
+<p>Each call reads its arguments and standard input and replies on standard
+output. <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> is a directory of sequence plugin files, <code class="docutils literal notranslate"><span class="pre">&lt;plugin&gt;.py</span></code>,
+repeatable; the first directory holding the plugin wins, and the shipped
+plugins are searched last (<a class="reference internal" href="../api/zoo.html#shipped-sequences"><span class="std std-ref">Sequences</span></a>). <code class="docutils literal notranslate"><span class="pre">--limits</span></code> names the scanner
+limits (<a class="reference internal" href="scanner-limits.html"><span class="doc">Scanner limits</span></a>). <code class="docutils literal notranslate"><span class="pre">--store</span></code> is the design
+store, created when missing. <code class="docutils literal notranslate"><span class="pre">--scan</span></code> names the scan the design is stored for:
+one directory name, not starting with <code class="docutils literal notranslate"><span class="pre">.</span></code>.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Call</p></th>
@@ -565,62 +571,51 @@ directory name, not starting with <code class="docutils literal notranslate"><sp
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">list</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PROTOCOL</span></code> and the plugin’s listing block at the options of the value block in <code class="docutils literal notranslate"><span class="pre">--values</span></code> (<a class="reference internal" href="scanner-sequences.html#plugin-options"><span class="std std-ref">Options</span></a>); with <code class="docutils literal notranslate"><span class="pre">--rf-definitions</span></code>, the <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code> block</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PROTOCOL</span></code> and the plugin’s listing at the options in <code class="docutils literal notranslate"><span class="pre">--values</span></code> (<a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html#plugin-options"><span class="std std-ref">Options</span></a>); with <code class="docutils literal notranslate"><span class="pre">--rf-definitions</span></code>, the <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code> block</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">validate</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">VALID</span> <span class="pre">&lt;seconds&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">INVALID</span></code>, an <code class="docutils literal notranslate"><span class="pre">INFO</span></code> line and the value block of the resolved protocol; with <code class="docutils literal notranslate"><span class="pre">--rf-layout</span></code>, a valid reply continues with the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block, with <code class="docutils literal notranslate"><span class="pre">--grad-layout</span></code> with the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block, and with <code class="docutils literal notranslate"><span class="pre">--tr-padding</span></code> with the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block; a valid reply whose evaluation states display figures ends with the <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">VALID</span> <span class="pre">&lt;seconds&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">INVALID</span></code>, an <code class="docutils literal notranslate"><span class="pre">INFO</span></code> line and the resolved value block; then, if asked, <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code>, <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> and <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code>; and <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> when the evaluation states display figures</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">generate</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">GENERATED</span> <span class="pre">&lt;id&gt;</span></code>, the identifier of the design in the scan’s directory</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GENERATED</span> <span class="pre">&lt;id&gt;</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">import</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">IMPORTED</span> <span class="pre">&lt;id&gt;</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">push</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PUSHED</span> <span class="pre">&lt;count&gt;</span></code>: the designs sent, not counting those the intake already holds</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PUSHED</span> <span class="pre">&lt;count&gt;</span></code>: designs sent, not counting those the intake holds</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prune</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PRUNED</span> <span class="pre">&lt;count&gt;</span></code>: the scans removed</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PRUNED</span> <span class="pre">&lt;count&gt;</span></code>: scans removed</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>A failed call replies <code class="docutils literal notranslate"><span class="pre">ERROR</span> <span class="pre">&lt;message&gt;</span></code> and exits with status 1; a plugin that
-ends its process ends the call without a reply and with a nonzero exit status.
-The listing and value blocks are those of <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.protocol</span></code>, described
-in <a class="reference internal" href="../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>.</p>
-<p>The RF blocks are sent only when asked for, and only where the plugin’s
-evaluation states an RF layout (<a class="reference internal" href="scanner-sequences.html#stating-the-rf-layout"><span class="std std-ref">RF layout</span></a>).
-<code class="docutils literal notranslate"><span class="pre">--rf-definitions</span></code> evaluates the plugin at its default protocol, with every
-explicit saturation band it offers placed, under <code class="docutils literal notranslate"><span class="pre">--limits</span></code>, which it then
-requires. <code class="docutils literal notranslate"><span class="pre">--rf-layout</span></code> follows a valid reply with the
-RF layout of the evaluated request, its amplitudes relative to the peaks the
-listing states under the same limits: a peak-B1 limit lengthens pulses, so
-definitions listed under another one are not those the layout refers to.
-Without <code class="docutils literal notranslate"><span class="pre">--rf-definitions</span></code>, <code class="docutils literal notranslate"><span class="pre">list</span></code> depends on the plugin file,
-its options and the installed packages only, so its reply can be written once
-at installation and read without a call. <code class="docutils literal notranslate"><span class="pre">--grad-layout</span></code> follows a valid
-reply with the gradient layout of the evaluated request, where the plugin’s
-evaluation states one (<a class="reference internal" href="scanner-sequences.html#stating-the-gradient-layout"><span class="std std-ref">Gradient layout</span></a>): what a scanner
-costs the gradient heating of the prescription from before it is designed.
-<code class="docutils literal notranslate"><span class="pre">--tr-padding</span></code> follows a valid reply with whether the plugin’s TR may be
-padded: <code class="docutils literal notranslate"><span class="pre">allowed</span></code> where a longer TR only lengthens the pure delay that closes
-each repetition, so a scanner can lengthen the TR to meet a limit without
-moving another timing, <code class="docutils literal notranslate"><span class="pre">none</span></code> otherwise (<a class="reference internal" href="../developer-guide/internals/protocol-wire.html#padding-block"><span class="std std-ref">TR padding</span></a>). It is found
-once per plugin file and options, the first time it is asked, by designing the
-default protocol twice; a plugin without a TR entry replies <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">--exam</span></code> names the directory of the current exam’s cache, which is passed to
-the plugin hooks that take <code class="docutils literal notranslate"><span class="pre">exam</span></code> (<a class="reference internal" href="scanner-sequences.html#exam-cache"><span class="std std-ref">Exam cache</span></a>); for such a plugin the
-files of that directory are part of the design’s identity.</p>
-<p><code class="docutils literal notranslate"><span class="pre">generate</span></code> designs a request once, in the logical frame, checks it in the
-physical frame of the prescription rotation, converts it to the IR cache at the
-prescribed field-of-view offset and stores it. A request that resolves to a
-stored design returns that design’s identifier without designing again.</p>
+<p>A failed call replies <code class="docutils literal notranslate"><span class="pre">ERROR</span> <span class="pre">&lt;message&gt;</span></code> and exits 1. A plugin that ends its
+process ends the call with no reply and a nonzero status. The blocks are
+described in <a class="reference internal" href="../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--rf-layout</span></code>: the RF layout of the request (<a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html#stating-the-rf-layout"><span class="std std-ref">RF layout</span></a>),
+relative to the peaks listed under the same limits. A peak-B1 limit
+lengthens pulses, so list the definitions under the same limits.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--rf-definitions</span></code>: evaluates the default protocol, saturation bands placed,
+under <code class="docutils literal notranslate"><span class="pre">--limits</span></code>. Without it, <code class="docutils literal notranslate"><span class="pre">list</span></code> depends only on the plugin file, its
+options and the installed packages, so its reply can be cached at
+installation.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--grad-layout</span></code>: the gradient layout of the request
+(<a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html#stating-the-gradient-layout"><span class="std std-ref">Gradient layout</span></a>), for gradient heating.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--tr-padding</span></code>: <code class="docutils literal notranslate"><span class="pre">allowed</span></code> where a longer TR only lengthens the closing
+delay, <code class="docutils literal notranslate"><span class="pre">none</span></code> otherwise (<a class="reference internal" href="../developer-guide/internals/protocol-wire.html#padding-block"><span class="std std-ref">TR padding</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--exam</span></code>: the exam cache directory, passed to hooks that take <code class="docutils literal notranslate"><span class="pre">exam</span></code>
+(<a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html#exam-cache"><span class="std std-ref">Exam cache</span></a>). Its files become part of the design’s identity.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">generate</span></code> designs in the logical frame, checks in the physical frame,
+converts at the prescribed offset and stores. A request that resolves to a
+stored design returns its identifier without designing again.</p>
 <section id="import-block">
 <h3>Import block<a class="headerlink" href="#import-block" title="Link to this heading">#</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">import</span></code> stores a Pulseq file written by any sequence development tool with a
-Pulseq writer. The block names the first file of a <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain and,
-optionally, its prescription and its number of averages:</p>
+<p><code class="docutils literal notranslate"><span class="pre">import</span></code> stores a Pulseq file from any tool. The block names the first file of
+a <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain and, optionally, the prescription and averages:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[Import]
 file: /data/sequence.seq
 fov_offset_x: 0.0
@@ -630,431 +625,68 @@ nex: 2
 [Import End]
 </pre></div>
 </div>
-<p>The offset is in mm along the logical readout, phase and slice axes, zero along
-an axis left out, and the rotation is given by the <code class="docutils literal notranslate"><span class="pre">fov_rotation_ij</span></code> lines of
-<a class="reference internal" href="../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>. <code class="docutils literal notranslate"><span class="pre">nex</span></code>, a whole number from 1, plays the main
-sequence, the last file of the chain, that many times, numbering the averages
-in the <code class="docutils literal notranslate"><span class="pre">AVG</span></code> counter: blocks under the label <code class="docutils literal notranslate"><span class="pre">ONCE</span></code> 1 play before the first
+<p>Offsets are in mm along the logical readout, phase and slice axes, zero when
+left out. The rotation takes the <code class="docutils literal notranslate"><span class="pre">fov_rotation_ij</span></code> lines
+(<a class="reference internal" href="../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>). <code class="docutils literal notranslate"><span class="pre">nex</span></code> plays the last file of the chain that
+many times, counted in <code class="docutils literal notranslate"><span class="pre">AVG</span></code>; blocks under <code class="docutils literal notranslate"><span class="pre">ONCE</span></code> 1 play before the first
 average only, under <code class="docutils literal notranslate"><span class="pre">ONCE</span></code> 2 after the last only
-(<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.expand_repeats.html#pypulseqpp.Sequence.expand_repeats" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.expand_repeats()</span></code></a>). A file that already writes <code class="docutils literal notranslate"><span class="pre">AVG</span></code>
-is refused with <code class="docutils literal notranslate"><span class="pre">nex</span></code> above 1, as is one with no block played every time. The chain is copied,
-then checked and converted as <code class="docutils literal notranslate"><span class="pre">generate</span></code> checks and converts a design.</p>
-</section>
-<section id="scanner-limits">
-<span id="id1"></span><h3>Scanner limits<a class="headerlink" href="#scanner-limits" title="Link to this heading">#</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">--limits</span></code> names a file holding a <code class="docutils literal notranslate"><span class="pre">[Limits]</span></code> block, one <code class="docutils literal notranslate"><span class="pre">name:</span> <span class="pre">value</span></code> per line,
-here <code class="docutils literal notranslate"><span class="pre">system.txt</span></code>:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[Limits]
-max_grad: 40.0
-grad_unit: mT/m
-max_slew: 150.0
-slew_unit: T/m/s
-B0: 3.0
-design_max_grad: 23.094
-design_max_slew: 86.603
-[Limits End]
-</pre></div>
-</div>
-<p>The lines without a prefix are keyword arguments of <code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code>, of which
-<code class="docutils literal notranslate"><span class="pre">B0</span></code>, the field in T, is required: ppm offsets are resolved at it. The limits,
-less a design margin, are the <code class="docutils literal notranslate"><span class="pre">system</span></code> the plugin designs under, and the checks
-hold the design to them as sent, so include the scanner’s RF and ADC dead times, RF ringdown time and ADC sample
-divisor; <code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code> sets the dead times to zero and the divisor to four
-when they are left out.</p>
-<p><code class="docutils literal notranslate"><span class="pre">max_b1</span></code> is the peak B1 the transmit chain allows, in µT, or in the <code class="docutils literal notranslate"><span class="pre">b1_unit</span></code>
-given beside it, as the scanner states it; left out, the pulses are not
-limited. The design limit <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>, in µT whatever <code class="docutils literal notranslate"><span class="pre">b1_unit</span></code> says,
-lowers the peak the pulses are designed to below it, as a scanner lowers it
-to bring SAR or its RF amplifier within limits; one above <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> leaves
-<code class="docutils literal notranslate"><span class="pre">max_b1</span></code>. The selective and non-selective excitation and refocusing modules of
-pypulseqpp keep their own duration while the pulse peaks within
-<code class="docutils literal notranslate"><span class="pre">pypulseqpp.MAX_B1_DERATE</span></code> of the lower of the two, and are otherwise
-lengthened, flip angle and time-bandwidth product held, until it does: the
-energy of the pulse falls with its peak, and its share of the TR grows. The
-adiabatic inversions, fat inversion and T2 preparation are lengthened at
-their adiabaticity up to <code class="docutils literal notranslate"><span class="pre">ADIABATIC_MAX_STRETCH</span></code> times their duration, then
-lowered in adiabaticity to no less than <code class="docutils literal notranslate"><span class="pre">ADIABATICITY_FLOOR</span></code> of it, both of
-<code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.excitation._base</span></code>, below which the protocol is invalid. The
-shortest TE and TR a plugin reports follow, and an echo spacing or TE given
-explicitly that a longer pulse no longer fits makes the protocol invalid.
-Spectral, spectral-spatial, two-dimensional, multiband, saturation and
-diffusion-preparation pulses are designed as given.</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">design_b1_by_role</span></code>, the floor of the scanner’s peak-B1 search as a
-fraction of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>, a <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> is split across the
-module roles of the request. Each role whose pulses, fitted to the floor of
-their own peak, change no value the plugin reports but the scan time (TE,
-TE2, TR, TI, echo train; a prescan’s own period may grow) is in slack; the
-others, and pulses of no module, are critical. As <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> falls from
-<code class="docutils literal notranslate"><span class="pre">max_b1</span></code> to the floor, the slack roles are lowered first, each from its own
-peak to the floor of it, over their share of the evaluation’s RF energy, and
-the critical roles over the rest, to the floor of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>. The cap of the
-critical roles, which pulses of no module take too, is never below
-<code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>: a prescan pulse the evaluation does not play is derated at
-most as without the split. Each cap falls
-with <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>, so a search over it stays a search over one value, and
-at the floor every role is at least as low as a scan-wide <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>
-there would leave it. A role whose pulses a peak-B1 ceiling does not lengthen
-is in neither group. The roles are found by evaluating the request once per
-role: once per request a design call designs, while a validation of a request
-not planned before takes the last plan of its plugin variant.</p>
-<p><code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and <code class="docutils literal notranslate"><span class="pre">max_slew</span></code> are the limits of the gradient coils, to which the
-checks hold every physical axis. Logical axes played together add on one
-physical axis, so under an oblique prescription a design held to <code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and
-<code class="docutils literal notranslate"><span class="pre">max_slew</span></code> per logical axis can exceed them on a physical one and is refused.
-Two design limits cap what each logical axis is designed under, the scanner’s
-limits for the prescription’s rotation:</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Limit</p></th>
-<th class="head"><p>Meaning</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code></p></td>
-<td><p>Gradient amplitude each logical axis is designed under, in the <code class="docutils literal notranslate"><span class="pre">grad_unit</span></code> of <code class="docutils literal notranslate"><span class="pre">max_grad</span></code>: the coil’s per-axis limit, scaled by the share the prescription’s rotation leaves each logical axis with all three active</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_max_slew</span></code></p></td>
-<td><p>Slew rate each logical axis is designed under, in the <code class="docutils literal notranslate"><span class="pre">slew_unit</span></code> of <code class="docutils literal notranslate"><span class="pre">max_slew</span></code>, the coil’s per-axis slew rate scaled by the same share</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_max_grad_any_rotation</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_slew_any_rotation</span></code></p></td>
-<td><p>The same for a design that must hold under any rotation, one whose scan follows motion-correction poses: limits derated by the scanner so that no rotation puts more than the per-axis limit on a physical axis</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pmc_enable</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code> when the scan follows the poses its reconstruction publishes, <code class="docutils literal notranslate"><span class="pre">0</span></code> otherwise</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_rf_dead_time</span></code></p></td>
-<td><p>Least delay of an RF pulse in its block, in s</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_rf_ringdown_time</span></code></p></td>
-<td><p>Least time from the end of an RF pulse to the end of its block, in s</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_adc_dead_time</span></code></p></td>
-<td><p>Least delay of a readout in its block, and least time after it, in s</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code></p></td>
-<td><p>Peak B1 the pulses are designed to, in µT, below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_module_&lt;role&gt;_max_grad</span></code>, <code class="docutils literal notranslate"><span class="pre">design_module_&lt;role&gt;_max_b1</span></code></p></td>
-<td><p>Gradient amplitude, in the <code class="docutils literal notranslate"><span class="pre">grad_unit</span></code> of <code class="docutils literal notranslate"><span class="pre">max_grad</span></code>, and peak B1, in µT, of the sequence modules of one role (a module’s class name or the <code class="docutils literal notranslate"><span class="pre">role</span></code> it is built with), below the scan-wide limits</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_b1_by_role</span></code></p></td>
-<td><p>Floor of the scanner’s peak-B1 search as a fraction of <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>, which splits a <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code> below <code class="docutils literal notranslate"><span class="pre">max_b1</span></code> across module roles; <code class="docutils literal notranslate"><span class="pre">0</span></code> or absent keeps it scan-wide</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plan_b1_roles</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code> on a validation that plans its request’s module roles afresh, as an interpreter warms the plan; otherwise a validation takes the last plan of its plugin variant</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code></p></td>
-<td><p>Length in µs a scanner asks for the period <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;</span></code> of the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block, longer than the one the evaluation states; the plugin reads it with <a class="reference internal" href="../generated/pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_period()</span></code></a></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>A sequence that sets <code class="docutils literal notranslate"><span class="pre">EnablePmc</span></code>, as the navigator option of <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> and
-<code class="docutils literal notranslate"><span class="pre">mprage3d</span></code> does, is turned during the scan by the poses its reconstruction
-publishes when <code class="docutils literal notranslate"><span class="pre">pmc_enable</span></code> is <code class="docutils literal notranslate"><span class="pre">1</span></code>: rotations neither its design nor the
-check saw. Such a design is made under the <code class="docutils literal notranslate"><span class="pre">_any_rotation</span></code> limits, and the
-check also holds its gradient amplitude and slew rate summed over the three
-axes to <code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and <code class="docutils literal notranslate"><span class="pre">max_slew</span></code>, since a rotation can put the whole vector
-on one physical axis. A sequence without <code class="docutils literal notranslate"><span class="pre">EnablePmc</span></code>, or a scan with
-<code class="docutils literal notranslate"><span class="pre">pmc_enable</span></code> <code class="docutils literal notranslate"><span class="pre">0</span></code>, is designed under <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code> and <code class="docutils literal notranslate"><span class="pre">design_max_slew</span></code>.
-The manifest’s <code class="docutils literal notranslate"><span class="pre">design_rotation</span></code> records which, <code class="docutils literal notranslate"><span class="pre">any</span></code> or <code class="docutils literal notranslate"><span class="pre">prescribed</span></code>.</p>
-<p>A design at these limits can stimulate peripheral nerves past <code class="docutils literal notranslate"><span class="pre">pns_limit</span></code>, or,
-for a scan following poses, sum to a slew rate past <code class="docutils literal notranslate"><span class="pre">max_slew</span></code> over the axes.
-<code class="docutils literal notranslate"><span class="pre">generate</span></code> then designs it again at a lower slew rate, modelled on the
-response it measured, at most three times, lowering it further where the
-plugin cannot lay the design out at that rate, and checks every problem again
-on each new design; <code class="docutils literal notranslate"><span class="pre">validate</span></code> does the same on the representative sequence a
-plugin’s evaluation states (<a class="reference internal" href="scanner-sequences.html#evaluating-a-protocol"><span class="std std-ref">Protocol evaluation</span></a>), so the console
-shows what <code class="docutils literal notranslate"><span class="pre">generate</span></code> designs. It models each step on the readings it has:
-the first on one reading, with the nerve response the plugin’s last search
-found or else that of one ramp under the nerve model, so a request past a
-limit is mostly evaluated twice. It holds a reading to 97 % of its limit:
-the representative sequence bounds the nerve response of the scan, but on an
-oblique prescription the scan can read up to about 11 % more slew rate on a
-physical axis, which the check of the generated design then finds, and
-<code class="docutils literal notranslate"><span class="pre">generate</span></code> lowers the slew rate again. A request still past 97 % of a limit
-after the last pass is refused. The slew rate a request ends at is remembered:
-<code class="docutils literal notranslate"><span class="pre">generate</span></code> starts there, the same request validated again is evaluated there
-once, and the plugin’s next request under the same limits is tried first
-where the readings of this one reach their target, kept where its own
-readings are within their limits and near them, and raised or lowered once,
-as modelled, where they are not. A request no <code class="docutils literal notranslate"><span class="pre">validate</span></code> searched is searched by <code class="docutils literal notranslate"><span class="pre">generate</span></code> the same
-way before it designs the scan. A design past a gradient amplitude limit is
-refused, since no slew rate brings it down. The search runs under the
-<code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code> the call carries: a lower gradient amplitude, as a
-scanner sends to bring the gradient heating within its limits, makes smaller
-steps, which stimulate less, so the search can keep a faster slew rate, and
-each set of limits is remembered apart. Each file of a design records
-what it was designed under, per logical axis and with the design margin taken:
-the slew rate in its <code class="docutils literal notranslate"><span class="pre">DesignMaxSlew</span></code> definition, in T/m/s, the gradient
-amplitude in <code class="docutils literal notranslate"><span class="pre">DesignMaxGrad</span></code>, in mT/m, and, where the pulses are limited, the
-peak B1 they are fitted to in <code class="docutils literal notranslate"><span class="pre">DesignMaxB1</span></code>, in µT. The manifest records them
-as <code class="docutils literal notranslate"><span class="pre">design_max_slew_t_per_m_per_s</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_grad_mt_per_m</span></code> and
-<code class="docutils literal notranslate"><span class="pre">design_max_b1_ut</span></code>, <code class="docutils literal notranslate"><span class="pre">null</span></code> without a B1 limit, with the passes as
-<code class="docutils literal notranslate"><span class="pre">slew_passes</span></code>; its <code class="docutils literal notranslate"><span class="pre">limits</span></code> hold the design limits as sent. A strict plugin
-(<a class="reference internal" href="../generated/pulserver.design.SequencePlugin.strict_limits.html#pulserver.design.SequencePlugin.strict_limits" title="pulserver.design.SequencePlugin.strict_limits"><code class="xref py py-attr docutils literal notranslate"><span class="pre">strict_limits</span></code></a>), whose files set
-<code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code>, or a design whose sequence sets <code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code> itself, is
-refused as designed; the manifest’s <code class="docutils literal notranslate"><span class="pre">strict_limits</span></code> records which. An imported
-chain is never designed again.</p>
-<p>A design limit above the scanner’s leaves the scanner’s, and one left out is the
-scanner’s; a design dead time below the scanner’s leaves the scanner’s. The
-design dead times are the room a playout needs around an RF pulse or a readout
-in some layouts and not in others, such as a readout that starts right after
-its excitation: designs make it everywhere, and the checks, which hold a file
-to the scanner’s own dead times, do not ask it of an imported chain. The plugin designs under these limits derated once by
-<code class="docutils literal notranslate"><span class="pre">pypulseqpp.apply_system_derates</span></code>: the gradient amplitude, slew rate and peak
-B1 scaled by <code class="docutils literal notranslate"><span class="pre">pypulseqpp.MAX_GRAD_DERATE</span></code>, <code class="docutils literal notranslate"><span class="pre">MAX_SLEW_DERATE</span></code> and
-<code class="docutils literal notranslate"><span class="pre">MAX_B1_DERATE</span></code>. The checks, the design’s identity and its manifest keep the
-limits as the scanner sent them. <code class="docutils literal notranslate"><span class="pre">validate</span></code> resolves a request under the same limits as <code class="docutils literal notranslate"><span class="pre">generate</span></code>.
-An imported chain is not designed, and is checked against <code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and
-<code class="docutils literal notranslate"><span class="pre">max_slew</span></code> alone.</p>
-<p>Options prefixed <code class="docutils literal notranslate"><span class="pre">ir_</span></code> configure the IR conversion:</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Option</p></th>
-<th class="head"><p>Meaning</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ir_vendor</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PULSEG_VENDOR_*</span></code> code the cache is tagged with; 0 is vendor-neutral</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ir_label_column_map</span></code></p></td>
-<td><p>Three Pulseq label state indices, separated by spaces, filling the ADC label columns</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ir_cache_ext</span></code></p></td>
-<td><p>Extension of the cache file, <code class="docutils literal notranslate"><span class="pre">.pseg</span></code> by default</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ir_vendor_file</span></code></p></td>
-<td><p>Vendor file the cache is grouped and stored under, read by <a class="reference internal" href="../generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor" title="pulserver.ir.read_vendor"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_vendor()</span></code></a>; a file it cannot read refuses the call</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ir_wave_max_samples</span></code></p></td>
-<td><p>Samples of waveform memory per gradient axis of the playout</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ir_wave_raster_us</span></code></p></td>
-<td><p>Gradient raster of the playout, in µs per sample</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ir_wave_load_us_per_sample</span></code></p></td>
-<td><p>Time the playout takes to load one sample on one axis, in µs; 0, the default, leaves loading unchecked</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ir_wave_headroom</span></code></p></td>
-<td><p>Fraction of the playout time that loading may take, 0.5 by default</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ir_wave_slots</span></code></p></td>
-<td><p>Slots per segment position that a streaming playout cycles through, 2 by default</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>The <code class="docutils literal notranslate"><span class="pre">ir_wave_</span></code> options describe the playout’s waveform memory, for which the
-cache lays out the waveforms (<a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>);
-<code class="docutils literal notranslate"><span class="pre">ir_wave_max_samples</span></code> and <code class="docutils literal notranslate"><span class="pre">ir_wave_raster_us</span></code> are given together. Without them
-every waveform is held at once on the scanner’s gradient raster, which the
-conversion resamples every file onto, and a playout that holds them otherwise
-refuses the cache.</p>
-<p>A design whose waves are streamed and cannot be loaded in time is refused,
-naming the TR from which they would be. At a <em>Minimum</em> TR, <code class="docutils literal notranslate"><span class="pre">generate</span></code> designs
-it again at that TR instead, up to six times, so the design’s <code class="docutils literal notranslate"><span class="pre">TR</span></code>
-definition, its resolved protocol and the manifest’s <code class="docutils literal notranslate"><span class="pre">scan_time</span></code> state the TR
-it plays. <code class="docutils literal notranslate"><span class="pre">validate</span></code> states the shortest TR the evaluation finds: whether the
-waves are streamed depends on every wave of the scan, which only the design
-holds, so the TR a console shows before the first design can be shorter than
-the one the design plays.</p>
-<p>The remaining options are the limits of the checks besides the gradient limits
-and rasters (<a class="reference internal" href="../explanations/safety-checks.html"><span class="doc">Safety checks</span></a>). A scanner always sends its
-nerve model and forbidden bands, the acoustic transfer function of its gradient
-coil where it has one, and the VOPs for pTx. A check whose limits are left out
-is not run. For pTx, each subsequence’s SAR at the VOPs relative to a reference
-pulse is written into the cache; the vendor’s routines compute SAR and RF and
-gradient heating from it.</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Limit</p></th>
-<th class="head"><p>Meaning</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pns_chronaxie</span></code>, <code class="docutils literal notranslate"><span class="pre">pns_rheobase</span></code>, <code class="docutils literal notranslate"><span class="pre">pns_alpha</span></code></p></td>
-<td><p>Chronaxie nerve model: chronaxie in s, rheobase in T/m/s, <code class="docutils literal notranslate"><span class="pre">alpha</span></code> 1 when left out. The rheobase and the alpha are one value or three separated by spaces, one per physical axis</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pns_&lt;axis&gt;_&lt;field&gt;</span></code></p></td>
-<td><p>SAFE nerve model, for the axes <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code> and <code class="docutils literal notranslate"><span class="pre">z</span></code> and the fields <code class="docutils literal notranslate"><span class="pre">a1</span></code> to <code class="docutils literal notranslate"><span class="pre">a3</span></code>, <code class="docutils literal notranslate"><span class="pre">tau1</span></code> to <code class="docutils literal notranslate"><span class="pre">tau3</span></code> in ms, <code class="docutils literal notranslate"><span class="pre">stim_limit</span></code> in T/m/s and <code class="docutils literal notranslate"><span class="pre">g_scale</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pns_limit</span></code></p></td>
-<td><p>Largest PNS response allowed, as a fraction of the model’s threshold; 1 when left out</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">forbidden_band_&lt;n&gt;</span></code></p></td>
-<td><p>One forbidden band: its physical axis (<code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> or <code class="docutils literal notranslate"><span class="pre">all</span></code>), its lowest and highest frequency in Hz and, optionally, the readout gradient amplitude in mT/m above which it is locked, as an echo-spacing lockout table states it, separated by spaces. Without an amplitude, the band is held to 8 mT/m (<code class="docutils literal notranslate"><span class="pre">RESONANCE_FLOOR</span></code>)</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vop_file</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">.mat</span></code> or <code class="docutils literal notranslate"><span class="pre">.npz</span></code> file of VOPs and the head SAR matrix of each body model, at a path the design calls can read; its <code class="docutils literal notranslate"><span class="pre">safety_factor</span></code> multiplies local SAR and its <code class="docutils literal notranslate"><span class="pre">global_safety_factor</span></code>, 1 when absent, global SAR</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">vop_head_limit</span></code>, <code class="docutils literal notranslate"><span class="pre">vop_local_limit</span></code></p></td>
-<td><p>The scanner’s head and local SAR limits in W/kg in its current operating mode</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vop_drive_per_hz</span></code></p></td>
-<td><p>Channel drive per Hz of RF amplitude, one value or one per channel separated by spaces; a scale common to every channel cancels. Equal drives when left out</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">vop_default_shim</span></code></p></td>
-<td><p>Magnitude and phase in rad of each channel’s weight for a pulse played without an RF shim, separated by spaces; equal weights whose squares sum to 1 when left out</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vop_coil</span></code></p></td>
-<td><p>Transmit configuration the scanner reports; the VOP file’s <code class="docutils literal notranslate"><span class="pre">transmit</span></code> metadata must name the same one</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">acoustic_file</span></code></p></td>
-<td><p>HDF5 file of the gradient coil’s acoustic transfer function, at a path the design calls can read; the peak and A-weighted average sound pressure levels are held to the limits of IEC 60601-2-33 and written into the cache</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">acoustic_interval_us</span></code></p></td>
-<td><p>Sampling interval in µs that the bins of <code class="docutils literal notranslate"><span class="pre">acoustic_file</span></code> refer to; given with it</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">segment_gap_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_tail_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_min_wait_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_raster_us</span></code></p></td>
-<td><p>How the scanner’s sequencer plays segments (<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>), in µs: the time it takes after every segment, how far an active segment plays past its blocks, the shortest wait a pure delay plays, and the raster a wait is played on, which the gap and the tail lie on. <code class="docutils literal notranslate"><span class="pre">segment_gap_us</span></code> is given with any of them</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">segment_quiet_margin_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_rf_tail_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_adc_tail_us</span></code>, <code class="docutils literal notranslate"><span class="pre">segment_trigger_tail_us</span></code></p></td>
-<td><p>Whether and how the sequencer ends an active segment early, inside the silence it ends on, in µs: the silence it keeps, negative or left out for a sequencer that does not; and how long the playout stays busy after an RF pulse, after a readout and after a digital output, which counts as part of them, 0 where left out</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>With the sequencer’s timing, a design plays the time its file states or is
-refused, and its manifest records the time the scan plays, <code class="docutils literal notranslate"><span class="pre">played_time_s</span></code>,
-beside the time its blocks take, <code class="docutils literal notranslate"><span class="pre">blocks_time_s</span></code>
-(<a class="reference internal" href="../generated/pulserver.ir.played_time.html#pulserver.ir.played_time" title="pulserver.ir.played_time"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_time()</span></code></a>); the two differ only by the gaps of delays
-that wait for a trigger and the gap after the scan’s last segment. The gap after a segment falls in the silence the
-segment ends on, where it leaves at least the gap, the tail and the margin
-after its last gradient, RF pulse, readout or digital output and the time the
-playout stays busy after them, or in the pure delay after it: a pure delay at
-least the least wait plus two gaps and a tail long is a wait of its own and
-gives the gap back. A shorter delay stays in its segment. A segment followed
-at once by the next with too little silence at its end refuses the validation
-and the design, naming the segment, the file block it ends on and the silence
-missing, and so does a digital output whose busy time runs past the end of
-its segment, naming the output’s file block. Under a sequencer that ends segments early, a design ends each
-repetition its readout builds on that silence, the gap, the tail and the
-margin after the RF and readout SSP clearances, and its shortest TR includes it
-(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts.segment_dead_time</span></code> and <code class="docutils literal notranslate"><span class="pre">segment_ringdown_time</span></code>, set from these limits). A train marked with the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels plays as one
-segment, so only its end needs the silence or the delay
-(<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).</p>
-<p>A call refuses limits it cannot read. A design is identified by the contents
-of the VOP, vendor and acoustic files as well as by their paths.</p>
+(<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.expand_repeats.html#pypulseqpp.Sequence.expand_repeats" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.expand_repeats()</span></code></a>). With <code class="docutils literal notranslate"><span class="pre">nex</span></code> above 1, a file that
+writes <code class="docutils literal notranslate"><span class="pre">AVG</span></code> itself, or has no block played every time, is refused. The chain
+is checked and converted as <code class="docutils literal notranslate"><span class="pre">generate</span></code> does.</p>
 </section>
 <section id="in-process-calls">
 <h3>In-process calls<a class="headerlink" href="#in-process-calls" title="Link to this heading">#</a></h3>
-<p><a class="reference internal" href="../generated/pulserver.host.call.html#pulserver.host.call" title="pulserver.host.call"><code class="xref py py-func docutils literal notranslate"><span class="pre">call()</span></code></a> answers a design call in the calling process,
-which exercises a plugin without a scanner:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.host</span><span class="w"> </span><span class="kn">import</span> <span class="n">DesignStore</span><span class="p">,</span> <span class="n">call</span>
+<p><a class="reference internal" href="../generated/pulserver.host.answer_design_call.html#pulserver.host.answer_design_call" title="pulserver.host.answer_design_call"><code class="xref py py-func docutils literal notranslate"><span class="pre">answer_design_call()</span></code></a> answers a design call in the calling process:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.host</span><span class="w"> </span><span class="kn">import</span> <span class="n">DesignStore</span><span class="p">,</span> <span class="n">answer_design_call</span>
 
 <span class="n">limits</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"max_grad"</span><span class="p">:</span> <span class="mf">40.0</span><span class="p">,</span> <span class="s2">"grad_unit"</span><span class="p">:</span> <span class="s2">"mT/m"</span><span class="p">,</span> <span class="s2">"max_slew"</span><span class="p">:</span> <span class="mf">150.0</span><span class="p">,</span>
           <span class="s2">"slew_unit"</span><span class="p">:</span> <span class="s2">"T/m/s"</span><span class="p">,</span> <span class="s2">"B0"</span><span class="p">:</span> <span class="mf">3.0</span><span class="p">}</span>
 <span class="n">block</span> <span class="o">=</span> <span class="s2">"[Protocol]</span><span class="se">\n</span><span class="s2">TE: 5000</span><span class="se">\n</span><span class="s2">nx: 96</span><span class="se">\n</span><span class="s2">[Protocol End]</span><span class="se">\n</span><span class="s2">"</span>
-<span class="n">status</span><span class="p">,</span> <span class="n">reply</span> <span class="o">=</span> <span class="n">call</span><span class="p">(</span><span class="s2">"validate"</span><span class="p">,</span> <span class="n">plugins</span><span class="o">=</span><span class="s2">"sequences"</span><span class="p">,</span> <span class="n">plugin</span><span class="o">=</span><span class="s2">"gre2d"</span><span class="p">,</span>
+<span class="n">status</span><span class="p">,</span> <span class="n">reply</span> <span class="o">=</span> <span class="n">answer_design_call</span><span class="p">(</span><span class="s2">"validate"</span><span class="p">,</span> <span class="n">plugins</span><span class="o">=</span><span class="s2">"sequences"</span><span class="p">,</span> <span class="n">plugin</span><span class="o">=</span><span class="s2">"gre2d"</span><span class="p">,</span>
                      <span class="n">limits</span><span class="o">=</span><span class="n">limits</span><span class="p">,</span> <span class="n">block</span><span class="o">=</span><span class="n">block</span><span class="p">)</span>
-<span class="n">status</span><span class="p">,</span> <span class="n">reply</span> <span class="o">=</span> <span class="n">call</span><span class="p">(</span><span class="s2">"generate"</span><span class="p">,</span> <span class="n">plugins</span><span class="o">=</span><span class="s2">"sequences"</span><span class="p">,</span> <span class="n">plugin</span><span class="o">=</span><span class="s2">"gre2d"</span><span class="p">,</span>
+<span class="n">status</span><span class="p">,</span> <span class="n">reply</span> <span class="o">=</span> <span class="n">answer_design_call</span><span class="p">(</span><span class="s2">"generate"</span><span class="p">,</span> <span class="n">plugins</span><span class="o">=</span><span class="s2">"sequences"</span><span class="p">,</span> <span class="n">plugin</span><span class="o">=</span><span class="s2">"gre2d"</span><span class="p">,</span>
                      <span class="n">limits</span><span class="o">=</span><span class="n">limits</span><span class="p">,</span> <span class="n">block</span><span class="o">=</span><span class="n">block</span><span class="p">,</span>
                      <span class="n">store</span><span class="o">=</span><span class="n">DesignStore</span><span class="p">(</span><span class="s2">"designs"</span><span class="p">,</span> <span class="s2">"scan"</span><span class="p">))</span>
 </pre></div>
 </div>
-<p>A plugin file is imported again when its modification time changes or it
-holds another plugin, whatever modification time it shows.</p>
+<p>An edited plugin file is imported again.</p>
 </section>
 <section id="design-store">
 <h3>Design store<a class="headerlink" href="#design-store" title="Link to this heading">#</a></h3>
-<p>The store holds one directory per scan, <code class="docutils literal notranslate"><span class="pre">&lt;store&gt;/&lt;scan&gt;/</span></code>, and a scan’s
-directory holds its design, <code class="docutils literal notranslate"><span class="pre">&lt;store&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code>, laid out as
-<a class="reference internal" href="../explanations/architecture.html"><span class="doc">Architecture</span></a> shows. A design is reused while its scan
-holds it: a call that resolves to the same design replies with it, and one
-that resolves to another stores the new design in place of the scan’s
-previous one. <code class="docutils literal notranslate"><span class="pre">prune</span></code> removes whole scans, least recently used first: those
-unused for longer than <code class="docutils literal notranslate"><span class="pre">--max-age-days</span></code>, then others until the store holds at
-most <code class="docutils literal notranslate"><span class="pre">--max-bytes</span></code>. A scan used within the last day is kept whatever the
-limits, since it may still be playing or reconstructing. A store that receives
-pushed designs is pruned the same way, on the reconstruction computer.</p>
+<p>The store holds <code class="docutils literal notranslate"><span class="pre">&lt;store&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code>
+(<a class="reference internal" href="../developer-guide/internals/layout.html"><span class="doc">Design store and interfaces</span></a>). A new design for a scan replaces
+the previous one. <code class="docutils literal notranslate"><span class="pre">prune</span></code> removes whole scans, least recently used first:
+those older than <code class="docutils literal notranslate"><span class="pre">--max-age-days</span></code>, then others until the store is under
+<code class="docutils literal notranslate"><span class="pre">--max-bytes</span></code>. Scans used within the last day are kept. Prune a store of
+pushed designs the same way.</p>
 </section>
 <section id="design-push">
 <h3>Design push<a class="headerlink" href="#design-push" title="Link to this heading">#</a></h3>
-<p>With <code class="docutils literal notranslate"><span class="pre">--push</span></code>, or the <code class="docutils literal notranslate"><span class="pre">PULSERVER_DESIGN_PUSH</span></code> environment variable, naming the
-URL of a proxy’s design intake, <code class="docutils literal notranslate"><span class="pre">http://&lt;host&gt;:&lt;intake-port&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> and
-<code class="docutils literal notranslate"><span class="pre">import</span></code> send their design to that intake before replying; <code class="docutils literal notranslate"><span class="pre">push</span></code> sends the
-stored designs it names to the intake <code class="docutils literal notranslate"><span class="pre">--to</span></code> names. A design travels as a
-bundle, a gzip-compressed tar of the files of its directory, and the intake
-stores it only when every file has the SHA-256 its manifest records. A design
-the intake already holds is not sent again.</p>
-<p>A <code class="docutils literal notranslate"><span class="pre">generate</span></code> or <code class="docutils literal notranslate"><span class="pre">import</span></code> whose design cannot be pushed replies
-<code class="docutils literal notranslate"><span class="pre">ERROR</span> <span class="pre">design</span> <span class="pre">&lt;id&gt;</span> <span class="pre">is</span> <span class="pre">stored</span> <span class="pre">but</span> <span class="pre">not</span> <span class="pre">pushed:</span> <span class="pre">&lt;reason&gt;</span></code> and exits with status 1,
-so the interpreter receives no identifier of a design the intake lacks. The
-design stays stored, and the same call made again pushes it without designing
-again. <code class="docutils literal notranslate"><span class="pre">push</span></code> replies <code class="docutils literal notranslate"><span class="pre">ERROR</span> <span class="pre">design</span> <span class="pre">&lt;id&gt;</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">pushed:</span> <span class="pre">&lt;reason&gt;</span></code> for the first
-design it cannot send.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--push</span> <span class="pre">URL</span></code> (or <code class="docutils literal notranslate"><span class="pre">PULSERVER_DESIGN_PUSH</span></code>), <code class="docutils literal notranslate"><span class="pre">generate</span></code> and <code class="docutils literal notranslate"><span class="pre">import</span></code> send
+the design to the proxy’s intake, <code class="docutils literal notranslate"><span class="pre">http://&lt;host&gt;:&lt;intake-port&gt;</span></code>, before
+replying; <code class="docutils literal notranslate"><span class="pre">push</span></code> sends stored designs. The intake stores a design only if
+every file matches the SHA-256 in its manifest, and skips one it holds.</p>
+<p>A design that cannot be pushed replies
+<code class="docutils literal notranslate"><span class="pre">ERROR</span> <span class="pre">design</span> <span class="pre">&lt;id&gt;</span> <span class="pre">is</span> <span class="pre">stored</span> <span class="pre">but</span> <span class="pre">not</span> <span class="pre">pushed:</span> <span class="pre">&lt;reason&gt;</span></code> and exits 1, so the
+interpreter gets no identifier the intake lacks. Repeating the call pushes it
+without designing again.</p>
 </section>
 <section id="warm-design-server">
-<h3>Warm design server<a class="headerlink" href="#warm-design-server" title="Link to this heading">#</a></h3>
+<span id="id1"></span><h3>Warm design server<a class="headerlink" href="#warm-design-server" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>design<span class="w"> </span>serve<span class="w"> </span>--plugins<span class="w"> </span>DIR<span class="w"> </span>--socket<span class="w"> </span>PATH
 </pre></div>
 </div>
-<p>A call answered in its own process spends most of its time importing the
-design engine. A warm server imports it once, designs, checks and converts one
-sequence of its own, imports blochsim and PyTorch without designing a
-refocusing train with them, since a forked child cannot differentiate after its
-parent has, and imports every plugin of its <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> directories.
-It answers each call forwarded to its socket in a child process forked from
-it, so a plugin that ends its process fails only its own call, with
-<code class="docutils literal notranslate"><span class="pre">ERROR</span> <span class="pre">the</span> <span class="pre">design</span> <span class="pre">call</span> <span class="pre">ended</span> <span class="pre">with</span> <span class="pre">exit</span> <span class="pre">status</span> <span class="pre">N</span></code>. Calls run concurrently, one
-child each.</p>
-<p>A child ends with its call, and what it worked out in memory with it. The
-server therefore keeps, in a directory it makes under the system’s temporary
-directory when it starts serving and removes when it stops, what the calls
-after it would work out again:</p>
-<ul class="simple">
-<li><p>the reply of each <code class="docutils literal notranslate"><span class="pre">list</span></code> and <code class="docutils literal notranslate"><span class="pre">validate</span></code> call, replied again to the same
-call while the plugin file, what it holds and the files the limits name
-are unchanged. A <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply is also dropped when a <code class="docutils literal notranslate"><span class="pre">generate</span></code> lowers the
-slew rate of its request further, and, for a plugin whose hooks take
-<code class="docutils literal notranslate"><span class="pre">exam</span></code>, when the files of the exam’s cache change;</p></li>
-<li><p>the RF definitions a plugin lists under given limits, which <code class="docutils literal notranslate"><span class="pre">validate</span></code>
-states its <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> amplitudes over, so the plugin’s default protocol
-is evaluated once and not on every call;</p></li>
-<li><p>the slew rate each request was lowered to, so the <code class="docutils literal notranslate"><span class="pre">generate</span></code> of a request
-starts where its <code class="docutils literal notranslate"><span class="pre">validate</span></code> ended, and the one the plugin’s last request
-ended at, where its next request is evaluated first;</p></li>
-<li><p>whether each plugin’s TR may be padded, found by the first <code class="docutils literal notranslate"><span class="pre">validate</span></code>
-that asks, under its limits, so the default protocol is designed twice once
-per plugin file and options;</p></li>
-<li><p>the effective TE of the Busse echo train of <code class="docutils literal notranslate"><span class="pre">fse3d</span></code>
-evaluated, or why no train realizes it, so the inverse solve that finds it
-runs once per train and limits;</p></li>
-<li><p>the SLR pulses pypulseqpp designs, which it caches only in the process
-that designed them: a selective spin echo, a saturation band or a fat
-saturation is designed by the first call that plays it and read by the
-calls after it.</p></li>
-</ul>
-<p>The replies, the listed RF, the slew rates and the padding kept for a plugin
-are kept under what its file holds as well as its path, the replies, listed
-RF and padding also under its modification time: another plugin staged at the same slot, or a slot
-linked to another plugin file, starts from none of these, even where the
-installer gave both files the same modification time, and a file replaced by
-an identical copy keeps its slew rate. The solved trains and pulses are keyed
-on their own arguments and shared by every plugin that asks for them.</p>
-<p>Nothing kept outlives the server, which is restarted to take up a changed
-package in any case. A call answered in its own process keeps nothing.</p>
-<p><code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">validate</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> and <code class="docutils literal notranslate"><span class="pre">import</span></code> are forwarded when <code class="docutils literal notranslate"><span class="pre">--socket</span></code>, or
-the <code class="docutils literal notranslate"><span class="pre">PULSERVER_DESIGN_SOCKET</span></code> environment variable, names the socket of a
-running server, and are answered in their own process otherwise; the reply is
-the same either way. Forwarding a call imports neither NumPy nor pypulseqpp.
-The server stops on <code class="docutils literal notranslate"><span class="pre">SIGINT</span></code> or <code class="docutils literal notranslate"><span class="pre">SIGTERM</span></code> and ends the calls it is running. The
-socket is neither authenticated nor encrypted: its file permissions decide who
-may call.</p>
-<p>The server logs one line per call to standard error, naming the call, its
-plugin, its exit status, its duration and the processor time it took. A request sent to the socket whose
-JSON carries <code class="docutils literal notranslate"><span class="pre">log</span></code>, a file path, has its child append everything else it logs
-and prints to that file, so an interpreter can keep the design calls of one
-scan beside the rest of that scan’s log.</p>
-<p>With the <code class="docutils literal notranslate"><span class="pre">PULSERVER_MODULE_COSTS</span></code> environment variable set to anything but
-<code class="docutils literal notranslate"><span class="pre">0</span></code>, every evaluation also logs the load of each sequence-module role
-(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.module_costs</span></code>): one <code class="docutils literal notranslate"><span class="pre">module</span> <span class="pre">cost</span></code> line per role for the RF of
-the representative sequence’s first repetition, with the RF layout’s period,
-and one per role for each subsequence of the gradient layout, over its
-heaviest repetition, with its share of the period. Energies are in Hz² s
-and (Hz/m)² s per channel axis.</p>
+<p>The server imports the engines and the plugins once, and answers each call in
+its own process: a plugin that ends its process fails only its call, with
+<code class="docutils literal notranslate"><span class="pre">ERROR</span> <span class="pre">the</span> <span class="pre">design</span> <span class="pre">call</span> <span class="pre">ended</span> <span class="pre">with</span> <span class="pre">exit</span> <span class="pre">status</span> <span class="pre">N</span></code>. Calls run concurrently. It
+keeps replies, lowered slew rates and designed pulses until it stops
+(<a class="reference internal" href="../developer-guide/internals/design-calls.html"><span class="doc">Design call implementation</span></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">validate</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> and <code class="docutils literal notranslate"><span class="pre">import</span></code> are forwarded when <code class="docutils literal notranslate"><span class="pre">--socket</span></code> (or
+<code class="docutils literal notranslate"><span class="pre">PULSERVER_DESIGN_SOCKET</span></code>) names a running server; the reply is the same
+either way. The server stops on <code class="docutils literal notranslate"><span class="pre">SIGINT</span></code> or <code class="docutils literal notranslate"><span class="pre">SIGTERM</span></code>. The socket is not
+authenticated: its file permissions decide who may call.</p>
+<p>The server logs one line per call to standard error. A request whose JSON
+carries <code class="docutils literal notranslate"><span class="pre">log</span></code>, a file path, appends the call’s full output there.</p>
 </section>
 </section>
 <section id="reconstruction-proxy">
@@ -1071,174 +703,131 @@ pulserver<span class="w"> </span>proxy<span class="w"> </span>--store<span class
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--store</span></code></p></td>
-<td><p>The design store the proxy reads: the one the design calls write, or the one the intake writes. It also holds each scan’s pose file, <code class="docutils literal notranslate"><span class="pre">&lt;store&gt;/&lt;scan&gt;/motion.buf</span></code>, for a scan corrected for motion, and beside it the poses published, <code class="docutils literal notranslate"><span class="pre">motion.csv</span></code> (pitch, roll and yaw about x, y and z in degrees, translation in mm) and their plot <code class="docutils literal notranslate"><span class="pre">motion.png</span></code></p></td>
+<td><p>Design store to read. Also holds a motion-corrected scan’s <code class="docutils literal notranslate"><span class="pre">motion.buf</span></code>, <code class="docutils literal notranslate"><span class="pre">motion.csv</span></code> (pitch, roll, yaw in degrees; translation in mm) and <code class="docutils literal notranslate"><span class="pre">motion.png</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--port</span></code></p></td>
-<td><p>TCP port the scanner’s reconstruction client connects to</p></td>
+<td><p>TCP port for the reconstruction client</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--host</span></code></p></td>
-<td><p>Address to listen on; the loopback interface when unset, <code class="docutils literal notranslate"><span class="pre">0.0.0.0</span></code> for every interface</p></td>
+<td><p>Listen address; loopback by default, <code class="docutils literal notranslate"><span class="pre">0.0.0.0</span></code> for all</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--intake-port</span></code></p></td>
-<td><p>TCP port of the design intake, on the <code class="docutils literal notranslate"><span class="pre">--host</span></code> address; no intake when unset</p></td>
+<td><p>TCP port of the design intake; none by default</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--plugins</span></code></p></td>
-<td><p>Directory of reconstruction plugin files, <code class="docutils literal notranslate"><span class="pre">&lt;plugin&gt;.py</span></code>, repeatable, searched in order before the shipped ones; required unless <code class="docutils literal notranslate"><span class="pre">--forward</span></code> is given</p></td>
+<td><p>Recon plugin directory, repeatable, searched before the shipped ones; required without <code class="docutils literal notranslate"><span class="pre">--forward</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--queue</span></code></p></td>
-<td><p>Directory the series waiting for a slot are written to; a temporary directory, removed when the proxy stops, when unset</p></td>
+<td><p>Directory for series waiting for a slot; a temporary one by default</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--exams</span></code></p></td>
-<td><p>Directory in which the proxies of this host share the caches of an exam, one directory per exam named by its identity: <code class="docutils literal notranslate"><span class="pre">exam-&lt;ExamID&gt;</span></code> for a header carrying <code class="docutils literal notranslate"><span class="pre">ExamID</span></code>. Created readable by the proxy’s user alone; one that exists is used with the permissions the site gave it, so design calls running as another user can read the exam’s maps. A location under the system temporary directory, private to the proxy’s user, when unset</p></td>
+<td><p>Directory of exam caches, <code class="docutils literal notranslate"><span class="pre">exam-&lt;ExamID&gt;</span></code> each; private temporary location by default. An existing one keeps its permissions, so design calls running as another user can read the maps</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--slots</span></code></p></td>
-<td><p>Series reconstructed at once; derived from available memory and the GPUs bartorch can run on when unset</p></td>
+<td><p>Series reconstructed at once; from memory and GPUs by default</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--gpu-slots</span></code></p></td>
-<td><p>Series reconstructed at once on each GPU when <code class="docutils literal notranslate"><span class="pre">--slots</span></code> is unset; 1 by default</p></td>
+<td><p>Series per GPU when <code class="docutils literal notranslate"><span class="pre">--slots</span></code> is unset; 1 by default</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--spares</span></code></p></td>
-<td><p>Worker processes started ahead of a series; 1 by default</p></td>
+<td><p>Workers started ahead; 1 by default</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--recon-timeout</span></code></p></td>
-<td><p>Seconds a reconstruction may run after its series ends; the worker is then terminated, or the connection to the server closed, and the client told. Unlimited when unset</p></td>
+<td><p>Seconds a reconstruction may run after its series ends; unlimited by default</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--forward</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">HOST:PORT</span></code> of the MRD server that reconstructs every series, instead of local workers</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">HOST:PORT</span></code> of the MRD server that reconstructs every series</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--forward-config</span></code></p></td>
-<td><p>Config name sent to the <code class="docutils literal notranslate"><span class="pre">--forward</span></code> server; the series’ reconstruction plugin when unset</p></td>
+<td><p>Config name sent to <code class="docutils literal notranslate"><span class="pre">--forward</span></code>; the series’ plugin by default</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--dicom</span></code></p></td>
-<td><p>Convert each image to DICOM before it is relayed, whatever reconstructed it; for a client that reads DICOM only</p></td>
+<td><p>Return images as DICOM</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">HOST:PORT</span></code> of a DICOM storage service the images of a series whose client has gone are stored to by C-STORE; held for the client’s return when unset. Needs <code class="docutils literal notranslate"><span class="pre">pynetdicom</span></code> (<code class="docutils literal notranslate"><span class="pre">pulserver[dicom]</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">HOST:PORT</span></code> of a DICOM store that receives images whose client has gone (C-STORE); needs <code class="docutils literal notranslate"><span class="pre">pulserver[dicom]</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--dicom-receiver-title</span></code></p></td>
-<td><p>Application entity title of the <code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code>; required with it</p></td>
+<td><p>AE title of the receiver; required with it</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--viewer-port</span></code></p></td>
-<td><p>Port on the <code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code>’s host of a viewer each stored image is also sent to, as an <code class="docutils literal notranslate"><span class="pre">AVR1</span></code> message (four bytes <code class="docutils literal notranslate"><span class="pre">AVR1</span></code>, three -1 and the file’s length as big-endian 32-bit integers, then the DICOM file), so a series whose client has gone is still shown; none when unset</p></td>
+<td><p>Port on the receiver’s host of a viewer also sent each stored image as an <code class="docutils literal notranslate"><span class="pre">AVR1</span></code> message (<a class="reference internal" href="../developer-guide/internals/reconstruction-client.html#viewer-message"><span class="std std-ref">Viewer message</span></a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--dicom-title</span></code></p></td>
-<td><p>Application entity title the proxy calls the <code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code> as; <code class="docutils literal notranslate"><span class="pre">PULSERVER</span></code> when unset</p></td>
+<td><p>AE title the proxy calls as; <code class="docutils literal notranslate"><span class="pre">PULSERVER</span></code> by default</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--save-data</span></code></p></td>
-<td><p>Directory each series is kept in, enriched; kept nowhere when unset</p></td>
+<td><p>Directory each enriched series is kept in</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--idle-timeout</span></code></p></td>
-<td><p>Seconds without a client after which the proxy closes, never while a series is reconstructed. Unlimited when unset</p></td>
+<td><p>Seconds without a client before closing, never during a reconstruction; unlimited by default</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--logfile</span></code></p></td>
-<td><p>File the log is appended to, together with the standard output and error of the proxy and its workers, so whatever a reconstruction plugin logs, prints or warns lands there too; standard error when unset</p></td>
+<td><p>Log file, including the output of workers and plugins; standard error by default</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--log-level</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">DEBUG</span></code>, <code class="docutils literal notranslate"><span class="pre">INFO</span></code>, <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> or <code class="docutils literal notranslate"><span class="pre">ERROR</span></code>; <code class="docutils literal notranslate"><span class="pre">INFO</span></code> when unset</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DEBUG</span></code>, <code class="docutils literal notranslate"><span class="pre">INFO</span></code> (default), <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> or <code class="docutils literal notranslate"><span class="pre">ERROR</span></code></p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The proxy and its workers are described in
-<a class="reference internal" href="../explanations/reconstruction-session.html"><span class="doc">Reconstruction session</span></a>, and the messages and header
-fields the client sends in <a class="reference internal" href="reconstruction-client.html"><span class="doc">Reconstruction client</span></a>.</p>
+<p>See <a class="reference internal" href="../explanations/reconstruction-session.html"><span class="doc">Reconstruction session</span></a> and, for the client’s
+messages, <a class="reference internal" href="../developer-guide/internals/reconstruction-client.html"><span class="doc">Reconstruction client messages</span></a>.</p>
 <section id="series-routing">
 <h3>Series routing<a class="headerlink" href="#series-routing" title="Link to this heading">#</a></h3>
-<p>The MRD header of each series names the scan in the <code class="docutils literal notranslate"><span class="pre">pulserver_scan</span></code> user
-parameter and the design it was played from in <code class="docutils literal notranslate"><span class="pre">pulserver_design</span></code>, and the
-proxy refuses a series whose header names no design stored for that scan. The client’s config names the reconstruction plugin, as
-a bare plugin name or the path of its file, or as either under
-<code class="docutils literal notranslate"><span class="pre">parameters.config</span></code>; the design names none. A series whose config names none
-is refused unless the proxy forwards with <code class="docutils literal notranslate"><span class="pre">--forward-config</span></code>.</p>
-<p>A series that finds every slot busy, or the host’s available memory short of
-one reconstruction’s budget while another series runs, is written to the queue
-directory as it arrives and reconstructed once a slot and the memory are free;
-the client stays connected meanwhile. What goes back to a client whose connection has dropped is kept for
-a day: a client that opens a series with the same <code class="docutils literal notranslate"><span class="pre">measurementID</span></code> is sent it in
-place of a new reconstruction. With <code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code>, the series’ DICOM
-images are stored to the receiver instead once its reconstruction ends, all of
-them, since which ones the client read before it went cannot be told; the
-output is kept only if the receiver did not store every one. A scanner client
-whose process may be ended before a slow reconstruction finishes names its
-image database here.</p>
+<p>The MRD header names the scan in <code class="docutils literal notranslate"><span class="pre">pulserver_scan</span></code> and the design in
+<code class="docutils literal notranslate"><span class="pre">pulserver_design</span></code>; a series naming no stored design is refused. The client’s
+config names the recon plugin, by name or file path, directly or under
+<code class="docutils literal notranslate"><span class="pre">parameters.config</span></code>. A series naming none is refused unless the proxy forwards
+with <code class="docutils literal notranslate"><span class="pre">--forward-config</span></code>.</p>
+<p>A series that finds no free slot or memory is queued on disk; the client stays
+connected.</p>
+<p>Images for a dropped client are kept for a day and sent to the next series
+with the same <code class="docutils literal notranslate"><span class="pre">measurementID</span></code>. With <code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code>, all its images are
+stored there once reconstructed. Name the scanner’s image database as the
+receiver when the client may exit before a slow reconstruction ends.</p>
 </section>
 <section id="saved-series">
 <h3>Saved series<a class="headerlink" href="#saved-series" title="Link to this heading">#</a></h3>
-<p>With <code class="docutils literal notranslate"><span class="pre">--save-data</span></code>, each series is also written to
-<code class="docutils literal notranslate"><span class="pre">&lt;save-data&gt;/mrd_&lt;timestamp&gt;.h5</span></code> as the proxy reconstructs it: header and
-acquisitions enriched, the header marked <code class="docutils literal notranslate"><span class="pre">pulserver_enriched</span></code>, each acquisition
-as it arrives. Until the stream ends the file is <code class="docutils literal notranslate"><span class="pre">mrd_&lt;timestamp&gt;.h5.part</span></code>, so
-whatever collects the directory can tell a series still arriving. <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">replay</span></code> runs a plugin on that file as it stands and
-gives the image the proxy did (<a class="reference internal" href="#series-replay"><span class="std std-ref">Series replay</span></a>). The queue directory holds a series only until it is
-reconstructed.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--save-data</span></code>, each series is written to <code class="docutils literal notranslate"><span class="pre">&lt;save-data&gt;/mrd_&lt;timestamp&gt;.h5</span></code>,
+enriched and marked <code class="docutils literal notranslate"><span class="pre">pulserver_enriched</span></code>. It is named <code class="docutils literal notranslate"><span class="pre">.h5.part</span></code> until the
+stream ends. <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">replay</span></code> reconstructs it to the same image
+(<a class="reference internal" href="#series-replay"><span class="std std-ref">Series replay</span></a>).</p>
 </section>
 <section id="proxy-lifetime">
 <h3>Proxy lifetime<a class="headerlink" href="#proxy-lifetime" title="Link to this heading">#</a></h3>
-<p>A proxy started for one scan outlives whatever started it, so <code class="docutils literal notranslate"><span class="pre">--idle-timeout</span></code>
-ends it: it closes once no client has been connected for that long, counted
-from the last client leaving, and never while a series is being reconstructed.
-Without it, the proxy serves until it receives <code class="docutils literal notranslate"><span class="pre">SIGINT</span></code> or <code class="docutils literal notranslate"><span class="pre">SIGTERM</span></code>, and then
-waits for the series it is running before it exits.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--idle-timeout</span></code> counts from the last client leaving. Without it, the proxy
+runs until <code class="docutils literal notranslate"><span class="pre">SIGINT</span></code> or <code class="docutils literal notranslate"><span class="pre">SIGTERM</span></code>, then finishes its running series.</p>
 </section>
 <section id="exam-directory">
 <h3>Exam directory<a class="headerlink" href="#exam-directory" title="Link to this heading">#</a></h3>
-<p>A reconstruction computer may run one proxy per acquisition, so the series of
-one exam are reconstructed by different processes. What a calibration series
-measures is kept under <code class="docutils literal notranslate"><span class="pre">--exams</span></code>, in a directory of the exam’s own, and read
-there by a later series whichever proxy takes it: a hook assigns
-<code class="docutils literal notranslate"><span class="pre">context.b0_map</span></code>, <code class="docutils literal notranslate"><span class="pre">context.b1_map</span></code> or <code class="docutils literal notranslate"><span class="pre">context.coil_sensitivities</span></code> and a later
-hook reads them (<a class="reference internal" href="../generated/pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconContext</span></code></a>). An exam’s directory
-is removed once the last proxy on that exam has moved to another, so a proxy on
-the next exam does not remove the data of one still reconstructing the last.</p>
+<p>Series of one exam may be reconstructed by different proxies. A calibration
+series stores its results under <code class="docutils literal notranslate"><span class="pre">--exams</span></code>; a later series reads them there: a
+hook assigns <code class="docutils literal notranslate"><span class="pre">context.b0_map</span></code>, <code class="docutils literal notranslate"><span class="pre">context.b1_map</span></code> or
+<code class="docutils literal notranslate"><span class="pre">context.coil_sensitivities</span></code>, and a later hook reads them
+(<a class="reference internal" href="../generated/pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconContext</span></code></a>). The directory is removed once the
+last proxy on that exam moves on.</p>
 </section>
 <section id="forwarding">
 <h3>Forwarding<a class="headerlink" href="#forwarding" title="Link to this heading">#</a></h3>
-<p>With <code class="docutils literal notranslate"><span class="pre">--forward</span></code>, the proxy runs no workers: each series is enriched as it
-arrives and sent on to the MRD server at <code class="docutils literal notranslate"><span class="pre">HOST:PORT</span></code>, whose own slots and queue
-determine when it is reconstructed. The server receives a config file message
-naming the series’ reconstruction plugin, which a reconstruction server runs,
-or the <code class="docutils literal notranslate"><span class="pre">--forward-config</span></code> name, such as the configuration by which a Gadgetron
-or FIRE server selects its pipeline. The client’s config text is not
-forwarded. What the server returns is relayed to the client once the client’s
-stream has ended whole, as from a worker; a message type the proxy cannot read
-ends the relay, and the client receives a <code class="docutils literal notranslate"><span class="pre">pulserver:</span></code> text naming the type.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--forward</span></code>, the proxy runs no workers: it enriches each series and sends
+it to the MRD server at <code class="docutils literal notranslate"><span class="pre">HOST:PORT</span></code> with a config file message naming the
+plugin, or the <code class="docutils literal notranslate"><span class="pre">--forward-config</span></code> name (for example a Gadgetron or FIRE
+pipeline). The client’s config text is not forwarded. The reply is relayed
+once the client’s stream has ended.</p>
 </section>
-<section id="sequence-description">
-<h3>Sequence description<a class="headerlink" href="#sequence-description" title="Link to this heading">#</a></h3>
-<p>Whether forwarded or reconstructed by a worker, the series carries, after its
-header and before its first acquisition, ISMRMRD waveforms describing the
-sequence chain for a signal simulation, so that every MRD writer keeps them
-with the series: per file of the chain a header (<code class="docutils literal notranslate"><span class="pre">waveform_id</span></code> 1024) and an
-event list (1025), and one waveform per RF definition (1026), in the word
-layout <code class="xref py py-func docutils literal notranslate"><span class="pre">waveforms()</span></code> documents. The event list
-holds one row per block of one repetition, RF at the pulse centre and ADC at
-the sample nearest the k-space centre. The repetition is the one whose readout
-passes nearest the k-space centre, navigators aside, as
-<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.repetition</span></code> divides the file; a file that does not repeat
-is described whole. An RF definition states the bandwidth its slice is
-selected over, which with the event’s slice-select gradient gives the
-thickness. The description is meant for a reconstruction that simulates the
-signal, which chooses the signal model the rows drive, and is not relayed back
-to the client.</p>
-</section>
-<section id="design-intake">
-<h3>Design intake<a class="headerlink" href="#design-intake" title="Link to this heading">#</a></h3>
-<p>With <code class="docutils literal notranslate"><span class="pre">--intake-port</span></code>, the proxy runs a design intake beside it
-(<a class="reference internal" href="../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignIntake</span></code></a>), an HTTP endpoint that writes the
-designs pushed to it into <code class="docutils literal notranslate"><span class="pre">--store</span></code>. <code class="docutils literal notranslate"><span class="pre">HEAD</span> <span class="pre">/designs/&lt;scan&gt;/&lt;id&gt;</span></code> answers 200
-when the scan holds the design and 404 otherwise; <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/designs/&lt;scan&gt;/&lt;id&gt;</span></code>
-stores a bundle as the scan’s design and answers 201, 200 for a design already
-stored, or 400 with the reason for a bundle that is not the design its path
-names. A <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> for a stored design marks its scan as used for <code class="docutils literal notranslate"><span class="pre">prune</span></code>.</p>
+<section id="sequence-description-and-design-intake">
+<h3>Sequence description and design intake<a class="headerlink" href="#sequence-description-and-design-intake" title="Link to this heading">#</a></h3>
+<p>Each series carries ISMRMRD waveforms describing the sequence chain for
+simulation. <code class="docutils literal notranslate"><span class="pre">--intake-port</span></code> starts the HTTP design intake that stores pushed
+designs in <code class="docutils literal notranslate"><span class="pre">--store</span></code>. Formats: <a class="reference internal" href="../developer-guide/internals/design-calls.html"><span class="doc">Design call implementation</span></a>.</p>
 </section>
 <section id="network-exposure">
 <h3>Network exposure<a class="headerlink" href="#network-exposure" title="Link to this heading">#</a></h3>
-<p>The MRD stream is neither authenticated nor encrypted, and its header carries
-patient data. The design intake is neither authenticated nor encrypted either,
-and writes the designs it accepts into the store the proxy reconstructs from.
-Run both on the network between the scanner and the reconstruction computer,
-with <code class="docutils literal notranslate"><span class="pre">--host</span></code> naming the address of the interface on it; a scanner’s
-reconstruction client cannot reach the loopback default.</p>
+<p>The MRD stream and the design intake are neither authenticated nor encrypted,
+and the header carries patient data. Run them on the network between the
+scanner and the reconstruction computer, with <code class="docutils literal notranslate"><span class="pre">--host</span></code> naming that interface;
+the scanner cannot reach the loopback default.</p>
 </section>
 </section>
 <section id="reconstruction-server">
@@ -1246,34 +835,24 @@ reconstruction client cannot reach the loopback default.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>recon<span class="w"> </span>--plugins<span class="w"> </span>DIR<span class="w"> </span>--port<span class="w"> </span>N<span class="w"> </span><span class="o">[</span>--host<span class="w"> </span>ADDR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--queue<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--slots<span class="w"> </span>N<span class="o">]</span><span class="w"> </span><span class="o">[</span>--gpu-slots<span class="w"> </span><span class="m">1</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--spares<span class="w"> </span><span class="m">1</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--recon-timeout<span class="w"> </span>S<span class="o">]</span><span class="w"> </span><span class="o">[</span>--save-data<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--idle-timeout<span class="w"> </span>S<span class="o">]</span><span class="w"> </span><span class="o">[</span>--logfile<span class="w"> </span>FILE<span class="o">]</span><span class="w"> </span><span class="o">[</span>--log-level<span class="w"> </span>LEVEL<span class="o">]</span>
 </pre></div>
 </div>
-<p>The reconstruction server receives the series a forwarding proxy sends, on the
-computer that reconstructs them. It reconstructs each series with the plugin
-its config names, as a config file message or as a config text naming it as a
-bare name or under <code class="docutils literal notranslate"><span class="pre">parameters.config</span></code>, and enriches nothing: a forwarded
-series arrives enriched. Its options are those of the proxy, with the same
-workers, slots, queue and exam directories; <code class="docutils literal notranslate"><span class="pre">--save-data</span></code> keeps each series as
-the proxy forwarded it, enriched. Its stream is neither authenticated nor
-encrypted, and <code class="docutils literal notranslate"><span class="pre">--host</span></code> names the interface the proxy reaches it on. It stops
-on <code class="docutils literal notranslate"><span class="pre">SIGINT</span></code> or <code class="docutils literal notranslate"><span class="pre">SIGTERM</span></code> and waits for the series it is running.</p>
+<p>The reconstruction server receives series from a forwarding proxy and runs the
+plugin its config names. It does not enrich: series arrive enriched. Options
+are the proxy’s. Its stream is not authenticated or encrypted. It stops on
+<code class="docutils literal notranslate"><span class="pre">SIGINT</span></code> or <code class="docutils literal notranslate"><span class="pre">SIGTERM</span></code> after its running series.</p>
 </section>
 <section id="series-replay">
 <span id="id2"></span><h2>Series replay<a class="headerlink" href="#series-replay" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>replay<span class="w"> </span>SERIES<span class="w"> </span>--plugin<span class="w"> </span>FILE<span class="w"> </span><span class="o">(</span>--store<span class="w"> </span>DIR<span class="w"> </span><span class="p">|</span><span class="w"> </span>--design<span class="w"> </span>SEQ<span class="o">)</span><span class="w"> </span><span class="o">[</span>--config<span class="w"> </span>TEXT<span class="o">]</span><span class="w"> </span><span class="o">[</span>--dicom<span class="o">]</span><span class="w"> </span><span class="o">[</span>--dicom-dictionary<span class="w"> </span>FILE<span class="o">]</span><span class="w"> </span><span class="o">[</span>--output<span class="w"> </span>DIR<span class="o">]</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">replay</span></code> reconstructs one series kept by <code class="docutils literal notranslate"><span class="pre">--save-data</span></code> in the calling
-process, with no proxy running. The series is enriched from the design it was
-played from, at the field-of-view offset its header states, as the proxy
-enriches it, and runs through the plugin’s hooks
-(<a class="reference internal" href="reconstruction-plugins.html#offline-reconstruction"><span class="std std-ref">Offline reconstruction</span></a>). The design is the one the header names in the
-store <code class="docutils literal notranslate"><span class="pre">--store</span></code>, or the one whose sequence file, the first of its chain, is
-<code class="docutils literal notranslate"><span class="pre">--design</span></code>. That file must be one the manifest beside it records, and the
-manifest must name the design the header names. A series exported beside a
-copy of its design’s files replays with no store. Images go to <code class="docutils literal notranslate"><span class="pre">images.h5</span></code> in <code class="docutils literal notranslate"><span class="pre">--output</span></code>, and DICOM datasets to the files
-they are named by; with <code class="docutils literal notranslate"><span class="pre">--dicom</span></code> every image is written as DICOM, as the
-proxy’s <code class="docutils literal notranslate"><span class="pre">--dicom</span></code> writes it, and <code class="docutils literal notranslate"><span class="pre">--dicom-dictionary</span></code> names the private
-dictionary of the header’s DICOM attributes (<a class="reference internal" href="reconstruction-client.html#dicom-attributes"><span class="std std-ref">DICOM attributes</span></a>). An exception raised by the plugin is not caught, so its
-traceback names the line that raised it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">replay</span></code> reconstructs one saved series in the calling process,
+enriched as the proxy does (<a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html#offline-reconstruction"><span class="std std-ref">Offline reconstruction</span></a>). The design is the
+one the header names in <code class="docutils literal notranslate"><span class="pre">--store</span></code>, or the chain whose first file is
+<code class="docutils literal notranslate"><span class="pre">--design</span></code>, which its manifest must record under the design the header names.</p>
+<p>Images go to <code class="docutils literal notranslate"><span class="pre">images.h5</span></code> in <code class="docutils literal notranslate"><span class="pre">--output</span></code>, DICOM to their own file names.
+<code class="docutils literal notranslate"><span class="pre">--dicom</span></code> writes every image as DICOM; <code class="docutils literal notranslate"><span class="pre">--dicom-dictionary</span></code> names the private
+dictionary (<a class="reference internal" href="../developer-guide/internals/reconstruction-client.html#dicom-attributes"><span class="std std-ref">DICOM attributes</span></a>). Plugin exceptions are not caught, so the
+traceback names the failing line.</p>
 </section>
 <section id="playout-validation">
 <h2>Playout validation<a class="headerlink" href="#playout-validation" title="Link to this heading">#</a></h2>
@@ -1288,68 +867,73 @@ traceback names the line that raised it.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SEQ</span></code></p></td>
-<td><p>The sequence file to check</p></td>
+<td><p>Sequence file to check</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--vendor</span></code></p></td>
-<td><p>The machine the recording came from. Without one, the check is against the sequence’s own IR cache</p></td>
+<td><p>Machine the recording came from; without it, the check is against the sequence’s own IR cache</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--played</span></code></p></td>
-<td><p>The recording to check against; without one, and with a vendor named, the recording is requested from that vendor’s tooling if it is installed</p></td>
+<td><p>Recording to check; without it, requested from the vendor’s tooling if installed</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--dead-time-us</span></code></p></td>
-<td><p>Time by which the recording runs ahead of the sequence on every channel, in µs; 0 by default</p></td>
+<td><p>Lead of the recording on every channel, in µs; 0 by default</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--rf-wait-us</span></code></p></td>
-<td><p>Time by which the transmit channels run further ahead, in µs; 0 by default</p></td>
+<td><p>Further lead of the transmit channels, in µs; 0 by default</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--tolerance</span></code></p></td>
-<td><p>Largest gradient difference that counts as agreement, in mT/m; derived from the slew rate and raster of <code class="docutils literal notranslate"><span class="pre">--limits</span></code> when unset</p></td>
+<td><p>Largest gradient difference counted as agreement, in mT/m; from the slew rate and raster of <code class="docutils literal notranslate"><span class="pre">--limits</span></code> by default</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--rf-tolerance</span></code></p></td>
-<td><p>Largest transmit difference, as a percentage of the peak; 1 by default</p></td>
+<td><p>Largest transmit difference, percent of peak; 1 by default</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--limits</span></code></p></td>
-<td><p>The <code class="docutils literal notranslate"><span class="pre">[Limits]</span></code> block, for a sequence that has no cache yet</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[Limits]</span></code> block for a sequence with no cache yet</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--cache-ext</span></code></p></td>
-<td><p>Extension of the cache, dot included; <code class="docutils literal notranslate"><span class="pre">.pseg</span></code> by default</p></td>
+<td><p>Cache extension, dot included; <code class="docutils literal notranslate"><span class="pre">.pseg</span></code> by default</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The command exits 0 where the two agree, 1 where they differ, and 2 where it
-could not compare, and prints the largest difference on each gradient axis
-against the peak that axis reaches.</p>
-<p>Naming a vendor compares against a recording of a machine playing the
-sequence, which establishes that the machine plays what was written. Naming
-none compares against the waveforms the sequence’s own IR cache holds, which
-establishes only that the conversion preserved the sequence: a conversion and
-a playout that are wrong in the same way agree. The output states which
-comparison ran.</p>
-<p>The gradients are compared in mT/m. The transmit channels are compared as the
-recording stores them: the phase over a converter that spans one cycle, and the
-magnitude by its shape, because converting a recorded count into Hz needs the
-peak B1 of the scan being played, which the recording does not carry. The
-fitted scale of the shape is printed; it is the number a machine’s own
-calibration would have to supply.</p>
-<p>A machine starts a unit before it plays any of it, and drives its transmit and
-gradient channels on separate timelines, so a recording runs ahead of the
-sequence by one constant on every channel and by a second one on the transmit
-channels. State them with <code class="docutils literal notranslate"><span class="pre">--dead-time-us</span></code> and <code class="docutils literal notranslate"><span class="pre">--rf-wait-us</span></code>; they are not
-estimated, since an alignment fitted to the two waveforms could remove the
-disagreement the comparison is meant to find. The default gradient tolerance is
-what the gradients can slew through in the few raster steps by which the two
-renderings may differ.</p>
-<p>The check leaves nothing beside the sequence: where no cache exists, one is
-built beside a copy and discarded.</p>
+<p>Exit status: 0 agree, 1 differ, 2 could not compare. The output gives the
+largest difference per gradient axis against its peak.</p>
+<p>Against a vendor recording, the check shows the machine plays what was
+written. Against the IR cache, it shows only that the conversion preserved the
+sequence. The output states which ran.</p>
+<p>Gradients are compared in mT/m. Transmit channels are compared in phase and in
+magnitude shape, since the recording carries no peak B1; the fitted scale is
+printed. The two leads are stated, not fitted.</p>
+</section>
+<section id="plugin-logs">
+<h2>Plugin logs<a class="headerlink" href="#plugin-logs" title="Link to this heading">#</a></h2>
+<p>Plugins log with <code class="docutils literal notranslate"><span class="pre">logging.getLogger(__name__)</span></code>. Under a warm server a call’s
+output goes to the request’s <code class="docutils literal notranslate"><span class="pre">log</span></code> file or the server’s standard error; under
+the proxy, to <code class="docutils literal notranslate"><span class="pre">--logfile</span></code>, stamped with time, process ID, level and logger.</p>
+</section>
+<section id="site-packages">
+<span id="id3"></span><h2>Site packages<a class="headerlink" href="#site-packages" title="Link to this heading">#</a></h2>
+<p>Install a local wheel into the site library:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>site<span class="w"> </span>--root<span class="w"> </span>/path/to/site/lib<span class="w"> </span>install<span class="w"> </span>./my_qsm-1.2-py3-none-any.whl
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">PULSERVER_SITE_PACKAGES</span></code> names the library; <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">site</span> <span class="pre">path</span></code> prints it.
+It takes precedence over the managed packages for plugins, reconstruction
+workers and replay. Restart the services after a change.</p>
+<p>Check a plugin’s requirements on each computer that runs it:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>site<span class="w"> </span>check<span class="w"> </span>--plugin<span class="w"> </span>/path/to/recon50.py
+</pre></div>
+</div>
+<p>Requirement declarations, wheel checks and provenance:
+<a class="reference internal" href="../developer-guide/internals/site-packages.html"><span class="doc">Site packages</span></a>.</p>
 </section>
 <section id="see-also">
 <h2>See also<a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><a class="reference internal" href="../explanations/architecture.html"><span class="doc">Architecture</span></a>: the services, the design store and the identity of a design.</p></li>
-<li><p><a class="reference internal" href="../explanations/reconstruction-session.html"><span class="doc">Reconstruction session</span></a>: the proxy, its workers and forwarding.</p></li>
-<li><p><a class="reference internal" href="reconstruction-client.html"><span class="doc">Reconstruction client</span></a>: the MRD stream of a series.</p></li>
-<li><p><a class="reference internal" href="../api/host.html"><span class="doc">Design calls</span></a> and <a class="reference internal" href="../api/proxy.html"><span class="doc">Reconstruction proxy</span></a>: the design calls, the proxy and the reconstruction server.</p></li>
+<li><p><a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>: the services and the design store.</p></li>
+<li><p><a class="reference internal" href="../explanations/reconstruction-session.html"><span class="doc">Reconstruction session</span></a>: the proxy, workers and forwarding.</p></li>
+<li><p><a class="reference internal" href="../developer-guide/internals/design-calls.html"><span class="doc">Design call implementation</span></a>: limits, slew-rate search, server caches and the design intake.</p></li>
+<li><p><a class="reference internal" href="../api/host.html"><span class="doc">Design calls</span></a> and <a class="reference internal" href="../api/proxy.html"><span class="doc">Reconstruction proxy</span></a>: the API.</p></li>
 </ul>
 </section>
 </section>
@@ -1375,11 +959,11 @@ built beside a copy and discarded.</p>
       </div>
     </a>
     <a class="right-next"
-       href="scanner-sequences.html"
+       href="scanner-limits.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Scanner sequences</p>
+        <p class="prev-next-title">Scanner limits</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -1403,7 +987,6 @@ built beside a copy and discarded.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-calls">Design calls</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#import-block">Import block</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#scanner-limits">Scanner limits</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#in-process-calls">In-process calls</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-store">Design store</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-push">Design push</a></li>
@@ -1416,14 +999,15 @@ built beside a copy and discarded.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#proxy-lifetime">Proxy lifetime</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#exam-directory">Exam directory</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#forwarding">Forwarding</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sequence-description">Sequence description</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-intake">Design intake</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sequence-description-and-design-intake">Sequence description and design intake</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#network-exposure">Network exposure</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-server">Reconstruction server</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#series-replay">Series replay</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#playout-validation">Playout validation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plugin-logs">Plugin logs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#site-packages">Site packages</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
 </ul>
   </nav></div>

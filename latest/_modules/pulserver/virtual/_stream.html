@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -468,8 +480,6 @@
 <span class="n">_REPORT</span> <span class="o">=</span> <span class="mf">0.5</span>
 
 
-<div class="viewcode-block" id="Chunk">
-<a class="viewcode-back" href="../../../generated/pulserver.virtual.Chunk.html#pulserver.virtual.Chunk">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Chunk</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A span of a virtual scan between two block boundaries.</span>
@@ -489,23 +499,22 @@
     <span class="n">start</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">stop</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">readouts</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
-    <span class="n">sound</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></div>
-
+    <span class="n">sound</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
 
 
 <div class="viewcode-block" id="Scan">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Scan</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine, against a scan clock.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine, against a scan clock.</span>
 
-<span class="sd">    The blocks are acquired as :class:`~pulserver.virtual.FourierPlayer`</span>
+<span class="sd">    The blocks are acquired as ``FourierPlayer``</span>
 <span class="sd">    acquires them.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
 <span class="sd">        The first file of the sequence's chain, beside its cache.</span>
-<span class="sd">    tissue : Tissue</span>
+<span class="sd">    tissue : ``Tissue``</span>
 <span class="sd">        The phantom's tissue.</span>
 <span class="sd">    cache_ext : str, default='.pseg'</span>
 <span class="sd">        The extension of the cache beside each file.</span>
@@ -517,16 +526,33 @@
 <span class="sd">        isocentre by default.</span>
 <span class="sd">    device : str, default=None</span>
 <span class="sd">        Where the Fourier engine runs, as</span>
-<span class="sd">        :class:`~pulserver.virtual.FourierPlayer` takes it.</span>
+<span class="sd">        ``FourierPlayer`` takes it.</span>
 <span class="sd">    motion : RigidMotion, default=None</span>
-<span class="sd">        How the subject moves, as :class:`~pulserver.virtual.FourierPlayer`</span>
+<span class="sd">        How the subject moves, as ``FourierPlayer``</span>
 <span class="sd">        takes it.</span>
 <span class="sd">    girf : Girf, default=None</span>
 <span class="sd">        The gradients' impulse response, as</span>
-<span class="sd">        :class:`~pulserver.virtual.FourierPlayer` takes it.</span>
+<span class="sd">        ``FourierPlayer`` takes it.</span>
 <span class="sd">    noise : ReceiveNoise, default=None</span>
 <span class="sd">        Receive noise added to every readout, noise-only readouts included;</span>
 <span class="sd">        none by default.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.host import DesignStore</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.virtual import Console, Ellipse, Phantom</span>
+<span class="sd">    &gt;&gt;&gt; limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"</span>
+<span class="sd">    &gt;&gt;&gt; store = tempfile.mkdtemp()</span>
+<span class="sd">    &gt;&gt;&gt; block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"</span>
+<span class="sd">    &gt;&gt;&gt; made = Console(plugins=[], limits=limits, store=store).design("generate", "gre2d", block)</span>
+<span class="sd">    &gt;&gt;&gt; seq = DesignStore(store, made["scan"]).directory(made["design"]) / "sequence.seq"</span>
+<span class="sd">    &gt;&gt;&gt; head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)], coils=2)</span>
+<span class="sd">    &gt;&gt;&gt; tissue = head.tissue(8e-3, field_t=3.0)</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.virtual import Scan</span>
+<span class="sd">    &gt;&gt;&gt; scan = Scan(seq, tissue)</span>
+<span class="sd">    &gt;&gt;&gt; round(scan.duration) &gt; 0</span>
+<span class="sd">    True</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -581,18 +607,13 @@
         <span class="n">preparing</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">heard</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Chunk</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Chunk</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Play the scan in spans of whole blocks; yield each once released.</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Play the scan in spans of whole blocks; yield each once released.</span>
 
-<span class="sd">        The spans are simulated in a thread of their own, ahead of their</span>
-<span class="sd">        release, a stretch of them at a time: a stretch ends at the first</span>
-<span class="sd">        block, ``length`` or more after its start, after which the samples</span>
-<span class="sd">        acquired since the start of the scan pass a multiple of ``2**18``, so</span>
-<span class="sd">        that each costs about one transform of the images; a stretch is</span>
-<span class="sd">        released in spans. The sound is :func:`pypulseqpp.gradient_sound` of the</span>
-<span class="sd">        gradients along the physical axes, as ``Sequence.sound`` makes it of a</span>
-<span class="sd">        design: the spans' sounds, joined, are the sound of the whole scan,</span>
-<span class="sd">        ``floor(duration * sample_rate) + 1`` samples scaled so that the</span>
-<span class="sd">        loudest is 0.95.</span>
+<span class="sd">        The spans are simulated in a thread of their own, ahead of their release, a</span>
+<span class="sd">        stretch of them at a time, and a stretch is released in spans. The sound is</span>
+<span class="sd">        :func:`pypulseqpp.gradient_sound` of the gradients along the physical axes, as</span>
+<span class="sd">        ``Sequence.sound`` makes it of a design. An exception ``preparing`` raises</span>
+<span class="sd">        ends the scan and is raised where the spans are taken.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -600,12 +621,8 @@
 <span class="sd">            The scan time a span lasts at least, in s, unless it ends the</span>
 <span class="sd">            scan's last stretch.</span>
 <span class="sd">        speed : float, default=None</span>
-<span class="sd">            How many times as fast as a scanner the scan is played. Its clock</span>
-<span class="sd">            starts once the simulation, at the rate it has run, stays ahead of</span>
-<span class="sd">            the clock to the end of the scan, and each span is yielded once the</span>
-<span class="sd">            clock has passed its end. A stretch not yet simulated by its start</span>
-<span class="sd">            holds the clock until it is. As fast as the stretches are</span>
-<span class="sd">            simulated when None.</span>
+<span class="sd">            How many times as fast as a scanner the scan is played; None: as</span>
+<span class="sd">            fast as the stretches are simulated.</span>
 <span class="sd">        sound : bool, default=True</span>
 <span class="sd">            Whether the spans carry their sound.</span>
 <span class="sd">        sample_rate : float, default=SAMPLE_RATE</span>
@@ -614,18 +631,52 @@
 <span class="sd">            Weights of the x, y and z axes in the sound.</span>
 <span class="sd">        preparing : Callable[[float], None], default=None</span>
 <span class="sd">            Called about twice a second until the clock starts, at a speed,</span>
-<span class="sd">            with the wall-clock time left before it does, in s, or None before</span>
-<span class="sd">            a stretch that acquires has been simulated. An exception</span>
-<span class="sd">            it raises ends the scan, and is raised where the spans are taken.</span>
-<span class="sd">        heard : Callable[[Chunk], None], default=None</span>
-<span class="sd">            Called with each span as its sound starts to play: at a speed,</span>
-<span class="sd">            once the clock reaches the span's start, a span before the span is</span>
-<span class="sd">            yielded; without one, just before it is yielded.</span>
+<span class="sd">            with the wall-clock time left in s; None until a stretch that acquires is simulated.</span>
+<span class="sd">        heard : Callable[[``Chunk``], None], default=None</span>
+<span class="sd">            Called with each span as its sound starts to play; without a</span>
+<span class="sd">            speed, just before the span is yielded.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            If ``length`` or ``speed`` is not positive.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Iterator[``Chunk``]</span>
+<span class="sd">            The spans in scan order, each carrying its ``start`` and ``stop``</span>
+<span class="sd">            in s, its ``readouts`` and its ``sound``.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        - A stretch ends at the first block, ``length`` or more after its start, after</span>
+<span class="sd">          which the samples acquired since the start of the scan pass a multiple of</span>
+<span class="sd">          ``2**18``, so that each costs about one transform of the images.</span>
+<span class="sd">        - The spans' sounds, joined, are the sound of the whole scan,</span>
+<span class="sd">          ``floor(duration * sample_rate) + 1`` samples scaled so that the loudest is</span>
+<span class="sd">          0.95.</span>
+<span class="sd">        - With ``speed``, the clock starts once the simulation, at the rate it has run,</span>
+<span class="sd">          stays ahead of the clock to the end of the scan, and each span is yielded</span>
+<span class="sd">          once the clock has passed its end; a stretch not yet simulated by its start</span>
+<span class="sd">          holds the clock until it is. ``heard`` is called, at a speed, once the clock</span>
+<span class="sd">          reaches a span's start, a span before the span is yielded.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.host import DesignStore</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import Console, Ellipse, Phantom</span>
+<span class="sd">        &gt;&gt;&gt; limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"</span>
+<span class="sd">        &gt;&gt;&gt; store = tempfile.mkdtemp()</span>
+<span class="sd">        &gt;&gt;&gt; block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"</span>
+<span class="sd">        &gt;&gt;&gt; made = Console(plugins=[], limits=limits, store=store).design("generate", "gre2d", block)</span>
+<span class="sd">        &gt;&gt;&gt; seq = DesignStore(store, made["scan"]).directory(made["design"]) / "sequence.seq"</span>
+<span class="sd">        &gt;&gt;&gt; head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)], coils=2)</span>
+<span class="sd">        &gt;&gt;&gt; tissue = head.tissue(8e-3, field_t=3.0)</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import Scan</span>
+<span class="sd">        &gt;&gt;&gt; chunks = list(Scan(seq, tissue).chunks(1.0, sound=False))</span>
+<span class="sd">        &gt;&gt;&gt; chunks[0].start, sum(len(chunk.readouts) for chunk in chunks)</span>
+<span class="sd">        (0.0, 48)</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">length</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a span lasts a positive time, not </span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>

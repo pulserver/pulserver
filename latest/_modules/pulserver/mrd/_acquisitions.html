@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -455,7 +467,7 @@
 
 <span class="sd">    Members are named as the ``ismrmrd.ACQ_*`` constants without the prefix.</span>
 <span class="sd">    Values are masks, whereas the ``ismrmrd`` constants are 1-based bit</span>
-<span class="sd">    positions; :attr:`position` and :attr:`flag` give those back. The class does</span>
+<span class="sd">    positions; :attr:`position` and :attr:`ismrmrd_name` give those back. The class does</span>
 <span class="sd">    not import ``ismrmrd``.</span>
 
 <span class="sd">    Examples</span>
@@ -463,7 +475,7 @@
 <span class="sd">    &gt;&gt;&gt; import pulserver.mrd as mrd</span>
 <span class="sd">    &gt;&gt;&gt; mrd.AcquisitionFlag.LAST_IN_SLICE.position</span>
 <span class="sd">    8</span>
-<span class="sd">    &gt;&gt;&gt; mrd.AcquisitionFlag.IS_NOISE_MEASUREMENT.flag</span>
+<span class="sd">    &gt;&gt;&gt; mrd.AcquisitionFlag.IS_NOISE_MEASUREMENT.ismrmrd_name</span>
 <span class="sd">    'ACQ_IS_NOISE_MEASUREMENT'</span>
 <span class="sd">    &gt;&gt;&gt; either = mrd.AcquisitionFlag.LAST_IN_SEGMENT | mrd.AcquisitionFlag.LAST_IN_SLICE</span>
 <span class="sd">    &gt;&gt;&gt; mrd.AcquisitionFlag.LAST_IN_SLICE in either</span>
@@ -515,7 +527,7 @@
     <span class="n">USER8</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">63</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">flag</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ismrmrd_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The ``ismrmrd`` constant name of a single flag."""</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"ACQ_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
 
@@ -524,14 +536,14 @@
 <span class="w">        </span><span class="sd">"""The 1-based bit position of a single flag, as ``ismrmrd`` numbers it."""</span>
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">bit_length</span><span class="p">()</span>
 
-<div class="viewcode-block" id="AcquisitionFlag.of">
-<a class="viewcode-back" href="../../../generated/pulserver.mrd.AcquisitionFlag.html#pulserver.mrd.AcquisitionFlag.of">[docs]</a>
+<div class="viewcode-block" id="AcquisitionFlag.from_acquisition">
+<a class="viewcode-back" href="../../../generated/pulserver.mrd.AcquisitionFlag.html#pulserver.mrd.AcquisitionFlag.from_acquisition">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AcquisitionFlag</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_acquisition</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AcquisitionFlag</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return every flag the acquisition carries."""</span>
         <span class="n">found</span> <span class="o">=</span> <span class="bp">cls</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">member</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">has_acquisition_flag</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">member</span><span class="o">.</span><span class="n">flag</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">has_acquisition_flag</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">member</span><span class="o">.</span><span class="n">ismrmrd_name</span><span class="p">):</span>
                 <span class="n">found</span> <span class="o">|=</span> <span class="n">member</span>
         <span class="k">return</span> <span class="n">found</span></div>
 </div>
@@ -553,8 +565,6 @@
 <span class="p">)</span>
 
 
-<div class="viewcode-block" id="AcquisitionBucketStats">
-<a class="viewcode-back" href="../../../generated/pulserver.mrd.AcquisitionBucketStats.html#pulserver.mrd.AcquisitionBucketStats">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">AcquisitionBucketStats</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Distinct values of each encoding counter in one bucket.</span>
@@ -563,8 +573,8 @@
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
-<span class="sd">    &gt;&gt;&gt; import pulserver.mrd as mrd</span>
-<span class="sd">    &gt;&gt;&gt; stats = mrd.AcquisitionBucketStats(kspace_encode_step_1=frozenset({0, 1, 2}))</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.mrd._acquisitions import AcquisitionBucketStats</span>
+<span class="sd">    &gt;&gt;&gt; stats = AcquisitionBucketStats(kspace_encode_step_1=frozenset({0, 1, 2}))</span>
 <span class="sd">    &gt;&gt;&gt; sorted(stats.kspace_encode_step_1)</span>
 <span class="sd">    [0, 1, 2]</span>
 <span class="sd">    """</span>
@@ -577,8 +587,7 @@
     <span class="n">repetition</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
     <span class="nb">set</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
     <span class="n">segment</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
-    <span class="n">average</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span></div>
-
+    <span class="n">average</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="AcquisitionBucket">
@@ -592,18 +601,17 @@
 <span class="sd">    data</span>
 <span class="sd">        Imaging acquisitions.</span>
 <span class="sd">    datastats</span>
-<span class="sd">        One :class:`AcquisitionBucketStats` per encoding space in ``data``.</span>
+<span class="sd">        One ``AcquisitionBucketStats`` per encoding space in ``data``.</span>
 <span class="sd">    ref</span>
 <span class="sd">        Parallel-imaging calibration acquisitions. One flagged as calibration and</span>
 <span class="sd">        imaging appears in both ``data`` and ``ref``.</span>
 <span class="sd">    refstats</span>
-<span class="sd">        One :class:`AcquisitionBucketStats` per encoding space in ``ref``.</span>
+<span class="sd">        One ``AcquisitionBucketStats`` per encoding space in ``ref``.</span>
 <span class="sd">    waveforms</span>
 <span class="sd">        Waveforms received with the stream.</span>
 <span class="sd">    acquisitions</span>
 <span class="sd">        Every acquisition in arrival order; the last one closed the bucket.</span>
-<span class="sd">        Empty derives it as ``data`` followed by the ``ref`` entries not in</span>
-<span class="sd">        ``data``.</span>
+<span class="sd">        Empty: ``data``, then the ``ref`` entries not in ``data``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -642,7 +650,7 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">acquisitions</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">AcquisitionFlag</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">acquisitions</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">&amp;</span> <span class="n">BOUNDARIES</span>
+        <span class="k">return</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">from_acquisition</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">acquisitions</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">&amp;</span> <span class="n">BOUNDARIES</span>
 
 <div class="viewcode-block" id="AcquisitionBucket.from_arrays">
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.AcquisitionBucket.from_arrays.html#pulserver.mrd.AcquisitionBucket.from_arrays">[docs]</a>
@@ -680,6 +688,23 @@
 <span class="sd">        ValueError</span>
 <span class="sd">            If ``data`` has no leading axis, or ``trajectory`` has a different</span>
 <span class="sd">            number of acquisitions.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        AcquisitionBucket</span>
+<span class="sd">            ``data`` holds one acquisition per leading index of ``data``;</span>
+<span class="sd">            ``ref`` holds those of ``reference``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.mrd import AcquisitionBucket</span>
+<span class="sd">        &gt;&gt;&gt; bucket = AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), np.complex64),</span>
+<span class="sd">        ...     reference=np.ones((3, 2, 8), np.complex64),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; len(bucket.data), len(bucket.ref)</span>
+<span class="sd">        (4, 3)</span>
 <span class="sd">        """</span>
         <span class="n">arrays</span> <span class="o">=</span> <span class="n">_split_leading</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="n">trajectories</span> <span class="o">=</span> <span class="n">_split_optional_leading</span><span class="p">(</span><span class="n">trajectory</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">arrays</span><span class="p">))</span>
@@ -715,6 +740,24 @@
 
 <span class="sd">        Torch tensors stack with Torch. Readouts of unequal shape come back as a</span>
 <span class="sd">        tuple, and no acquisitions as an empty complex array.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        reference : bool, default=False</span>
+<span class="sd">            Stack the calibration acquisitions ``ref`` instead of ``data``.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        numpy.ndarray or torch.Tensor or tuple</span>
+<span class="sd">            ``(acquisitions, coils, samples)``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.mrd import AcquisitionBucket</span>
+<span class="sd">        &gt;&gt;&gt; bucket = AcquisitionBucket.from_arrays(np.ones((4, 2, 8), np.complex64))</span>
+<span class="sd">        &gt;&gt;&gt; bucket.kspace().shape</span>
+<span class="sd">        (4, 2, 8)</span>
 <span class="sd">        """</span>
         <span class="n">acquisitions</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ref</span> <span class="k">if</span> <span class="n">reference</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span>
         <span class="k">return</span> <span class="n">_stack_or_tuple</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">acquisition</span><span class="o">.</span><span class="n">data</span> <span class="k">for</span> <span class="n">acquisition</span> <span class="ow">in</span> <span class="n">acquisitions</span><span class="p">))</span></div>
@@ -723,10 +766,33 @@
 <div class="viewcode-block" id="AcquisitionBucket.trajectory">
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.AcquisitionBucket.trajectory.html#pulserver.mrd.AcquisitionBucket.trajectory">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">trajectory</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Stack trajectories as :meth:`kspace` stacks data.</span>
+<span class="w">        </span><span class="sd">"""Stack trajectories as :meth:`~pulserver.mrd.AcquisitionBucket.kspace` stacks data.</span>
 
 <span class="sd">        ``None`` when no acquisition carries one; a tuple holding ``None`` entries</span>
 <span class="sd">        when only some do.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        reference : bool, default=False</span>
+<span class="sd">            Read the calibration acquisitions ``ref`` instead of ``data``.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        numpy.ndarray or torch.Tensor or tuple or None</span>
+<span class="sd">            ``(acquisitions, ...)`` with the shape of one trajectory after the</span>
+<span class="sd">            first axis.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.mrd import AcquisitionBucket</span>
+<span class="sd">        &gt;&gt;&gt; bucket = AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), np.complex64), np.zeros((4, 8, 2))</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; bucket.trajectory().shape</span>
+<span class="sd">        (4, 8, 2)</span>
+<span class="sd">        &gt;&gt;&gt; bucket.trajectory(reference=True) is None</span>
+<span class="sd">        True</span>
 <span class="sd">        """</span>
         <span class="n">acquisitions</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ref</span> <span class="k">if</span> <span class="n">reference</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span>
         <span class="n">values</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_trajectory</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span> <span class="k">for</span> <span class="n">acquisition</span> <span class="ow">in</span> <span class="n">acquisitions</span><span class="p">)</span>
@@ -740,7 +806,31 @@
 <div class="viewcode-block" id="AcquisitionBucket.labels">
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.AcquisitionBucket.labels.html#pulserver.mrd.AcquisitionBucket.labels">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">labels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return one encoding counter per acquisition, 0 where absent."""</span>
+<span class="w">        </span><span class="sd">"""Return one encoding counter per acquisition, 0 where absent.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        name : str</span>
+<span class="sd">            MRD field name of the counter, such as ``"kspace_encode_step_1"``.</span>
+<span class="sd">        reference : bool, default=False</span>
+<span class="sd">            Read the calibration acquisitions ``ref`` instead of ``data``.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        numpy.ndarray</span>
+<span class="sd">            ``(acquisitions,)``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.mrd import AcquisitionBucket</span>
+<span class="sd">        &gt;&gt;&gt; bucket = AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), np.complex64),</span>
+<span class="sd">        ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; bucket.labels("kspace_encode_step_1")</span>
+<span class="sd">        array([0, 1, 2, 3])</span>
+<span class="sd">        """</span>
         <span class="n">acquisitions</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ref</span> <span class="k">if</span> <span class="n">reference</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
             <span class="p">[</span><span class="n">_acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">acquisition</span> <span class="ow">in</span> <span class="n">acquisitions</span><span class="p">]</span>

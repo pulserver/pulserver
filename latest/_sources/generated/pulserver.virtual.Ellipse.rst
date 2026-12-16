@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.virtual.Ellipse
+   :add-heading: Gallery examples using ``Ellipse``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -15,6 +24,8 @@
    :nosignatures:
 
    ~Ellipse.spectrum
+
+
 
 
 

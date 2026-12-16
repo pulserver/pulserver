@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Architecture &#8212; pulserver documentation</title>
+    <title>Scan pipeline and design store &#8212; pulserver documentation</title>
   
   
   
@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -200,41 +200,43 @@
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Architecture</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -242,38 +244,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -482,7 +494,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Architecture</h1>
+    <h1>Scan pipeline and design store</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -492,16 +504,12 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition-flow">Acquisition flow</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-identity">Design identity</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-store">Design store</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#interfaces">Interfaces</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stages-of-a-scan">Stages of a scan</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#services">Services</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-identity">Design identity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-store">Design store</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-identifiers-in-code">Design identifiers in code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
 </ul>
             </nav>
         </div>
@@ -513,168 +521,77 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="architecture">
-<h1>Architecture<a class="headerlink" href="#architecture" title="Link to this heading">#</a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="scan-pipeline-and-design-store">
+<h1>Scan pipeline and design store<a class="headerlink" href="#scan-pipeline-and-design-store" title="Link to this heading">#</a></h1>
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>Two services: design calls on the scanner host, the reconstruction proxy on the reconstruction computer.</p></li>
-<li><p>Each design is stored once, under the SHA-256 of what it depends on, and never modified.</p></li>
-<li><p>The interpreter only presents, plays and streams; pypulseqpp designs and your plugin’s engine reconstructs.</p></li>
+<li><p>A scan passes three stages: design, playout on the scanner, reconstruction.</p></li>
+<li><p>pulserver runs them in two services, the design host and the reconstruction proxy, joined by a design store.</p></li>
+<li><p>Each design is stored once under the digest of what it depends on, and the raw data name it.</p></li>
 </ul>
 </div>
-<p>You write a sequence plugin and a recon plugin. The design calls answer each
-protocol edit, design and check the sequence, and store it. The proxy receives
-each series, completes it from the stored design and runs your recon plugin.
-Lesson 1 of the <a class="reference internal" href="../examples/course.html"><span class="doc">Course</span></a> runs one acquisition through
-both on the virtual scanner.</p>
-<section id="capabilities">
-<h2>Capabilities<a class="headerlink" href="#capabilities" title="Link to this heading">#</a></h2>
-<div class="capabilities docutils container">
-<ul>
-<li><p><strong>Answers the interpreter’s design calls, one command per call or through a warm server.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span></code>, <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.host</span></code>. Tests: <em>a forwarded call replies as the call answered in its own process</em>; <em>a crashing plugin fails only its call</em>; <em>a call is answered while another runs</em> (<code class="docutils literal notranslate"><span class="pre">test_design_server.py</span></code>).</p>
-</li>
-<li><p><strong>Keeps, under a warm server, what a call worked out for the calls after it: replies, the RF a plugin lists, the slew rate of a request, the pulses pypulseqpp designed.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.host._memo</span></code>. Tests: <em>a kept validation is replied without evaluating again</em>; <em>the RF a plugin lists is evaluated once for every call</em>; <em>generate starts at the slew rate another call validated</em>; <em>a design lowered further drops the kept validation</em>; <em>the children of a warm server share what they keep</em>; <em>a pulse design is kept for the calls after the one that made it</em>; <em>a pulse designed through pypulseqpp is the same kept or not</em> (<code class="docutils literal notranslate"><span class="pre">test_design_memo.py</span></code>).</p>
-</li>
-<li><p><strong>Identifies a design by the SHA-256 of its plugin, sources, the Python files and versions of pypulseqpp and pulserver, limits, VOP file and resolved protocol.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.host.design_identity.html#pulserver.host.design_identity" title="pulserver.host.design_identity"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_identity()</span></code></a>. Tests: <em>one resolved protocol is one design</em>; <em>an edited plugin is another design of the same protocol</em>; <em>a package file replaced in place is another design of the same protocol</em>; <em>a design is one of the VOP file contents its SAR ratios came from</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-<li><p><strong>Designs a request once, whether it arrives as typed or as resolved.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.host.design_identity.html#pulserver.host.design_identity" title="pulserver.host.design_identity"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_identity()</span></code></a>. Test: <em>a request is generated once whether or not it resolves to itself</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-<li><p><strong>Identifies an imported Pulseq chain by its files, the prescription it is imported at, and the Python files and versions of pypulseqpp and pulserver.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span> <span class="pre">import</span></code>. Tests: <em>importing the same files at the same prescription is one design</em>; <em>an import under another package version or package file is another design</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-<li><p><strong>Gives each design a 72-bit identifier that travels in three float32 fields of the raw-data header.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.host.design_id.html#pulserver.host.design_id" title="pulserver.host.design_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_id()</span></code></a>. Tests: <em>a design identifier is three integers a float32 holds exactly</em>; <em>a design identifier holding another identity is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-<li><p><strong>Writes a design whole or not at all, once, and never modifies it.</strong></p>
-<p>Code: <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.host</span></code>. Tests: <em>a design being written is invisible until it is whole</em>; <em>two processes designing one protocol at once store it once</em>; <em>a stored design holds the files its manifest records and no other</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-<li><p><strong>Keeps one design per scan, and prunes whole scans least recently used first.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.host.DesignStore.html#pulserver.host.DesignStore" title="pulserver.host.DesignStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignStore</span></code></a>, <a class="reference internal" href="../generated/pulserver.host.prune.html#pulserver.host.prune" title="pulserver.host.prune"><code class="xref py py-func docutils literal notranslate"><span class="pre">prune()</span></code></a>. Tests: <em>a design committed to a scan replaces the scan’s previous design</em>; <em>pruning removes the scans unused for longest first</em>; <em>a scan whose design is found again is used again</em>; <em>pruning keeps a scan used within the day whatever the limits</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-<li><p><strong>Pushes each design to a proxy on another computer, which stores it only if every file matches the manifest.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignIntake</span></code></a>. Tests: <em>a generation pushes the design it replies</em>; <em>the intake refuses a tampered bundle with the reason</em> (<code class="docutils literal notranslate"><span class="pre">test_design_push.py</span></code>).</p>
-</li>
-<li><p><strong>Reads each design once on the reconstruction side and keeps the most recently read.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.DesignCache.html#pulserver.proxy.DesignCache" title="pulserver.proxy.DesignCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignCache</span></code></a>. Tests: <em>the least recently read design is read again when next named</em>; <em>a series naming no stored design is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Writes a log of each call and each reconstruction, including the output of the processes it spawns.</strong></p>
-<p>Code: <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.host</span></code>. Tests: <em>a call naming a log file appends its outcome there</em> (<code class="docutils literal notranslate"><span class="pre">test_design_server.py</span></code>); <em>a logfile collects log output warnings and spawned children</em> (<code class="docutils literal notranslate"><span class="pre">test_logs.py</span></code>).</p>
-</li>
-</ul>
-</div>
-</section>
-<section id="division-of-responsibility">
-<h2>Division of responsibility<a class="headerlink" href="#division-of-responsibility" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><strong>The interpreter</strong> shows the protocol, plays the IR cache and streams the raw data. It holds no sequence or reconstruction logic.</p></li>
-<li><p><strong>pypulseqpp</strong> designs the sequence; any Pulseq tool can supply an imported chain instead.</p></li>
-<li><p><strong>The reconstruction engine</strong> is whatever your recon plugin imports, usually bartorch.</p></li>
-</ul>
-</section>
-<section id="method">
-<h2>Method<a class="headerlink" href="#method" title="Link to this heading">#</a></h2>
+<p>An MR scan passes through three stages on different computers: the sequence is designed, the scanner plays it, and the digitized signals are reconstructed into images. pulserver runs a Pulseq sequence through these stages on a clinical scanner as if it were a product sequence: it answers the console while the operator edits the protocol, checks and converts the design into what the scanner plays, and completes and reconstructs the raw data.</p>
+<p>A typical exam is a calibration scan followed by a 2D spoiled gradient echo, <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>, of 2 interleaved slices and a 64 x 64 matrix, with <span class="math notranslate nohighlight">\(T_E\)</span> set to <em>Minimum</em> and the slices prescribed 45° oblique. The stages of such an exam run in two services, joined by a design store.</p>
+<section id="stages-of-a-scan">
+<h2>Stages of a scan<a class="headerlink" href="#stages-of-a-scan" title="Link to this heading">#</a></h2>
+<p>The operator edits a <strong>protocol</strong> at the console: the parameters a product sequence exposes, such as echo time <span class="math notranslate nohighlight">\(T_E\)</span>, repetition time <span class="math notranslate nohighlight">\(T_R\)</span>, matrix and flip angle. When the scan starts, the sequence is <strong>designed</strong>: every RF pulse, gradient and readout is computed from the protocol. The scanner then <strong>plays</strong> the sequence, and the digitized signals, the <strong>raw data</strong>, are <strong>reconstructed</strong> into images.</p>
+<p>Design and playout run on the scanner host. Reconstruction runs on a separate computer that receives the raw data as an ISMRMRD (MRD) stream. The raw data do not describe the sequence that produced them; the design does.</p>
 <figure class="only-light align-default" id="id1">
 <img alt="../_images/architecture.svg" src="../_images/architecture.svg" />
 <figcaption>
-<p><span class="caption-text">The two services between the scanner and the engines, and the design store they share.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+<p><span class="caption-text">The design calls on the scanner host, the reconstruction proxy and the design store between them.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <figure class="only-dark align-default" id="id2">
 <img alt="../_images/architecture-dark.svg" src="../_images/architecture-dark.svg" />
 <figcaption>
-<p><span class="caption-text">The two services between the scanner and the engines, and the design store they share.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+<p><span class="caption-text">The design calls on the scanner host, the reconstruction proxy and the design store between them.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<section id="acquisition-flow">
-<h3>Acquisition flow<a class="headerlink" href="#acquisition-flow" title="Link to this heading">#</a></h3>
-<ol class="arabic simple">
-<li><p>Each protocol edit: the call evaluates it with your plugin and replies with the achieved values and scan time (<a class="reference internal" href="protocol.html"><span class="doc">Protocol resolution</span></a>).</p></li>
-<li><p>Scan preparation: the call designs, checks (<a class="reference internal" href="safety-checks.html"><span class="doc">Safety checks</span></a>), converts (<a class="reference internal" href="scanner-representation.html"><span class="doc">PulSeg representation</span></a>) and stores, and replies with the identifier.</p></li>
-<li><p>Acquisition: the client streams MRD; the header names the design and the configuration names the recon plugin.</p></li>
-<li><p>Reconstruction: the proxy completes the stream from the design (<a class="reference internal" href="raw-data.html"><span class="doc">MRD enrichment</span></a>) and runs your plugin in a worker (<a class="reference internal" href="reconstruction.html"><span class="doc">Reconstruction plugins and calibration context</span></a>).</p></li>
-</ol>
+</section>
+<section id="services">
+<h2>Services<a class="headerlink" href="#services" title="Link to this heading">#</a></h2>
+<p>The <strong>design calls</strong> answer the scanner interpreter. At every protocol edit a call evaluates the sequence plugin and replies with the achieved values and the scan time. At scan preparation a call designs the sequence, checks it (<a class="reference internal" href="safety-checks.html"><span class="doc">Safety checks</span></a>), converts it into the IR cache the scanner plays (<a class="reference internal" href="scanner-representation.html"><span class="doc">PulSeg representation</span></a>) and stores the result.</p>
+<p>The <strong>reconstruction proxy</strong> receives each series from the scanner’s reconstruction client. It reads the design the series names, completes the stream with what the design knows (<a class="reference internal" href="raw-data.html"><span class="doc">MRD enrichment</span></a>), and runs the reconstruction plugin (<a class="reference internal" href="reconstruction.html"><span class="doc">Reconstruction units</span></a>).</p>
+<p>The interpreter presents the protocol, plays the IR cache and streams the raw data. pypulseqpp designs the sequence, and any Pulseq tool can supply an imported chain. The reconstruction engine is what the reconstruction plugin imports, usually bartorch.</p>
 </section>
 <section id="design-identity">
-<h3>Design identity<a class="headerlink" href="#design-identity" title="Link to this heading">#</a></h3>
-<p>No design call keeps state; the store is all that persists. A changed plugin,
-sequence function, package version, Python file of pypulseqpp or pulserver, or
-VOP file is a new design of the same protocol, and a changed package version or
-Python file a new design of the same imported chain, so a module replaced in
-place under an unchanged version is never served from an older design. The identifier is the first 18 hexadecimal digits of the identity,
-split into three float32 header fields because a float32 holds every integer
-below <span class="math notranslate nohighlight">\(2^{24}\)</span> exactly.</p>
+<h2>Design identity<a class="headerlink" href="#design-identity" title="Link to this heading">#</a></h2>
+<p>Two requirements shape the store. The scan that is played must be the scan that was checked, and the reconstruction must find that scan from the data alone.</p>
+<p>A design is therefore written whole, once, and never modified. Its <strong>identity</strong> is the SHA-256 digest of everything the design depends on: the resolved protocol, the plugin source, the package versions and the VOP file for SAR checks. An edit to any of these gives another digest, so one resolved protocol is one design, and an edited plugin is another design of the same protocol.</p>
+<p>The MRD header carries the first 18 hexadecimal digits of the digest as three 24-bit integers, which a float32 holds exactly. The proxy reads the design back from the store by this identifier, or from the host that pushed it.</p>
 </section>
 <section id="design-store">
-<h3>Design store<a class="headerlink" href="#design-store" title="Link to this heading">#</a></h3>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>designs/
-  29258/                  one scan, named by whatever plays it
-    3f9c0a1b2c3d4e5f60/   the scan's design
-      sequence.seq        first file of the NextSequence chain, binary Pulseq
-      sequence_main.seq   the remaining files, when there are prescans
-      sequence.pseg       IR cache
-      resolved.protocol
-      manifest.json       identity and identifier, limits, package versions,
-                          creation time, plugin and source, scan time,
-                          field-of-view offset, SHA-256 of every file
-    motion.buf            the poses of a scan corrected for motion, created
-                          when its reconstruction starts
-    motion.csv, .png      the poses published to it, as a table and a plot
+<h2>Design store<a class="headerlink" href="#design-store" title="Link to this heading">#</a></h2>
+<p>A design is a directory of Pulseq files, the IR cache, the resolved protocol and a manifest. A scan holds one design: committing a new design replaces the previous one, and pruning removes whole scans, least recently used first. The proxy reads the Pulseq files, not the cache. A design being written is invisible until it is whole.</p>
+<p>Worked example. The gradient echo is resolved, designed and stored under the digest of its protocol, plugin source, package versions and VOP file. A second edit that resolves to the same protocol gives the same digest and so the same stored design. Changing one package version changes the digest, so the same protocol is designed and stored again, and the series header names whichever design was played.</p>
+</section>
+<section id="design-identifiers-in-code">
+<h2>Design identifiers in code<a class="headerlink" href="#design-identifiers-in-code" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.host</span><span class="w"> </span><span class="kn">import</span> <span class="n">design_id</span>
+
+<span class="n">identity</span> <span class="o">=</span> <span class="s2">"0123456789abcdef"</span> <span class="o">*</span> <span class="mi">4</span>   <span class="c1"># SHA-256 of what the design depends on</span>
+<span class="n">design_id</span><span class="p">(</span><span class="n">identity</span><span class="p">)</span>                 <span class="c1"># '0123456789abcdef01'</span>
 </pre></div>
 </div>
-<p>A design is reused while its scan holds it; a design call that resolves to
-another design stores it in place of the scan’s previous one. The scanner’s
-reconstruction client names the scan and the design in the MRD header, and the
-proxy reads the design from <code class="docutils literal notranslate"><span class="pre">&lt;store&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code>.</p>
-<p>The proxy reads the Pulseq files, not the cache: the cache is derived for
-playout, and the Pulseq files are the design of record.</p>
-</section>
-<section id="interfaces">
-<h3>Interfaces<a class="headerlink" href="#interfaces" title="Link to this heading">#</a></h3>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Representation</p></th>
-<th class="head"><p>Written by</p></th>
-<th class="head"><p>Read by</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Protocol block (<code class="docutils literal notranslate"><span class="pre">[Protocol]</span></code> … <code class="docutils literal notranslate"><span class="pre">[Protocol</span> <span class="pre">End]</span></code>)</p></td>
-<td><p>Design calls and interpreter</p></td>
-<td><p>Both; the grammar is in <code class="xref py py-mod docutils literal notranslate"><span class="pre">pulserver.protocol</span></code> and <code class="docutils literal notranslate"><span class="pre">pulseg_protocol.h</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Pulseq files, binary form</p></td>
-<td><p>pypulseqpp, in a design call</p></td>
-<td><p>The IR conversion and the reconstruction proxy</p></td>
-</tr>
-<tr class="row-even"><td><p>IR cache (<code class="docutils literal notranslate"><span class="pre">.pseg</span></code>)</p></td>
-<td><p><a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.ir.convert()</span></code></a></p></td>
-<td><p>The interpreter, through the C library in <code class="docutils literal notranslate"><span class="pre">src/c/</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>MRD stream</p></td>
-<td><p>Reconstruction client; the proxy, when forwarding</p></td>
-<td><p>The proxy and its workers</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Orchestration is Python, the IR passes are C++ (<code class="docutils literal notranslate"><span class="pre">src/cpp/ir/</span></code>), and the library
-the interpreter links is C89 (<code class="docutils literal notranslate"><span class="pre">src/c/</span></code>), for the vendor toolchains.</p>
-</section>
-</section>
-<section id="examples">
-<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html"><span class="doc">1. First scan on the virtual scanner</span></a>: one acquisition
-through both services on the virtual scanner.</p></li>
-<li><p><a class="reference internal" href="../user-guide/running.html"><span class="doc">Services</span></a>: starting the two services, pushing designs and
-pruning the store.</p></li>
-<li><p><a class="reference internal" href="../api/host.html"><span class="doc">Design calls</span></a>: the design calls and the store.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">identity</span></code> is the hexadecimal SHA-256 digest of the resolved protocol, the plugin source, the package versions and the VOP file; the design calls compute it.</p></li>
+<li><p><a class="reference internal" href="../generated/pulserver.host.design_id.html#pulserver.host.design_id" title="pulserver.host.design_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_id()</span></code></a> keeps its first 18 digits, the identifier the MRD header carries as three 24-bit integers.</p></li>
+<li><p>The proxy looks the design up by that identifier in the <a class="reference internal" href="../generated/pulserver.host.DesignStore.html#pulserver.host.DesignStore" title="pulserver.host.DesignStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignStore</span></code></a>.</p></li>
 </ul>
+</section>
+<section id="wrapping-up">
+<h2>Wrapping up<a class="headerlink" href="#wrapping-up" title="Link to this heading">#</a></h2>
+<p>Every design of the exam is stored once under the digest of what it depends on, and the raw data name it. An identity only names a design once its protocol is fixed, yet the operator’s request is not: <em>Minimum</em> has no number until the gradient echo has been designed, and a typed value may be one the readout cannot reach. Resolving the request is the first problem (<a class="reference internal" href="protocol.html"><span class="doc">Protocol resolution</span></a>).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><a class="reference internal" href="../generated/pulserver.host.design_id.html#pulserver.host.design_id" title="pulserver.host.design_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_id()</span></code></a> gives the identifier, <a class="reference internal" href="../generated/pulserver.host.DesignStore.html#pulserver.host.DesignStore" title="pulserver.host.DesignStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignStore</span></code></a> the store and <a class="reference internal" href="../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignIntake</span></code></a> the push of a design to a remote proxy.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html"><span class="doc">1. First scan on the virtual scanner</span></a> runs one acquisition through both services on the virtual scanner.</p>
+</div>
 </section>
 </section>
 
@@ -725,16 +642,12 @@ pruning the store.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition-flow">Acquisition flow</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-identity">Design identity</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#design-store">Design store</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#interfaces">Interfaces</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stages-of-a-scan">Stages of a scan</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#services">Services</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-identity">Design identity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-store">Design store</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-identifiers-in-code">Design identifiers in code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
 </ul>
   </nav></div>
 

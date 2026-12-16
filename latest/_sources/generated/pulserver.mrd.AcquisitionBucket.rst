@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.mrd.AcquisitionBucket
+   :add-heading: Gallery examples using ``AcquisitionBucket``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -18,6 +27,8 @@
    ~AcquisitionBucket.kspace
    ~AcquisitionBucket.labels
    ~AcquisitionBucket.trajectory
+
+
 
 
 

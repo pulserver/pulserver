@@ -23,7 +23,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this lesson you run a whole scan without writing any plugin. You use a sequence and a reconstruction that ship with pulserver (``gre2d``, a 2D gradient echo, and pics, a compressed-sensing reconstruction with BART), and the virtual scanner plays the sequence on a phantom. You will do what a scanner does: ask for the protocol, edit it, start the scan and get the image back.">
+    <div class="sphx-glr-thumbcontainer" tooltip="You run a whole scan with two shipped plugins: gre2d, a 2D gradient echo, and pics, a compressed-sensing reconstruction. The virtual scanner plays the sequence on a phantom. You list the protocol, edit it, scan, and get the image back. The rest of the course replaces each step with your own code.">
 
 .. only:: html
 
@@ -40,7 +40,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 the operator edited the protocol of gre2d and scanned it. In this lesson you write that plugin yourself, around a 2D gradient echo you write yourself too.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In this lesson you write the gre2d plugin of lesson 1 yourself.">
 
 .. only:: html
 
@@ -57,7 +57,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 your plugin scanned, but the operator saw nothing while editing: no TE, no TR, no scan time, and a TE the readout cannot reach was accepted until Scan. A product sequence answers every edit, and it does it before the operator lets go of the key. That is evaluate().">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 the operator saw no TE, TR or scan time while editing, and an unreachable TE passed until Scan. A product sequence answers every edit at once. That is evaluate(). This lesson writes the evaluate() of the shipped gre2d, step by step, and ends on the shipped plugin.">
 
 .. only:: html
 
@@ -74,7 +74,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="When the operator presses Scan, pulserver does three things before the scanner plays a single block: it designs the whole scan with your sequence function, checks it against the scanner&#x27;s limits, and converts it into the form the scanner plays. In lesson 1 all three were one call, console.design(&quot;generate&quot;, ...). In this lesson you run them one at a time and look at what each one produces.">
+    <div class="sphx-glr-thumbcontainer" tooltip="On Scan, pulserver designs the whole scan, checks it against the scanner&#x27;s limits, and converts it into what the scanner plays. Lesson 1 did this in one call; here you run each step.">
 
 .. only:: html
 
@@ -85,13 +85,13 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">4. Scanner representation</div>
+      <div class="sphx-glr-thumbnail-title">4. Safety checks and PulSeg representation</div>
     </div>
 
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. A 3D fast spin echo with a variable refocusing train, the kind of scan a product calls CUBE, SPACE or VISTA, breaks that recipe: its TR is a whole echo train, and the train&#x27;s flip angles come out of an optimization that takes seconds. The operator cannot wait seconds on every keystroke.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. A 3D fast spin echo with a variable refocusing train, the kind of scan a product calls CUBE, SPACE or VISTA, has a TR of one whole echo train, and the train&#x27;s flip angles come from an optimization that takes seconds, too long for every edit of the protocol.">
 
 .. only:: html
 
@@ -108,7 +108,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="The scanner sends its raw data back the way Gadgetron expects it: as an ISMRMRD (MRD) stream, a header followed by one acquisition per readout. A scanner knows little about your sequence, so most of what a reconstruction needs is missing from that stream. pulserver fills it in from your sequence before your recon plugin sees a single readout.">
+    <div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header, then one acquisition per readout. It knows little about your sequence, so pulserver fills in the rest from the design before your recon plugin sees a readout. You write a plugin that only shows what arrives; lesson 7 reconstructs.">
 
 .. only:: html
 
@@ -125,7 +125,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 6 your plugin received the k-space of a slice and did nothing with it. In this lesson it returns an image: first with a plain Fourier transform, then with a compressed-sensing reconstruction from bartorch, the BART toolbox in Python. Between the two only recon changes; the gadgets, the trigger and the sorting stay the same, as the Gadgetron Online Class swaps reconstruction engines behind one buffer.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Your plugin now returns an image: first by FFT, then by bartorch&#x27;s compressed sensing. Only recon changes between the two.">
 
 .. only:: html
 
@@ -142,7 +142,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 7 your recon plugin waited for the last line of the slice, then did everything in recon. On a scanner the readouts arrive one by one over the whole scan, and the reconstruction host has time between them. A product reconstruction uses it: it decorrelates the receive channels, compresses them to a few virtual channels and crops the readout oversampling on every readout as it arrives, so that when the last line lands, recon only has to solve, on a buffer a fraction of the size.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Readouts arrive one by one over the whole scan. A product reconstruction whitens, compresses and crops each one as it arrives, so recon only solves, on a much smaller buffer. In pulserver that work is the plugin&#x27;s gadgets. This lesson builds the chain for a 32-channel head coil.">
 
 .. only:: html
 
@@ -153,7 +153,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">8. Online recon with receive()</div>
+      <div class="sphx-glr-thumbnail-title">8. Per-readout processing with gadgets</div>
     </div>
 
 

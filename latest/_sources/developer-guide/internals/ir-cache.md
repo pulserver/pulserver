@@ -11,7 +11,7 @@ A pypulseqpp sequence is written in the logical frame, about the
 isocentre. The prescribed field-of-view offset $\mathbf{d}$ reaches the host in
 the `fov_offset_x`, `fov_offset_y` and `fov_offset_z` entries of the protocol,
 in mm along the logical readout, phase-encoding and slice axes, and
-{func}`~pulserver.ir.prescribe` applies it to every file of the chain before
+`prescribe` applies it to every file of the chain before
 the passes run. No gradient is changed:
 
 - an RF pulse played under a gradient $G$ along an axis of the offset receives
@@ -29,10 +29,9 @@ gradients it plays, its rotation included.
 
 The cache carries each readout's frequency and phase offsets, taken at the
 middle of its sampling window, and no phase modulation: the scanner
-demodulates by the offsets alone. The reconstruction proxy applies the rest,
-$2\pi\,\mathbf{d}\cdot(\mathbf{k}(t) - \mathbf{k}(t_c) - \dot{\mathbf{k}}(t_c)(t - t_c))$
-about the window centre $t_c$, from the readout's k-space and the offset
-$\mathbf{d}$ the design was converted at. Where the MRD header states the
+demodulates by the offsets alone. The reconstruction proxy applies the rest
+about the window centre, from the readout's k-space and the offset the design
+was converted at ({doc}`../../explanations/raw-data`). Where the MRD header states the
 object at another position (`fov_offset_mm`), such as one a motion correction
 updates, the proxy also applies $2\pi\,\Delta\mathbf{d}\cdot\mathbf{k}(t)$
 for the difference, which needs no new cache. The reconstruction then
@@ -98,9 +97,7 @@ shorter one; a section's end is such a join. Every active instance, a
 prescan-only subsequence's too, must also end its blocks no earlier than its
 digital outputs end plus `trigger_tail_us`, the instance's own shorter delays
 counted (`PULSEG_ERR_SEG_OUTPUT_PAST_END`). `pulseg_wait_segment_us` is the
-least wait plus two gaps and a tail: the wait gives back its own gap, since
-the sequencer takes one after every instance, waits included, and the gap and
-tail of an active instance before it that ends on no silence. A virtual segment is prepared from the RF
+shortest wait segment of the sequencer's timing ({ref}`segment-timing`). A virtual segment is prepared from the RF
 and gradient definitions of the blocks of one repetition; a block instance
 sets only their amplitudes, frequency and phase offsets and gradient shape,
 or, where the blocks carry a rotation, the rotated wave it plays. Every
@@ -110,6 +107,94 @@ definitions, such as a pulse of its own per shot in a repetition pypulseqpp
 finds by block duration and the channels played, or that digitises with other
 ADC events, plays a virtual segment of its own; a virtual segment with more
 than 64 such variants of either kind is refused.
+
+The grouping admits these boundaries beyond the rules above:
+
+- A boundary may fall only where every gradient is within
+  `boundary_gradient_hz_per_m` of zero, 100 Hz/m by default.
+- The pulses from the repetition's start, or from the first RF pulse after a
+  readout, up to the next readout (preparation, excitation, refocusing) play
+  in one segment with it. A spoiler after a readout plays in the readout's
+  segment. A readout and an RF pulse with no join at rest between them play
+  in one segment.
+- `split_navigators` adds a boundary around navigator readouts,
+  `split_edge_delays` around pure delays that are waits of their own, and
+  `split_by_pulses` and `split_by_readouts` between runs that play other RF
+  or ADC events.
+- `PACK_END` on one block and `PACK_START` on the next make two sections back
+  to back; a block carrying both is a section of its own. A pure delay right
+  after a section that is no wait of its own ends its segment as its quiet
+  tail, and the blocks after it are cut as from the repetition's start.
+
+A pure delay shorter than the shortest wait segment stays a block of the
+segment around it: the quiet tail of the segment it ends, the start of the
+segment it leads, or a pause between active blocks. The segment holds it at
+the length its instances wait there; where they wait different lengths, the
+scanner sets that wait per instance.
+
+(segment-timing)=
+### Segment timing
+
+A scanner's sequencer takes a gap after every segment instance, waits
+included, and plays an active one a short tail past its blocks
+({class}`~pulserver.ir.SequencerTiming`). Converted under that timing, a scan
+plays the time its file states, or the conversion is refused.
+
+The sequencer ends an active instance early inside its **quiet tail**, the
+silence from its last event to its end. An RF pulse counts until the time the
+playout keeps busy after it, a readout likewise after its last sample, a
+digital output likewise after it ends, a gradient until it returns to zero. A
+digital output's busy time must end within its segment, or the conversion is
+refused naming the output's block.
+
+A segment that ends on at least the gap, the tail and the sequencer's margin
+of quiet tail gives the gap back itself. Otherwise the pure delay after it
+gives back the rest together with its own gap, and still waits the
+sequencer's least wait. A pure delay is a wait of its own only where it is
+long enough to do so whatever ends before it, the least wait plus two gaps and
+a tail ({attr}`~pulserver.ir.SequencerTiming.shortest_wait_segment_us`); without
+a sequencer timing, every pure delay at a segment's edge is a wait of its
+own. A delay that waits for a trigger keeps its time, which is the trigger's.
+
+A segment followed at once by the next with too little silence at its end is
+refused, naming the segment, the file block it ends on, what its silence
+counts from and how much is missing. Such a train plays as one segment where
+its joins are under a gradient or it is a packed section, or each segment ends
+on enough silence, as every design made under the sequencer's limits does at
+the end of each repetition, its shortest TR included. The end of a packed
+section is a boundary like any other: the section, with a shorter pure delay
+after it as its quiet tail, ends on enough silence, or the wait after it gives
+the gap back. `played_time` walks the scan the same way.
+
+### Vendor configuration
+
+The grouping and the number formats the cache is written in belong to the
+interpreter. It states them in a vendor file and names it with `ir_vendor_file`
+in the limits it sends:
+
+```text
+[Grouping]
+boundary_gradient_hz_per_m: 100
+split_by_pulses: true
+split_by_readouts: true
+split_navigators: true
+split_edge_delays: true
+[Grouping End]
+[VendorProfile]
+grad_sample: float32 0
+...
+[VendorProfile End]
+```
+
+A sequencer that can start a segment under a gradient states a large
+`boundary_gradient_hz_per_m`; one that inserts switching time at every
+boundary sets `split_edge_delays: false` to keep segments few. The
+`[VendorProfile]` block gives each waveform and amplitude as a float or as an
+integer with its step, so a sequencer that plays integers converts nothing
+while it plays. The `ir_wave_` limits state the waveform memory the waves are
+laid out for ({class}`~pulserver.ir.WaveBudget`) and the `segment_` limits the
+sequencer's timing. Every field must be stated, and
+{func}`~pulserver.ir.read_vendor` refuses a file that leaves one out.
 
 ### Rasters
 
@@ -177,6 +262,31 @@ steady from the pulse's first sample to its last as
 interpreter records per readout, as indices in the order SLC, PHS, REP, AVG,
 SEG, SET, ECO, PAR, LIN, ACQ.
 
+## Checks
+
+The checks of {func}`~pulserver.ir.check_limits` are introduced in
+{doc}`../../explanations/safety-checks`; this section states their thresholds.
+
+### Mechanical resonance
+
+A gradient train is read on the physical axis it plays on, over a window of
+`RESONANCE_WINDOW` (20 ms): a train shorter than the window drives a band
+less. A band whose table states no amplitude is held to `RESONANCE_FLOOR`
+(8 mT/m). A stated amplitude is read as an echo-spacing lockout reads it: the
+band is refused when it holds a line above 6 mT/m while the axis's gradient
+exceeds the amplitude. A window that exceeds a band is read again over 80 ms;
+a steady line that then lies outside the band, at 80 % of its amplitude or
+more, is leakage through the short window and is not refused.
+
+### Nerve response
+
+A ramp of amplitude step $\Delta G$ at slew rate $S$ gives a response
+$A\,S/(S+x)$ with $x = \Delta G/c$ and $A = x/b$, for rheobase $b$ and
+chronaxie $c$. One reading therefore fixes the response of one ramp under the
+nerve model, and two readings fix it for any waveform whose response follows
+that law. The slew-rate search of the design calls uses this to choose the
+lower slew rate from the response it measured.
+
 ## Waves
 
 A playout prepares the gradient events of each segment position once, before
@@ -239,7 +349,7 @@ budget it is given ({func}`~pulserver.ir.plan_waves`), and the cache carries
 the layout, with the budget it was made for, where both stages of a playout
 read it (`pulseg_get_wave_plan`); a playout with another budget refuses it. A
 wave, or a slot, occupies the intervals of the playout's gradient raster that
-cover its span, sampled at their centres ({func}`~pulserver.ir.sample_wave`),
+cover its span, sampled at their centres (`sample_wave`),
 on the axes it drives. Where every wave fits at once, each is loaded before the
 scan and an instance only selects it. Otherwise each segment position that
 plays waves holds a ring of $K$ slots; the $n$-th instance of a segment in the
@@ -367,7 +477,7 @@ scale of one, and a phase full scale of $\pi$.
 nothing and records what each stage hands it, with a model of the waveform
 memory. The test suite holds every block the record plays, the events its
 position prepared at the amplitudes the scan loop set or the samples its wave
-read from memory, to the block {func}`~pulserver.ir.play` resolves; checks
+read from memory, to the block {func}`~pulserver.ir.played_blocks` resolves; checks
 that no load writes over memory the instance in play reads; and compiles both
 stages into the 32-bit scanner reader, which plays the same instances and
 waves as the host and, built with 16-bit samples, loads the same waves scaled
@@ -378,7 +488,7 @@ to that type.
 
 A scanner evaluates its gradient-heating model on the gradients of two
 stretches of each subsequence, each as if played without end against its own
-duration ({func}`~pulserver.ir.gradient_stretch`,
+duration (`gradient_stretch`,
 `pulseg_get_gradient_stretch`). A stretch is the run of whole segment instances
 from one instance's start until they last the subsequence's hyper-repetition,
 or `PULSEG_STRETCH_US`, 10 s, where that is shorter, or to the subsequence's end
@@ -415,7 +525,7 @@ physical axes, and a model that needs them on a raster samples them at the
 centres of its intervals (`pulseg_sample_corner_points`).
 
 The same rule picks the repetition a gradient layout states
-({ref}`grad-layout`): {func}`~pulserver.ir.heaviest_repetitions` segments the
+({ref}`grad-layout`): `heaviest_repetitions` segments the
 sequences an evaluation designed, as the conversion does but writing no cache
 and measuring no RF pulse, and returns, per subsequence, the corner points of
 the repetition the second stretch starts at, over its own blocks only
@@ -434,6 +544,15 @@ pulse. The span is costed over its own duration.
 | Its hyper-repetition repeats and is shorter than the window | One hyper-repetition from the start, which plays at the subsequence's mean power; a window-long span would add up to one repetition's energy at its edges. Weighed by `pulseg_get_rf_array`, which takes each pulse at the worst repetition instance, the repetition of largest $\sum A^2 P$, every repetition in it plays as that instance |
 | No longer than the window | The whole subsequence |
 | Otherwise | Of the window-long spans starting at a play or ending at the subsequence's end, the one of most energy, the earliest on a tie; plays are costed by count, so unlike a gradient stretch it is not widened to whole segment instances |
+
+## Differences from PulSeg 2.1-alpha
+
+| Aspect | PulSeg 2.1-alpha | pulserver |
+| --- | --- | --- |
+| Segment boundaries | `TRID` labels (§4.2) | The {class}`~pulserver.ir.Grouping` within the repetition, and `PACK_START`/`PACK_END` |
+| `TRID` | Identifies an instance's virtual segment | Carried per block; places no boundary |
+| Periodicity | Not in the model | From pypulseqpp; encodes the stream |
+| Multishot gradient variants | Shot variants chosen by `gradient_shot_index` | Each block instance names the shape its arbitrary gradient plays |
 
 ## Cache file
 
@@ -455,13 +574,13 @@ by the versions and Python files of pypulseqpp and pulserver
 under a new release instead of serving the cache it stored under the last.
 
 A cache may be tagged with a vendor code (`PULSEG_VENDOR_*`), which selects the
-reader built for that vendor. {func}`~pulserver.ir.summary` reports the
+reader built for that vendor. {func}`~pulserver.ir.segmentation` reports the
 subsequences, segments and readouts of a sequence, computed from the chain or
 loaded from a vendor-neutral cache.
 
-## Playback
+## Host playback (`ir.played_blocks`)
 
-{func}`~pulserver.ir.play` loads a cache with the C library and walks its
+{func}`~pulserver.ir.played_blocks` loads a cache with the C library and walks its
 execution stream with the cursor, resolving each block by its own instance:
 its duration, the RF and ADC frequency and phase offsets, the RF use, the ADC
 window, the gradient amplitudes and the wave, and, on request, the RF and
@@ -473,7 +592,8 @@ trace to the one the file designs ({doc}`virtual-scanner`). It also holds the
 waveforms {func}`~pulserver.ir.playout` records through both stages of a
 playout to the cursor's, bit for bit.
 
-## Language constraint
+(c89-reader)=
+## C89 reader and C++ passes
 
 The IR is built by C++ passes in `src/cpp/ir/`, which run only on the host:
 the segmentation, the waves, their layout in a playout's waveform memory and
@@ -483,4 +603,3 @@ playout are compiled into the interpreter, whose vendor toolchains accept ANSI
 C. They are therefore C89, in `src/c/`, and call nothing in `src/cpp/`. The
 test suite compiles `src/c/` as a scanner build does, 32-bit and vendor-tagged, and reads
 back a cache written on the host.
-

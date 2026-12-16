@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Reconstruction proxy &#8212; pulserver documentation</title>
+    <title>Reconstruction proxy implementation &#8212; pulserver documentation</title>
   
   
   
@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="SAR ratios against a reference pulse" href="sar-ratios.html" />
-    <link rel="prev" title="Protocol text blocks" href="protocol-wire.html" />
+    <link rel="prev" title="Reconstruction client messages" href="reconstruction-client.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -198,41 +198,43 @@
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../index.html">Developer guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="../installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">Internals</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3 current active"><a class="current reference internal" href="#">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -240,38 +242,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -480,7 +492,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Reconstruction proxy</h1>
+    <h1>Reconstruction proxy implementation</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -494,6 +506,8 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images">Images</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#header">Header</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#values">Values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-pixel-values">DICOM pixel values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-orientation">DICOM orientation</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-placement">Placement</a></li>
@@ -511,13 +525,13 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="reconstruction-proxy">
-<h1>Reconstruction proxy<a class="headerlink" href="#reconstruction-proxy" title="Link to this heading">#</a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="reconstruction-proxy-implementation">
+<h1>Reconstruction proxy implementation<a class="headerlink" href="#reconstruction-proxy-implementation" title="Link to this heading">#</a></h1>
 <p>Reconstruction units, their buffers and images, and the scheduling and
 enrichment of each series by the proxy
-(<a class="reference internal" href="../../explanations/reconstruction.html"><span class="doc">Reconstruction plugins and calibration context</span></a>).</p>
+(<a class="reference internal" href="../../explanations/reconstruction.html"><span class="doc">Reconstruction units</span></a>).</p>
 <section id="reconstruction-units">
-<h2>Reconstruction units<a class="headerlink" href="#reconstruction-units" title="Link to this heading">#</a></h2>
+<span id="id1"></span><h2>Reconstruction units<a class="headerlink" href="#reconstruction-units" title="Link to this heading">#</a></h2>
 <p>A reconstruction takes the readouts of one image, or of several images
 reconstructed together, such as the echoes of a slice. The stream states where
 those readouts end only through the encoding counters and flags that
@@ -596,6 +610,57 @@ of the reconstruction. The units are the reconstruction’s own.</p>
 smallest and largest finite value of the result, of its magnitude where it is
 complex, in the meta attributes <code class="docutils literal notranslate"><span class="pre">ArrayMinimum</span></code> and <code class="docutils literal notranslate"><span class="pre">ArrayMaximum</span></code>.</p>
 </section>
+<section id="dicom-pixel-values">
+<span id="id2"></span><h3>DICOM pixel values<a class="headerlink" href="#dicom-pixel-values" title="Link to this heading">#</a></h3>
+<p>A DICOM dataset stores integer pixels, made when a result with <code class="docutils literal notranslate"><span class="pre">dicom=True</span></code> is
+converted from the image the plugin returned. The dataset’s rescale maps them
+to the values of the image, <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">=</span> <span class="pre">stored</span> <span class="pre">×</span> <span class="pre">RescaleSlope</span> <span class="pre">+</span> <span class="pre">RescaleIntercept</span></code>,
+with one mapping per DICOM series, a series being the images that share
+<code class="docutils literal notranslate"><span class="pre">image_series_index</span></code>.</p>
+<ul>
+<li><p>An integer image is stored as it is. Its dataset carries a rescale only when
+the attributes of the result state one.</p></li>
+<li><p>The first floating-point image of a series fixes the mapping of the series.
+The intercept is 0, so that zero is stored as zero, and the slope stores the
+peak magnitude of the image at half the stored range, which leaves headroom
+for later images of the series up to twice as large. The stored type is
+16-bit, signed when that image has a negative value and unsigned otherwise.
+An image that states <code class="docutils literal notranslate"><span class="pre">ArrayMinimum</span></code> and <code class="docutils literal notranslate"><span class="pre">ArrayMaximum</span></code> is mapped as the array
+of images it belongs to, so the mapping of a series that begins with a volume
+does not depend on which partition arrives first. A complex image is stored
+as its magnitude. An image with no nonzero finite value fixes no mapping.</p></li>
+<li><p>Every later image of the series is stored under the mapping of the series, so
+the ratios between the values of its images are the ratios between their
+stored integers.</p></li>
+<li><p>A mapping stated in the attributes of a result, <code class="docutils literal notranslate"><span class="pre">RescaleSlope</span></code> or
+<code class="docutils literal notranslate"><span class="pre">RescaleIntercept</span></code>, is the mapping of that image:
+<code class="docutils literal notranslate"><span class="pre">stored</span> <span class="pre">=</span> <span class="pre">round((value</span> <span class="pre">-</span> <span class="pre">intercept)</span> <span class="pre">/</span> <span class="pre">slope)</span></code>, a slope left out being 1 and an
+intercept left out 0. The slope is nonzero and both are finite. When the
+image is the first floating-point image of its series, the stated mapping is
+also that of the series, and later images that state none are stored under
+it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">return</span> <span class="n">recon</span><span class="o">.</span><span class="n">ReconResult</span><span class="p">(</span>
+    <span class="n">image</span><span class="p">,</span>
+    <span class="n">dicom</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">attributes</span><span class="o">=</span><span class="p">{</span><span class="s2">"RescaleSlope"</span><span class="p">:</span> <span class="mf">1e-4</span><span class="p">,</span> <span class="s2">"RescaleIntercept"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">},</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</li>
+<li><p>A value outside the range of the stored type is clipped to the nearest end of
+the range, never wrapped, and NaN is stored as 0. The clipped pixels are
+counted for each series, and the first clipping of a series is logged with its
+count. An image whose peak exceeds twice the peak its series was mapped from
+is clipped under the mapping of the series, unless the plugin states a
+mapping.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">RescaleType</span></code> is <code class="docutils literal notranslate"><span class="pre">US</span></code>, unspecified: the units are those of the reconstruction.</p>
+</section>
+<section id="dicom-orientation">
+<h3>DICOM orientation<a class="headerlink" href="#dicom-orientation" title="Link to this heading">#</a></h3>
+<p>A DICOM image is written in the radiological display orientation of the plane it lies closest to: an axial image with the patient’s right on the left and anterior at the top, a coronal one with the right on the left and superior at the top, a sagittal one with anterior on the left and superior at the top. Its pixels are flipped and transposed to that orientation, never resampled; the MRD image keeps the orientation the reconstruction returned.</p>
+<p>Each <code class="docutils literal notranslate"><span class="pre">series_index</span></code> is a DICOM series of its own. The first to arrive takes the series identity the header states; each later one a series UID derived from it and, on a GE system, the series number <code class="docutils literal notranslate"><span class="pre">100</span> <span class="pre">×</span> <span class="pre">measurementID</span> <span class="pre">+</span> <span class="pre">k</span></code> for the <code class="docutils literal notranslate"><span class="pre">k</span></code>-th after the first. A result of <code class="docutils literal notranslate"><span class="pre">image_type=&quot;rgb&quot;</span></code> is stored as a DICOM secondary capture.</p>
+</section>
 </section>
 <section id="reconstruction-placement">
 <span id="placement"></span><h2>Placement<a class="headerlink" href="#reconstruction-placement" title="Link to this heading">#</a></h2>
@@ -627,7 +692,7 @@ are aligned to the end of the readout axis, its counters are the positions of
 its views, and the k-space location of each sample is the trajectory the buffer
 holds.</p>
 <p>Two gadgets bring a Cartesian readout to the form the buffer places.
-<a class="reference internal" href="../../generated/pulserver.recon.AsymmetricEcho.html#pulserver.recon.AsymmetricEcho" title="pulserver.recon.AsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">AsymmetricEcho</span></code></a> zero-fills a partial echo to the full
+<a class="reference internal" href="../../generated/pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> zero-fills a partial echo to the full
 echo that is symmetric about its <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and declares the zeros as
 discarded. <a class="reference internal" href="../../generated/pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a> crops a full
 echo to the readout field of view of the reconstruction, the ratio of the
@@ -657,7 +722,7 @@ no series of that exam is being reconstructed anywhere on the host.</p>
 reaches as attributes: <code class="docutils literal notranslate"><span class="pre">b0_map</span></code> is off-resonance in Hz, <code class="docutils literal notranslate"><span class="pre">b1_map</span></code> the
 transmit field as a fraction of what was asked for, and <code class="docutils literal notranslate"><span class="pre">coil_sensitivities</span></code>
 the receive sensitivity of each coil, a
-<a class="reference internal" href="../../generated/pulserver.recon.CoilSensitivities.html#pulserver.recon.CoilSensitivities" title="pulserver.recon.CoilSensitivities"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilSensitivities</span></code></a>. A calibration hook assigns what it
+<code class="docutils literal notranslate"><span class="pre">CoilSensitivities</span></code>. A calibration hook assigns what it
 measured and a later hook reads it, with <code class="docutils literal notranslate"><span class="pre">None</span></code> meaning no series of the exam
 has measured it yet.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">recon</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
@@ -671,14 +736,14 @@ has measured it yet.</p>
 stored as an <a class="reference internal" href="../../generated/pulserver.recon.ExamImage.html#pulserver.recon.ExamImage" title="pulserver.recon.ExamImage"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamImage</span></code></a> carries that geometry, and a
 series acquired at another position, orientation, field of view or matrix
 reads it resliced onto its own grid with
-<a class="reference internal" href="../../generated/pulserver.recon.ExamImage.on.html#pulserver.recon.ExamImage.on" title="pulserver.recon.ExamImage.on"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ExamImage.on</span></code></a>; a design plugin reads it
+<a class="reference internal" href="../../generated/pulserver.recon.ExamImage.resample_to_unit.html#pulserver.recon.ExamImage.resample_to_unit" title="pulserver.recon.ExamImage.resample_to_unit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ExamImage.resample_to_unit</span></code></a>; a design plugin reads it
 on a prescription with <a class="reference internal" href="../../generated/pulserver.recon.ExamImage.resample.html#pulserver.recon.ExamImage.resample" title="pulserver.recon.ExamImage.resample"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ExamImage.resample</span></code></a>. Coil sensitivities of the exam are
 resliced the same way by <a class="reference internal" href="../../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a>, as
 <a class="reference internal" href="calibration.html"><span class="doc">Calibration, noise and coil compression</span></a> states.</p>
 <p>No other attribute name is accepted, so a misspelt name raises instead of
 storing a map under a key no series reads. An artifact a
 plugin carries for itself goes in <code class="docutils literal notranslate"><span class="pre">context.exam</span></code> under a key of its own, as
-<a class="reference internal" href="../../generated/pulserver.recon.NOISE_COVARIANCE.html#pulserver.recon.NOISE_COVARIANCE" title="pulserver.recon.NOISE_COVARIANCE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code></a> does for the whitening of a noise
+<code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code> does for the whitening of a noise
 series.</p>
 <p>The number of series reconstructed concurrently is bounded by a number of
 slots, derived from the available memory unless it is specified. On a host with
@@ -723,7 +788,7 @@ the client told so.</p>
 <section id="enrichment">
 <h2>Enrichment<a class="headerlink" href="#enrichment" title="Link to this heading">#</a></h2>
 <p>The header names the design the series was acquired with
-(<a class="reference internal" href="../../explanations/architecture.html"><span class="doc">Architecture</span></a>). The proxy reads that design’s sequence chain and tabulates
+(<a class="reference internal" href="../../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>). The proxy reads that design’s sequence chain and tabulates
 its readouts in play order (<a class="reference internal" href="../../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>). The table
 is applied to the stream as follows.</p>
 <ul class="simple">
@@ -831,12 +896,12 @@ with the length of the scan.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="protocol-wire.html"
+       href="reconstruction-client.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Protocol text blocks</p>
+        <p class="prev-next-title">Reconstruction client messages</p>
       </div>
     </a>
     <a class="right-next"
@@ -870,6 +935,8 @@ with the length of the scan.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images">Images</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#header">Header</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#values">Values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-pixel-values">DICOM pixel values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-orientation">DICOM orientation</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-placement">Placement</a></li>

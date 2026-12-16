@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -479,7 +491,10 @@
 <span class="w">    </span><span class="sd">"""Limits and models checked on a chain beyond those of ``pypulseqpp.Opts``.</span>
 
 <span class="sd">    Nerve stimulation, mechanical resonance and acoustic limits, and the VOPs</span>
-<span class="sd">    and SAR limits of :func:`sar_ratios`.</span>
+<span class="sd">    and SAR limits of ``sar_ratios``. The ``sar_ratios`` are reported, never</span>
+<span class="sd">    refused on their value; VOPs written for another transmit configuration are</span>
+<span class="sd">    refused, and a scale common to every channel of ``drive_per_hz`` cancels in</span>
+<span class="sd">    them.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -492,14 +507,11 @@
 <span class="sd">        Forbidden gradient bands of ``check_mech_resonance``, on the physical</span>
 <span class="sd">        axes. Without any, the resonance check is left out.</span>
 <span class="sd">    vops</span>
-<span class="sd">        VOPs and the global SAR matrices of their body models, or the ``.mat``</span>
-<span class="sd">        or ``.npz`` file holding them, which :func:`sar_ratios` reads. The</span>
-<span class="sd">        ratios are reported, never refused on their value; VOPs written for</span>
-<span class="sd">        another transmit configuration are refused.</span>
+<span class="sd">        VOPs and global SAR matrices of the body models, or the ``.mat`` or</span>
+<span class="sd">        ``.npz`` file holding them, read by ``sar_ratios``.</span>
 <span class="sd">    drive_per_hz</span>
 <span class="sd">        Channel drive per Hz of RF amplitude, in the VOPs' drive unit: one</span>
-<span class="sd">        value, or one per channel. A scale common to every channel cancels in</span>
-<span class="sd">        the ratios.</span>
+<span class="sd">        value, or one per channel.</span>
 <span class="sd">    default_shim</span>
 <span class="sd">        Complex channel weights of a pulse played without an RF shim, and of</span>
 <span class="sd">        the reference pulse; equal weights whose squares sum to 1 when None.</span>
@@ -508,18 +520,16 @@
 <span class="sd">        file's ``metadata["transmit"]`` must name the same one.</span>
 <span class="sd">    vop_head_limit, vop_local_limit</span>
 <span class="sd">        The scanner's head and local SAR limits, W/kg, in its current</span>
-<span class="sd">        operating mode; :func:`sar_ratios` needs both.</span>
+<span class="sd">        operating mode; ``sar_ratios`` needs both.</span>
 <span class="sd">    adc_gap</span>
-<span class="sd">        Least time in s from the end of one ADC to the start of the next: the</span>
-<span class="sd">        receiver's start packet for a readout must not fall inside, or just</span>
-<span class="sd">        after, the previous readout's window. 0 leaves the check out.</span>
+<span class="sd">        Least time in s from the end of one ADC to the start of the next.</span>
+<span class="sd">        0 leaves the check out.</span>
 <span class="sd">    wave_memory</span>
 <span class="sd">        Longest arbitrary gradient in s one axis's waveform memory holds:</span>
 <span class="sd">        its samples at the playout's raster. 0 leaves the check out.</span>
 <span class="sd">    acoustic</span>
-<span class="sd">        The gradient coil's acoustic transfer function on the physical axes,</span>
-<span class="sd">        or the HDF5 file ``pypulseqpp.safety.read_acoustic_response`` reads</span>
-<span class="sd">        it from. ``None`` leaves out the sound pressure check.</span>
+<span class="sd">        Acoustic transfer function on the physical axes, or the HDF5 file</span>
+<span class="sd">        ``pypulseqpp.safety.read_acoustic_response`` reads. ``None``: no check.</span>
 <span class="sd">    acoustic_interval</span>
 <span class="sd">        Sampling interval in s the bins of an ``acoustic`` file refer to.</span>
 <span class="sd">    spl_peak_limit</span>
@@ -529,22 +539,33 @@
 <span class="sd">        Largest A-weighted average sound pressure level allowed, in dB(A);</span>
 <span class="sd">        that of IEC 60601-2-33 by default.</span>
 <span class="sd">    follows_poses</span>
-<span class="sd">        Whether the scan follows the poses its reconstruction publishes. A</span>
-<span class="sd">        chain that sets ``EnablePmc`` is then turned during the scan by</span>
-<span class="sd">        rotations the check never sees, so its gradient amplitude and slew</span>
-<span class="sd">        rate summed over the three axes are held to the per-axis limits: any</span>
-<span class="sd">        rotation can put the whole vector on one axis.</span>
+<span class="sd">        Whether the scan follows the poses its reconstruction publishes; the</span>
+<span class="sd">        gradient and slew checks then also sum the axes.</span>
 <span class="sd">    sequencer_timing</span>
-<span class="sd">        How the playout's sequencer plays segment instances, under which a</span>
-<span class="sd">        conversion keeps the time its file states or is refused</span>
-<span class="sd">        (:func:`pulserver.ir.convert`); ``None`` where the scanner states</span>
-<span class="sd">        none.</span>
+<span class="sd">        How the playout's sequencer plays segment instances</span>
+<span class="sd">        (:func:`pulserver.ir.convert`); ``None`` where the scanner states none.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the PNS limit or a SAR limit is not positive, or an acoustic</span>
 <span class="sd">        file comes without its interval.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The receiver's start packet of a readout must not fall inside, or just after,</span>
+<span class="sd">      the previous ADC window (``adc_gap``).</span>
+<span class="sd">    - Under ``follows_poses`` a chain that sets ``EnablePmc`` is turned during the</span>
+<span class="sd">      scan by rotations the check never sees, so its gradient amplitude and slew</span>
+<span class="sd">      rate summed over the three axes are held to the per-axis limits: any rotation</span>
+<span class="sd">      can put the whole vector on one axis.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; limits = ir.CheckLimits(pns_limit=0.8, adc_gap=10e-6, wave_memory=2e-3)</span>
+<span class="sd">    &gt;&gt;&gt; limits.follows_poses</span>
+<span class="sd">    False</span>
 <span class="sd">    """</span>
 
     <span class="n">pns</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
@@ -577,7 +598,19 @@
 <div class="viewcode-block" id="CheckLimits.acoustic_response">
 <a class="viewcode-back" href="../../../generated/pulserver.ir.CheckLimits.acoustic_response.html#pulserver.ir.CheckLimits.acoustic_response">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">acoustic_response</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">safety</span><span class="o">.</span><span class="n">AcousticResponse</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the acoustic transfer function, read from its file where given as one."""</span>
+<span class="w">        </span><span class="sd">"""Return the acoustic transfer function, read from its file where given as one.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        pypulseqpp.safety.AcousticResponse or None</span>
+<span class="sd">            ``None`` when ``acoustic`` is ``None``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">        &gt;&gt;&gt; ir.CheckLimits().acoustic_response() is None</span>
+<span class="sd">        True</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">acoustic</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">acoustic</span><span class="p">,</span> <span class="n">safety</span><span class="o">.</span><span class="n">AcousticResponse</span><span class="p">):</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">acoustic</span>
         <span class="k">return</span> <span class="n">safety</span><span class="o">.</span><span class="n">read_acoustic_response</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">acoustic</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">acoustic_interval</span><span class="p">)</span></div>
@@ -585,8 +618,6 @@
 
 
 
-<div class="viewcode-block" id="SplLevels">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.SplLevels.html#pulserver.ir.SplLevels">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">SplLevels</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A subsequence's sound pressure levels, its loudest repetition played without end.</span>
@@ -600,12 +631,9 @@
 
     <span class="n">peak_db</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">average_dba</span><span class="p">:</span> <span class="nb">float</span>
-    <span class="n">repetition</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
+    <span class="n">repetition</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
 
 
-
-<div class="viewcode-block" id="SarRatio">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.SarRatio.html#pulserver.ir.SarRatio">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">SarRatio</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A subsequence's RF energy per pulse, against the reference pulse at the head SAR limit.</span>
@@ -623,17 +651,16 @@
 <span class="sd">    """</span>
 
     <span class="n">local_sar</span><span class="p">:</span> <span class="nb">float</span>
-    <span class="n">global_sar</span><span class="p">:</span> <span class="nb">float</span></div>
-
+    <span class="n">global_sar</span><span class="p">:</span> <span class="nb">float</span>
 
 
 <span class="c1">#: The ADC column of ``Sequence.libraries().blocks``.</span>
 <span class="n">_ADC_COLUMN</span> <span class="o">=</span> <span class="mi">4</span>
 
 
-<div class="viewcode-block" id="check">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.check.html#pulserver.ir.check">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span>
+<div class="viewcode-block" id="check_limits">
+<a class="viewcode-back" href="../../../generated/pulserver.ir.check_limits.html#pulserver.ir.check_limits">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_limits</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
@@ -647,29 +674,8 @@
 
 <span class="sd">    Each file of the ``NextSequence`` chain is rotated by ``rotation``,</span>
 <span class="sd">    composed after each block's own rotation with blocks labelled ``NOROT``</span>
-<span class="sd">    exempt, as the scanner plays it. It is then checked with</span>
-<span class="sd">    ``pypulseqpp.check_timing``, gradient continuity included, and with</span>
-<span class="sd">    ``pypulseqpp.safety.check_max_grad`` and ``check_max_slew``, against the</span>
-<span class="sd">    gradient limits, dead times and ringdown time of ``system``; the RF</span>
-<span class="sd">    peaks against its ``max_b1`` where it has one, and each arbitrary</span>
-<span class="sd">    gradient's length against ``limits.wave_memory``; and with</span>
-<span class="sd">    ``check_pns``, ``check_mech_resonance`` and ``check_spl`` where ``limits``</span>
-<span class="sd">    carries a nerve model, forbidden bands or an acoustic transfer function;</span>
-<span class="sd">    under ``limits.follows_poses``, a chain a file of which sets</span>
-<span class="sd">    ``EnablePmc`` also has its gradient amplitude and slew rate summed over</span>
-<span class="sd">    the axes held to the per-axis limits, which is what every rotation the</span>
-<span class="sd">    poses may bring keeps within them;</span>
-<span class="sd">    the gradient spectrum is read over windows of ``RESONANCE_WINDOW``, a</span>
-<span class="sd">    band stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated</span>
-<span class="sd">    amplitude limits the axis's gradient while the band holds a line.</span>
-<span class="sd">    The waveforms are timed by the file's own rasters; a time the scanner's</span>
-<span class="sd">    rasters cannot play (an event's delay, a trapezoid's times, the corners</span>
-<span class="sd">    of an extended trapezoid and of an RF pulse given at time points, the</span>
-<span class="sd">    span of an arbitrary gradient or sampled RF pulse, a block's duration, a</span>
-<span class="sd">    trigger's delay and duration), or a raster that is neither a whole</span>
-<span class="sd">    multiple nor a whole fraction of the scanner's, is a problem naming its</span>
-<span class="sd">    block, which :func:`convert` refuses. VOPs are not checked here: see</span>
-<span class="sd">    :func:`sar_ratios`.</span>
+<span class="sd">    exempt, as the scanner plays it, and checked against the limits of</span>
+<span class="sd">    ``system`` and ``limits``. VOPs are not checked here: see ``sar_ratios``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -683,20 +689,14 @@
 <span class="sd">    limits : CheckLimits, default=None</span>
 <span class="sd">        The nerve and resonance limits; none by default.</span>
 <span class="sd">    designed : list[tuple[Path, pypulseqpp.Sequence]], default=None</span>
-<span class="sd">        ``(path, sequence)`` pairs of the chain as ``mrd._sequence.designed_chain``</span>
-<span class="sd">        returns them, checked in place of reading the files and rotated in</span>
-<span class="sd">        place.</span>
-<span class="sd">    spl_levels : Sequence[SplLevels], default=None</span>
-<span class="sd">        One per file of the chain, as :func:`spl_levels` returns them for</span>
-<span class="sd">        ``rotation``, held to the limits in place of computing them.</span>
+<span class="sd">        ``(path, sequence)`` pairs as ``mrd._sequence.designed_chain``</span>
+<span class="sd">        returns them, checked and rotated in place of reading the files.</span>
+<span class="sd">    spl_levels : Sequence[``SplLevels``], default=None</span>
+<span class="sd">        One per file, as ``spl_levels`` returns them for ``rotation``,</span>
+<span class="sd">        held to the limits instead of computed.</span>
 <span class="sd">    readings : dict, default=None</span>
-<span class="sd">        Filled, where given, with the largest reading over the chain of the</span>
-<span class="sd">        gradient checks, each as a fraction of its limit: ``"grad"`` and</span>
-<span class="sd">        ``"slew"``, the gradient amplitude and slew rate on a physical axis;</span>
-<span class="sd">        ``"vector_grad"`` and ``"vector_slew"``, the same summed over the</span>
-<span class="sd">        axes, under ``limits.follows_poses`` for a chain that sets</span>
-<span class="sd">        ``EnablePmc``; and ``"pns"``, the nerve response over</span>
-<span class="sd">        ``limits.pns_limit``, where a nerve model is given.</span>
+<span class="sd">        Filled with the largest reading over the chain, each as a fraction of</span>
+<span class="sd">        its limit; the keys are listed in the Notes.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -709,6 +709,59 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If a file of the chain or the acoustic file cannot be read, or</span>
 <span class="sd">        ``rotation`` is not orthonormal.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Keys of ``readings``:</span>
+
+<span class="sd">    ``"grad"``, ``"slew"``</span>
+<span class="sd">        Gradient amplitude and slew rate on a physical axis.</span>
+<span class="sd">    ``"vector_grad"``, ``"vector_slew"``</span>
+<span class="sd">        The same summed over the axes, under ``limits.follows_poses`` for a</span>
+<span class="sd">        chain that sets ``EnablePmc``.</span>
+<span class="sd">    ``"pns"``</span>
+<span class="sd">        Nerve response over ``limits.pns_limit``, where a nerve model is given.</span>
+
+<span class="sd">    Checks applied to each file:</span>
+
+<span class="sd">    - ``pypulseqpp.check_timing``, gradient continuity included, and</span>
+<span class="sd">      ``pypulseqpp.safety.check_max_grad`` and ``check_max_slew``, against the</span>
+<span class="sd">      gradient limits, dead times and ringdown time of ``system``.</span>
+<span class="sd">    - The RF peaks against its ``max_b1`` where it has one, and each arbitrary</span>
+<span class="sd">      gradient's length against ``limits.wave_memory``.</span>
+<span class="sd">    - ``check_pns``, ``check_mech_resonance`` and ``check_spl`` where ``limits``</span>
+<span class="sd">      carries a nerve model, forbidden bands or an acoustic transfer function. The</span>
+<span class="sd">      gradient spectrum is read over windows of ``RESONANCE_WINDOW``, a band</span>
+<span class="sd">      stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated amplitude</span>
+<span class="sd">      limits the axis's gradient while the band holds a line.</span>
+<span class="sd">    - Under ``limits.follows_poses``, a chain a file of which sets ``EnablePmc``</span>
+<span class="sd">      also has its gradient amplitude and slew rate summed over the axes held to</span>
+<span class="sd">      the per-axis limits, which is what every rotation the poses may bring keeps</span>
+<span class="sd">      within them.</span>
+<span class="sd">    - The waveforms are timed by the file's own rasters; a time the scanner's</span>
+<span class="sd">      rasters cannot play (an event's delay, a trapezoid's times, the corners of</span>
+<span class="sd">      an extended trapezoid and of an RF pulse given at time points, the span of</span>
+<span class="sd">      an arbitrary gradient or sampled RF pulse, a block's duration, a trigger's</span>
+<span class="sd">      delay and duration), or a raster that is neither a whole multiple nor a</span>
+<span class="sd">      whole fraction of the scanner's, is a problem naming its block, which</span>
+<span class="sd">      :func:`convert` refuses.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; ir.check_limits(path, system)</span>
+<span class="sd">    []</span>
+<span class="sd">    &gt;&gt;&gt; ir.check_limits(path, pp.Opts(max_grad=1, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")) != []</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
     <span class="n">limits</span> <span class="o">=</span> <span class="n">CheckLimits</span><span class="p">()</span> <span class="k">if</span> <span class="n">limits</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">limits</span>
     <span class="n">response</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">spl_levels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">limits</span><span class="o">.</span><span class="n">acoustic_response</span><span class="p">()</span>
@@ -1110,8 +1163,6 @@
     <span class="k">return</span> <span class="n">problems</span>
 
 
-<div class="viewcode-block" id="spl_levels">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.spl_levels.html#pulserver.ir.spl_levels">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">spl_levels</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span>
@@ -1143,7 +1194,7 @@
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    list of SplLevels</span>
+<span class="sd">    list of ``SplLevels``</span>
 <span class="sd">        One per file, in play order.</span>
 
 <span class="sd">    Raises</span>
@@ -1157,12 +1208,9 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"sound pressure levels need an acoustic transfer function"</span><span class="p">)</span>
     <span class="n">chain_read</span> <span class="o">=</span> <span class="n">designed</span> <span class="k">if</span> <span class="n">designed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_read</span><span class="p">(</span><span class="n">seq_path</span><span class="p">)</span>
     <span class="n">turn</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">rotation</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_prescription</span><span class="p">(</span><span class="n">rotation</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">[</span><span class="n">_levels</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">response</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">turn</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">sequence</span> <span class="ow">in</span> <span class="n">chain_read</span><span class="p">]</span></div>
+    <span class="k">return</span> <span class="p">[</span><span class="n">_levels</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">response</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">turn</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">sequence</span> <span class="ow">in</span> <span class="n">chain_read</span><span class="p">]</span>
 
 
-
-<div class="viewcode-block" id="sar_ratios">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.sar_ratios.html#pulserver.ir.sar_ratios">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sar_ratios</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span>
@@ -1193,7 +1241,7 @@
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    list of SarRatio</span>
+<span class="sd">    list of ``SarRatio``</span>
 <span class="sd">        One per file, in play order.</span>
 
 <span class="sd">    Raises</span>
@@ -1232,8 +1280,7 @@
     <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">sequence</span> <span class="ow">in</span> <span class="n">chain_read</span><span class="p">:</span>
         <span class="n">_</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">check_sar</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">vops</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="n">reference</span><span class="p">,</span> <span class="o">**</span><span class="n">drive</span><span class="p">)</span>
         <span class="n">ratios</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_ratio</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">found</span><span class="p">,</span> <span class="n">limit_ratio</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">ratios</span></div>
-
+    <span class="k">return</span> <span class="n">ratios</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_ratio</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span> <span class="n">found</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">limit_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SarRatio</span><span class="p">:</span>

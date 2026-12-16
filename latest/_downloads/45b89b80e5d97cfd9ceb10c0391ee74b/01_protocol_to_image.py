@@ -3,23 +3,16 @@
 1. First scan on the virtual scanner
 ====================================
 
-In this lesson you run a whole scan without writing any plugin. You use a
-sequence and a reconstruction that ship with pulserver (``gre2d``, a 2D
-gradient echo, and ``pics``, a compressed-sensing reconstruction with BART),
-and the virtual scanner plays the sequence on a phantom. You will do what a
-scanner does: ask for the protocol, edit it, start the scan and get the image
-back.
-
-Every step you run here is one step of the README's *How it works*. The rest
-of the course opens them one at a time, and replaces the shipped plugins with
-your own.
+You run a whole scan with two shipped plugins: ``gre2d``, a 2D gradient
+echo, and ``pics``, a compressed-sensing reconstruction. The virtual scanner
+plays the sequence on a phantom. You list the protocol, edit it, scan, and get
+the image back. The rest of the course replaces each step with your own code.
 
 **Learning objectives**
 
-- Run the six steps of a scan in one notebook.
-- See what the operator sees: the protocol, and what pulserver sends back
-  after an edit.
-- Know which lesson of the course covers each step.
+- Run the six steps of a scan.
+- See the protocol and the reply to an edit, as the operator does.
+- Know which lesson covers each step.
 
 Next: :doc:`02_three_hooks`, where you write the sequence plugin yourself.
 """
@@ -33,19 +26,20 @@ import matplotlib.pyplot as plt
 # part of the lesson.
 logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
+
 # %%
 # The virtual scanner
 # -------------------
 #
-# A :class:`~pulserver.virtual.Console` stands in for the scanner: it makes
-# the same calls a scanner makes, plays the sequence on a phantom, and
-# reconstructs in this process instead of in a separate reconstruction server.
+# A :class:`~pulserver.virtual.Console` stands in for the scanner. It makes a
+# scanner's calls, plays the sequence on a phantom, and reconstructs in this
+# process.
 #
-# It needs two things. The **system** is the scanner's hardware: field
-# strength, maximum gradient amplitude and slew rate. These are the arguments
-# of Pulseq's ``system`` object (:class:`pypulseqpp.Opts`), written as the text
-# block a scanner sends; raster times and dead times you leave out take their
-# defaults. The **store** is the folder where finished sequences are kept.
+# The **system** is the hardware: field, gradient amplitude and slew rate, and
+# the RF, gradient, ADC and block rasters (2, 4, 2 and 4 µs on a GE scanner), the
+# arguments of :class:`pypulseqpp.Opts` as the scanner sends them
+# (:doc:`/user-guide/scanner-limits`). The **store** is the folder for finished
+# designs.
 import tempfile
 from pathlib import Path
 
@@ -55,10 +49,14 @@ from pulserver import virtual
 
 system = """[Limits]
 B0: 3.0
-max_grad: 40
+max_grad: 50
 grad_unit: mT/m
-max_slew: 150
+max_slew: 200
 slew_unit: T/m/s
+rf_raster_time: 2e-6
+grad_raster_time: 4e-6
+adc_raster_time: 2e-6
+block_duration_raster: 4e-6
 [Limits End]
 """
 store = Path(tempfile.mkdtemp())
@@ -68,10 +66,8 @@ console = virtual.Console(plugins=[], limits=system, store=store, recon_plugins=
 # 1. Protocol
 # -----------
 #
-# When the operator opens a sequence, the scanner asks pulserver which
-# parameters to show. This is the reply for ``gre2d``: one line per parameter,
-# with its type, current value, range and unit. The scanner builds its UI from
-# it.
+# Opening a sequence, the scanner asks which parameters to show. The reply
+# has one line per parameter: type, value, range and unit.
 from pulserver.protocol import UIParam, format_values, parse_listing, parse_validation
 
 listing = console.design("list", "gre2d")["reply"]
@@ -82,10 +78,8 @@ print("\n".join(block.splitlines()[:12]) + "\n...")
 # 2. Editing a value
 # ------------------
 #
-# The operator changes the matrix to 64 by 64. The scanner sends the new values
-# back, and pulserver asks the sequence what it can achieve with them. The
-# reply says whether the protocol is valid, the scan time, and any value the
-# sequence had to change: here the receiver bandwidth.
+# The operator sets a 64 x 64 matrix. The reply gives validity, scan time and
+# every value the sequence changed: here the receiver bandwidth.
 entries = parse_listing(block)
 values = {key: entry.value for key, entry in entries.items()}
 values.update({UIParam.NX: 64, UIParam.NY: 64})
@@ -103,9 +97,8 @@ for key, value in validation.values.items():
 # 3. Sequence design
 # ------------------
 #
-# The operator presses *Scan*. pulserver designs the whole sequence, checks it
-# against the limits, converts it into the cache the scanner plays and keeps
-# both in the store, under the scan that plays them.
+# The operator presses *Scan*. pulserver designs the sequence, checks it,
+# converts it into the cache the scanner plays, and stores both.
 generated = console.design("generate", "gre2d", request)
 scan, design = generated["scan"], generated["design"]
 print(generated["reply"])
@@ -115,20 +108,19 @@ print(sorted(path.name for path in (store / scan / design).iterdir()))
 # 4 to 6. Scan and reconstruction
 # -------------------------------
 #
-# An exam puts a subject in the scanner. Here it is a phantom of eight vials,
-# seven of water with different T1 and T2 and one of fat, in the body coil.
-# The exam returns a localizer, a quick image of the phantom, as the scanner
-# would.
+# The exam is a phantom of seven water vials and one fat vial, in the body
+# coil. It returns a localizer.
 #
-# The scan then plays the stored sequence on the phantom, pulserver labels the
-# raw data from the sequence, and ``pics`` reconstructs it. The images come
-# back as DICOM, as they would on the console.
+# The scan plays the design, pulserver labels the raw data, and ``pics``
+# reconstructs it. Images return as DICOM.
 import base64
 import io
 
 import pydicom
 
-localizer = [pydicom.dcmread(io.BytesIO(f)) for f in console.exam("vials", coil="body")]
+localizer = [
+    pydicom.dcmread(io.BytesIO(f)) for f in console.start_exam("vials", coil="body")
+]
 
 received = []
 status = console.scan(
@@ -169,16 +161,13 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The localizer is drawn from the phantom's geometry. Your image is
-# reconstructed from raw data the virtual scanner simulated, at the 64 x 64
-# matrix you set. Both are drawn on the same millimetre scale: your image
-# covers the protocol's 220 mm field of view, the localizer a wider one.
+# Your image is reconstructed from simulated raw data at 64 x 64, over the
+# protocol's 220 mm field of view; the localizer covers a wider one.
 #
 # Summary
 # -------
 #
-# Each call above was one step of a scan. The rest of the course opens them in
-# the same order:
+# The course opens each step in order:
 
 # sphinx_gallery_start_ignore
 from matplotlib.patches import FancyBboxPatch
@@ -223,16 +212,12 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# - Lesson 2 replaces the shipped ``gre2d`` plugin with your own: steps 1 and 2.
-# - Lesson 3 looks inside what ``generate`` produced: step 3.
-# - Lessons 4 and 5 follow the raw data into a reconstruction plugin you write:
-#   steps 5 and 6.
-# - Lesson 6 puts your two plugins together on the virtual scanner: step 4.
+# - Lessons 2 and 3: your own sequence plugin (steps 1 and 2).
+# - Lesson 4: the design and what the scanner plays (steps 3 and 4).
+# - Lessons 6 to 8: the raw data and your own recon plugin (steps 5 and 6).
 #
-# Specification
-# -------------
-#
-# What this lesson did, stated the way you would ask an agent for it:
+# Task statement
+# --------------
 #
 # .. code-block:: text
 #

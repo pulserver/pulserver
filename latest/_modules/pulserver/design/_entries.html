@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -439,16 +451,10 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">PRESCRIPTION</span><span class="p">,</span>
-    <span class="n">InputMode</span><span class="p">,</span>
-    <span class="n">Kind</span><span class="p">,</span>
-    <span class="n">Parameter</span><span class="p">,</span>
-    <span class="n">ProtocolKey</span><span class="p">,</span>
-    <span class="n">TEPreset</span><span class="p">,</span>
-    <span class="n">TRPreset</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol._keys</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">TEPreset</span><span class="p">,</span> <span class="n">TRPreset</span><span class="p">,</span> <span class="n">UIParam</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol._keys</span><span class="w"> </span><span class="kn">import</span> <span class="n">TIME_KEYS</span><span class="p">,</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">StrEnum</span><span class="p">,</span> <span class="n">UserNameKey</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol._prescription</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRESCRIPTION</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..protocol._schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">InputMode</span><span class="p">,</span> <span class="n">Kind</span><span class="p">,</span> <span class="n">Parameter</span>
 
 <span class="n">Preset</span> <span class="o">=</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
 
@@ -457,104 +463,170 @@
 <span class="n">_MICROSECOND</span> <span class="o">=</span> <span class="n">Decimal</span><span class="p">(</span><span class="s2">"1e-6"</span><span class="p">)</span>
 
 
-<div class="viewcode-block" id="FloatParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.FloatParam.html#pulserver.design.FloatParam">[docs]</a>
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">FloatParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A float UI entry bound to an argument of the sequence function.</span>
+<span class="n">_UNLIMITED_INT</span> <span class="o">=</span> <span class="mi">2</span><span class="o">**</span><span class="mi">31</span> <span class="o">-</span> <span class="mi">1</span>
 
-<span class="sd">    The UI value is the argument divided by ``scale``, in ``unit``; a dropdown</span>
-<span class="sd">    when it has options. ``range_min``, ``range_max``, ``range_incr`` and</span>
-<span class="sd">    ``options`` are in UI units. ``default`` is the UI value the protocol</span>
-<span class="sd">    starts at; ``None`` starts it at the sequence function's default.</span>
+
+<div class="viewcode-block" id="Float">
+<a class="viewcode-back" href="../../../generated/pulserver.design.Float.html#pulserver.design.Float">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A number bound to an argument of the sequence function.</span>
+
+<span class="sd">    The console shows the argument divided by ``scale``, in ``unit``, as a</span>
+<span class="sd">    type-in field and the values in ``options``. At a time key (``TE``,</span>
+<span class="sd">    ``TE2``, ``TR``, ``Trecovery``, ``prep_time``) the wire carries integer</span>
+<span class="sd">    microseconds whatever the unit, the argument is in seconds, and</span>
+<span class="sd">    ``presets`` adds the words the console shows for a time the design</span>
+<span class="sd">    chooses.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    argument : str, optional</span>
+<span class="sd">        Name of the sequence function argument it binds; ``None`` binds none,</span>
+<span class="sd">        and the hooks read the value from the protocol by key.</span>
+<span class="sd">    unit : str, default=""</span>
+<span class="sd">        Unit of the console value.</span>
+<span class="sd">    scale : float, default=1.0</span>
+<span class="sd">        Argument units per console unit: ``1e-3`` for mm to m or ms to s.</span>
+<span class="sd">    range_min, range_max : float</span>
+<span class="sd">        Limits of the console value.</span>
+<span class="sd">    range_incr : float, optional</span>
+<span class="sd">        Step of the console value; ``None`` is 1, or 1 us at a time key.</span>
+<span class="sd">    options : tuple of float, default=()</span>
+<span class="sd">        Up to five values the console offers, in console units.</span>
+<span class="sd">    presets : mapping, default={}</span>
+<span class="sd">        ``TEPreset`` or ``TRPreset`` to the time it requests (s); time keys only.</span>
+<span class="sd">        ``None`` requests the shortest, a function maps the scanner limits.</span>
+<span class="sd">    default : float, TEPreset or TRPreset, optional</span>
+<span class="sd">        Console value or preset the protocol starts at; required where the</span>
+<span class="sd">        entry binds an argument, ``range_min`` where it binds none.</span>
+<span class="sd">    description : str, optional</span>
+<span class="sd">        Name the console shows beside a user entry (``UserKey``); required</span>
+<span class="sd">        there and refused elsewhere.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.design import Float, Protocol</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import TEPreset, UIParam</span>
+<span class="sd">    &gt;&gt;&gt; entries = {</span>
+<span class="sd">    ...     UIParam.FOV: Float("fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0),</span>
+<span class="sd">    ...     UIParam.TE: Float("te", unit="ms", scale=1e-3, presets={TEPreset.MINIMUM: None}),</span>
+<span class="sd">    ... }</span>
+<span class="sd">    &gt;&gt;&gt; Protocol.from_wire(entries, {UIParam.FOV: 240.0, UIParam.TE: 8000}, pp.Opts()).arguments</span>
+<span class="sd">    {'fov': 0.24, 'te': 0.008}</span>
+<span class="sd">    &gt;&gt;&gt; Protocol.from_wire(entries, {UIParam.FOV: 240.0, UIParam.TE: TEPreset.MINIMUM}, pp.Opts()).arguments</span>
+<span class="sd">    {'fov': 0.24, 'te': None}</span>
 <span class="sd">    """</span>
 
-    <span class="n">argument</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">argument</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
     <span class="n">scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
     <span class="n">range_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
     <span class="n">range_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span>
-    <span class="n">range_incr</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">range_incr</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">options</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
-    <span class="n">default</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
-
-
-
-<div class="viewcode-block" id="TimeParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.TimeParam.html#pulserver.design.TimeParam">[docs]</a>
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">TimeParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A time UI entry bound to an argument of the sequence function, in seconds.</span>
-
-<span class="sd">    Values, ranges and options are integer microseconds, the unit of the</span>
-<span class="sd">    scanner's time parameters, so the value a parameter holds is the value the</span>
-<span class="sd">    design reported. Each key of ``presets`` is a dropdown preset; its value is the</span>
-<span class="sd">    time it requests: seconds, ``None`` for the sequence function's own shortest</span>
-<span class="sd">    choice, or a function of the scanner limits. The entry is a dropdown when</span>
-<span class="sd">    it has options or presets. ``default``, microseconds or a key of</span>
-<span class="sd">    ``presets``, is the value the protocol starts at; ``None`` starts it at the</span>
-<span class="sd">    sequence function's default.</span>
-<span class="sd">    """</span>
-
-    <span class="n">argument</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">range_min</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">range_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="o">**</span><span class="mi">31</span> <span class="o">-</span> <span class="mi">1</span>
-    <span class="n">range_incr</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
-    <span class="n">options</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">presets</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Preset</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
-    <span class="n">default</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+    <span class="n">default</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
 
-<div class="viewcode-block" id="IntParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.IntParam.html#pulserver.design.IntParam">[docs]</a>
+<div class="viewcode-block" id="Int">
+<a class="viewcode-back" href="../../../generated/pulserver.design.Int.html#pulserver.design.Int">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">IntParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""An integer UI entry bound to an argument of the sequence function; a dropdown when it has options.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""An integer bound to an argument of the sequence function.</span>
 
-<span class="sd">    ``default`` is the value the protocol starts at; ``None`` starts it at the</span>
-<span class="sd">    sequence function's default. ``automatic`` is the value a console sends</span>
-<span class="sd">    for the sequence function's own choice, which the function takes as</span>
-<span class="sd">    ``None``: where its default is ``None``, the protocol starts at it.</span>
+<span class="sd">    The console shows a type-in field and the values in ``options``. With</span>
+<span class="sd">    ``reload``, the entry is a plugin option: a user entry whose value is</span>
+<span class="sd">    passed to :meth:`~pulserver.design.SequencePlugin.protocol_entries` and</span>
+<span class="sd">    kept in ``SequencePlugin.options`` under ``argument``, binds no argument</span>
+<span class="sd">    of the sequence function, and reloads the plugin when a request changes it.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    argument : str, optional</span>
+<span class="sd">        Name of the sequence function argument it binds, or of the option.</span>
+<span class="sd">    unit : str, default=""</span>
+<span class="sd">        Unit of the value.</span>
+<span class="sd">    range_min, range_max, range_incr : int</span>
+<span class="sd">        Limits and step.</span>
+<span class="sd">    options : tuple of int, default=()</span>
+<span class="sd">        Up to five values the console offers.</span>
+<span class="sd">    default : int, optional</span>
+<span class="sd">        Value the protocol starts at; required where the entry binds an</span>
+<span class="sd">        argument without ``automatic``, and with ``reload``.</span>
+<span class="sd">    automatic : int, optional</span>
+<span class="sd">        Wire value that selects the function's own choice (``None``); the</span>
+<span class="sd">        protocol starts at it where the argument's default is ``None``.</span>
+<span class="sd">    description : str, optional</span>
+<span class="sd">        Name the console shows beside a user entry; required there and</span>
+<span class="sd">        refused elsewhere.</span>
+<span class="sd">    reload : bool, default=False</span>
+<span class="sd">        Whether the entry is a plugin option.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - At ``UIParam.NEX`` with no argument it is the number of signal averages: the</span>
+<span class="sd">      main sequence of the design is played that many times, written into its</span>
+<span class="sd">      block table (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition</span>
+<span class="sd">      past the first numbered by ``AVG``; it travels as a float, as the</span>
+<span class="sd">      interpreter's NEX does, and holds a whole number.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.design import Int, Protocol</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam</span>
+<span class="sd">    &gt;&gt;&gt; entries = {UIParam.NX: Int("n_x", range_min=32, range_max=512, automatic=-1)}</span>
+<span class="sd">    &gt;&gt;&gt; Protocol.from_wire(entries, {UIParam.NX: 128}, pp.Opts()).arguments</span>
+<span class="sd">    {'n_x': 128}</span>
+<span class="sd">    &gt;&gt;&gt; Protocol.from_wire(entries, {UIParam.NX: -1}, pp.Opts()).arguments</span>
+<span class="sd">    {'n_x': None}</span>
 <span class="sd">    """</span>
 
-    <span class="n">argument</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">argument</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
     <span class="n">range_min</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">range_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="o">**</span><span class="mi">31</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="n">range_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_UNLIMITED_INT</span>
     <span class="n">range_incr</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">options</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">default</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">automatic</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+    <span class="n">automatic</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">reload</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span></div>
 
 
 
-<div class="viewcode-block" id="BoolParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.BoolParam.html#pulserver.design.BoolParam">[docs]</a>
+<div class="viewcode-block" id="Choice">
+<a class="viewcode-back" href="../../../generated/pulserver.design.Choice.html#pulserver.design.Choice">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">BoolParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A checkbox UI entry bound to an argument of the sequence function.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Choice</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A setting the console makes from a ``StrEnum``, bound to an argument of the sequence function.</span>
 
-<span class="sd">    ``default`` is the value the protocol starts at; ``None`` starts it at the</span>
-<span class="sd">    sequence function's default.</span>
-<span class="sd">    """</span>
+<span class="sd">    The argument receives the chosen member, a ``str`` equal to its value; the</span>
+<span class="sd">    wire carries its index in definition order. A key such as</span>
+<span class="sd">    ``UIParam.EXCITATION`` is a console setting rather than a field: the</span>
+<span class="sd">    interpreter maps it to the scanner's own controls.</span>
 
-    <span class="n">argument</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">default</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    argument : str</span>
+<span class="sd">        Name of the sequence function argument it binds.</span>
+<span class="sd">    choices : type of StrEnum</span>
+<span class="sd">        The enum whose members are the settings.</span>
+<span class="sd">    default : StrEnum, optional</span>
+<span class="sd">        Member the protocol starts at, or its value; required.</span>
 
-
-
-<div class="viewcode-block" id="ChoiceParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.ChoiceParam.html#pulserver.design.ChoiceParam">[docs]</a>
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">ChoiceParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A choice among the members of a ``StrEnum``, bound to an argument of the sequence function.</span>
-
-<span class="sd">    The argument receives the chosen member, a ``str`` equal to its option. The</span>
-<span class="sd">    options are the members in definition order, and the wire carries the index</span>
-<span class="sd">    of the chosen one. ``default`` is the member the protocol starts at;</span>
-<span class="sd">    ``None`` starts it at the sequence function's default, which has to be a</span>
-<span class="sd">    member or the value of one.</span>
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.design import Choice, Protocol</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import Excitation, UIParam</span>
+<span class="sd">    &gt;&gt;&gt; entries = {UIParam.EXCITATION: Choice("excitation", Excitation)}</span>
+<span class="sd">    &gt;&gt;&gt; Protocol.from_wire(entries, {UIParam.EXCITATION: "spsp"}, pp.Opts()).arguments</span>
+<span class="sd">    {'excitation': &lt;Excitation.SPSP: 'spsp'&gt;}</span>
 <span class="sd">    """</span>
 
     <span class="n">argument</span><span class="p">:</span> <span class="nb">str</span>
@@ -563,108 +635,66 @@
 
 
 
-<div class="viewcode-block" id="StatedParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.StatedParam.html#pulserver.design.StatedParam">[docs]</a>
+<div class="viewcode-block" id="Flag">
+<a class="viewcode-back" href="../../../generated/pulserver.design.Flag.html#pulserver.design.Flag">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">StatedParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A choice the sequence states without binding an argument, such as ``imaging_mode`` of a 3D sequence.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Flag</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""An on/off setting bound to an argument of the sequence function.</span>
 
-<span class="sd">    It is listed as a choice among all the members of its enum, so that the</span>
-<span class="sd">    wire carries the value's index among them, as the interpreter reads it</span>
-<span class="sd">    once at its start; any other value is refused.</span>
+<span class="sd">    ``UIParam.SWAP_PHASE_FREQ: Flag(default=True)`` is added to every</span>
+<span class="sd">    plugin that does not declare its own: the swap exchanges the physical axes</span>
+<span class="sd">    the readout and phase-encode directions run along and reaches the design as</span>
+<span class="sd">    the prescription rotation, so no plugin acts on its value.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    argument : str, optional</span>
+<span class="sd">        Name of the sequence function argument it binds; ``None`` binds none.</span>
+<span class="sd">    default : bool, optional</span>
+<span class="sd">        Value the protocol starts at; required where the entry binds an</span>
+<span class="sd">        argument, ``False`` where it binds none.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.design import Flag, Protocol</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam</span>
+<span class="sd">    &gt;&gt;&gt; entries = {UIParam.FAT_SAT: Flag("fat_sat")}</span>
+<span class="sd">    &gt;&gt;&gt; Protocol.from_wire(entries, {UIParam.FAT_SAT: 1}, pp.Opts()).arguments</span>
+<span class="sd">    {'fat_sat': True}</span>
 <span class="sd">    """</span>
 
-    <span class="n">value</span><span class="p">:</span> <span class="n">StrEnum</span></div>
+    <span class="n">argument</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">default</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
 
-<div class="viewcode-block" id="AveragesParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.AveragesParam.html#pulserver.design.AveragesParam">[docs]</a>
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">AveragesParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The number of signal averages, NEX: how many times the main sequence plays; binds no argument.</span>
-
-<span class="sd">    Every plugin has it unless it declares its own. The main sequence of a</span>
-<span class="sd">    design is played that many times, written into its block table once it</span>
-<span class="sd">    is designed (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition</span>
-<span class="sd">    past the first numbered by ``AVG``. It travels as a float, as the</span>
-<span class="sd">    interpreter's NEX does, and holds a whole number from 1.</span>
-<span class="sd">    """</span>
-
-    <span class="n">range_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">16</span></div>
+<span class="c1">#: An entry of a plugin's protocol. A ``StrEnum`` member is a choice the</span>
+<span class="c1">#: sequence states without binding an argument, such as</span>
+<span class="c1">#: ``UIParam.IMAGING_MODE: ImagingMode.THREE_D``; an ``int`` is a value the</span>
+<span class="c1">#: interpreter reads once and never shows, such as</span>
+<span class="c1">#: ``ConfigKey.ENABLE_SAR_BURST_MODE: 1``.</span>
+<span class="n">Entry</span> <span class="o">=</span> <span class="n">Float</span> <span class="o">|</span> <span class="n">Int</span> <span class="o">|</span> <span class="n">Choice</span> <span class="o">|</span> <span class="n">Flag</span> <span class="o">|</span> <span class="n">StrEnum</span> <span class="o">|</span> <span class="nb">int</span>
 
 
-
-<div class="viewcode-block" id="FrequencyDirectionParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.FrequencyDirectionParam.html#pulserver.design.FrequencyDirectionParam">[docs]</a>
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">FrequencyDirectionParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The console's phase/frequency swap, ``swap_phase_freq``; binds no argument.</span>
-
-<span class="sd">    Every plugin has it unless it declares its own. The swap exchanges the</span>
-<span class="sd">    physical axes the readout and phase-encode directions of the prescription</span>
-<span class="sd">    run along, and reaches the design as the prescription rotation the</span>
-<span class="sd">    interpreter sends: the design stays in its logical frame, and its gradients are checked, its readouts</span>
-<span class="sd">    labelled and its images oriented through that rotation, so no plugin</span>
-<span class="sd">    acts on the value itself. ``default`` is the state the interpreter starts</span>
-<span class="sd">    the console at.</span>
-<span class="sd">    """</span>
-
-    <span class="n">default</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></div>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_option</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether an entry is a plugin option: a :class:`Int` with ``reload``."""</span>
+    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Int</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">reload</span>
 
 
-
-<div class="viewcode-block" id="ConfigParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.ConfigParam.html#pulserver.design.ConfigParam">[docs]</a>
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">ConfigParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A value the sequence declares to the interpreter; never shown or edited."""</span>
-
-    <span class="n">value</span><span class="p">:</span> <span class="nb">int</span></div>
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_stated</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">StrEnum</span><span class="p">)</span>
 
 
-
-<div class="viewcode-block" id="Description">
-<a class="viewcode-back" href="../../../generated/pulserver.design.Description.html#pulserver.design.Description">[docs]</a>
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">Description</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A read-only text row in the UI."""</span>
-
-    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span></div>
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_config</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">StrEnum</span><span class="p">)</span>
 
 
-
-<div class="viewcode-block" id="OptionParam">
-<a class="viewcode-back" href="../../../generated/pulserver.design.OptionParam.html#pulserver.design.OptionParam">[docs]</a>
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">OptionParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A plugin option at a user entry, as :func:`~pulserver.design.option` declares it; binds no argument.</span>
-
-<span class="sd">    The wire carries the index of the value among ``choices``, 0 or 1 for a</span>
-<span class="sd">    flag. The plugin is loaded at ``value``, so a request for another</span>
-<span class="sd">    choice is refused: a design call loads the plugin at the options a</span>
-<span class="sd">    request asks before it reads the request.</span>
-<span class="sd">    """</span>
-
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">choices</span><span class="p">:</span> <span class="nb">tuple</span>
-    <span class="n">value</span><span class="p">:</span> <span class="n">Any</span></div>
-
-
-
-<span class="n">Entry</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="n">FloatParam</span>
-    <span class="o">|</span> <span class="n">TimeParam</span>
-    <span class="o">|</span> <span class="n">IntParam</span>
-    <span class="o">|</span> <span class="n">BoolParam</span>
-    <span class="o">|</span> <span class="n">ChoiceParam</span>
-    <span class="o">|</span> <span class="n">StatedParam</span>
-    <span class="o">|</span> <span class="n">AveragesParam</span>
-    <span class="o">|</span> <span class="n">FrequencyDirectionParam</span>
-    <span class="o">|</span> <span class="n">ConfigParam</span>
-    <span class="o">|</span> <span class="n">Description</span>
-    <span class="o">|</span> <span class="n">OptionParam</span>
-<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_binds</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the argument an entry passes to the sequence function, or ``None``."""</span>
+    <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">_is_stated</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_is_config</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">or</span> <span class="n">is_option</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">entry</span><span class="o">.</span><span class="n">argument</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_ui_float</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
@@ -688,7 +718,23 @@
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">Decimal</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">microseconds</span><span class="p">))</span> <span class="o">*</span> <span class="n">_MICROSECOND</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_member</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">ChoiceParam</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">StrEnum</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_console_microseconds</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">scale</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a console time, ``value`` times ``scale`` seconds, in whole microseconds.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If it is not a whole number of microseconds.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">math</span><span class="o">.</span><span class="n">isinf</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_UNLIMITED_INT</span>
+    <span class="n">exact</span> <span class="o">=</span> <span class="n">Decimal</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)))</span> <span class="o">*</span> <span class="n">Decimal</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">scale</span><span class="p">))</span> <span class="o">/</span> <span class="n">_MICROSECOND</span>
+    <span class="k">if</span> <span class="n">exact</span> <span class="o">!=</span> <span class="n">exact</span><span class="o">.</span><span class="n">to_integral_value</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2"> is not a whole number of microseconds"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">exact</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_member</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Choice</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">StrEnum</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the member of the entry's choices that ``value`` is or names."""</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">entry</span><span class="o">.</span><span class="n">choices</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
@@ -697,106 +743,105 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2"> is not one of </span><span class="si">{</span><span class="n">options</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_averages</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">AveragesParam</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_averages</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the number of averages a value states.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If it is not a whole number from 1 to the entry's maximum.</span>
+<span class="sd">        If it is not a whole number within the entry's range.</span>
 <span class="sd">    """</span>
     <span class="n">count</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">count</span> <span class="o">!=</span> <span class="nb">round</span><span class="p">(</span><span class="n">count</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">count</span> <span class="o">&lt;=</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">count</span> <span class="o">!=</span> <span class="nb">round</span><span class="p">(</span><span class="n">count</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_min</span> <span class="o">&lt;=</span> <span class="n">count</span> <span class="o">&lt;=</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> is a whole number of averages from 1 to </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> is a whole number of averages from </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">range_min</span><span class="si">}</span><span class="s2"> to "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_stated</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">StatedParam</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">StrEnum</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the stated member a value names, by option or index.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_option</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the option value a wire value states.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If it is not a whole number within the entry's range.</span>
+<span class="sd">    """</span>
+    <span class="n">number</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">number</span> <span class="o">!=</span> <span class="nb">round</span><span class="p">(</span><span class="n">number</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_min</span> <span class="o">&lt;=</span> <span class="n">number</span> <span class="o">&lt;=</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">argument</span><span class="si">}</span><span class="s2"> is a whole number from </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">range_min</span><span class="si">}</span><span class="s2"> to "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">number</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_loaded_option</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return an option's value, the one the plugin is loaded with.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If it names another value than the one the plugin is loaded with.</span>
+<span class="sd">    """</span>
+    <span class="n">number</span> <span class="o">=</span> <span class="n">_option</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">number</span> <span class="o">!=</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> asks for </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">argument</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">, and the plugin is loaded "</span>
+            <span class="sa">f</span><span class="s2">"with </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">number</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_stated</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">StrEnum</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">StrEnum</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the stated member a value names, by value or index.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the value names another member, or none.</span>
 <span class="sd">    """</span>
-    <span class="n">members</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
+    <span class="n">members</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">entry</span><span class="p">))</span>
     <span class="k">if</span> <span class="p">(</span>
         <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
         <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
         <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">members</span><span class="p">)</span>
     <span class="p">):</span>
         <span class="n">value</span> <span class="o">=</span> <span class="n">members</span><span class="p">[</span><span class="n">value</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">value</span> <span class="o">!=</span> <span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">entry</span><span class="o">.</span><span class="n">value</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="o">!=</span> <span class="n">entry</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">entry</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">entry</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_parameter</span><span class="p">(</span>
-    <span class="n">name</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Entry</span><span class="p">,</span> <span class="n">defaults</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameter</span><span class="p">:</span>
-    <span class="n">unbound</span> <span class="o">=</span> <span class="n">_unbound_parameter</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">unbound</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">unbound</span>
-    <span class="c1"># An entry that states its default may bind a name the app does not take,</span>
-    <span class="c1"># for the plugin's own hooks to read.</span>
-    <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">argument</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">defaults</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> binds </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">argument</span><span class="si">!r}</span><span class="s2">, which the app does not take"</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_parameter</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Entry</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameter</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">_is_stated</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
+            <span class="n">Kind</span><span class="o">.</span><span class="n">STRINGLIST</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">entry</span><span class="p">))</span>
         <span class="p">)</span>
-    <span class="n">default</span> <span class="o">=</span> <span class="n">defaults</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">argument</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">TimeParam</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">_time_parameter</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">FloatParam</span> <span class="o">|</span> <span class="n">IntParam</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">_numeric_parameter</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">BoolParam</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span><span class="n">Kind</span><span class="o">.</span><span class="n">BOOL</span><span class="p">,</span> <span class="n">default</span> <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">_is_config</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span><span class="n">Kind</span><span class="o">.</span><span class="n">CONFIG</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">entry</span><span class="p">),</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">OFF</span><span class="p">)</span>
+    <span class="n">default</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Float</span><span class="p">)</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">TIME_KEYS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_time_parameter</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Float</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_float_parameter</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Int</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_int_parameter</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Flag</span><span class="p">):</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">default</span> <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span>
+        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span><span class="n">Kind</span><span class="o">.</span><span class="n">BOOL</span><span class="p">,</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
     <span class="n">default</span> <span class="o">=</span> <span class="n">default</span> <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span>
     <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
         <span class="n">Kind</span><span class="o">.</span><span class="n">STRINGLIST</span><span class="p">,</span>
-        <span class="n">_member</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">default</span><span class="p">),</span>
+        <span class="n">_member</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">default</span><span class="p">),</span>
         <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span><span class="p">,</span>
         <span class="n">options</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">choices</span><span class="p">),</span>
     <span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_unbound_parameter</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="n">Entry</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the parameter of an entry that binds no argument; ``None`` for one that binds one."""</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">ConfigParam</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span><span class="n">Kind</span><span class="o">.</span><span class="n">CONFIG</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">OFF</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Description</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span><span class="n">Kind</span><span class="o">.</span><span class="n">DESCRIPTION</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">AveragesParam</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
-            <span class="n">Kind</span><span class="o">.</span><span class="n">FLOAT</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">TYPEIN</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">""</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">FrequencyDirectionParam</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span><span class="n">Kind</span><span class="o">.</span><span class="n">BOOL</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">StatedParam</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
-            <span class="n">Kind</span><span class="o">.</span><span class="n">STRINGLIST</span><span class="p">,</span>
-            <span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-            <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span><span class="p">,</span>
-            <span class="n">options</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">)),</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">OptionParam</span><span class="p">):</span>
-        <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">choices</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
-            <span class="n">Kind</span><span class="o">.</span><span class="n">INT</span><span class="p">,</span>
-            <span class="n">entry</span><span class="o">.</span><span class="n">choices</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">),</span>
-            <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span><span class="p">,</span>
-            <span class="mi">0</span><span class="p">,</span>
-            <span class="n">count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
-            <span class="mi">1</span><span class="p">,</span>
-            <span class="s2">""</span><span class="p">,</span>
-            <span class="nb">tuple</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">)),</span>
-        <span class="p">)</span>
-    <span class="k">return</span> <span class="kc">None</span>
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">_preset</span><span class="p">(</span>
-    <span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">TimeParam</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span>
+    <span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Float</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">TEPreset</span> <span class="o">|</span> <span class="n">TRPreset</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Return the preset a negative time code selects and the value it requests, in seconds or ``None``.</span>
 
@@ -812,94 +857,99 @@
     <span class="k">return</span> <span class="n">found</span><span class="p">,</span> <span class="n">preset</span><span class="p">(</span><span class="n">system</span><span class="p">)</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">preset</span><span class="p">)</span> <span class="k">else</span> <span class="n">preset</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_choice</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">OptionParam</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the choice an option's wire value, its index, names.</span>
-
-<span class="sd">    Raises</span>
-<span class="sd">    ------</span>
-<span class="sd">    ValueError</span>
-<span class="sd">        If the value is not the index of a choice.</span>
-<span class="sd">    """</span>
-    <span class="n">index</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">index</span> <span class="o">!=</span> <span class="nb">round</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">choices</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> is 0 to </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">choices</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span>
-        <span class="p">)</span>
-    <span class="k">return</span> <span class="n">entry</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">index</span><span class="p">)]</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_chosen</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">OptionParam</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the choice an option's wire value names, the one the plugin is loaded with.</span>
-
-<span class="sd">    Raises</span>
-<span class="sd">    ------</span>
-<span class="sd">    ValueError</span>
-<span class="sd">        If the value is not the index of a choice, or names another choice</span>
-<span class="sd">        than the one the plugin is loaded with.</span>
-<span class="sd">    """</span>
-    <span class="n">choice</span> <span class="o">=</span> <span class="n">_choice</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">choice</span> <span class="o">!=</span> <span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> asks for </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">choice</span><span class="si">!r}</span><span class="s2">, and the plugin is loaded "</span>
-            <span class="sa">f</span><span class="s2">"with </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span>
-        <span class="p">)</span>
-    <span class="k">return</span> <span class="n">choice</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_time_parameter</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">TimeParam</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameter</span><span class="p">:</span>
-    <span class="n">options</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">entry</span><span class="o">.</span><span class="n">presets</span><span class="p">,</span> <span class="o">*</span><span class="n">entry</span><span class="o">.</span><span class="n">options</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">entry</span><span class="o">.</span><span class="n">presets</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_time_parameter</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Float</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameter</span><span class="p">:</span>
+    <span class="n">presets</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">presets</span>
+    <span class="n">choices</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">options</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="o">*</span><span class="n">presets</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">(</span><span class="n">_console_microseconds</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span> <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">choices</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">,</span> <span class="n">TEPreset</span> <span class="o">|</span> <span class="n">TRPreset</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">presets</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> defaults to preset </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">, which it does not offer"</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> defaults to preset </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="si">!r}</span><span class="s2">, which it does not offer"</span>
             <span class="p">)</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span>
+    <span class="k">elif</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">_console_microseconds</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">shortest</span> <span class="o">=</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">preset</span> <span class="ow">in</span> <span class="n">entry</span><span class="o">.</span><span class="n">presets</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">preset</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+        <span class="n">shortest</span> <span class="o">=</span> <span class="p">[</span><span class="n">code</span> <span class="k">for</span> <span class="n">code</span><span class="p">,</span> <span class="n">preset</span> <span class="ow">in</span> <span class="n">presets</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">preset</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">shortest</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> defaults to None but offers no preset requesting it"</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> defaults to None but offers no preset requesting it"</span>
             <span class="p">)</span>
         <span class="n">value</span> <span class="o">=</span> <span class="n">shortest</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">value</span> <span class="o">=</span> <span class="n">_to_microseconds</span><span class="p">(</span><span class="n">default</span><span class="p">)</span>
-    <span class="n">mode</span> <span class="o">=</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span> <span class="k">if</span> <span class="n">options</span> <span class="k">else</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">TYPEIN</span>
+    <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_incr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">_console_microseconds</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_incr</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
         <span class="n">Kind</span><span class="o">.</span><span class="n">INT</span><span class="p">,</span>
         <span class="n">value</span><span class="p">,</span>
-        <span class="n">mode</span><span class="p">,</span>
-        <span class="n">entry</span><span class="o">.</span><span class="n">range_min</span><span class="p">,</span>
-        <span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">,</span>
-        <span class="n">entry</span><span class="o">.</span><span class="n">range_incr</span><span class="p">,</span>
+        <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span> <span class="k">if</span> <span class="n">options</span> <span class="k">else</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">TYPEIN</span><span class="p">,</span>
+        <span class="n">_console_microseconds</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_min</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">),</span>
+        <span class="n">_console_microseconds</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">),</span>
+        <span class="n">step</span><span class="p">,</span>
         <span class="s2">"us"</span><span class="p">,</span>
         <span class="n">options</span><span class="p">,</span>
     <span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_numeric_parameter</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="n">FloatParam</span> <span class="o">|</span> <span class="n">IntParam</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameter</span><span class="p">:</span>
-    <span class="n">mode</span> <span class="o">=</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span> <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">options</span> <span class="k">else</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">TYPEIN</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">FloatParam</span><span class="p">):</span>
-        <span class="n">kind</span> <span class="o">=</span> <span class="n">Kind</span><span class="o">.</span><span class="n">FLOAT</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">_to_ui</span><span class="p">(</span><span class="n">default</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span>
-            <span class="k">else</span> <span class="n">_ui_float</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
-        <span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_float_parameter</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="n">Float</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameter</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">presets</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">argument</span><span class="si">}</span><span class="s2">: presets are offered at time keys only"</span><span class="p">)</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">options</span>
+    <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">_ui_float</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">_ui_float</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">range_min</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">kind</span> <span class="o">=</span> <span class="n">Kind</span><span class="o">.</span><span class="n">INT</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="n">default</span> <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">automatic</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">_to_ui</span><span class="p">(</span><span class="n">default</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
-        <span class="n">kind</span><span class="p">,</span>
+        <span class="n">Kind</span><span class="o">.</span><span class="n">FLOAT</span><span class="p">,</span>
         <span class="n">value</span><span class="p">,</span>
-        <span class="n">mode</span><span class="p">,</span>
+        <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span> <span class="k">if</span> <span class="n">options</span> <span class="k">else</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">TYPEIN</span><span class="p">,</span>
+        <span class="n">entry</span><span class="o">.</span><span class="n">range_min</span><span class="p">,</span>
+        <span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">,</span>
+        <span class="mf">1.0</span> <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_incr</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_incr</span><span class="p">,</span>
+        <span class="n">entry</span><span class="o">.</span><span class="n">unit</span><span class="p">,</span>
+        <span class="n">options</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_int_parameter</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Int</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameter</span><span class="p">:</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">options</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">default</span> <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">automatic</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_binds</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">range_min</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="n">UIParam</span><span class="o">.</span><span class="n">NEX</span> <span class="ow">and</span> <span class="n">_binds</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
+            <span class="n">Kind</span><span class="o">.</span><span class="n">FLOAT</span><span class="p">,</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">),</span>
+            <span class="n">InputMode</span><span class="o">.</span><span class="n">TYPEIN</span><span class="p">,</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">range_min</span><span class="p">),</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">),</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">range_incr</span><span class="p">),</span>
+            <span class="n">entry</span><span class="o">.</span><span class="n">unit</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">Parameter</span><span class="p">(</span>
+        <span class="n">Kind</span><span class="o">.</span><span class="n">INT</span><span class="p">,</span>
+        <span class="n">value</span><span class="p">,</span>
+        <span class="n">InputMode</span><span class="o">.</span><span class="n">DROPDOWN</span> <span class="k">if</span> <span class="n">options</span> <span class="k">else</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">TYPEIN</span><span class="p">,</span>
         <span class="n">entry</span><span class="o">.</span><span class="n">range_min</span><span class="p">,</span>
         <span class="n">entry</span><span class="o">.</span><span class="n">range_max</span><span class="p">,</span>
         <span class="n">entry</span><span class="o">.</span><span class="n">range_incr</span><span class="p">,</span>
         <span class="n">entry</span><span class="o">.</span><span class="n">unit</span><span class="p">,</span>
-        <span class="n">entry</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
+        <span class="n">options</span><span class="p">,</span>
     <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_averages</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">key</span> <span class="o">==</span> <span class="n">UIParam</span><span class="o">.</span><span class="n">NEX</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Int</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">argument</span> <span class="ow">is</span> <span class="kc">None</span>
 
 
 <div class="viewcode-block" id="Protocol">
@@ -907,27 +957,45 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Protocol</span><span class="p">(</span><span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">]):</span>
 <span class="w">    </span><span class="sd">"""The values of a plugin's protocol, in the units of the sequence function's arguments.</span>
 
-<span class="sd">    An immutable mapping from :data:`~pulserver.protocol.ProtocolKey` to value.</span>
-<span class="sd">    A time is in seconds and a float in the unit of the argument it binds,</span>
-<span class="sd">    metres for a length; an integer is an ``int``, a checkbox a ``bool``, a</span>
-<span class="sd">    choice a member of its enum and an option its value. A time entry showing a preset holds what the</span>
-<span class="sd">    preset requests, a number of seconds or ``None`` for the sequence function's</span>
-<span class="sd">    own shortest choice, and :meth:`preset` names the preset. The prescription</span>
-<span class="sd">    entries bind no argument and keep the units of the wire: mm for the</span>
-<span class="sd">    offset, unitless for the rotation.</span>
+<span class="sd">    An immutable mapping from ``ProtocolKey`` to value. A time is in seconds, a</span>
+<span class="sd">    float in the unit of the argument it binds (metres for a length), an integer</span>
+<span class="sd">    an ``int``, a flag a ``bool``, a choice a member of its enum and an</span>
+<span class="sd">    option an ``int``.</span>
 
-<span class="sd">    The wire carries integer microseconds for a time and the entry's own unit</span>
-<span class="sd">    for a float, to six significant digits. :meth:`from_wire` and</span>
-<span class="sd">    :meth:`to_wire` are the only conversions between the two.</span>
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The wire carries integer microseconds for a time and the entry's own unit</span>
+<span class="sd">      for a float, to six significant digits. :meth:`~pulserver.design.Protocol.from_wire`</span>
+<span class="sd">      and :meth:`to_wire` are the only conversions between the two.</span>
+<span class="sd">    - A time entry showing a preset holds what the preset requests, a number of</span>
+<span class="sd">      seconds or ``None`` for the sequence function's own shortest choice;</span>
+<span class="sd">      :meth:`preset` names the preset.</span>
+<span class="sd">    - The prescription entries bind no argument and keep the units of the wire:</span>
+<span class="sd">      mm for the offset, unitless for the rotation.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.design import Protocol, Float</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam</span>
+<span class="sd">    &gt;&gt;&gt; entries = {</span>
+<span class="sd">    ...     UIParam.TE: Float("te"),</span>
+<span class="sd">    ...     UIParam.FOV: Float("fov", unit="mm", scale=1e-3),</span>
+<span class="sd">    ... }</span>
+<span class="sd">    &gt;&gt;&gt; protocol = Protocol.from_wire(entries, {UIParam.TE: 8000, UIParam.FOV: 240.0}, pp.Opts())</span>
+<span class="sd">    &gt;&gt;&gt; protocol[UIParam.TE], protocol.arguments</span>
+<span class="sd">    (0.008, {'te': 0.008, 'fov': 0.24})</span>
+<span class="sd">    &gt;&gt;&gt; protocol.to_wire()[UIParam.TE]</span>
+<span class="sd">    8000</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    entries : Mapping[ProtocolKey, Entry]</span>
+<span class="sd">    entries : Mapping[``ProtocolKey``, ``Entry``]</span>
 <span class="sd">        The declared entries the values belong to, as</span>
 <span class="sd">        :attr:`SequencePlugin.protocol` holds them.</span>
-<span class="sd">    values : Mapping[ProtocolKey, Any]</span>
+<span class="sd">    values : Mapping[``ProtocolKey``, Any]</span>
 <span class="sd">        The value of each key, in argument units.</span>
-<span class="sd">    presets : Mapping[ProtocolKey, TEPreset | TRPreset], default=None</span>
+<span class="sd">    presets : Mapping[``ProtocolKey``, TEPreset | TRPreset], default=None</span>
 <span class="sd">        The preset each time key shows, by the key its entry declares it with.</span>
 <span class="sd">    """</span>
 
@@ -965,17 +1033,23 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Protocol</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the protocol that wire values stand for.</span>
 
+<span class="sd">        Keys of a configuration value or a user entry's name hold no value and</span>
+<span class="sd">        are skipped.</span>
+
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        entries : Mapping[ProtocolKey, Entry]</span>
+<span class="sd">        entries : Mapping[``ProtocolKey``, ``Entry``]</span>
 <span class="sd">            The declared entries: :attr:`SequencePlugin.protocol`.</span>
-<span class="sd">        values : Mapping[ProtocolKey, Any]</span>
-<span class="sd">            Wire values by key: integer microseconds or a preset code for a</span>
-<span class="sd">            time, the entry's unit for a float, an option for a choice. A key</span>
-<span class="sd">            of a config or description entry, which holds no value, is left</span>
-<span class="sd">            out.</span>
+<span class="sd">        values : Mapping[``ProtocolKey``, Any]</span>
+<span class="sd">            Wire values by key: integer microseconds or preset code for a</span>
+<span class="sd">            time, the entry's unit for a float, an option for a choice.</span>
 <span class="sd">        system : pypulseqpp.Opts</span>
 <span class="sd">            The scanner limits a callable preset is a function of.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Protocol</span>
+<span class="sd">            The values in argument units.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
@@ -984,36 +1058,45 @@
 <span class="sd">            time is a preset its entry does not offer, a choice is not one</span>
 <span class="sd">            of its options, or an option names another choice than the one</span>
 <span class="sd">            the plugin is loaded with.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.design import Protocol, Float</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.protocol import UIParam</span>
+<span class="sd">        &gt;&gt;&gt; Protocol.from_wire({UIParam.TE: Float("te")}, {UIParam.TE: 8000}, pp.Opts())</span>
+<span class="sd">        Protocol({TE: 0.008})</span>
 <span class="sd">        """</span>
         <span class="n">converted</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">presets</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">TEPreset</span> <span class="o">|</span> <span class="n">TRPreset</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">entry</span> <span class="o">=</span> <span class="n">entries</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">ConfigParam</span> <span class="o">|</span> <span class="n">Description</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">UserNameKey</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_is_config</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
                 <span class="k">continue</span>
             <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PRESCRIPTION</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> is not an entry of this protocol"</span><span class="p">)</span>
                 <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">TimeParam</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">presets</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">presets</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_preset</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">system</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">TimeParam</span><span class="p">):</span>
-                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_to_seconds</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">FloatParam</span><span class="p">):</span>
-                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_to_si</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">IntParam</span><span class="p">):</span>
-                <span class="n">automatic</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="n">entry</span><span class="o">.</span><span class="n">automatic</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="n">entry</span><span class="o">.</span><span class="n">automatic</span>
-                <span class="p">)</span>
-                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">automatic</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">BoolParam</span> <span class="o">|</span> <span class="n">FrequencyDirectionParam</span><span class="p">):</span>
-                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">StatedParam</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="n">_is_stated</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
                 <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_stated</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">AveragesParam</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Float</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">presets</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">presets</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_preset</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">system</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Float</span><span class="p">)</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">TIME_KEYS</span><span class="p">:</span>
+                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_to_seconds</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Float</span><span class="p">):</span>
+                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_to_si</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">is_option</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
+                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_loaded_option</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">_is_averages</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">):</span>
                 <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_averages</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">OptionParam</span><span class="p">):</span>
-                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_chosen</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Int</span><span class="p">):</span>
+                <span class="n">automatic</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">automatic</span>
+                <span class="k">if</span> <span class="n">automatic</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="n">automatic</span><span class="p">:</span>
+                    <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Flag</span><span class="p">):</span>
+                <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">converted</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_member</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">converted</span><span class="p">,</span> <span class="n">presets</span><span class="p">)</span></div>
@@ -1022,29 +1105,42 @@
 <div class="viewcode-block" id="Protocol.to_wire">
 <a class="viewcode-back" href="../../../generated/pulserver.design.Protocol.to_wire.html#pulserver.design.Protocol.to_wire">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">to_wire</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the wire values of the protocol, the inverse of :meth:`from_wire`.</span>
+<span class="w">        </span><span class="sd">"""Return the wire values of the protocol, the inverse of :meth:`~pulserver.design.Protocol.from_wire`.</span>
 
 <span class="sd">        A time showing a preset is its preset code. A float is rounded to six</span>
 <span class="sd">        significant digits, the precision of a float32 parameter, and a time</span>
 <span class="sd">        to the nearest microsecond, ties to even.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict</span>
+<span class="sd">            Wire value by key.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.design import Protocol, Float</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.protocol import UIParam</span>
+<span class="sd">        &gt;&gt;&gt; protocol = Protocol({UIParam.TE: Float("te")}, {UIParam.TE: 0.008})</span>
+<span class="sd">        &gt;&gt;&gt; protocol.to_wire()[UIParam.TE]</span>
+<span class="sd">        8000</span>
 <span class="sd">        """</span>
         <span class="n">wire</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_presets</span><span class="p">:</span>
                 <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_presets</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">TimeParam</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Float</span><span class="p">)</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">TIME_KEYS</span><span class="p">:</span>
                 <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_to_microseconds</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">FloatParam</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Float</span><span class="p">):</span>
                 <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_to_ui</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">IntParam</span><span class="p">):</span>
-                <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">automatic</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">BoolParam</span> <span class="o">|</span> <span class="n">FrequencyDirectionParam</span><span class="p">):</span>
-                <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">AveragesParam</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="n">_is_averages</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">):</span>
                 <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">OptionParam</span><span class="p">):</span>
-                <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">choices</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Int</span><span class="p">):</span>
+                <span class="n">automatic</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">automatic</span>
+                <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">automatic</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Flag</span><span class="p">):</span>
+                <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">wire</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
         <span class="k">return</span> <span class="n">wire</span></div>
@@ -1058,7 +1154,7 @@
 <span class="sd">        """</span>
         <span class="n">arguments</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">argument</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="s2">"argument"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">argument</span> <span class="o">=</span> <span class="n">_binds</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
             <span class="k">if</span> <span class="n">argument</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">arguments</span><span class="p">[</span><span class="n">argument</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
         <span class="k">return</span> <span class="n">arguments</span>
@@ -1071,6 +1167,28 @@
 <span class="sd">        The preset is the key of the entry's ``presets`` the wire value</span>
 <span class="sd">        selected: a :class:`~pulserver.protocol.TEPreset` or</span>
 <span class="sd">        :class:`~pulserver.protocol.TRPreset` member.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        key : ``ProtocolKey``</span>
+<span class="sd">            A time entry's key.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        TEPreset or TRPreset or None</span>
+<span class="sd">            The preset the wire value selected.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.design import Float, Protocol</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.protocol import TEPreset, UIParam</span>
+<span class="sd">        &gt;&gt;&gt; entries = {UIParam.TE: Float("te", presets={TEPreset.MINIMUM: None})}</span>
+<span class="sd">        &gt;&gt;&gt; protocol = Protocol.from_wire(entries, {UIParam.TE: TEPreset.MINIMUM}, pp.Opts())</span>
+<span class="sd">        &gt;&gt;&gt; protocol.preset(UIParam.TE)</span>
+<span class="sd">        &lt;TEPreset.MINIMUM: -2&gt;</span>
+<span class="sd">        &gt;&gt;&gt; protocol.replace({UIParam.TE: 0.008}).preset(UIParam.TE) is None</span>
+<span class="sd">        True</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_presets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span></div>
 
@@ -1083,11 +1201,29 @@
 <span class="sd">        The values are in argument units, and a time given in seconds no</span>
 <span class="sd">        longer shows a preset.</span>
 
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        changes : Mapping[``ProtocolKey``, Any]</span>
+<span class="sd">            New values by key, in argument units.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Protocol</span>
+<span class="sd">            A new protocol; this one is unchanged.</span>
+
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            If a key is not in the protocol, or a choice is not one of its</span>
 <span class="sd">            options.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.design import Protocol, Float</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.protocol import UIParam</span>
+<span class="sd">        &gt;&gt;&gt; protocol = Protocol({UIParam.TE: Float("te")}, {UIParam.TE: 0.008})</span>
+<span class="sd">        &gt;&gt;&gt; protocol.replace({UIParam.TE: 0.01})[UIParam.TE]</span>
+<span class="sd">        0.01</span>
 <span class="sd">        """</span>
         <span class="n">unknown</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">changes</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_values</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
@@ -1095,16 +1231,14 @@
         <span class="n">values</span><span class="p">,</span> <span class="n">presets</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_values</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_presets</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">changes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">ChoiceParam</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Choice</span><span class="p">):</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="n">_member</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">StatedParam</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="n">_is_stated</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="n">_stated</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">AveragesParam</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="n">_is_averages</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">):</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="n">_averages</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">OptionParam</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">!=</span> <span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2"> in this plugin load"</span>
-                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">is_option</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">_loaded_option</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
             <span class="n">values</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
             <span class="n">presets</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">Protocol</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">presets</span><span class="p">)</span></div>

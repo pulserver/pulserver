@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Protocol &#8212; pulserver documentation</title>
+    <title>Protocol keys &#8212; pulserver documentation</title>
   
   
   
@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -66,8 +66,8 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Scanner sequences" href="design.html" />
-    <link rel="prev" title="API reference" href="index.html" />
+    <link rel="next" title="TEPreset" href="../generated/pulserver.protocol.TEPreset.html" />
+    <link rel="prev" title="Flag.default" href="../generated/pulserver.design.Flag.default.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -198,41 +198,43 @@
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -240,38 +242,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="writing.html">Writing plugins</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="design.html">Sequence plugins</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -480,7 +492,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Protocol</h1>
+    <h1>Protocol keys</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -493,7 +505,6 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#entries">Entries</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parameter-names">Parameter names</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prescription">Prescription</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wire-blocks">Wire blocks</a></li>
 </ul>
             </nav>
         </div>
@@ -505,8 +516,8 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="protocol">
-<h1>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="protocol-keys">
+<h1>Protocol keys<a class="headerlink" href="#protocol-keys" title="Link to this heading">#</a></h1>
 <p>The entries of a scanner protocol, and the text blocks that carry them between
 the design calls and the scanner interpreter.</p>
 <p>A protocol entry has a kind, a current value and the schema the scanner UI
@@ -525,19 +536,10 @@ interpreter side.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.Parameter.html#pulserver.protocol.Parameter" title="pulserver.protocol.Parameter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Parameter</span></code></a></p></td>
-<td><p>One protocol entry: kind, current value and UI schema.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.Kind.html#pulserver.protocol.Kind" title="pulserver.protocol.Kind"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Kind</span></code></a></p></td>
-<td><p>Type tag of an entry on the wire.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.InputMode.html#pulserver.protocol.InputMode" title="pulserver.protocol.InputMode"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InputMode</span></code></a></p></td>
-<td><p>Presentation of an entry in the scanner UI: typed in, chosen from a dropdown, or not editable.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TEPreset</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TEPreset</span></code></a></p></td>
 <td><p>Echo-time presets.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TRPreset</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TRPreset</span></code></a></p></td>
 <td><p>Repetition-time presets.</p></td>
 </tr>
 </tbody>
@@ -558,32 +560,14 @@ protocol stay members until a wire block formats them.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.ProtocolKey.html#pulserver.protocol.ProtocolKey" title="pulserver.protocol.ProtocolKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ProtocolKey</span></code></a></p></td>
-<td><p>A key of the protocol: a member of any of the key enums below.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.UIParam.html#pulserver.protocol.UIParam" title="pulserver.protocol.UIParam"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UIParam</span></code></a></p></td>
+<td><p>Collects the keys of every UI control, and returns the keys of the six explicit saturation bands, <code class="docutils literal notranslate"><span class="pre">exsat1</span></code> to <code class="docutils literal notranslate"><span class="pre">exsat6</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.UIParam.html#pulserver.protocol.UIParam" title="pulserver.protocol.UIParam"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UIParam</span></code></a></p></td>
-<td><p>Collects the keys of every UI control, and returns the keys of the user entries and of the six explicit saturation bands, <code class="docutils literal notranslate"><span class="pre">exsat1</span></code> to <code class="docutils literal notranslate"><span class="pre">exsat6</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.FloatKey.html#pulserver.protocol.FloatKey" title="pulserver.protocol.FloatKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FloatKey</span></code></a></p></td>
-<td><p>Keys declared as float.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.IntKey.html#pulserver.protocol.IntKey" title="pulserver.protocol.IntKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IntKey</span></code></a></p></td>
-<td><p>Keys declared as integer.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.BoolKey.html#pulserver.protocol.BoolKey" title="pulserver.protocol.BoolKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BoolKey</span></code></a></p></td>
-<td><p>Keys declared as boolean.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.EnumKey.html#pulserver.protocol.EnumKey" title="pulserver.protocol.EnumKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EnumKey</span></code></a></p></td>
-<td><p>Keys declared as string lists.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ConfigKey</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ConfigKey</span></code></a></p></td>
 <td><p>Keys the sequence declares to the interpreter rather than shows.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.UserKey.html#pulserver.protocol.UserKey" title="pulserver.protocol.UserKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UserKey</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.UserKey.html#pulserver.protocol.UserKey" title="pulserver.protocol.UserKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UserKey</span></code></a></p></td>
 <td><p>Keys of the float user entries, <code class="docutils literal notranslate"><span class="pre">user0_value</span></code> to <code class="docutils literal notranslate"><span class="pre">user45_value</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.UserNameKey.html#pulserver.protocol.UserNameKey" title="pulserver.protocol.UserNameKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UserNameKey</span></code></a></p></td>
-<td><p>Keys of the descriptions naming the user entries, <code class="docutils literal notranslate"><span class="pre">user0_name</span></code> to <code class="docutils literal notranslate"><span class="pre">user45_name</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.SequenceType.html#pulserver.protocol.SequenceType" title="pulserver.protocol.SequenceType"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequenceType</span></code></a></p></td>
 <td><p>Options of <code class="docutils literal notranslate"><span class="pre">sequence_type</span></code>.</p></td>
@@ -616,132 +600,9 @@ the design in the physical frame the orientation gives.</p>
 <th class="head"><p>Description</p></th>
 </tr>
 </thead>
-<tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.PRESCRIPTION.html#pulserver.protocol.PRESCRIPTION" title="pulserver.protocol.PRESCRIPTION"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PRESCRIPTION</span></code></a></p></td>
-<td><p>Keys of every prescription entry: the offset’s, then the rotation’s.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.FOV_OFFSET.html#pulserver.protocol.FOV_OFFSET" title="pulserver.protocol.FOV_OFFSET"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FOV_OFFSET</span></code></a></p></td>
-<td><p>Keys of the field-of-view offset entries, in mm along the logical readout, phase and slice axes.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.FOV_ROTATION.html#pulserver.protocol.FOV_ROTATION" title="pulserver.protocol.FOV_ROTATION"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FOV_ROTATION</span></code></a></p></td>
-<td><p>Keys of the rotation entries, row-major: element <code class="docutils literal notranslate"><span class="pre">(i,</span> <span class="pre">j)</span></code> of <code class="docutils literal notranslate"><span class="pre">R</span></code> in physical = R logical.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.prescribed_offset.html#pulserver.protocol.prescribed_offset" title="pulserver.protocol.prescribed_offset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prescribed_offset</span></code></a></p></td>
-<td><p>Field-of-view offset that protocol values carry, in metres.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.prescribed_rotation.html#pulserver.protocol.prescribed_rotation" title="pulserver.protocol.prescribed_rotation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prescribed_rotation</span></code></a></p></td>
-<td><p>Rotation from logical to physical axes that protocol values carry, made orthonormal.</p></td>
-</tr>
-</tbody>
 </table>
 </div>
-</section>
-<section id="wire-blocks">
-<h2>Wire blocks<a class="headerlink" href="#wire-blocks" title="Link to this heading">#</a></h2>
-<p>A listing carries every entry with its schema, as the <code class="docutils literal notranslate"><span class="pre">list</span></code> design call replies
-it; a value block carries values only, as the <code class="docutils literal notranslate"><span class="pre">validate</span></code> and <code class="docutils literal notranslate"><span class="pre">generate</span></code> calls
-read and reply them. These functions are the only place where keys and values
-become text and text becomes them. The parsers return the key members for the
-names they read, and a value block parsed against a listing returns each
-string list as one of the listing’s options.</p>
-<p>The RF blocks follow a reply when the call asks for them: <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code>
-after the listing and <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> after the value block of a valid
-validation, and so do the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> and <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> blocks, after them. Their readers
-ignore every other block, and the readers of the listing and the value block
-ignore these.</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Object</p></th>
-<th class="head"><p>Description</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.PROTOCOL_BEGIN.html#pulserver.protocol.PROTOCOL_BEGIN" title="pulserver.protocol.PROTOCOL_BEGIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROTOCOL_BEGIN</span></code></a></p></td>
-<td><p>First line of every protocol block.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.PROTOCOL_END.html#pulserver.protocol.PROTOCOL_END" title="pulserver.protocol.PROTOCOL_END"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROTOCOL_END</span></code></a></p></td>
-<td><p>Last line of every protocol block.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_listing.html#pulserver.protocol.format_listing" title="pulserver.protocol.format_listing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_listing</span></code></a></p></td>
-<td><p>Format a protocol with its schema.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_listing.html#pulserver.protocol.parse_listing" title="pulserver.protocol.parse_listing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_listing</span></code></a></p></td>
-<td><p>Read a protocol with its schema from a listing block.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_values.html#pulserver.protocol.format_values" title="pulserver.protocol.format_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_values</span></code></a></p></td>
-<td><p>Format a value block.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_values.html#pulserver.protocol.parse_values" title="pulserver.protocol.parse_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_values</span></code></a></p></td>
-<td><p>Read a value block against the listing it was edited from.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_prescription.html#pulserver.protocol.format_prescription" title="pulserver.protocol.format_prescription"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_prescription</span></code></a></p></td>
-<td><p>Format prescription entries as the <code class="docutils literal notranslate"><span class="pre">name:</span> <span class="pre">value</span></code> lines of a block.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_prescription.html#pulserver.protocol.parse_prescription" title="pulserver.protocol.parse_prescription"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_prescription</span></code></a></p></td>
-<td><p>Read the prescription entries out of the <code class="docutils literal notranslate"><span class="pre">name:</span> <span class="pre">value</span></code> lines of a block.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.Validation.html#pulserver.protocol.Validation" title="pulserver.protocol.Validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Validation</span></code></a></p></td>
-<td><p>Reply to <code class="docutils literal notranslate"><span class="pre">VALIDATE</span></code>: validity, scan time, information line, values, and the RF and gradient layouts and display figures of a valid evaluation.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.Display.html#pulserver.protocol.Display" title="pulserver.protocol.Display"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Display</span></code></a></p></td>
-<td><p>The figures of a design a console shows and nobody sets: echo spacing, pixel bandwidth, frame time.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_display.html#pulserver.protocol.parse_display" title="pulserver.protocol.parse_display"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_display</span></code></a></p></td>
-<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_validation.html#pulserver.protocol.format_validation" title="pulserver.protocol.format_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_validation</span></code></a></p></td>
-<td><p>Format a <code class="docutils literal notranslate"><span class="pre">VALIDATE</span></code> reply.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_validation.html#pulserver.protocol.parse_validation" title="pulserver.protocol.parse_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_validation</span></code></a></p></td>
-<td><p>Read a <code class="docutils literal notranslate"><span class="pre">VALIDATE</span></code> reply.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.RfDefinitionRecord.html#pulserver.protocol.RfDefinitionRecord" title="pulserver.protocol.RfDefinitionRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RfDefinitionRecord</span></code></a></p></td>
-<td><p>One RF definition of an <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code> block.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_rf_definitions.html#pulserver.protocol.format_rf_definitions" title="pulserver.protocol.format_rf_definitions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_rf_definitions</span></code></a></p></td>
-<td><p>Format the RF definitions of an evaluation, as the <code class="docutils literal notranslate"><span class="pre">list</span></code> design call replies them.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_rf_definitions.html#pulserver.protocol.parse_rf_definitions" title="pulserver.protocol.parse_rf_definitions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_rf_definitions</span></code></a></p></td>
-<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">list</span></code> reply.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.RfLayoutRecord.html#pulserver.protocol.RfLayoutRecord" title="pulserver.protocol.RfLayoutRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RfLayoutRecord</span></code></a></p></td>
-<td><p>The contents of an <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block, one entry per instance of one TR in play order.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_rf_layout.html#pulserver.protocol.format_rf_layout" title="pulserver.protocol.format_rf_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_rf_layout</span></code></a></p></td>
-<td><p>Format the RF layout of a validation, as the <code class="docutils literal notranslate"><span class="pre">validate</span></code> design call replies it.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_rf_layout.html#pulserver.protocol.parse_rf_layout" title="pulserver.protocol.parse_rf_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_rf_layout</span></code></a></p></td>
-<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.GradLayoutRecord.html#pulserver.protocol.GradLayoutRecord" title="pulserver.protocol.GradLayoutRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradLayoutRecord</span></code></a></p></td>
-<td><p>The contents of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block, and the corner points a scanner costs for each of its repetitions.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.GradShapeRecord.html#pulserver.protocol.GradShapeRecord" title="pulserver.protocol.GradShapeRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradShapeRecord</span></code></a></p></td>
-<td><p>One shape of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block: the corner points of one repetition at unit peak.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.GradRepetitionRecord.html#pulserver.protocol.GradRepetitionRecord" title="pulserver.protocol.GradRepetitionRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradRepetitionRecord</span></code></a></p></td>
-<td><p>One repetition of a <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block: its name, period, shape, amplitude and copies.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_grad_layout.html#pulserver.protocol.format_grad_layout" title="pulserver.protocol.format_grad_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_grad_layout</span></code></a></p></td>
-<td><p>Format the gradient layout of a validation, as the <code class="docutils literal notranslate"><span class="pre">validate</span></code> design call replies it.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_grad_layout.html#pulserver.protocol.parse_grad_layout" title="pulserver.protocol.parse_grad_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_grad_layout</span></code></a></p></td>
-<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_tr_padding.html#pulserver.protocol.format_tr_padding" title="pulserver.protocol.format_tr_padding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_tr_padding</span></code></a></p></td>
-<td><p>Format the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply: whether the plugin’s TR may be padded, and the periods a scanner may lengthen.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_tr_padding.html#pulserver.protocol.parse_tr_padding" title="pulserver.protocol.parse_tr_padding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_tr_padding</span></code></a></p></td>
-<td><p>Read the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.DesignPeriod.html#pulserver.protocol.DesignPeriod" title="pulserver.protocol.DesignPeriod"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a></p></td>
-<td><p>A period of the design that a scanner may lengthen: its name, the subsequences that play it and its length.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_design_periods.html#pulserver.protocol.parse_design_periods" title="pulserver.protocol.parse_design_periods"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_design_periods</span></code></a></p></td>
-<td><p>Read the periods of the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block of a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
-</tr>
-</tbody>
-</table>
+<div class="toctree-wrapper compound">
 </div>
 </section>
 </section>
@@ -758,20 +619,20 @@ ignore these.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="index.html"
+       href="../generated/pulserver.design.Flag.default.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">API reference</p>
+        <p class="prev-next-title">Flag.default</p>
       </div>
     </a>
     <a class="right-next"
-       href="design.html"
+       href="../generated/pulserver.protocol.TEPreset.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Scanner sequences</p>
+        <p class="prev-next-title">TEPreset</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -796,7 +657,6 @@ ignore these.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#entries">Entries</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parameter-names">Parameter names</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prescription">Prescription</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wire-blocks">Wire blocks</a></li>
 </ul>
   </nav></div>
 

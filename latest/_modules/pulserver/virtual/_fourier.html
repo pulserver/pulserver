@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -588,8 +600,6 @@
 <span class="n">_REFOCUSING</span> <span class="o">=</span> <span class="mi">2</span>
 
 
-<div class="viewcode-block" id="FourierPlayer">
-<a class="viewcode-back" href="../../../generated/pulserver.virtual.FourierPlayer.html#pulserver.virtual.FourierPlayer">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FourierPlayer</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The blocks the cache beside a sequence file plays, acquired of a phantom's tissue by the Fourier engine.</span>
 
@@ -624,7 +634,7 @@
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
 <span class="sd">        The first file of the sequence's chain, beside its cache.</span>
-<span class="sd">    tissue : Tissue</span>
+<span class="sd">    tissue : ``Tissue``</span>
 <span class="sd">        The phantom's tissue. An entry wider than a quarter of the thinnest</span>
 <span class="sd">        slab an excitation selects is played as :data:`_SLAB_SAMPLES` points</span>
 <span class="sd">        across it.</span>
@@ -698,7 +708,7 @@
         <span class="p">)</span>
         <span class="n">events</span> <span class="o">=</span> <span class="n">_events</span><span class="p">(</span><span class="n">timeline</span><span class="p">)</span>
         <span class="n">tissue</span> <span class="o">=</span> <span class="n">_across_slab</span><span class="p">(</span><span class="n">tissue</span><span class="p">,</span> <span class="n">timeline</span><span class="p">)</span>
-        <span class="n">everything</span> <span class="o">=</span> <span class="n">_Entries</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">tissue</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">everything</span> <span class="o">=</span> <span class="n">_Entries</span><span class="o">.</span><span class="n">from_tissue</span><span class="p">(</span><span class="n">tissue</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
         <span class="n">voxel</span> <span class="o">=</span> <span class="n">_voxel</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">everything</span><span class="p">,</span> <span class="n">tissue</span><span class="o">.</span><span class="n">spacing</span><span class="p">)</span>
         <span class="n">_warn_if_coarse</span><span class="p">(</span><span class="n">tissue</span><span class="p">,</span> <span class="n">timeline</span><span class="o">.</span><span class="n">readouts</span><span class="o">.</span><span class="n">reach</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))</span>
         <span class="n">spanned</span> <span class="o">=</span> <span class="n">_spanned</span><span class="p">(</span><span class="n">everything</span><span class="p">,</span> <span class="n">tissue</span><span class="o">.</span><span class="n">axes</span><span class="p">,</span> <span class="n">timeline</span><span class="o">.</span><span class="n">rotation</span><span class="p">,</span> <span class="n">voxel</span><span class="p">)</span>
@@ -719,9 +729,11 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_poses</span> <span class="o">=</span> <span class="n">_poses</span><span class="p">(</span><span class="n">timeline</span><span class="p">,</span> <span class="n">echoes</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">tissue</span><span class="o">.</span><span class="n">receive</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_receiving</span> <span class="o">=</span> <span class="n">_coil_poses</span><span class="p">(</span><span class="o">*</span><span class="n">echoes</span><span class="p">)</span>
-        <span class="n">at_rest</span> <span class="o">=</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">pulses</span><span class="p">)</span>
+        <span class="n">at_rest</span> <span class="o">=</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">from_pulses</span><span class="p">(</span><span class="n">pulses</span><span class="p">)</span>
         <span class="n">station_of_pulse</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_selectors</span><span class="p">(</span><span class="n">pulses</span><span class="p">,</span> <span class="n">at_rest</span><span class="p">)</span>
-        <span class="n">selection</span> <span class="o">=</span> <span class="n">at_rest</span> <span class="k">if</span> <span class="n">motion</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">pulses</span><span class="p">,</span> <span class="n">motion</span><span class="p">)</span>
+        <span class="n">selection</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">at_rest</span> <span class="k">if</span> <span class="n">motion</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">from_pulses</span><span class="p">(</span><span class="n">pulses</span><span class="p">,</span> <span class="n">motion</span><span class="p">)</span>
+        <span class="p">)</span>
         <span class="n">selector_of</span><span class="p">,</span> <span class="n">selectors</span> <span class="o">=</span> <span class="n">_selectors</span><span class="p">(</span><span class="n">pulses</span><span class="p">,</span> <span class="n">selection</span><span class="p">)</span>
         <span class="n">excitations</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">selector_of</span><span class="p">[</span><span class="n">pulses</span><span class="o">.</span><span class="n">use</span> <span class="o">==</span> <span class="n">_EXCITATION</span><span class="p">])</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="n">group_of</span> <span class="o">=</span> <span class="n">_grouped</span><span class="p">(</span>
@@ -760,16 +772,11 @@
 <span class="w">        </span><span class="sd">"""Blocks in the scan."""</span>
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">played</span><span class="p">[</span><span class="s2">"duration_us"</span><span class="p">]</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
 
-<div class="viewcode-block" id="FourierPlayer.boundary">
-<a class="viewcode-back" href="../../../generated/pulserver.virtual.FourierPlayer.boundary.html#pulserver.virtual.FourierPlayer.boundary">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">boundary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the first block from ``block`` on at which a span of the scan may end."""</span>
         <span class="n">at</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ends</span><span class="p">,</span> <span class="n">block</span><span class="p">))</span>
-        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ends</span><span class="p">[</span><span class="nb">min</span><span class="p">(</span><span class="n">at</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ends</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)])</span></div>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ends</span><span class="p">[</span><span class="nb">min</span><span class="p">(</span><span class="n">at</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ends</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)])</span>
 
-
-<div class="viewcode-block" id="FourierPlayer.readouts">
-<a class="viewcode-back" href="../../../generated/pulserver.virtual.FourierPlayer.readouts.html#pulserver.virtual.FourierPlayer.readouts">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">readouts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Yield each readout of the blocks from ``first`` to before ``last``: ``(coils, samples)`` complex64, demodulated."""</span>
         <span class="n">timeline</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_timeline</span>
@@ -794,8 +801,7 @@
                 <span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">readout</span> <span class="o">=</span> <span class="n">readout</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise</span><span class="p">(</span><span class="n">at</span><span class="p">,</span> <span class="n">readout</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-            <span class="k">yield</span> <span class="n">readout</span></div>
-
+            <span class="k">yield</span> <span class="n">readout</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ahead</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">stop</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the readout before which a batch from ``start`` acquires.</span>
@@ -1215,8 +1221,7 @@
         <span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">acquired</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">))</span>
         <span class="n">marks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">_SPAN_SAMPLES</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">total</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">_SPAN_SAMPLES</span><span class="p">)</span>
         <span class="n">ends</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="n">marks</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">ends</span><span class="p">[</span><span class="n">ends</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="p">],</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="p">]]))</span></div>
-
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">ends</span><span class="p">[</span><span class="n">ends</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="p">],</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="p">]]))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_transform</span><span class="p">(</span><span class="n">traj</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">image_shape</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]):</span>
@@ -1253,11 +1258,58 @@
     <span class="n">noise</span><span class="p">:</span> <span class="n">ReceiveNoise</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">physiology</span><span class="p">:</span> <span class="n">PhysiologicalField</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return every readout the cache beside a sequence file acquires of a phantom's tissue.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Return every readout the cache beside a sequence file acquires of a phantom's tissue.</span>
 
 <span class="sd">    One ``(coils, samples)`` complex64 array per readout, in play order,</span>
-<span class="sd">    demodulated, as :class:`FourierPlayer` acquires them with the same</span>
+<span class="sd">    demodulated, as ``FourierPlayer`` acquires them with the same</span>
 <span class="sd">    arguments.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    seq_path : Path | str</span>
+<span class="sd">        The first file of the sequence's chain, beside its cache.</span>
+<span class="sd">    tissue : ``Tissue``</span>
+<span class="sd">        The phantom's tissue.</span>
+<span class="sd">    cache_ext : str, default='.pseg'</span>
+<span class="sd">        The extension of the cache beside each file.</span>
+<span class="sd">    rotation : np.ndarray, default=None</span>
+<span class="sd">        ``(3, 3)`` rotation of the prescription from logical to physical axes;</span>
+<span class="sd">        the identity by default.</span>
+<span class="sd">    centre : np.ndarray, default=None</span>
+<span class="sd">        ``(3,)`` the prescription's centre along the physical axes, in m; the</span>
+<span class="sd">        isocentre by default.</span>
+<span class="sd">    device : torch.device | str, default=None</span>
+<span class="sd">        Where the engine runs.</span>
+<span class="sd">    motion : RigidMotion, default=None</span>
+<span class="sd">        How the subject moves.</span>
+<span class="sd">    girf : Girf, default=None</span>
+<span class="sd">        The gradients' impulse response.</span>
+<span class="sd">    noise : ReceiveNoise, default=None</span>
+<span class="sd">        Receive noise added to every readout.</span>
+<span class="sd">    physiology : PhysiologicalField, default=None</span>
+<span class="sd">        Frequency offset of the subject's physiology.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of np.ndarray</span>
+<span class="sd">        One ``(coils, samples)`` complex64 array per readout.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.host import DesignStore</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.virtual import Console, Ellipse, Phantom</span>
+<span class="sd">    &gt;&gt;&gt; limits = "[Limits]\nB0: 3.0\nmax_grad: 40\ngrad_unit: mT/m\nmax_slew: 150\nslew_unit: T/m/s\n[Limits End]\n"</span>
+<span class="sd">    &gt;&gt;&gt; store = tempfile.mkdtemp()</span>
+<span class="sd">    &gt;&gt;&gt; block = "[Protocol]\nnx: 16\nny: 16\n[Protocol End]\n"</span>
+<span class="sd">    &gt;&gt;&gt; made = Console(plugins=[], limits=limits, store=store).design("generate", "gre2d", block)</span>
+<span class="sd">    &gt;&gt;&gt; seq = DesignStore(store, made["scan"]).directory(made["design"]) / "sequence.seq"</span>
+<span class="sd">    &gt;&gt;&gt; head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)], coils=2)</span>
+<span class="sd">    &gt;&gt;&gt; tissue = head.tissue(8e-3, field_t=3.0)</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.virtual import simulate</span>
+<span class="sd">    &gt;&gt;&gt; readouts = simulate(seq, tissue)</span>
+<span class="sd">    &gt;&gt;&gt; len(readouts), readouts[0].shape[0], readouts[0].dtype</span>
+<span class="sd">    (48, 2, dtype('complex64'))</span>
 <span class="sd">    """</span>
     <span class="n">player</span> <span class="o">=</span> <span class="n">FourierPlayer</span><span class="p">(</span>
         <span class="n">seq_path</span><span class="p">,</span>
@@ -1448,7 +1500,7 @@
     <span class="n">diffusion</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">tissue</span><span class="p">:</span> <span class="n">Tissue</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Entries</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_tissue</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">tissue</span><span class="p">:</span> <span class="n">Tissue</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Entries</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="nf">put</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 
@@ -1919,7 +1971,7 @@
     <span class="n">tables</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
 
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">pulses</span><span class="p">,</span> <span class="n">motion</span><span class="p">:</span> <span class="n">RigidMotion</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Selection</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_pulses</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">pulses</span><span class="p">,</span> <span class="n">motion</span><span class="p">:</span> <span class="n">RigidMotion</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Selection</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return what the pulses select, in a subject that moves as ``motion`` describes at each pulse's centre.</span>
 
 <span class="sd">        A subject at ``R p + s`` sees a gradient ``g`` as ``R^T g`` and an</span>
@@ -1968,7 +2020,7 @@
 <span class="sd">    subject lies; the subject at rest by default.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">selection</span> <span class="o">=</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">pulses</span><span class="p">)</span>
+        <span class="n">selection</span> <span class="o">=</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">from_pulses</span><span class="p">(</span><span class="n">pulses</span><span class="p">)</span>
     <span class="n">keys</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span>
         <span class="p">[</span>
             <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">selection</span><span class="o">.</span><span class="n">gradients</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
@@ -2002,7 +2054,7 @@
         <span class="n">device</span><span class="o">=</span><span class="n">entries</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">selection</span> <span class="o">=</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">pulses</span><span class="p">)</span>
+        <span class="n">selection</span> <span class="o">=</span> <span class="n">_Selection</span><span class="o">.</span><span class="n">from_pulses</span><span class="p">(</span><span class="n">pulses</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">at</span><span class="p">,</span> <span class="n">pulse</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">selectors</span><span class="p">):</span>
         <span class="n">held</span><span class="p">[:,</span> <span class="n">at</span><span class="p">]</span> <span class="o">=</span> <span class="n">_profile</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">pulse</span><span class="p">,</span> <span class="n">pulses</span><span class="p">,</span> <span class="n">selection</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">held</span>
@@ -3084,7 +3136,7 @@
         <span class="p">)</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">sensitivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coarse</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the sensitivities of coils ``first`` to before ``last`` on the grid, from those on its coarse points, ``coarse`` as :meth:`coils` gives them."""</span>
+<span class="w">        </span><span class="sd">"""Return the sensitivities of coils ``first`` to before ``last`` on the grid, from those on its coarse points, ``coarse`` as ``coils`` gives them."""</span>
         <span class="n">held</span> <span class="o">=</span> <span class="n">coarse</span><span class="p">[</span><span class="n">first</span><span class="p">:</span><span class="n">last</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">held</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">held</span>

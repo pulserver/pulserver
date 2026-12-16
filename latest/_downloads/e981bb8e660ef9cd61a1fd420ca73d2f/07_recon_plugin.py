@@ -3,23 +3,17 @@
 7. Recon plugin
 ===============
 
-In lesson 6 your plugin received the k-space of a slice and did nothing with
-it. In this lesson it returns an image: first with a plain Fourier transform,
-then with a compressed-sensing reconstruction from bartorch, the BART
-toolbox in Python. Between the two only ``recon`` changes; the gadgets, the
-trigger and the sorting stay the same, as the Gadgetron Online Class swaps
-reconstruction engines behind one buffer.
+Your plugin now returns an image: first by FFT, then by bartorch's
+compressed sensing. Only ``recon`` changes between the two.
 
 **Learning objectives**
 
-- Return an image from ``recon``, and let pulserver write its header and
-  DICOM.
-- Remove the readout oversampling with a gadget pulserver ships.
-- See the aliasing of an undersampled scan, and remove it with ``pics``.
-- Put the plugin in a file the scanner can load.
+- Return an image from ``recon``; pulserver writes its header and DICOM.
+- Remove readout oversampling with a shipped gadget.
+- Remove the aliasing of an undersampled scan with ``pics``.
+- Put the plugin in a file the scanner loads.
 
-Previous: :doc:`06_reconstruction_plugin`. Next:
-:doc:`08_receive`, where the per-readout work moves out of ``recon``.
+Previous: :doc:`06_reconstruction_plugin`. Next: :doc:`08_receive`.
 """
 
 # sphinx_gallery_start_ignore
@@ -33,14 +27,11 @@ logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
 # %%
-# Two series
-# ----------
+# Fully sampled and undersampled series
+# -------------------------------------
 #
-# As in lesson 6, the virtual scanner records ``gre2d`` at 64 by 64 on a
-# four-coil phantom (the code is in the notebook). This time there are two
-# series, ``full`` and ``undersampled``: one fully sampled, and one that
-# acquires every second line (``Ry`` of 2) plus 24 calibration lines at the
-# centre of k-space, half the scan time.
+# Two ``gre2d`` series at 64 x 64 on four coils: ``full``, and
+# ``undersampled`` at ``Ry`` 2 with 24 central calibration lines.
 
 # sphinx_gallery_start_ignore
 import tempfile
@@ -51,10 +42,14 @@ from pulserver.protocol import UIParam, format_values, parse_listing
 
 system = """[Limits]
 B0: 3.0
-max_grad: 40
+max_grad: 50
 grad_unit: mT/m
-max_slew: 150
+max_slew: 200
 slew_unit: T/m/s
+rf_raster_time: 2e-6
+grad_raster_time: 4e-6
+adc_raster_time: 2e-6
+block_duration_raster: 4e-6
 [Limits End]
 """
 store = Path(tempfile.mkdtemp())
@@ -83,7 +78,7 @@ def record(ry):
         store / scan / design / "sequence.seq", phantom.tissue(2e-3)
     )
     series = store / f"series_ry{ry}.h5"
-    virtual.record(series, scan, design, readouts)
+    virtual.write_series(series, scan, design, readouts)
     return series
 
 
@@ -95,20 +90,14 @@ undersampled = record(2)
 # FFT recon
 # ---------
 #
-# The plugin of lesson 6, with two changes.
+# The plugin of lesson 6, with two changes:
 #
-# - A gadget pulserver ships, :class:`~pulserver.recon.RemoveReadoutOversampling`,
-#   halves each readout as it arrives, so k-space reaches ``recon`` at the
-#   image's 64 samples instead of 128. It crops with bartorch's
-#   :func:`bartorch.remove_readout_oversampling`.
-# - ``recon`` transforms each coil to an image with bartorch's centred inverse
-#   FFT (:func:`bartorch.ifft`), combines the coils as the root sum of squares
-#   (:func:`bartorch.rss`), and returns it in a
-#   :class:`~pulserver.recon.ReconResult`.
+# - :class:`~pulserver.recon.RemoveReadoutOversampling` crops each readout
+#   to 64 samples (``bartorch.remove_readout_oversampling``).
+# - ``recon`` applies ``bartorch.ifft``, combines coils with
+#   ``bartorch.rss``, and returns a :class:`~pulserver.recon.ReconResult`.
 #
-# You return the pixels only. pulserver writes the rest of the image: its
-# position, orientation and field of view from the sequence and the scanner,
-# its series and slice numbers, and the DICOM the console receives.
+# You return pixels only; pulserver writes geometry, numbering and DICOM.
 import bartorch
 import ismrmrd
 import numpy as np
@@ -134,7 +123,7 @@ class FFT(recon.ReconPlugin):
 
 def reconstruct(plugin, series):
     """Run a plugin on a series and return the first image it emits."""
-    outputs = plugin.run(str(series), store=str(store))
+    outputs = plugin.reconstruct_file(str(series), store=str(store))
     images = [output for output in outputs if isinstance(output, ismrmrd.Image)]
     return np.squeeze(images[0].data)
 
@@ -146,25 +135,27 @@ fft_undersampled = reconstruct(FFT(), undersampled)
 # PICS recon
 # ----------
 #
-# The undersampled series cannot be reconstructed by a Fourier transform:
-# half the lines are missing, and the image folds onto itself. ``pics``,
-# BART's parallel-imaging compressed-sensing solver, fills them in from the
-# coil sensitivities and a sparsity prior. In bartorch this takes two calls:
-# estimate the coil maps with nlinv (:func:`bartorch.apps.nlinv_maps`) from the
-# centre of k-space, then solve with a wavelet regularizer.
+# With half the lines missing, the FFT image folds. ``pics`` fills them in
+# from coil sensitivities and a sparsity prior, with the settings of the
+# shipped ``pics`` reconstruction:
 #
-# bartorch takes arrays in BART's order, coils then z, y and x, so the
-# k-space of a 2D slice gets a z axis of length one, ``[:, None]``.
+# - coil maps by ``bartorch.apps.nlinv_maps`` (``bart nlinv``) fitted to the
+#   central 48 lines, the phase poles the maps share moved into the image
+#   after Gauss-Newton step 6;
+# - a wavelet-regularized solve, weight 0.005 relative to the data scaling,
+#   30 iterations.
 #
-# Only ``recon`` changes. Subclassing ``FFT`` keeps its gadget and trigger:
+# bartorch takes coils, z, y, x, so a 2D slice gets ``[:, None]``.
+# Subclassing ``FFT`` keeps its gadget and trigger:
 from bartorch import apps, priors
 
 
 class Pics(FFT):
     def recon(self, context, branch, data):  # noqa: ARG002
         kspace = torch.from_numpy(data.data.kspace)[:, None]  # (coils, z, y, x)
-        maps = apps.nlinv_maps(kspace)
-        image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+        maps = apps.nlinv_maps(kspace, size=48, radius=24, phase_pole=6)
+        wavelet = priors.Wavelet((-1, -2), 0.005)
+        image = apps.pics(kspace, maps, regularizers=wavelet, maxiter=30)
         return recon.ReconResult(image.abs().squeeze(0).numpy())
 
 
@@ -187,21 +178,15 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The middle image shows what is left of the fold. Without the calibration
-# lines it would be a full copy of the phantom shifted by half the field of
-# view; with them, only its edges remain, as ripples and streaks across the
-# phantom. ``pics`` removes them from the same k-space.
-#
-# The same buffer serves any engine: SigPy, a network, or your own code. The
-# plugin decides only what happens inside ``recon``.
+# With calibration lines, only the fold's edges remain as ripples; ``pics``
+# removes them. Any engine can work inside ``recon``.
 #
 # Plugin file
 # -----------
 #
-# On a scanner, a recon plugin is a ``.py`` file in a folder pulserver's proxy
-# is pointed at. Next to the class, the file creates the plugin as
-# ``PLUGIN``, which is what the proxy loads; the operator picks the
-# reconstruction by the file's name, independently of the sequence.
+# A recon plugin is a ``.py`` file in the proxy's plugin folder, with a
+# module-level ``PLUGIN``. The reconstruction is chosen by file name,
+# independently of the sequence.
 #
 # .. code-block:: python
 #
@@ -222,21 +207,163 @@ plt.show()
 #
 #        def recon(self, context, branch, data):
 #            kspace = torch.from_numpy(data.data.kspace)[:, None]  # (coils, z, y, x)
-#            maps = apps.nlinv_maps(kspace)
-#            image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+#            maps = apps.nlinv_maps(kspace, size=48, radius=24, phase_pole=6)
+#            wavelet = priors.Wavelet((-1, -2), 0.005)
+#            image = apps.pics(kspace, maps, regularizers=wavelet, maxiter=30)
 #            return recon.ReconResult(image.abs().squeeze(0).numpy())
 #
 #
 #    PLUGIN = Pics()
 #
-# pulserver ships a ``pics`` plugin that does more: noise prewhitening,
-# partial Fourier and asymmetric echoes, coil maps shared across the slices of
-# an exam. It is the one you used in lesson 1.
+# The shipped ``pics`` of lesson 1 adds prewhitening, partial Fourier,
+# asymmetric echoes and exam-wide coil maps.
 #
-# Specification
-# -------------
+# :func:`~pulserver.recon.load_recon_plugin` loads a file as the proxy does
+# and returns its ``PLUGIN``:
 #
-# What this lesson built, stated the way you would ask an agent for it:
+# .. code-block:: python
+#
+#    from pulserver.recon import load_recon_plugin
+#
+#    plugin = load_recon_plugin("recon/my_pics.py")
+#
+
+# %%
+# Non-Cartesian data
+# ------------------
+#
+#
+# A buffer holds the trajectory beside the k-space: k along the logical x, y
+# and z axes, in 1/m. :meth:`~pulserver.recon.ReconBuffer.grid_trajectory`
+# returns it in the grid units ``bartorch.linop.NUFFT`` takes, coils as a batch
+# axis:
+#
+# .. code-block:: python
+#
+#    import torch
+#
+#    from bartorch.linop import NUFFT
+#
+#    buffer = data.data
+#    nufft = NUFFT(
+#        torch.from_numpy(buffer.grid_trajectory()),
+#        image_shape=(buffer.coils, *buffer.image_shape),
+#    )
+#    coil_images = nufft.adjoint(torch.from_numpy(buffer.kspace))
+#
+#
+# Partitions of a stack of spokes or spirals are placed by
+# ``kspace_encode_step_2`` and carry no kz. Partition ``p`` of ``n`` is kz encode
+# ``p - n // 2``. With that kz the stack is one 3D encoding that
+# ``bartorch.linop.NoncartesianSense`` solves at once when the partitions share
+# the in-plane trajectory, as ``pics_noncart`` does.
+#
+
+# %%
+# DICOM output
+# ------------
+#
+#
+# ``dicom=True`` stores pixels as 16-bit integers under one rescale per series,
+# set with ``RescaleSlope`` and ``RescaleIntercept`` (:ref:`dicom-pixel-values`):
+#
+# .. code-block:: python
+#
+#    return recon.ReconResult(
+#        image,
+#        dicom=True,
+#        attributes={"RescaleSlope": 1e-4, "RescaleIntercept": 0.0},
+#    )
+#
+#
+# A plot reaches the scanner as an RGB secondary capture, a ``(y, x, 3)`` array
+# of 0 to 255, drawn from a matplotlib figure by ``figure_rgb``:
+#
+# .. code-block:: python
+#
+#    return recon.ReconResult(
+#        recon.figure_rgb(figure),
+#        image_type="rgb",
+#        series_index=10,
+#        dicom=True,
+#        attributes={"SeriesDescription": "T1 fit"},
+#    )
+#
+#
+
+# %%
+# Recon parameters
+# ----------------
+#
+#
+# A sequence passes values to its reconstruction with
+# :func:`pulserver.design.set_recon_parameters`. The proxy copies each into the MRD
+# header as a user parameter string of the same name:
+#
+# .. code-block:: python
+#
+#    from pulserver import mrd
+#
+#    anatomy = int(float(mrd.user_parameter(context.header, "QsmAnatomy", 0)))
+#
+#
+# The shipped reconstructions read ``QsmAnatomy`` (``qsm``), ``KSpaceFilter``,
+# ``GradientUnwarp``, ``IntensityCorrection`` and ``IntensityCorrectionLevels``
+# (:ref:`shipped-reconstructions`).
+#
+
+# %%
+# Diffusion tables in the reconstruction
+# --------------------------------------
+#
+#
+# :func:`pulserver.mrd.diffusion_table` returns the design's table from the
+# header: per volume, the b-value in s/mm² and the unit direction along the
+# logical readout, phase and slice axes (zero at b = 0). Row ``i`` is
+# ``repetition`` ``i``:
+#
+# .. code-block:: python
+#
+#    from pulserver import mrd
+#
+#    b, g = mrd.diffusion_table(context.header)
+#
+#
+# DICOM results state ``DiffusionBValue``, ``DiffusionGradientOrientation`` (in
+# the patient frame) and ``DiffusionDirectionality``, which dcm2niix turns into
+# ``.bval`` and ``.bvec`` and MRtrix reads directly.
+#
+# ``epi_2d`` and ``epi_3d`` also send, per slice, a trace-weighted image of each
+# shell above b = 0, the geometric mean of its directions (series
+# ``TRACE_SERIES``), and the ADC map of a log-linear fit (series ``ADC_SERIES``, in
+# ``ADC_UNIT`` mm²/s).
+
+# %%
+# Corrections
+# -----------
+#
+# The shipped reconstructions correct each image in three steps: a Fermi filter
+# of its k-space, gradient nonlinearity unwarping and receive-field intensity
+# correction. :class:`~pulserver.recon.Corrections` applies them to the images
+# of one stream; the header's recon parameters, or its arguments, turn a step
+# off, and ``applied()`` lists the history entries of the steps made:
+#
+# .. code-block:: pycon
+#
+#    >>> import numpy as np
+#    >>> from types import SimpleNamespace as NS
+#    >>> import pulserver.recon as recon
+#    >>> corrections = recon.Corrections(
+#    ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False
+#    ... )
+#    >>> corrections.filtered(np.ones((16, 16), dtype=np.complex64)).shape
+#    (16, 16)
+#    >>> corrections.applied()
+#    ['FERMI']
+
+# %%
+# Task statement
+# --------------
 #
 # .. code-block:: text
 #

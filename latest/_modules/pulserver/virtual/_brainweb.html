@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -197,41 +197,43 @@
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/design-calls.html">Design call implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/layout.html">Design store and interfaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/site-packages.html">Site packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -239,38 +241,48 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Scanner representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Online recon with receive()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Bandwidth and minimum TE of a 2D GRE</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Virtual segments of the shipped sequences</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">FOV offset in the IR cache and in the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -540,22 +552,13 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">BrainWeb</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""BrainWeb's normal brain, received by one coil or several.</span>
 
-<span class="sd">    The fuzzy tissue model of BrainWeb's normal brain (Collins et al., IEEE</span>
-<span class="sd">    Trans Med Imaging 17:463, 1998) gives each 1 mm voxel the fraction of it</span>
-<span class="sd">    each tissue class fills. brainweb-dl downloads it on first use into its</span>
-<span class="sd">    cache. The brain is oriented as a subject</span>
-<span class="sd">    lying head first and supine, with the origin of its MNI coordinates, the</span>
-<span class="sd">    anterior commissure, at the isocentre: the physical x axis points to the</span>
-<span class="sd">    subject's left, y posterior and z superior. Each tissue class relaxes with</span>
-<span class="sd">    the T1, T2 and T2' :meth:`relaxation` gives it at the field it is scanned</span>
-<span class="sd">    at, from in vivo measurements across fields where they exist and from the</span>
-<span class="sd">    parameters BrainWeb's simulator gives it at 1.5 T (Kwan et al., IEEE Trans</span>
-<span class="sd">    Med Imaging 18:1085, 1999) elsewhere, and has the proton density the</span>
-<span class="sd">    simulator gives it. Fat precesses at pypulseqpp's fat shift, or at each</span>
-<span class="sd">    peak of ``fat_peaks``, and every</span>
-<span class="sd">    voxel at the field :attr:`field_ppm` its head adds. The coils are those of</span>
-<span class="sd">    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also</span>
-<span class="sd">    while a :class:`~pulserver.virtual.RigidMotion` moves the head.</span>
+<span class="sd">    The fuzzy tissue model of BrainWeb's normal brain gives each 1 mm voxel the</span>
+<span class="sd">    fraction each tissue class fills. The brain lies head first and supine,</span>
+<span class="sd">    with the origin of its MNI coordinates, the anterior commissure, at the</span>
+<span class="sd">    isocentre: the physical x axis points to the subject's left, y posterior</span>
+<span class="sd">    and z superior. The coils are those of</span>
+<span class="sd">    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also while a</span>
+<span class="sd">    :class:`~pulserver.virtual.RigidMotion` moves the head.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -577,11 +580,38 @@
 <span class="sd">        Isotropic diffusion coefficient, in m²/s, by tissue class, as</span>
 <span class="sd">        :attr:`DIFFUSION` gives them; a class without one does not diffuse.</span>
 <span class="sd">    fat_peaks : Sequence[tuple[float, float]], default=None</span>
-<span class="sd">        Fat's spectrum, ``(shift_ppm, fraction)`` per peak, the shift</span>
-<span class="sd">        relative to water: each fat entry is split into one entry per peak</span>
-<span class="sd">        holding that fraction of its density (the fractions scaled to sum to</span>
-<span class="sd">        one), as :attr:`FAT_PEAKS` gives them;</span>
-<span class="sd">        a single peak at pypulseqpp's fat shift without one.</span>
+<span class="sd">        Fat's spectrum, ``(shift_ppm, fraction)`` per peak, the shift relative</span>
+<span class="sd">        to water, as :attr:`FAT_PEAKS`; None: one peak at pypulseqpp's fat shift.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``t2_prime`` or ``diffusion`` names a class BrainWeb lacks, or</span>
+<span class="sd">        ``fat_peaks`` has no positive fraction.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The tissue model is Collins et al., IEEE Trans Med Imaging 17:463, 1998;</span>
+<span class="sd">      brainweb-dl downloads it on first use into its cache.</span>
+<span class="sd">    - Each tissue class relaxes with the T1, T2 and T2' :meth:`relaxation` gives it</span>
+<span class="sd">      at the field it is scanned at, from in vivo measurements across fields where</span>
+<span class="sd">      they exist and from the parameters BrainWeb's simulator gives it at 1.5 T</span>
+<span class="sd">      (Kwan et al., IEEE Trans Med Imaging 18:1085, 1999) elsewhere, and has the</span>
+<span class="sd">      proton density the simulator gives it.</span>
+<span class="sd">    - Fat precesses at pypulseqpp's fat shift, or at each peak of ``fat_peaks``,</span>
+<span class="sd">      and every voxel at the field :attr:`field_ppm` its head adds. With</span>
+<span class="sd">      ``fat_peaks``, each fat entry is split into one entry per peak holding that</span>
+<span class="sd">      fraction of its density, the fractions scaled to sum to one.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    The model is downloaded on first use of :attr:`fractions`, not on</span>
+<span class="sd">    construction:</span>
+
+<span class="sd">    &gt;&gt;&gt; from pulserver.virtual import BrainWeb</span>
+<span class="sd">    &gt;&gt;&gt; brain = BrainWeb(coils=2)</span>
+<span class="sd">    &gt;&gt;&gt; brain.coils, brain.susceptibility</span>
+<span class="sd">    (2, True)</span>
 <span class="sd">    """</span>
 
     <span class="c1">#: The six-peak spectrum of fat, ``(shift_ppm, fraction)`` relative to</span>
@@ -687,27 +717,48 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">relaxation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">field_t</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""Return the T1, T2 and T2', in s, of each tissue class at ``field_t`` T.</span>
 
-<span class="sd">        T1 of white, grey, glial matter and connective tissue is Rooney et al.'s</span>
-<span class="sd">        fit (:data:`T1_FITS`); of CSF and skin, :data:`CSF_T1` at every field;</span>
-<span class="sd">        of muscle and fat, BrainWeb's at 1.5 T times ``(field_t / 1.5)**b``</span>
-<span class="sd">        (:data:`T1_EXPONENTS`). T2 of the brain's tissue classes is Cox and</span>
-<span class="sd">        Gowland's, interpolated linearly in field between the fields they</span>
-<span class="sd">        measured at and held at the nearer end outside them</span>
-<span class="sd">        (:data:`T2_MEASURED`); of CSF, Daoust et al.'s, interpolated alike</span>
-<span class="sd">        (:data:`CSF_T2_MEASURED`); of the other classes, BrainWeb's. T2' of the</span>
-<span class="sd">        brain's tissue classes is the one their T2 and Peters et al.'s T2*</span>
-<span class="sd">        leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is</span>
-<span class="sd">        (:data:`T2_STAR_MEASURED`); CSF has no mesoscopic inhomogeneity, so</span>
-<span class="sd">        its T2' is infinite; of the other classes, the one BrainWeb's T2 and</span>
-<span class="sd">        T2* leave at 1.5 T times ``1.5 / field_t``, as the static dephasing</span>
-<span class="sd">        regime makes R2' proportional to the field (Yablonskiy and Haacke,</span>
-<span class="sd">        Magn Reson Med 32:749, 1994). :attr:`t2_prime` overrides any class;</span>
-<span class="sd">        T2' is infinite for a class without T2 or T2*.</span>
+<span class="sd">        In vivo measurements across field strength are used where they exist,</span>
+<span class="sd">        BrainWeb's values at 1.5 T elsewhere. ``t2_prime`` overrides any class; T2' is</span>
+<span class="sd">        infinite for a class without T2 or T2*.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        field_t : float</span>
+<span class="sd">            Field, in T.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict[str, tuple[float, ...]]</span>
+<span class="sd">            ``(T1, T2, T2')`` in s, by tissue class.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            If ``field_t`` is not above zero.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        - T1 of white, grey, glial matter and connective tissue is Rooney et al.'s fit</span>
+<span class="sd">          (``T1_FITS``); of CSF and skin, ``CSF_T1`` at every field; of muscle and fat,</span>
+<span class="sd">          BrainWeb's at 1.5 T times ``(field_t / 1.5)**b`` (``T1_EXPONENTS``).</span>
+<span class="sd">        - T2 of the brain's tissue classes is Cox and Gowland's, interpolated linearly</span>
+<span class="sd">          in field between the fields they measured at and held at the nearer end</span>
+<span class="sd">          outside them (``T2_MEASURED``); of CSF, Daoust et al.'s, interpolated alike</span>
+<span class="sd">          (``CSF_T2_MEASURED``); of the other classes, BrainWeb's.</span>
+<span class="sd">        - T2' of the brain's tissue classes is the one their T2 and Peters et al.'s T2*</span>
+<span class="sd">          leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is</span>
+<span class="sd">          (``T2_STAR_MEASURED``); CSF has no mesoscopic inhomogeneity, so its T2' is</span>
+<span class="sd">          infinite; of the other classes, the one BrainWeb's T2 and T2* leave at 1.5 T</span>
+<span class="sd">          times ``1.5 / field_t``, as the static dephasing regime makes R2'</span>
+<span class="sd">          proportional to the field (Yablonskiy and Haacke, Magn Reson Med 32:749,</span>
+<span class="sd">          1994).</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import BrainWeb</span>
+<span class="sd">        &gt;&gt;&gt; t1, t2, _ = BrainWeb().relaxation(3.0)["white matter"]</span>
+<span class="sd">        &gt;&gt;&gt; round(t1, 2), round(t2, 3)</span>
+<span class="sd">        (0.89, 0.071)</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">field_t</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tissues relax at a field above zero, not </span><span class="si">{</span><span class="n">field_t</span><span class="si">}</span><span class="s2"> T"</span><span class="p">)</span>
@@ -748,6 +799,29 @@
 
 <span class="sd">        The density is each tissue's times the fraction of the nearest voxel it</span>
 <span class="sd">        fills, averaged in 1 mm steps across the slab; zero outside the model.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        points : np.ndarray</span>
+<span class="sd">            ``(n, 3)`` physical points, in m.</span>
+<span class="sd">        normal : np.ndarray</span>
+<span class="sd">            ``(3,)`` slab normal.</span>
+<span class="sd">        thickness : float</span>
+<span class="sd">            Slab thickness, in m.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        np.ndarray</span>
+<span class="sd">            ``(n,)`` density.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        The model is downloaded on first use:</span>
+
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import BrainWeb</span>
+<span class="sd">        &gt;&gt;&gt; points = np.zeros((1, 3))</span>
+<span class="sd">        &gt;&gt;&gt; BrainWeb().proton_density(points, normal=np.array([0.0, 0.0, 1.0]), thickness=5e-3)  # doctest: +SKIP</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">_slab_density</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">fractions</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">normal</span><span class="p">,</span> <span class="n">thickness</span>
@@ -781,6 +855,32 @@
 <span class="sd">            If ``spacing`` is neither a whole number nor a whole fraction of a</span>
 <span class="sd">            millimetre, ``field_t`` is not given, or the brain has coils of</span>
 <span class="sd">            its own and ``coil`` is given.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        spacing : float, default=1e-3</span>
+<span class="sd">            Cube width, in m.</span>
+<span class="sd">        field_t : float, default=None</span>
+<span class="sd">            Field, in T; required.</span>
+<span class="sd">        off_resonance_hz : float, default=0.0</span>
+<span class="sd">            Frequency offset added to every entry, in Hz.</span>
+<span class="sd">        region : Callable[[np.ndarray, np.ndarray], np.ndarray], default=None</span>
+<span class="sd">            ``region(positions, frequency_hz)`` returning an ``(n,)`` boolean</span>
+<span class="sd">            mask of the entries to keep.</span>
+<span class="sd">        coil : Coil, default=None</span>
+<span class="sd">            RF coil the tissue is transmitted and received by.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ``Tissue``</span>
+<span class="sd">            One entry per tissue of each cube holding any.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        The model is downloaded on first use:</span>
+
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import BrainWeb</span>
+<span class="sd">        &gt;&gt;&gt; tissue = BrainWeb().tissue(4e-3, field_t=3.0)  # doctest: +SKIP</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">._tissue</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tissue</span><span class="p">,</span> <span class="n">transmitted</span>
 
@@ -818,7 +918,7 @@
         <span class="n">region</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Return the centres, proton densities, T1, T2, frequencies, T2' and diffusion coefficients of the tissues of the cubes ``spacing`` wide."""</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseqpp.sequences.preparation.fatsat</span><span class="w"> </span><span class="kn">import</span> <span class="n">FAT_SHIFT_PPM</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseqpp.sequences</span><span class="w"> </span><span class="kn">import</span> <span class="n">FAT_SHIFT_PPM</span>
 
         <span class="k">if</span> <span class="n">field_t</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>

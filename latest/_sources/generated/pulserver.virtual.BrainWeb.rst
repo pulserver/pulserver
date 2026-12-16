@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.virtual.BrainWeb
+   :add-heading: Gallery examples using ``BrainWeb``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -17,6 +26,8 @@
    ~BrainWeb.proton_density
    ~BrainWeb.relaxation
    ~BrainWeb.tissue
+
+
 
 
 

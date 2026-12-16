@@ -1,10 +1,6 @@
 # Examples
 
-Executed when the documentation is built: every figure and number comes from
-the code on the page.
-
-The concepts these pages rely on are in {doc}`/explanations/index`, and the
-interfaces they call are documented in {doc}`/api/index`.
+Every figure and number is computed by the code on its page.
 
 ## Course
 
@@ -27,9 +23,8 @@ Standalone examples beyond the Course; each names the lessons it assumes.
 
 | Tour | Contents |
 | --- | --- |
-| {doc}`/generated/gallery/02-tours/01_protocol_resolution` | Bandwidth quantization and minimum echo time |
-| {doc}`/generated/gallery/02-tours/02_segmentation` | Repetition, virtual segments and subsequences; segment count against scan length |
-| {doc}`/generated/gallery/02-tours/03_fov_offset_enrichment` | Field-of-view offset in the IR cache and its phase in MRD enrichment |
+| {doc}`/generated/gallery/02-tours/01_evaluation_tools` | The evaluation tools on a 3D gradient echo, checked against the design of the whole scan |
+| {doc}`/generated/gallery/02-tours/02_waveform_memory` | A 2D spiral scan converted for a waveform memory and sequencer: resident and streamed waves, loading in time, slots read by the playout, sequencer gaps |
 
 ```{toctree}
 :hidden:

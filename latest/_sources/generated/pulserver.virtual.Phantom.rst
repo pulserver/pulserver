@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.virtual.Phantom
+   :add-heading: Gallery examples using ``Phantom``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -17,6 +26,8 @@
    ~Phantom.kspace
    ~Phantom.proton_density
    ~Phantom.tissue
+
+
 
 
 

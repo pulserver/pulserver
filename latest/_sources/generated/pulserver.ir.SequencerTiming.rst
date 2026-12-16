@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.ir.SequencerTiming
+   :add-heading: Gallery examples using ``SequencerTiming``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -15,6 +24,8 @@
    :nosignatures:
 
    ~SequencerTiming.as_values
+
+
 
 
 

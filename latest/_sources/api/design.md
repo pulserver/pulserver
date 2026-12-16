@@ -1,4 +1,4 @@
-# Scanner sequences
+# Sequence plugins
 
 A sequence function bound to the entries of the scanner protocol.
 
@@ -7,9 +7,9 @@ A sequence function bound to the entries of the scanner protocol.
 ```
 
 A plugin file in the design calls' plugin directory defines one
-{class}`SequencePlugin` subclass. Its `app` is a function returning sequences,
-and its `protocol` maps each key of the interpreter's parameter table, a
-{data}`~pulserver.protocol.ProtocolKey`, to an entry naming the argument of the
+{class}`SequencePlugin` subclass. Its `generate()` calls a function returning
+sequences, and its `protocol` maps each key of the interpreter's parameter table, a
+`ProtocolKey`, to an entry naming the argument of the
 sequence function it sets. Its methods evaluate a request into the protocol the design plays
 and write the design. Conversion between the UI's units and the sequence function's SI
 arguments, and the rounding of resolved values to the precision of a float32
@@ -22,22 +22,17 @@ control variable, are described in {doc}`../explanations/protocol`.
 | {obj}`~pulserver.design.SequencePlugin` | A sequence function bound to the scanner protocol. |
 | {obj}`~pulserver.design.Evaluation` | The outcome of evaluating a valid protocol: the protocol the design achieves, its scan time, a note and optionally its RF layout. |
 | {obj}`~pulserver.design.Protocol` | The values of a protocol in the units of the sequence function's arguments, convertible from and to the wire values. |
-| {obj}`~pulserver.design.load_plugin` | Import a plugin file and instantiate the sequence plugin it defines. |
+| {obj}`~pulserver.design.load_sequence_plugin` | Import a plugin file and instantiate the sequence plugin it defines. |
 | {obj}`~pulserver.design.load_exam` | Open the cache of the current exam, given to a design hook as `exam`. |
-| {obj}`~pulserver.design.design_period` | The length a scanner asked back for a named period of the design, `None` where it asked none. |
+| {obj}`~pulserver.design.DesignPeriod` | A period of the design that a scanner may lengthen, stated in an evaluation's `periods`. |
+| {obj}`~pulserver.design.design_period` | The period a scanner asked back for a named design period; `None` where it asked none. |
 
 ## Options
 
-A plugin's options are module constants that shape its sequence function and
-the protocol it declares. Each is a user entry holding the index of its value
-among its choices, and a design call loads the plugin at the options its
-request states ({ref}`plugin-options`).
-
-| Object | Description |
-| --- | --- |
-| {obj}`~pulserver.design.option` | Declare an option at a user entry; the value the plugin is loaded with. |
-| {obj}`~pulserver.design.OptionParam` | The entry an option is listed as: the index of its value among its choices. |
-| {obj}`~pulserver.design.OptionError` | An option a plugin is loaded with that it does not declare or take, or a declaration the console cannot list. |
+An option is a user entry declared with `reload=True`: a design call loads the
+plugin at the options its request states, and
+{meth}`~pulserver.design.SequencePlugin.protocol_entries` returns the entries
+the plugin lists with them ({ref}`plugin-options`).
 
 ## Recon parameters
 
@@ -46,8 +41,7 @@ the MRD header.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.design.recon_parameters` | State values as definitions listed in `ReconParameters`, each reaching the header as a user parameter string. |
-| {obj}`~pulserver.design.RECON_PARAMETERS` | Name of the definition listing them. |
+| {obj}`~pulserver.design.set_recon_parameters` | State values as definitions listed in `ReconParameters`, each reaching the header as a user parameter string. |
 
 ## RF layout
 
@@ -70,19 +64,21 @@ and the period, the TR or the design's own
 | --- | --- |
 | {obj}`~pulserver.design.GradLayout` | The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs. |
 | {obj}`~pulserver.design.GradRepetition` | A subsequence's heaviest repetition and the period it repeats at. |
-| {obj}`~pulserver.design.GradShape` | The gradients of one repetition, as corner points along the logical axes. |
 
 ## UI entries
 
+Each entry is named by the value it binds. On the console a number is a
+type-in field and up to five offered values. A user entry (`UserKey`) is a
+`Float` or `Int` with a `description`, which the console shows as its name. At
+`TE`, `TE2`, `TR`, `Trecovery` and `prep_time` the wire carries integer
+microseconds and the argument is in seconds. A `StrEnum` member in place of an
+entry is a setting the sequence fixes, such as
+`UIParam.IMAGING_MODE: ImagingMode.THREE_D`; an `int` is a value the interpreter
+reads once and never shows, such as `ConfigKey.ENABLE_SAR_BURST_MODE: 1`.
+
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.design.TimeParam` | Time entry in integer microseconds, bound to an argument in seconds, with presets. |
-| {obj}`~pulserver.design.FloatParam` | Float entry, bound to an argument scaled from the UI unit. |
-| {obj}`~pulserver.design.IntParam` | Integer entry. |
-| {obj}`~pulserver.design.BoolParam` | Checkbox. |
-| {obj}`~pulserver.design.ChoiceParam` | Choice among the members of a `StrEnum`; the argument receives the member. |
-| {obj}`~pulserver.design.AveragesParam` | Number of signal averages, NEX, which every plugin lists unless it declares its own: the main sequence is played that many times in its block table. |
-| {obj}`~pulserver.design.FrequencyDirectionParam` | The console's phase/frequency swap, `swap_phase_freq`, which every plugin lists unless it declares its own; it reaches the design as the prescription rotation. |
-| {obj}`~pulserver.design.StatedParam` | Choice the sequence states, bound to no argument, such as a 3D sequence's `imaging_mode`; any other value is refused. |
-| {obj}`~pulserver.design.ConfigParam` | Value declared to the interpreter; not shown or edited. |
-| {obj}`~pulserver.design.Description` | Read-only text row. |
+| {obj}`~pulserver.design.Float` | Number, scaled from the console unit; at a time key, also presets such as the minimum TE. |
+| {obj}`~pulserver.design.Int` | Integer; at `NEX` with no argument, the number of signal averages; with `reload`, a plugin option. |
+| {obj}`~pulserver.design.Choice` | Console setting among the members of a `StrEnum`, such as the excitation; the argument receives the member. |
+| {obj}`~pulserver.design.Flag` | On/off setting; the argument receives a `bool`. |

@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.design.GradLayout
+   :add-heading: Gallery examples using ``GradLayout``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -14,7 +23,10 @@
    :toctree:
    :nosignatures:
 
-   ~GradLayout.of
+   ~GradLayout.from_repetitions
+   ~GradLayout.from_sequence
+
+
 
 
 

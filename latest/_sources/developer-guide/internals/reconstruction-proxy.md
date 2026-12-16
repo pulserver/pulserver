@@ -1,9 +1,10 @@
-# Reconstruction proxy
+# Reconstruction proxy implementation
 
 Reconstruction units, their buffers and images, and the scheduling and
 enrichment of each series by the proxy
 ({doc}`../../explanations/reconstruction`).
 
+(reconstruction-units)=
 ## Reconstruction units
 
 A reconstruction takes the readouts of one image, or of several images
@@ -92,6 +93,60 @@ A `(z, y, x)` result becomes one image per partition. Each image states the
 smallest and largest finite value of the result, of its magnitude where it is
 complex, in the meta attributes `ArrayMinimum` and `ArrayMaximum`.
 
+(dicom-pixel-values)=
+### DICOM pixel values
+
+A DICOM dataset stores integer pixels, made when a result with `dicom=True` is
+converted from the image the plugin returned. The dataset's rescale maps them
+to the values of the image, `value = stored × RescaleSlope + RescaleIntercept`,
+with one mapping per DICOM series, a series being the images that share
+`image_series_index`.
+
+- An integer image is stored as it is. Its dataset carries a rescale only when
+  the attributes of the result state one.
+- The first floating-point image of a series fixes the mapping of the series.
+  The intercept is 0, so that zero is stored as zero, and the slope stores the
+  peak magnitude of the image at half the stored range, which leaves headroom
+  for later images of the series up to twice as large. The stored type is
+  16-bit, signed when that image has a negative value and unsigned otherwise.
+  An image that states `ArrayMinimum` and `ArrayMaximum` is mapped as the array
+  of images it belongs to, so the mapping of a series that begins with a volume
+  does not depend on which partition arrives first. A complex image is stored
+  as its magnitude. An image with no nonzero finite value fixes no mapping.
+- Every later image of the series is stored under the mapping of the series, so
+  the ratios between the values of its images are the ratios between their
+  stored integers.
+- A mapping stated in the attributes of a result, `RescaleSlope` or
+  `RescaleIntercept`, is the mapping of that image:
+  `stored = round((value - intercept) / slope)`, a slope left out being 1 and an
+  intercept left out 0. The slope is nonzero and both are finite. When the
+  image is the first floating-point image of its series, the stated mapping is
+  also that of the series, and later images that state none are stored under
+  it:
+
+  ```python
+  return recon.ReconResult(
+      image,
+      dicom=True,
+      attributes={"RescaleSlope": 1e-4, "RescaleIntercept": 0.0},
+  )
+  ```
+
+- A value outside the range of the stored type is clipped to the nearest end of
+  the range, never wrapped, and NaN is stored as 0. The clipped pixels are
+  counted for each series, and the first clipping of a series is logged with its
+  count. An image whose peak exceeds twice the peak its series was mapped from
+  is clipped under the mapping of the series, unless the plugin states a
+  mapping.
+
+`RescaleType` is `US`, unspecified: the units are those of the reconstruction.
+
+### DICOM orientation
+
+A DICOM image is written in the radiological display orientation of the plane it lies closest to: an axial image with the patient's right on the left and anterior at the top, a coronal one with the right on the left and superior at the top, a sagittal one with anterior on the left and superior at the top. Its pixels are flipped and transposed to that orientation, never resampled; the MRD image keeps the orientation the reconstruction returned.
+
+Each `series_index` is a DICOM series of its own. The first to arrive takes the series identity the header states; each later one a series UID derived from it and, on a GE system, the series number `100 × measurementID + k` for the `k`-th after the first. A result of `image_type="rgb"` is stored as a DICOM secondary capture.
+
 (reconstruction-placement)=
 ## Placement
 
@@ -127,7 +182,7 @@ its views, and the k-space location of each sample is the trajectory the buffer
 holds.
 
 Two gadgets bring a Cartesian readout to the form the buffer places.
-{class}`~pulserver.recon.AsymmetricEcho` zero-fills a partial echo to the full
+{class}`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial echo to the full
 echo that is symmetric about its `center_sample` and declares the zeros as
 discarded. {class}`~pulserver.recon.RemoveReadoutOversampling` crops a full
 echo to the readout field of view of the reconstruction, the ratio of the
@@ -159,7 +214,7 @@ The context names three maps shared by the series of an exam, which a hook
 reaches as attributes: `b0_map` is off-resonance in Hz, `b1_map` the
 transmit field as a fraction of what was asked for, and `coil_sensitivities`
 the receive sensitivity of each coil, a
-{class}`~pulserver.recon.CoilSensitivities`. A calibration hook assigns what it
+`CoilSensitivities`. A calibration hook assigns what it
 measured and a later hook reads it, with `None` meaning no series of the exam
 has measured it yet.
 
@@ -175,7 +230,7 @@ A map is stored as measured, in the frame and on the grid of its series. A map
 stored as an {class}`~pulserver.recon.ExamImage` carries that geometry, and a
 series acquired at another position, orientation, field of view or matrix
 reads it resliced onto its own grid with
-{meth}`ExamImage.on <pulserver.recon.ExamImage.on>`; a design plugin reads it
+{meth}`ExamImage.resample_to_unit <pulserver.recon.ExamImage.resample_to_unit>`; a design plugin reads it
 on a prescription with {meth}`ExamImage.resample
 <pulserver.recon.ExamImage.resample>`. Coil sensitivities of the exam are
 resliced the same way by {func}`~pulserver.recon.coil_maps`, as
@@ -184,7 +239,7 @@ resliced the same way by {func}`~pulserver.recon.coil_maps`, as
 No other attribute name is accepted, so a misspelt name raises instead of
 storing a map under a key no series reads. An artifact a
 plugin carries for itself goes in `context.exam` under a key of its own, as
-{obj}`~pulserver.recon.NOISE_COVARIANCE` does for the whitening of a noise
+`NOISE_COVARIANCE` does for the whitening of a noise
 series.
 
 The number of series reconstructed concurrently is bounded by a number of

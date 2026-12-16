@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.ReconContext
+   :add-heading: Gallery examples using ``ReconContext``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -16,6 +25,8 @@
 
    ~ReconContext.memoized
    ~ReconContext.offline
+
+
 
 
 

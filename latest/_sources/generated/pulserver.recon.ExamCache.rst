@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.ExamCache
+   :add-heading: Gallery examples using ``ExamCache``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -16,16 +25,11 @@
 
    ~ExamCache.clear
    ~ExamCache.close
-   ~ExamCache.get
    ~ExamCache.get_or_create
-   ~ExamCache.items
-   ~ExamCache.keys
    ~ExamCache.pop
-   ~ExamCache.popitem
    ~ExamCache.set
-   ~ExamCache.setdefault
-   ~ExamCache.update
-   ~ExamCache.values
+
+
 
 
 
