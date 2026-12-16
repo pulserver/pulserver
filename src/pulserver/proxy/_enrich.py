@@ -168,7 +168,7 @@ class SequenceTable:
         (``TableSpace``), and 0 elsewhere.
     spaces : tuple of TableSpace
         Numbered in chain order: each subsequence's primary space, then its
-        navigator space when it has ``NAV`` readouts.
+        navigator space when it has ``NAV`` readouts; a noise prescan has none.
     sequence_parameters : dict[str, list[float]]
         From the ``SequenceDefinitions`` of the main
         sequence, the last of the chain, so that a prescan, such as the
@@ -500,8 +500,12 @@ class SequenceTable:
         encoding_space = joined("encoding_space", np.int32)
         moving = joined("trajectory_dimensions", np.int8)
         widest = np.zeros(len(spaces), dtype=np.int8)
-        np.maximum.at(widest, encoding_space, moving)
-        widest[[not (space.trajectory or space.ramp_sampled) for space in spaces]] = 0
+        if spaces:
+            np.maximum.at(widest, encoding_space, moving)
+            widest[
+                [not (space.trajectory or space.ramp_sampled) for space in spaces]
+            ] = 0
+            moving = np.where(moving > 0, widest[encoding_space], 0)
 
         # The main sequence's, where it states them, else the whole chain's.
         tr, te, ti, flip = (
@@ -536,7 +540,7 @@ class SequenceTable:
             },
             flags=flags,
             center_sample=joined("center_sample", np.int32),
-            trajectory_dimensions=np.where(moving > 0, widest[encoding_space], 0),
+            trajectory_dimensions=moving,
             sample_time_us=joined("sample_time_us", np.float32),
             encoding_space=encoding_space,
             num_samples=joined("num_samples", np.int32),
@@ -1022,7 +1026,10 @@ def _map_readouts(
     subsequence: int,
     first_space: int,
 ) -> tuple[dict[str, Any], list[TableSpace]]:
-    """Rows and encoding spaces of one subsequence, spaces numbered from ``first_space``."""
+    """Rows and encoding spaces of one subsequence, spaces numbered from ``first_space``.
+
+    A subsequence whose every readout is a noise measurement has no space.
+    """
     count = len(readouts)
     labels = readouts.labels
     counters = {name: labels[name] for name in MRD_COUNTERS if name in labels}
@@ -1035,6 +1042,21 @@ def _map_readouts(
     reverse = (flags & np.uint64(_F.IS_REVERSE.value)) != 0
     local_space = navigator.astype(np.int32)
     _mark_boundaries(flags, counters, local_space, set(labels))
+    noise = (flags & np.uint64(_F.IS_NOISE_MEASUREMENT.value)) != 0
+    if count and noise.all():
+        # A noise prescan encodes nothing: its readouts refer to space 0, as
+        # ISMRMRD noise acquisitions do, and it adds no encoding space.
+        part = {
+            "counters": counters,
+            "flags": flags,
+            "center_sample": readouts.center_sample,
+            "trajectory_dimensions": np.zeros(count, dtype=np.int8),
+            "sample_time_us": 1e6 * readouts.dwell,
+            "encoding_space": np.zeros(count, dtype=np.int32),
+            "num_samples": readouts.num_samples,
+            "slice_offset_m": np.zeros(count),
+        }
+        return part, []
 
     stack = _is_slice_stack(labels, definitions)
     bands = _multiband_stack(labels, definitions)

@@ -229,7 +229,7 @@ class Scan:
         >>> from pulserver.virtual import Scan
         >>> chunks = list(Scan(seq, tissue).chunks(1.0, sound=False))
         >>> chunks[0].start, sum(len(chunk.readouts) for chunk in chunks)
-        (0.0, 16)
+        (0.0, 48)
         """
         if not length > 0.0:
             raise ValueError(f"a span lasts a positive time, not {length} s")

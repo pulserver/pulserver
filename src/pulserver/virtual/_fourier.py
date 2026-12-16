@@ -866,7 +866,7 @@ def simulate(
     >>> from pulserver.virtual import simulate
     >>> readouts = simulate(seq, tissue)
     >>> len(readouts), readouts[0].shape[0], readouts[0].dtype
-    (16, 2, dtype('complex64'))
+    (48, 2, dtype('complex64'))
     """
     player = FourierPlayer(
         seq_path,

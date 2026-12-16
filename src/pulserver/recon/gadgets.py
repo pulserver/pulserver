@@ -84,7 +84,8 @@ class Prewhiten(Gadget):
     :meth:`startup` loads when its coil labels are those of the header. With
     neither, readouts pass unchanged and a warning is logged once. A plugin
     that rejects noise readouts with ``reject_flags`` gives the gadget no noise
-    to estimate from. bartorch is imported when ``W`` is computed.
+    to estimate from. Noise readouts of zeros, which a noiseless simulation
+    plays, count as none. bartorch is imported when ``W`` is computed.
 
     Corresponds to Gadgetron's ``NoiseAdjustGadget``.
 
@@ -181,7 +182,9 @@ class Prewhiten(Gadget):
 
     def __call__(self, acquisition: Any, data: np.ndarray) -> np.ndarray | None:
         if has_acquisition_flag(acquisition, "ACQ_IS_NOISE_MEASUREMENT"):
-            if not self._resolved:
+            # A noiseless simulation's noise readouts hold only zeros: they
+            # state no covariance and count as no noise readouts.
+            if not self._resolved and np.any(data):
                 self._noise.append(np.array(data))
                 self._dwell_us = self._dwell_us or _dwell(acquisition)
             return None

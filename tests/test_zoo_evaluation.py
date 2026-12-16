@@ -481,6 +481,11 @@ def _chain(designed):
     return [designed] if isinstance(designed, pp.Sequence) else list(designed)
 
 
+def _chain_duration(plugin, protocol):
+    """The time the chain ``plugin`` designs for ``protocol`` plays, noise prescan included."""
+    return sum(seq.duration()[0] for seq in _chain(plugin.generate(SYSTEM, protocol)))
+
+
 def _main(plugin, protocol):
     """The main sequence of the chain ``plugin`` designs for ``protocol``."""
     return _chain(plugin.generate(SYSTEM, protocol))[-1]
@@ -818,7 +823,9 @@ def test_an_inversion_train_evaluation_counts_the_shots_and_excitations_of_an_un
     main = _main(plugin, protocol)
     expected = RfLayout.from_sequence(main)
     rounding = SYSTEM.block_duration_raster * _excitations(main)
-    assert abs(evaluation.duration - main.duration()[0]) <= rounding + 1e-9
+    assert (
+        abs(evaluation.duration - _chain_duration(plugin, protocol)) <= rounding + 1e-9
+    )
     assert evaluation.protocol.to_wire() == (
         protocol.replace(_achieved(plugin, main)).to_wire()
     )
@@ -1432,7 +1439,7 @@ def test_an_ecg_trigger_gates_the_cine_with_a_segment_per_nominal_heartbeat(
     assert lines <= 1.0 - gated["trigger_delay"]
     phases = _phase_labels(main)
     assert (
-        abs(evaluation.duration - main.duration()[0])
+        abs(evaluation.duration - _chain_duration(plugin, protocol))
         <= 2 * SYSTEM.block_duration_raster
     )
     if gating == "prospective":
@@ -1457,7 +1464,7 @@ def test_a_prospective_slice_is_one_train_from_its_trigger_on(zoo, delay_ms):
     assert _triggers(main) == 1
     assert first.trig is not None and first.rf is not None
     assert (
-        abs(evaluation.duration - main.duration()[0])
+        abs(evaluation.duration - _chain_duration(plugin, protocol))
         <= 2 * SYSTEM.block_duration_raster
     )
 
@@ -1652,11 +1659,7 @@ def test_a_dummy_scan_count_set_through_its_user_cv_reaches_the_design(zoo):
     request = {"nx": 32, "ny": 32}
 
     lengths = [
-        len(
-            plugin.generate(
-                SYSTEM, _protocol(plugin, request | {"user0_value": n})
-            ).block_events
-        )
+        len(_main(plugin, _protocol(plugin, request | {"user0_value": n})).block_events)
         for n in (0, 8)
     ]
 
@@ -1682,9 +1685,7 @@ def test_an_echo_spacing_of_zero_is_the_shortest_one(zoo):
     plugin = zoo["fse3d"]
     request = {"nx": 64, "ny": 32, "nslices": 16, "etl": 16}
 
-    shortest = plugin.generate(
-        SYSTEM, _protocol(plugin, request | {"user7_value": 0.0})
-    )
+    shortest = _main(plugin, _protocol(plugin, request | {"user7_value": 0.0}))
 
     assert shortest.definitions["EchoSpacing"][0] > 0.0
 
@@ -1755,8 +1756,10 @@ def test_the_main_sequence_states_the_qsm_anatomy_for_the_reconstruction(
 
     plugin = zoo["gre_multiecho3d"]
     names = _hook_names(plugin)
+    main = pp.Sequence()
+    main.add_block(pp.make_adc(num_samples=64, dwell=4e-6))
     monkeypatch.setitem(
-        names, "gre_multiecho3d", lambda system, **_: [pp.Sequence(), pp.Sequence()]
+        names, "gre_multiecho3d", lambda system, **_: [pp.Sequence(), main]
     )
 
     designed = plugin.generate(SYSTEM, _protocol(plugin))
