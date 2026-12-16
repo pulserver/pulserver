@@ -10,6 +10,7 @@ from pulserver import ir
 from pulserver.design import Protocol
 from pulserver.host import DesignStore, _slew
 from pulserver.host import _service as service
+from pulserver.mrd._sequence import read_chain
 from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
 #: A nerve model under which a 36 mT/m step ramped at the design's full slew
@@ -353,8 +354,8 @@ def test_a_shipped_fse_is_lowered_at_validation_from_its_echo_train(tmp_path, pl
     assert status == 0, text
     directory = store.directory(text.split()[1])
     manifest = json.loads((directory / "manifest.json").read_text())
-    sequence = pp.Sequence()
-    sequence.read(str(directory / "sequence.seq"))
+    # The chain opens on the noise scan; the echo trains are its last file.
+    sequence = read_chain(directory / "sequence.seq")[-1][1]
     model = pp.safety.ChronaxieModel(SEVEN_T["pns_chronaxie"], SEVEN_T["pns_rheobase"])
     assert manifest["slew_passes"] == 0
     # The manifest states the slew rate to four decimals.

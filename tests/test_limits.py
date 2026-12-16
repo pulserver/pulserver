@@ -347,7 +347,7 @@ def test_a_shipped_sequence_at_its_shortest_tr_keeps_its_files_time_under_a_sequ
 def test_a_shipped_cine_of_several_slices_converts_and_plays_its_files_time(
     nslices, tmp_path
 ):
-    """Each slice is a prescan and a cine whose flip angle ramps up, so every cine's RF amplitude varies."""
+    """A noise scan, then per slice a prescan and a cine whose flip angle ramps up, so every cine's RF amplitude varies."""
     limits = {
         **LIMITS,
         "rf_raster_time": 2e-6,
@@ -370,7 +370,7 @@ def test_a_shipped_cine_of_several_slices_converts_and_plays_its_files_time(
 
     assert manifest["played_time_s"] == manifest["blocks_time_s"] > 0.0
     assert len(heaviest_repetitions(chain, design_system(limits))) == len(chain)
-    assert len(chain) == 2 * nslices
+    assert len(chain) == 1 + 2 * nslices
 
 
 @pytest.mark.parametrize(

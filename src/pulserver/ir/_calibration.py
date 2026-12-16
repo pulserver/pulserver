@@ -429,9 +429,9 @@ def _events(f: _File, span: _Span, zeroed: bool) -> list[list]:
             events.append(block.rf)
         for axis, name in enumerate(("gx", "gy", "gz")):
             gradient = getattr(block, name)
-            if gradient is not None:
-                zero = varying is not None and varying[k, axis]
-                events.append(pp.scale_grad(gradient, 0.0) if zero else gradient)
+            # A gradient that varies across repetitions plays at zero: left out.
+            if gradient is not None and not (varying is not None and varying[k, axis]):
+                events.append(gradient)
         for name in ("adc", "rf_shim", "rotation"):
             if getattr(block, name, None) is not None:
                 events.append(getattr(block, name))

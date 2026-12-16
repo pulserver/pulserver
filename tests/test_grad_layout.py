@@ -430,7 +430,8 @@ def test_a_3d_epi_validated_after_generate_lowered_its_slew_rate_states_the_shot
     assert manifest["design_max_slew_t_per_m_per_s"] < 150.0
     record = parse_grad_layout(reply)
     first = directory / "sequence.seq"
-    files = {"calibration": 0, "field_pair": 1, "main": len(ir.chain_files(first)) - 1}
+    # File 0 is the noise scan.
+    files = {"calibration": 1, "field_pair": 2, "main": len(ir.chain_files(first)) - 1}
     for repetition in record.repetitions:
         stretch = gradient_stretch(first, files[repetition.name], "heaviest_repetition")
         shape = record.shapes[repetition.shape]
