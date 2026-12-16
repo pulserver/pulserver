@@ -270,9 +270,15 @@ class ReconProxy(_Listener):
     directory, through which a reconstruction reads what an earlier series of
     the exam stored in its :class:`~pulserver.recon.ExamCache`. The directory
     is deleted once a header names another exam, or nothing has leased it for
-    ``EXAM_IDLE`` seconds, and no series of
-    the exam still runs on any proxy.
-
+    ``EXAM_IDLE`` seconds, and no series of the exam still runs on any proxy.
+    ``exam_directory`` and ``slot_directory`` are shared with every other proxy
+    on this host, so a map one series measures reaches a series on another and
+    the slots count against one set. A directory the proxy creates for an exam
+    is readable by its owner alone; one that exists is used with the
+    permissions it has. A series kept by ``save_to`` is written to
+    ``mrd_<time>.h5.part`` and renamed ``mrd_<time>.h5`` once its stream has
+    ended. A local worker over ``recon_timeout`` is terminated; a forwarded
+    series' connection is closed.
     A series whose sequence sets ``EnablePmc`` is corrected for motion while it
     plays: the poses its reconstruction states are published into the pose
     file the scan reads, ``motion.buf`` in the scan's directory of the store,
@@ -305,24 +311,16 @@ class ReconProxy(_Listener):
         Warm worker processes waiting for a series.
     recon_timeout : float, default=None
         Seconds a reconstruction may take after the stream ends before it is
-        stopped and the client told so; ``None`` waits for its close. A local
-        worker is terminated; a forwarded series' connection is closed.
+        stopped and the client told so; ``None`` waits for its close.
     queue : Path | str, default=None
         Directory the queued series are written to; a temporary directory,
         removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.
     slot_directory : Path | str, default=None
-        Directory the slots are held in, shared with every other proxy on this
-        host so they count against one set;
-        ``DEFAULT_SLOT_DIRECTORY``
-        when ``None``.
+        Directory the slots are held in; ``DEFAULT_SLOT_DIRECTORY`` when
+        ``None``.
     exam_directory : Path | str, default=None
-        Directory the caches of an exam are held in, shared with every other
-        proxy on this host so a map one series measures reaches a series on
-        another;
-        ``DEFAULT_EXAM_DIRECTORY`` when
-        ``None``. A directory the proxy creates is readable by its owner alone;
-        one that exists is used with the permissions it has. An exam's
-        directory is removed when the last proxy on that exam lets go of it.
+        Directory the caches of an exam are held in;
+        ``DEFAULT_EXAM_DIRECTORY`` when ``None``.
     forward : tuple[str, int], default=None
         ``(host, port)`` of the MRD server that reconstructs every series;
         local workers when ``None``.
@@ -330,13 +328,10 @@ class ReconProxy(_Listener):
         Config name sent to that server instead of the reconstruction plugin.
     dicom : bool, default=False
         Convert each image to DICOM, from the enriched header, before it is
-        relayed, whatever reconstructed it. Needed by a client that reads
-        DICOM alone, with a plugin that emits images.
+        relayed; for a client that reads DICOM alone.
     save_to : Path | str, default=None
-        Directory each series is kept in, as the scanner sent it, so that it
-        can be reconstructed again offline; not kept when ``None``. A series
-        is written to ``mrd_<time>.h5.part`` and renamed ``mrd_<time>.h5``
-        once its stream has ended.
+        Directory each series is kept in, as the scanner sent it, for offline
+        reconstruction; not kept when ``None``.
     idle_timeout : float, default=None
         Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns, counted
         from the last client to leave; never when ``None``.
@@ -495,18 +490,11 @@ class ReconServer(_Listener):
         Directory the queued series are written to; a temporary directory,
         removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.
     slot_directory : Path | str, default=None
-        Directory the slots are held in, shared with every other proxy on this
-        host so they count against one set;
-        ``DEFAULT_SLOT_DIRECTORY``
-        when ``None``.
+        Directory the slots are held in, as for :class:`ReconProxy`;
+        ``DEFAULT_SLOT_DIRECTORY`` when ``None``.
     exam_directory : Path | str, default=None
-        Directory the caches of an exam are held in, shared with every other
-        proxy on this host so a map one series measures reaches a series on
-        another;
-        ``DEFAULT_EXAM_DIRECTORY`` when
-        ``None``. A directory the proxy creates is readable by its owner alone;
-        one that exists is used with the permissions it has. An exam's
-        directory is removed when the last proxy on that exam lets go of it.
+        Directory the caches of an exam are held in, as for
+        :class:`ReconProxy`; ``DEFAULT_EXAM_DIRECTORY`` when ``None``.
     save_to : Path | str, default=None
         Directory each series is kept in, as received; not kept when ``None``.
     idle_timeout : float, default=None

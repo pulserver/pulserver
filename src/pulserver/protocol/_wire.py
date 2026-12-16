@@ -90,7 +90,8 @@ class DesignPeriod:
     A scanner whose safety models find the subsequences at this period over
     a limit asks a longer one back as the design limit
     ``design_period_<name>_us``, which :func:`~pulserver.design.design_period`
-    reads from the design limits; the protocol's TR is never one.
+    reads from the design limits; the protocol's TR is never one. A period
+    asked back lengthens what is played, not ``period``.
 
     Attributes
     ----------
@@ -101,8 +102,7 @@ class DesignPeriod:
         from 0 in chain order, prescans first.
     period
         The period in seconds the protocol prescribes, its shortest where it
-        prescribes none; a period asked back lengthens what is played, not
-        this.
+        prescribes none.
 
     Raises
     ------

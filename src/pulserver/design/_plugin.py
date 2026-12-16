@@ -88,59 +88,55 @@ def design_period(system: pp.Opts, name: str) -> float | None:
 class Evaluation:
     """The outcome of :meth:`SequencePlugin.evaluate` for a valid protocol.
 
+    The defaults of ``duration``, ``rf_layout``, ``grad_layout``, ``sequence``,
+    ``echo_spacing``, ``pixel_bandwidth``, ``frame_time`` and ``periods`` state
+    no estimate and are not invalid.
+
+    Every control of ``rf_layout`` must be an entry of
+    :attr:`SequencePlugin.protocol` whose value in ``protocol`` is positive,
+    and a ``grad_layout`` period whose control is the TR must be the TR of
+    ``protocol``, or the protocol is invalid. An empty ``grad_layout`` leaves
+    the gradient heating to the check of the stored design.
+
+    ``sequence`` holds the repetitions or the echo train with the largest
+    gradients of the scan, such as the views at the edges of k-space, so that
+    what is read on it bounds what the scan plays. The design service checks
+    nerve stimulation and slew rate on it before the scan is designed and
+    lowers the slew rate the protocol is designed under where they exceed
+    their limits, so that the console shows what will play. Without it, the
+    slew rate is lowered only when the generated design fails the check.
+
     Attributes
     ----------
     protocol
         The protocol the console shows back, holding the values the design
         achieves, such as the shortest echo time.
     duration
-        Scan time in seconds. ``0.0`` states no estimate and is not invalid;
-        the reply then reports an unknown scan time.
+        Scan time in seconds; ``0.0`` reports an unknown scan time.
     info
         A note shown with the valid protocol. Whitespace, newlines included, is
         folded to single spaces on the wire.
     rf_layout
-        The RF one TR of the protocol plays, from which a scanner estimates the
-        RF of a protocol before it is designed. ``()`` or ``[]``, the default,
-        states no estimate and is not invalid. Every control of the layout must
-        be an entry of :attr:`SequencePlugin.protocol` whose value in
-        ``protocol`` is positive, or the protocol is invalid.
+        The RF one TR plays, from which a scanner estimates the RF of a
+        protocol before it is designed. ``()`` or ``[]``: no estimate.
     grad_layout
-        The gradients a scanner estimates the heating of a protocol from: per
-        subsequence it costs, the repetition of most gradient energy and the
-        period it repeats at. ``()`` or ``[]``, the default, states no estimate,
-        is not invalid, and leaves the gradient heating to the check of the
-        stored design. A period whose control is the TR must be the TR of
-        ``protocol``, an entry of :attr:`SequencePlugin.protocol`, or the
-        protocol is invalid.
+        Per subsequence, the repetition of most gradient energy and its period,
+        for the heating estimate. ``()`` or ``[]``: no estimate.
     sequence
-        A representative design of the protocol, such as the repetitions or
-        the echo train the evaluation designed, in the logical frame: the
-        ones whose gradients are the largest of the scan, such as the views
-        at the edges of k-space, so that what is read on it bounds what the
-        scan plays. The
-        design service checks nerve stimulation and slew rate on it before
-        the scan is designed, and lowers the slew rate the protocol is
-        designed under where they exceed their limits, so that the console
-        shows what will play. ``None``, the default, states none: the slew
-        rate is then lowered only when the generated design fails the check.
+        A representative design of the protocol in the logical frame, checked
+        for nerve stimulation and slew rate. ``None``: none stated.
     echo_spacing
-        The spacing of the echoes of the train the protocol plays, in
-        seconds, which a console shows; ``None``, the default, states none.
-        An EPI or FSE train states it; a gradient-echo train does not.
+        Spacing of the echoes of the train, in seconds, as an EPI or FSE train
+        states it. ``None``: none stated.
     pixel_bandwidth
-        The receive bandwidth across one pixel of the readout field of view,
-        in Hz: the sampling rate over the samples that span it. ``None``, the
-        default, leaves a console to divide the bandwidth by the readout
-        matrix, which only an oversampled readout needs to correct.
+        Receive bandwidth across one pixel of the readout field of view, in Hz.
+        ``None``: the console divides the bandwidth by the readout matrix.
     frame_time
-        The time one frame of a scan of several takes, in seconds: the volume
-        TR of a time series, the frame of a cine. ``None``, the default,
-        states none.
+        Time of one frame of a scan of several, in seconds: the volume TR of a
+        time series, the frame of a cine. ``None``: none stated.
     periods
         The periods of the design a scanner may lengthen
-        (:class:`DesignPeriod`), each at most once by name; ``()``, the
-        default, states none.
+        (:class:`DesignPeriod`), each at most once by name.
 
     Examples
     --------
@@ -255,33 +251,33 @@ class SequencePlugin:
     overrides the hooks :meth:`~pulserver.design.SequencePlugin.evaluate` and :meth:`~pulserver.design.SequencePlugin.generate`, and does not
     override :meth:`~pulserver.design.SequencePlugin.validate` or :meth:`~pulserver.design.SequencePlugin.design`.
 
+    A plain string naming a ``protocol`` entry is stored as its member. An
+    entry that binds an argument states its ``default``. A user entry
+    (``UserKey``) is a :class:`~pulserver.design.TypeInFloat` or
+    :class:`~pulserver.design.TypeInInt` with a ``description``, which the
+    console shows as its name. A :class:`~pulserver.design.TypeInInt` with
+    ``reload`` is an option: :meth:`protocol_entries` receives its value and
+    returns the entries the plugin lists with it.
+
+    By default the design service lowers the slew rate a design exceeding the
+    nerve-stimulation or slew-rate limit is made under and designs it again.
+    A strict plugin's design is never adjusted, and each file it writes sets
+    the ``StrictLimits`` definition; a design whose sequence sets
+    ``StrictLimits`` itself is held strictly too.
+
     Attributes
     ----------
     protocol : mapping
-        The entries the operator edits, by key: the interpreter's parameter
-        names, which are the members of
-        ``ProtocolKey`` that
-        :class:`~pulserver.protocol.UIParam` collects. A plain string naming an
-        entry is stored as its member. Empty by default. An entry that binds an
-        argument states its ``default``. A user entry (``UserKey``) is a
-        :class:`~pulserver.design.TypeInFloat` or
-        :class:`~pulserver.design.TypeInInt` with a ``description``, which
-        the console shows as its name. A :class:`~pulserver.design.TypeInInt`
-        with ``reload`` is an option: :meth:`protocol_entries` receives its
-        value and returns the entries the plugin lists with it.
+        The entries the operator edits, by key: members of ``ProtocolKey``
+        that :class:`~pulserver.protocol.UIParam` collects. Empty by default.
     options : dict
         The value of each option the plugin was loaded with, by name.
     strict_limits : bool
-        Whether a design that exceeds a limit is refused as designed. By
-        default, ``False``, the design service lowers the slew rate a design
-        exceeding the nerve-stimulation or slew-rate limit is made under and
-        designs it again; a strict plugin's design is never adjusted, and each
-        file it writes sets the ``StrictLimits`` definition. A design whose
-        sequence sets ``StrictLimits`` itself is held strictly too.
+        Whether a design that exceeds a limit is refused as designed;
+        ``False`` by default.
     enable_pmc : bool
         Whether the sequence follows prospective motion correction: on a site
-        that follows head poses, it is designed for every rotation. ``False``
-        by default.
+        that follows head poses, it is designed for every rotation.
 
     Raises
     ------

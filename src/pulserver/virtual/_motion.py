@@ -24,6 +24,12 @@ class RigidMotion:
     physical frame while the subject moves: the virtual scanner receives each
     point at the place its pose moves it to.
 
+    ``start='imaging'`` is the first imaging excitation of the sequence the
+    virtual scanner plays: the last excitation at or before the first readout
+    of the chain's last file that reads out, within that file, or that
+    readout's start where none precedes it. ``FourierPlayer`` takes it from the
+    sequence's timeline; :meth:`transform` refuses it.
+
     Parameters
     ----------
     rotation : Callable[[float], np.ndarray], default=None
@@ -33,13 +39,8 @@ class RigidMotion:
     centre : Sequence[float], default=(0.0, 0.0, 0.0)
         The point ``rotation`` turns about, in m; the origin by default.
     start : float | Literal['imaging'], default=0.0
-        When the subject starts moving, in s from the start of the scan.
-        ``'imaging'`` is the first imaging excitation of the sequence the
-        virtual scanner plays: the last excitation at or before the first
-        readout of the chain's last file that reads out, within that file, or
-        that readout's start where none precedes it.
-        ``FourierPlayer`` takes it from the sequence's
-        timeline; :meth:`transform` refuses it.
+        When the subject starts moving, in s from the start of the scan, or
+        ``'imaging'`` (the first imaging excitation; see above).
 
     Raises
     ------

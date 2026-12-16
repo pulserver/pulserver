@@ -46,33 +46,39 @@ def plan_waves(
     Returns
     -------
     dict[str, Any]
-        - ``budget``: the budget it is laid out for, as :class:`WaveBudget`
-          fields;
-        - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``;
-        - ``samples``, ``resident_samples``, ``streamed_samples``: per axis,
-          what the mode holds, every wave at once, and the slots of every
-          position;
-        - ``waves``: per subsequence, the region of each wave, for a resident
-          layout;
-        - ``slots``: per segment, the ring of regions of each position, for a
-          streamed layout; ``samples`` is 0 where the position plays no wave;
-        - ``loading_checked``, ``least_spare_us``, ``tightest``: whether the
-          loading was checked; the least, over the instances after the first
-          up to the first whose loading ends after it starts, of how long
-          before its start its loading ends, on the scaled timeline, in µs;
-          and the subsequence and execution-stream position of the instance
-          it is found at.
-
-        A region holds ``samples`` samples on each axis it drives, from
-        ``offset`` in that axis's memory, -1 on another, sampled at the
-        centres of the raster intervals from ``start_us``, in µs from the
-        block's start, as ``sample_wave`` samples them.
+        Layout of the waves; the keys are listed in Notes.
 
     Raises
     ------
     ValueError
         If the cache cannot be loaded, if neither layout fits, or if a
         segment instance cannot be loaded in time.
+
+    Notes
+    -----
+    Keys of the returned dict:
+
+    - ``budget``: the budget it is laid out for, as :class:`WaveBudget`
+      fields;
+    - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``;
+    - ``samples``, ``resident_samples``, ``streamed_samples``: per axis,
+      what the mode holds, every wave at once, and the slots of every
+      position;
+    - ``waves``: per subsequence, the region of each wave, for a resident
+      layout;
+    - ``slots``: per segment, the ring of regions of each position, for a
+      streamed layout; ``samples`` is 0 where the position plays no wave;
+    - ``loading_checked``, ``least_spare_us``, ``tightest``: whether the
+      loading was checked; the least, over the instances after the first
+      up to the first whose loading ends after it starts, of how long
+      before its start its loading ends, on the scaled timeline, in µs;
+      and the subsequence and execution-stream position of the instance
+      it is found at.
+
+    A region holds ``samples`` samples on each axis it drives, from
+    ``offset`` in that axis's memory, -1 on another, sampled at the
+    centres of the raster intervals from ``start_us``, in µs from the
+    block's start, as ``sample_wave`` samples them.
 
     Examples
     --------

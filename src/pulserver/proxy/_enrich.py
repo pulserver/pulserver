@@ -138,58 +138,52 @@ class SequenceTable:
     k-space is not tabulated: :meth:`readout_k` integrates a readout's when
     asked, through the ``ReadoutTable`` of its chain file.
 
+    A counter no file of the chain writes is absent from ``counters`` and 0 on
+    every readout. ``flags`` boundaries are read within the readout's encoding
+    space and the other image-selecting counters, so a slice closes once per
+    echo. ``trajectory_dimensions`` counts every axis the encoding space varies
+    along, up to the last, including those constant across the readout.
+    ``sequence_parameters`` come from the main sequence, the last of the chain,
+    so that a prescan, such as the gradient-echo calibration ahead of an
+    accelerated EPI, does not annotate the images; a parameter the main
+    sequence neither defines nor measures is taken over the whole chain, and
+    keys no file defines or measures are absent.
+
     Attributes
     ----------
     counters : dict[str, ndarray]
-        Every label of ``MRD_COUNTERS`` some file of the chain writes, one
-        ``int32`` value per readout, 0 in a file that never writes it. A
-        counter no file writes is absent, and 0 on every readout.
+        Every label of ``MRD_COUNTERS`` some file writes, one ``int32`` per
+        readout, 0 in a file that never writes it.
     flags : ndarray
-        ``uint64`` ISMRMRD flag masks: the non-boundary flags the sequence
-        sets, first/last flags of every counter the sequence writes, and
-        ``LAST_IN_MEASUREMENT`` on the final readout of the chain. A boundary
-        is read within its encoding space and the other image-selecting
-        counters, so a slice closes once per echo.
+        ``uint64`` ISMRMRD flag masks: the sequence's non-boundary flags,
+        first/last flags of each counter, ``LAST_IN_MEASUREMENT`` on the last.
     center_sample, num_samples : ndarray
         As ``ReadoutTable`` states them, over the chain.
     trajectory_dimensions : ndarray
-        ``int8`` axes of k a readout carries as its trajectory: every axis its
-        encoding space varies along, up to the last, including those constant
-        across the readout; 0 for a readout whose k does not move and for
-        every readout of a Cartesian space not ``TableSpace.ramp_sampled``.
+        ``int8`` axes of k a readout carries as trajectory; 0 where k does
+        not move and in a Cartesian space not ``TableSpace.ramp_sampled``.
     sample_time_us : ndarray
         ``float32`` dwell, in µs.
     encoding_space : ndarray
         ``int32`` index into :attr:`spaces`.
     slice_offset_m : ndarray
-        ``float64`` centre of each readout's slice along the logical slice
-        axis from the field-of-view centre, in m: the ``SlicePositions`` entry
-        its ``SLC`` indexes, in a file whose readouts are slices of a stack
-        (``TableSpace``), and 0 elsewhere.
+        ``float64`` slice centre along the logical slice axis from the
+        field-of-view centre, in m (``SlicePositions``); 0 outside a stack.
     spaces : tuple of TableSpace
         Numbered in chain order: each subsequence's primary space, then its
         navigator space when it has ``NAV`` readouts; a noise prescan has none.
     sequence_parameters : dict[str, list[float]]
-        From the ``SequenceDefinitions`` of the main
-        sequence, the last of the chain, so that a prescan, such as the
-        gradient-echo calibration ahead of an accelerated EPI, does not
-        annotate the images: the ``TR`` and ``TI`` minima and every distinct
-        ``TE`` in ascending order, in ms, and every distinct ``FlipAngle`` in
-        ascending order, in degrees. A parameter the main sequence neither
-        defines nor measures is taken over the whole chain; keys no file
-        defines or measures are absent.
+        ``TR`` and ``TI`` minima and every distinct ``TE`` ascending, in ms,
+        and every distinct ``FlipAngle`` ascending, in degrees.
     fov_offset_m : tuple of float
-        The field-of-view shift the scanner plays the chain at, in m, along
-        the axes the design's blocks are rotated onto, as
-        ``prescribe`` takes it.
+        Field-of-view shift the chain is played at, in m, as ``prescribe``
+        takes it.
     diffusion : tuple of ndarray or None
-        ``(b, g)`` read from the table file the first file of the chain to
-        name one names (:func:`pypulseqpp.io.get_diffusion_table`); None when
-        no file names one or the table cannot be read.
+        ``(b, g)`` from the first chain file's diffusion table
+        (:func:`pypulseqpp.io.get_diffusion_table`); None if none or unreadable.
     recon_parameters : dict[str, str]
-        The definitions the chain's files list in ``ReconParameters``
-        (:func:`pulserver.design.set_recon_parameters`), by name, their values as
-        written; a later file's value replaces an earlier one's.
+        ``ReconParameters`` definitions as written
+        (:func:`pulserver.design.set_recon_parameters`); a later file wins.
 
     Examples
     --------

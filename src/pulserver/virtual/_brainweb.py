@@ -121,8 +121,10 @@ class BrainWeb:
     parameters BrainWeb's simulator gives it at 1.5 T (Kwan et al., IEEE Trans
     Med Imaging 18:1085, 1999) elsewhere, and has the proton density the
     simulator gives it. Fat precesses at pypulseqpp's fat shift, or at each
-    peak of ``fat_peaks``, and every
-    voxel at the field :attr:`field_ppm` its head adds. The coils are those of
+    peak of ``fat_peaks``, and every voxel at the field :attr:`field_ppm` its
+    head adds. With ``fat_peaks``, each fat entry is split into one entry per
+    peak holding that fraction of its density, the fractions scaled to sum to
+    one. The coils are those of
     :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also
     while a :class:`~pulserver.virtual.RigidMotion` moves the head.
 
@@ -146,11 +148,8 @@ class BrainWeb:
         Isotropic diffusion coefficient, in m²/s, by tissue class, as
         :attr:`DIFFUSION` gives them; a class without one does not diffuse.
     fat_peaks : Sequence[tuple[float, float]], default=None
-        Fat's spectrum, ``(shift_ppm, fraction)`` per peak, the shift
-        relative to water: each fat entry is split into one entry per peak
-        holding that fraction of its density (the fractions scaled to sum to
-        one), as :attr:`FAT_PEAKS` gives them;
-        a single peak at pypulseqpp's fat shift without one.
+        Fat's spectrum, ``(shift_ppm, fraction)`` per peak, the shift relative
+        to water, as :attr:`FAT_PEAKS`; None: one peak at pypulseqpp's fat shift.
 
     Raises
     ------

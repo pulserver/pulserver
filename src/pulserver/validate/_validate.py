@@ -68,12 +68,10 @@ def validate(
         channel, in µs.
     rf_wait_us : float, default=0.0
         What the transmit channels run ahead by on top of ``dead_time_us``, in
-        µs; a machine drives transmit and gradients on separate timelines and
-        records each as driven.
+        µs; transmit and gradients are recorded on separate timelines.
     tolerance_mt_per_m : float, default=None
-        The largest gradient difference that still counts as agreement, in
-        mT/m. Three raster steps of the slew rate of ``system`` when given
-        (``gradient_tolerance_mt_per_m``); 0.05 otherwise.
+        Largest gradient difference counted as agreement, in mT/m; None:
+        three raster steps of ``system``'s slew rate if given, else 0.05.
     rf_tolerance_percent : float, default=1.0
         The largest transmit difference, as a percentage of the peak.
     cache_ext : str, default='.pseg'

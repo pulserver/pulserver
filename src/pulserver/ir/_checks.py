@@ -50,6 +50,15 @@ class CheckLimits:
     Nerve stimulation, mechanical resonance and acoustic limits, and the VOPs
     and SAR limits of ``sar_ratios``.
 
+    The ``sar_ratios`` are reported, never refused on their value; VOPs written
+    for another transmit configuration are refused, and a scale common to
+    every channel of ``drive_per_hz`` cancels in them. The receiver's start
+    packet of a readout must not fall inside, or just after, the previous
+    ADC window (``adc_gap``). Under ``follows_poses`` a chain that sets
+    ``EnablePmc`` is turned during the scan by rotations the check never sees,
+    so its gradient amplitude and slew rate summed over the three axes are held
+    to the per-axis limits: any rotation can put the whole vector on one axis.
+
     Attributes
     ----------
     pns
@@ -61,14 +70,11 @@ class CheckLimits:
         Forbidden gradient bands of ``check_mech_resonance``, on the physical
         axes. Without any, the resonance check is left out.
     vops
-        VOPs and the global SAR matrices of their body models, or the ``.mat``
-        or ``.npz`` file holding them, which ``sar_ratios`` reads. The
-        ratios are reported, never refused on their value; VOPs written for
-        another transmit configuration are refused.
+        VOPs and global SAR matrices of the body models, or the ``.mat`` or
+        ``.npz`` file holding them, read by ``sar_ratios``.
     drive_per_hz
         Channel drive per Hz of RF amplitude, in the VOPs' drive unit: one
-        value, or one per channel. A scale common to every channel cancels in
-        the ratios.
+        value, or one per channel.
     default_shim
         Complex channel weights of a pulse played without an RF shim, and of
         the reference pulse; equal weights whose squares sum to 1 when None.
@@ -79,16 +85,14 @@ class CheckLimits:
         The scanner's head and local SAR limits, W/kg, in its current
         operating mode; ``sar_ratios`` needs both.
     adc_gap
-        Least time in s from the end of one ADC to the start of the next: the
-        receiver's start packet for a readout must not fall inside, or just
-        after, the previous readout's window. 0 leaves the check out.
+        Least time in s from the end of one ADC to the start of the next.
+        0 leaves the check out.
     wave_memory
         Longest arbitrary gradient in s one axis's waveform memory holds:
         its samples at the playout's raster. 0 leaves the check out.
     acoustic
-        The gradient coil's acoustic transfer function on the physical axes,
-        or the HDF5 file ``pypulseqpp.safety.read_acoustic_response`` reads
-        it from. ``None`` leaves out the sound pressure check.
+        Acoustic transfer function on the physical axes, or the HDF5 file
+        ``pypulseqpp.safety.read_acoustic_response`` reads. ``None``: no check.
     acoustic_interval
         Sampling interval in s the bins of an ``acoustic`` file refer to.
     spl_peak_limit
@@ -98,16 +102,11 @@ class CheckLimits:
         Largest A-weighted average sound pressure level allowed, in dB(A);
         that of IEC 60601-2-33 by default.
     follows_poses
-        Whether the scan follows the poses its reconstruction publishes. A
-        chain that sets ``EnablePmc`` is then turned during the scan by
-        rotations the check never sees, so its gradient amplitude and slew
-        rate summed over the three axes are held to the per-axis limits: any
-        rotation can put the whole vector on one axis.
+        Whether the scan follows the poses its reconstruction publishes; the
+        gradient and slew checks then also sum the axes.
     sequencer_timing
-        How the playout's sequencer plays segment instances, under which a
-        conversion keeps the time its file states or is refused
-        (:func:`pulserver.ir.convert`); ``None`` where the scanner states
-        none.
+        How the playout's sequencer plays segment instances
+        (:func:`pulserver.ir.convert`); ``None`` where the scanner states none.
 
     Raises
     ------
@@ -259,20 +258,14 @@ def check_limits(
     limits : CheckLimits, default=None
         The nerve and resonance limits; none by default.
     designed : list[tuple[Path, pypulseqpp.Sequence]], default=None
-        ``(path, sequence)`` pairs of the chain as ``mrd._sequence.designed_chain``
-        returns them, checked in place of reading the files and rotated in
-        place.
+        ``(path, sequence)`` pairs as ``mrd._sequence.designed_chain``
+        returns them, checked and rotated in place of reading the files.
     spl_levels : Sequence[``SplLevels``], default=None
-        One per file of the chain, as ``spl_levels`` returns them for
-        ``rotation``, held to the limits in place of computing them.
+        One per file, as ``spl_levels`` returns them for ``rotation``,
+        held to the limits instead of computed.
     readings : dict, default=None
-        Filled, where given, with the largest reading over the chain of the
-        gradient checks, each as a fraction of its limit: ``"grad"`` and
-        ``"slew"``, the gradient amplitude and slew rate on a physical axis;
-        ``"vector_grad"`` and ``"vector_slew"``, the same summed over the
-        axes, under ``limits.follows_poses`` for a chain that sets
-        ``EnablePmc``; and ``"pns"``, the nerve response over
-        ``limits.pns_limit``, where a nerve model is given.
+        Filled with the largest reading over the chain, each as a fraction of
+        its limit; the keys are listed in the Notes.
 
     Returns
     -------
@@ -285,6 +278,18 @@ def check_limits(
     ValueError
         If a file of the chain or the acoustic file cannot be read, or
         ``rotation`` is not orthonormal.
+
+    Notes
+    -----
+    Keys of ``readings``:
+
+    ``"grad"``, ``"slew"``
+        Gradient amplitude and slew rate on a physical axis.
+    ``"vector_grad"``, ``"vector_slew"``
+        The same summed over the axes, under ``limits.follows_poses`` for a
+        chain that sets ``EnablePmc``.
+    ``"pns"``
+        Nerve response over ``limits.pns_limit``, where a nerve model is given.
 
     Examples
     --------

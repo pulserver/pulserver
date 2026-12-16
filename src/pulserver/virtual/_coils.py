@@ -202,16 +202,22 @@ class Coil:
         Returns
         -------
         dict[str, str]
-            Empty unless the transmit maps ``<coil>.npz`` have
-            ``<coil>_vops.npz`` beside them. Otherwise: ``vop_file``, the VOP
-            file; ``vop_drive_per_hz``, the drive of every channel, in the unit
-            of the maps and the VOPs, per Hz of a pulse's amplitude, with which
-            the channels' rotating fields, half their ``minus``, add up to the
-            pulse's nominal amplitude at the isocentre through the
-            :attr:`default_shim`; ``vop_default_shim``, that shim, a magnitude
-            and a phase per channel; and ``vop_head_limit`` and
-            ``vop_local_limit``, ``HEAD_SAR_LIMIT`` and
-            ``LOCAL_SAR_LIMIT``.
+            Entries listed in Notes; empty unless the transmit maps
+            ``<coil>.npz`` have ``<coil>_vops.npz`` beside them.
+
+        Notes
+        -----
+        ``vop_file``
+            The VOP file.
+        ``vop_drive_per_hz``
+            Drive of every channel, in the unit of the maps and the VOPs, per
+            Hz of a pulse's amplitude, with which the channels' rotating
+            fields, half their ``minus``, add up to the pulse's nominal
+            amplitude at the isocentre through the :attr:`default_shim`.
+        ``vop_default_shim``
+            That shim, a magnitude and a phase per channel.
+        ``vop_head_limit``, ``vop_local_limit``
+            ``HEAD_SAR_LIMIT`` and ``LOCAL_SAR_LIMIT``.
 
         Examples
         --------

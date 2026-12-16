@@ -84,3 +84,67 @@ def test_every_public_function_and_class_documents_its_parameters_returns_and_an
     name, obj
 ):
     assert _missing_sections(obj) == set(), name
+
+
+#: Sections whose entries are each read at a glance.
+_ENTRY_SECTIONS = ("Parameters", "Other Parameters", "Returns", "Yields", "Attributes")
+
+#: The longest description of one entry, in lines.
+_ENTRY_LINES = 2
+
+
+def _public_members():
+    """Every public callable, and every public method and property of a public class."""
+    seen = set()
+    for name, obj in _public_callables():
+        members = [(name, obj)]
+        if inspect.isclass(obj):
+            for key, value in vars(obj).items():
+                member = value.fget if isinstance(value, property) else value
+                member = getattr(member, "__func__", member)
+                if not key.startswith("_") and inspect.isfunction(member):
+                    members.append((f"{name}.{key}", member))
+        for member_name, member in members:
+            if id(member) not in seen:
+                seen.add(id(member))
+                yield member_name, member
+
+
+def _long_entries(obj):
+    """``(section, entry, lines)`` of every entry described in more than ``_ENTRY_LINES`` lines."""
+    lines = (inspect.getdoc(obj) or "").splitlines()
+    found = []
+    section = None
+    entry = None
+    count = 0
+    for at, line in enumerate(lines):
+        underline = at + 1 < len(lines) and re.fullmatch(r"-{3,}", lines[at + 1])
+        if underline:
+            if entry is not None and count > _ENTRY_LINES:
+                found.append((section, entry, count))
+            section = line.strip()
+            entry = None
+            continue
+        if section not in _ENTRY_SECTIONS or re.fullmatch(r"-{3,}", line):
+            continue
+        if line and not line.startswith(" "):
+            if entry is not None and count > _ENTRY_LINES:
+                found.append((section, entry, count))
+            entry = line
+            count = 0
+        elif line.strip():
+            count += 1
+    if section in _ENTRY_SECTIONS and entry is not None and count > _ENTRY_LINES:
+        found.append((section, entry, count))
+    return found
+
+
+@pytest.mark.parametrize(
+    ("name", "obj"),
+    list(_public_members()),
+    ids=lambda value: value if isinstance(value, str) else "",
+)
+def test_every_parameter_and_return_of_the_public_api_is_described_in_two_lines(
+    name, obj
+):
+    assert _long_entries(obj) == [], name

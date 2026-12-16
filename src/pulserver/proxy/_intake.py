@@ -30,7 +30,8 @@ class DesignIntake:
     :meth:`~pulserver.host.DesignStore.pack` after checking every file against
     its manifest, and answers 201, or 200 for a design already stored. A
     bundle that is not the design its path names is refused with 400 and the
-    reason. The endpoint is neither authenticated nor encrypted.
+    reason. The endpoint is neither authenticated nor encrypted. A proxy
+    tabulates the design in ``received``, ahead of the scan that plays it.
 
     Parameters
     ----------
@@ -41,9 +42,8 @@ class DesignIntake:
     port : int, default=0
         TCP port; 0 takes a free one.
     received : Callable[[Path], object], default=None
-        Called with the directory of each design stored or found stored, in
-        a thread of its own once the request is answered: a proxy tabulates
-        the design there, ahead of the scan that plays it.
+        Called with the directory of each design stored or found stored, in a
+        thread of its own once the request is answered.
 
     Examples
     --------

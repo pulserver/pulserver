@@ -75,28 +75,22 @@ class EncodingSpace:
     phase_encodes, partitions
         Extent along ``kspace_encode_step_1`` and ``kspace_encode_step_2``.
     loops
-        Counters that vary in this space and are laid out as axes, outermost
-        first: those of ``LOOP_COUNTERS``, and ``segment`` when
-        :meth:`from_header` was asked for it.
+        Counters laid out as axes, outermost first: those of
+        ``LOOP_COUNTERS``, and ``segment`` if :meth:`from_header` was asked.
     loop_sizes
         Extent of each counter in ``loops``.
     recon_matrix
-        Image matrix, ``(n_y, n_x)`` for a plane or ``(n_z, n_y, n_x)`` for a
-        volume. Independent of the buffer axes: a stack of spokes has no
-        partition axis and a three-dimensional matrix.
+        Image matrix, ``(n_y, n_x)`` or ``(n_z, n_y, n_x)``; independent of
+        the buffer axes (a stack of spokes has no partition axis).
     recon_fov
         Field of view of the image in metres, ordered as ``recon_matrix``;
         ``None`` when the header states none.
     cartesian
-        Whether the space samples a Cartesian grid. A readout of a Cartesian
-        space is placed by its echo along the readout, and its lines by their
-        offset from the k-space centre; a non-Cartesian space places a readout
-        as it arrives and a view by its counter.
+        Whether the space samples a Cartesian grid: readouts are placed by
+        echo and lines by offset from the centre, else as they arrive.
     phase_center, partition_center
-        Counter value of the k-space centre along ``kspace_encode_step_1`` and
-        ``kspace_encode_step_2``, from the ``center`` of the header's encoding
-        limits; ``None`` where the header states none, so the counter is the
-        position on the grid.
+        Counter of the k-space centre along ``kspace_encode_step_1`` and
+        ``_2``; ``None``: the counter is the grid position.
 
     Examples
     --------
@@ -151,9 +145,8 @@ class EncodingSpace:
         index : int, default=0
             Position in the header's encoding list.
         loops : Iterable[str], default=None
-            Counters to lay out as axes where the header gives them more than one
-            value, in the order of ``LOOP_COUNTERS`` followed by ``segment``;
-            ``None`` takes every counter of ``LOOP_COUNTERS``.
+            Counters laid out as axes where the header gives several values,
+            in ``LOOP_COUNTERS`` order then ``segment``; ``None``: all of them.
 
         Raises
         ------

@@ -22,16 +22,16 @@ class ReceiveNoise:
     """Complex Gaussian noise added to every sample, correlated between channels by ``covariance``.
 
     Readout ``at`` of a scan always receives the same noise for a given
-    ``seed``, so a readout acquired twice is acquired alike.
+    ``seed``, so a readout acquired twice is acquired alike. ``std`` is that
+    of a channel whose covariance diagonal is one.
 
     Parameters
     ----------
     covariance : np.ndarray
         ``(coils, coils)`` Hermitian, positive definite channel covariance.
     std : float
-        Standard deviation of the real and of the imaginary part of a sample
-        of a channel whose covariance diagonal is one, in the units of the
-        readouts.
+        Standard deviation of the real and of the imaginary part of a sample,
+        in the units of the readouts.
     seed : int, default=0
         Seed of the noise.
 
@@ -90,8 +90,7 @@ class ReceiveNoise:
             The sampled phantom, received by an array.
         std : float
             Standard deviation of the real and of the imaginary part of a
-            sample of a channel whose covariance diagonal is one, in the units
-            of the readouts.
+            sample, in the units of the readouts, at unit covariance diagonal.
         coil_noise : float, default=COIL_NOISE
             Each channel's own noise variance, as a fraction of the mean
             sample variance.

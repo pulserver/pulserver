@@ -92,9 +92,8 @@ class Prewhiten(Gadget):
     Parameters
     ----------
     required : bool, default=False
-        Raise :class:`~pulserver.recon.MissingCalibration`, rather than log a
-        warning, at the first readout that is not noise when there is no ``W``
-        to apply.
+        Raise :class:`~pulserver.recon.MissingCalibration`, not log a warning,
+        when the first non-noise readout finds no ``W``.
 
     Raises
     ------

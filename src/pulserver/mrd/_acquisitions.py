@@ -162,8 +162,7 @@ class AcquisitionBucket:
         Waveforms received with the stream.
     acquisitions
         Every acquisition in arrival order; the last one closed the bucket.
-        Empty derives it as ``data`` followed by the ``ref`` entries not in
-        ``data``.
+        Empty: ``data``, then the ``ref`` entries not in ``data``.
 
     Examples
     --------

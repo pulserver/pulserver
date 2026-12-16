@@ -103,8 +103,7 @@ def diffusion_table(metadata: Any) -> tuple[np.ndarray, np.ndarray] | None:
         ``(volumes,)``, s/mm².
     g : numpy.ndarray
         ``(volumes, 3)``, unit directions along the logical readout, phase and
-        slice axes, which an acquisition's ``read_dir``, ``phase_dir`` and
-        ``slice_dir`` state in the patient frame; zero where ``b`` is zero.
+        slice axes (patient-frame ``read_dir`` etc.); zero where ``b`` is zero.
 
     Examples
     --------
@@ -181,9 +180,8 @@ def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
     acquisition : ismrmrd.Acquisition
         ``ismrmrd.Acquisition``, or any object with ``is_flag_set`` or ``flags``.
     flag : int | str
-        A single :class:`~pulserver.mrd.AcquisitionFlag`, a 1-based bit position
-        as the ``ismrmrd.ACQ_*`` constants are, a constant name
-        (``"ACQ_LAST_IN_MEASUREMENT"``), or a flag label (``"LASTSCAN"``).
+        One :class:`~pulserver.mrd.AcquisitionFlag`, a 1-based bit position
+        (``ismrmrd.ACQ_*``), a constant name or a flag label (``"LASTSCAN"``).
 
     Returns
     -------

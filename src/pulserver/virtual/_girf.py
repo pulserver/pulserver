@@ -13,14 +13,15 @@ class Girf:
     """A gradient impulse response function per physical axis.
 
     The gradient played along a physical axis is the one the cache asks for
-    convolved with that axis's impulse response, so the moment is too.
+    convolved with that axis's impulse response, so the moment is too. The
+    sum of each column of ``impulse`` times ``dt_s`` is the axis's gain at zero
+    frequency.
 
     Parameters
     ----------
     impulse : np.ndarray
-        ``(taps, 3)`` the response along x, y and z at ``taps`` delays
-        ``dt_s`` apart from zero, in 1/s; each column's sum times ``dt_s`` is
-        the axis's gain at zero frequency.
+        ``(taps, 3)`` response along x, y and z at ``taps`` delays ``dt_s``
+        apart from zero, in 1/s.
     dt_s : float
         The spacing of the delays, in s.
 
@@ -96,9 +97,8 @@ class Girf:
         Parameters
         ----------
         moment : Callable[[np.ndarray, np.ndarray], np.ndarray]
-            ``moment(block, since_us)``: the moment of the gradients asked for
-            along the physical axes, ``(n, 3)`` in 1/m, at times ``since_us``
-            in µs within ``block``, both ``(n,)``.
+            ``moment(block, since_us) -> (n, 3)``, in 1/m along the physical
+            axes, at ``since_us`` µs within ``block``; both arguments ``(n,)``.
         starts_us : np.ndarray
             ``(blocks + 1,)`` start of each block, and the end of the last, in
             µs from the start of the scan.

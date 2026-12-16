@@ -129,18 +129,13 @@ class ReconBuffer:
     samples : int, default=None
         Samples to allocate along the readout; ``space.readout`` when not given.
     crop : Mapping[str, tuple[int, int]], default=None
-        ``{axis: (first, stop)}`` for the ``phase_encode`` and ``partition``
-        axes: the positions of the space's grid the buffer holds, the whole axis
-        where an axis is not named.
+        ``{axis: (first, stop)}`` for ``phase_encode`` and ``partition``: the
+        grid positions held; the whole axis where not named.
     dtype : numpy.dtype, default=np.complex64
         Complex dtype of :attr:`~pulserver.recon.ReconBuffer.kspace`.
     compact : bool, default=False
-        Hold each placed readout on its own instead of on the grid: memory
-        follows the readouts placed, not the grid, for k-space that samples a
-        small part of its grid. :meth:`readouts` reads them as they are;
-        the first read of :attr:`~pulserver.recon.ReconBuffer.trajectory` lays out the trajectories, and the
-        first read of :attr:`~pulserver.recon.ReconBuffer.kspace` the samples, which are dense from then
-        on. ``headers`` holds headers without samples.
+        Hold each placed readout on its own instead of on the grid, for
+        k-space sampling a small part of it. ``headers`` holds headers only.
 
     Attributes
     ----------
@@ -156,13 +151,10 @@ class ReconBuffer:
         until an acquisition is placed. The samples outside it are zero fill.
     trajectory : ndarray or None
         ``(dimensions, ...)`` over the axes of ``mask``, in the units the
-        acquisitions carry. ``None`` until an acquisition carries a trajectory;
-        widened to the most dimensions any acquisition carried, missing trailing
-        dimensions reading 0.
+        acquisitions carry. ``None`` until one carries a trajectory.
     center_sample : int or None
-        Echo index along the readout axis. ``samples // 2`` in a Cartesian
-        space, where every echo is placed there; in a non-Cartesian space that
-        of the first acquisition that states it, after alignment.
+        Echo index along the readout axis: ``samples // 2`` in a Cartesian
+        space; in a non-Cartesian one, the first stated, after alignment.
     sample_time : float or None
         Dwell time in seconds, from the first acquisition that states it.
     headers : list
@@ -440,13 +432,11 @@ class ReconBuffer:
         Parameters
         ----------
         acquisition : ismrmrd.Acquisition
-            The acquisition, for its counters, ``center_sample``, discards and
-            flags, and its data. An acquisition that states no ``center_sample``
-            is a centred full echo.
+            Source of counters, ``center_sample``, discards, flags and data;
+            no ``center_sample`` means a centred full echo.
         data : array_like, default=None
-            ``(coils, samples)`` to place instead of ``acquisition.data``: a
-            readout corrected before placement, whose ``center_sample`` and
-            discards the acquisition states.
+            ``(coils, samples)`` placed instead of ``acquisition.data``;
+            ``center_sample`` and discards still come from ``acquisition``.
 
         Raises
         ------
@@ -789,23 +779,24 @@ class ReconData:
     documents how a unit is closed. A unit is allocated on its first readout
     and released once :meth:`ReconPlugin.recon` has returned.
 
+    ``data`` is ``None`` when the unit placed no imaging readout: the plugin
+    is not ``buffered``, the header describes no encoding space, or every
+    readout was calibration only. A readout flagged as calibration and imaging
+    is in ``data`` and ``ref``; one flagged as calibration only is in ``ref``
+    alone; a phase-correction readout is in neither. ``acquisitions`` is all a
+    plugin that is not ``buffered`` is given; a ``compact`` unit of a
+    non-Cartesian space lists headers alone (``ismrmrd.AcquisitionHeader``).
+
     Attributes
     ----------
     branch : str
         The branch the unit belongs to.
     data : ReconBuffer or None
         K-space of the imaging readouts, with the unit's ``axes`` along the
-        header's encoded axes. ``None`` when the unit placed none: the plugin
-        is not ``buffered``, the header describes no encoding space, or every
-        readout was calibration only.
+        header's encoded axes.
     ref : ReconBuffer or None
-        K-space of the parallel-imaging calibration readouts, laid out as
-        ``data`` but cropped along the phase-encode and partition axes to the
-        lines the readouts cover, whose position on the grid is its
-        ``ReconBuffer.origin``; ``None`` when the unit has none. A readout
-        flagged as calibration and imaging is in both buffers; one flagged as
-        calibration only is in ``ref`` alone; a phase-correction readout is in
-        neither.
+        K-space of the calibration readouts, as ``data`` but cropped to the
+        lines covered (``ReconBuffer.origin``); ``None`` if none.
     counters : dict[str, int]
         The unit's image counters not listed in ``axes``, by MRD name.
     waveforms : tuple
@@ -813,9 +804,7 @@ class ReconData:
         together share them.
     acquisitions : list
         Every readout the unit received, as received and in arrival order,
-        whichever buffer it was placed in. All a plugin that is not
-        ``buffered`` is given. A ``compact`` unit of a non-Cartesian space
-        lists their headers alone (``ismrmrd.AcquisitionHeader``).
+        whichever buffer it was placed in.
 
     Examples
     --------

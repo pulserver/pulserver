@@ -188,7 +188,9 @@ class GradRepetition:
 
         A repetition that lasts up to one block raster more than its share of
         the period, the rounding of the delay closing it, is costed over its
-        share where no gradient plays in that excess.
+        share where no gradient plays in that excess. On ``None``,
+        :meth:`GradLayout.from_repetitions` leaves the repetition out and the
+        check of the stored design costs its heating.
 
         Parameters
         ----------
@@ -208,9 +210,8 @@ class GradRepetition:
         Returns
         -------
         GradRepetition or None
-            ``None``, logged, where ``sequence`` cannot be segmented or the
-            period cannot hold the copies: :meth:`GradLayout.from_repetitions` leaves it
-            out, and the check of the stored design costs its heating.
+            ``None`` (logged) where ``sequence`` cannot be segmented or the
+            period cannot hold the copies.
 
         Examples
         --------

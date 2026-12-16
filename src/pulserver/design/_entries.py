@@ -160,9 +160,8 @@ class TypeInInt:
         Value the protocol starts at; required where the entry binds an
         argument without ``automatic``, and with ``reload``.
     automatic : int, optional
-        Value a console sends for the sequence function's own choice, which
-        the function takes as ``None``: where its default is ``None``, the
-        protocol starts at it.
+        Wire value that selects the function's own choice (``None``); the
+        protocol starts at it where the argument's default is ``None``.
     description : str, optional
         Name the console shows beside a user entry; required there and
         refused elsewhere.
@@ -667,15 +666,16 @@ class Protocol(Mapping[ProtocolKey, Any]):
     ) -> Protocol:
         """Return the protocol that wire values stand for.
 
+        Keys of a configuration value or a user entry's name hold no value and
+        are skipped.
+
         Parameters
         ----------
         entries : Mapping[``ProtocolKey``, ``Entry``]
             The declared entries: :attr:`SequencePlugin.protocol`.
         values : Mapping[``ProtocolKey``, Any]
-            Wire values by key: integer microseconds or a preset code for a
-            time, the entry's unit for a float, an option for a choice. A key
-            of a configuration value or a user entry's name, which hold no value, is left
-            out.
+            Wire values by key: integer microseconds or preset code for a
+            time, the entry's unit for a float, an option for a choice.
         system : pypulseqpp.Opts
             The scanner limits a callable preset is a function of.
 

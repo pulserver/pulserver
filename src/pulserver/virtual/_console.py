@@ -100,6 +100,14 @@ class Console:
     reconstruction plugin; without one, the design's shipped scanner sequence
     is reconstructed with the shipped reconstruction paired with it.
 
+    ``noise`` is taken as :meth:`ReceiveNoise.from_tissue
+    <pulserver.virtual.ReceiveNoise.from_tissue>` takes it: the channels of an
+    array are correlated by the overlap of their sensitivities over the
+    subject. Every readout receives it, those of a noise scan included. With
+    ``fields``, every exam is on BrainWeb, as mariepy writes the maps and VOPs
+    for its head, and every design is made under the VOPs of the exam's
+    transmit coil.
+
     Parameters
     ----------
     plugins : ``PluginPath``
@@ -114,9 +122,8 @@ class Console:
     recon : tuple[str, int], default=None
         ``(host, port)`` of the reconstruction proxy.
     recon_plugins : ``PluginPath``, default=None
-        Directories of reconstruction plugin files, ``<plugin>.py``, in search
-        order, which reconstruct each scan in this process
-        (:class:`~pulserver.proxy.LocalReconstruction`).
+        Directories of reconstruction plugin files ``<plugin>.py``, in search
+        order, run in this process (:class:`~pulserver.proxy.LocalReconstruction`).
     push : str, default=None
         Recon-side intake each design is pushed to.
     spacing : float, default=0.001
@@ -124,11 +131,8 @@ class Console:
     coil : str, default='body'
         Name of the coil an exam is started with unless it names another.
     fields : Path | str, default=None
-        Directory of the coils' field maps, ``<coil>.npz``, and of the VOPs of
-        those that transmit, ``<coil>_vops.npz``, as mariepy writes them for
-        BrainWeb's head. Every exam is then on BrainWeb, and every design is
-        made under the VOPs of the exam's transmit coil. Without it, the coils
-        are :data:`~pulserver.virtual.COILS`.
+        Directory of the coils' field maps ``<coil>.npz`` and VOPs
+        ``<coil>_vops.npz``; None: the coils are :data:`~pulserver.virtual.COILS`.
     speed : float, default=None
         Scan time elapsed per wall-clock second once the scan's simulation is
         far enough ahead of its clock; as fast as it is simulated without it.
@@ -141,11 +145,7 @@ class Console:
         The impulse response every scan's gradients play through.
     noise : float, default=None
         Standard deviation of the thermal receive noise of a channel, in the
-        units of the readouts, as :meth:`ReceiveNoise.from_tissue
-        <pulserver.virtual.ReceiveNoise.from_tissue>` takes it: the channels
-        of an array are correlated by the overlap of their sensitivities over
-        the subject. Every readout receives it, those of a noise scan included;
-        without it the readouts are noiseless.
+        units of the readouts; None: noiseless readouts.
 
     Raises
     ------
@@ -235,7 +235,8 @@ class Console:
         Parameters
         ----------
         call : str
-            One of ``'list'``, ``'validate'``, ``'generate'`` or ``'import'``: the design call, as ``pulserver design`` takes it.
+            ``'list'``, ``'validate'``, ``'generate'`` or ``'import'``, as
+            ``pulserver design`` takes it.
         plugin : str, default=None
             Plugin name; not used by ``import``.
         block : str, default=''
@@ -245,9 +246,8 @@ class Console:
         Returns
         -------
         dict
-            ``status`` (0 on success) and ``reply``, the call's text; after a
-            successful ``generate`` or ``import`` also ``design``, the design
-            identifier, and ``scan``, the store's scan holding it.
+            ``status`` (0 on success), ``reply`` (the call's text) and, after
+            ``generate`` or ``import``, ``design`` and ``scan``.
 
         Raises
         ------

@@ -175,18 +175,22 @@ class Scan:
         ``floor(duration * sample_rate) + 1`` samples scaled so that the
         loudest is 0.95.
 
+        With ``speed``, the clock starts once the simulation, at the rate it
+        has run, stays ahead of the clock to the end of the scan, and each span
+        is yielded once the clock has passed its end; a stretch not yet
+        simulated by its start holds the clock until it is. ``heard`` is
+        called, at a speed, once the clock reaches a span's start, a span
+        before the span is yielded. An exception ``preparing`` raises ends the
+        scan and is raised where the spans are taken.
+
         Parameters
         ----------
         length : float, default=0.1
             The scan time a span lasts at least, in s, unless it ends the
             scan's last stretch.
         speed : float, default=None
-            How many times as fast as a scanner the scan is played. Its clock
-            starts once the simulation, at the rate it has run, stays ahead of
-            the clock to the end of the scan, and each span is yielded once the
-            clock has passed its end. A stretch not yet simulated by its start
-            holds the clock until it is. As fast as the stretches are
-            simulated when None.
+            How many times as fast as a scanner the scan is played; None: as
+            fast as the stretches are simulated.
         sound : bool, default=True
             Whether the spans carry their sound.
         sample_rate : float, default=SAMPLE_RATE
@@ -195,13 +199,10 @@ class Scan:
             Weights of the x, y and z axes in the sound.
         preparing : Callable[[float], None], default=None
             Called about twice a second until the clock starts, at a speed,
-            with the wall-clock time left before it does, in s, or None before
-            a stretch that acquires has been simulated. An exception
-            it raises ends the scan, and is raised where the spans are taken.
+            with the wall-clock time left in s; None until a stretch that acquires is simulated.
         heard : Callable[[``Chunk``], None], default=None
-            Called with each span as its sound starts to play: at a speed,
-            once the clock reaches the span's start, a span before the span is
-            yielded; without one, just before it is yielded.
+            Called with each span as its sound starts to play; without a
+            speed, just before the span is yielded.
 
         Raises
         ------

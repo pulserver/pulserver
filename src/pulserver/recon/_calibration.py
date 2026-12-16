@@ -215,7 +215,9 @@ def coil_maps(
 
     Maps estimated from a unit's calibration readouts are logged at ``INFO``,
     with the lines and the time they took; maps stored in the stream or the
-    exam that serve a unit are logged at ``DEBUG``.
+    exam that serve a unit are logged at ``DEBUG``. ``estimate`` receives the
+    unit's calibration k-space on the grid of its encoding space, a host torch
+    tensor ``(coils, [z,] y, x)`` that is zero outside the lines it holds.
 
     Parameters
     ----------
@@ -225,11 +227,8 @@ def coil_maps(
         The unit that needs maps; ``data.counters["slice"]`` is its slice,
         0 when the unit has no such counter.
     estimate : callable
-        ``estimate(kspace) -> maps``, such as :func:`bartorch.apps.nlinv_maps`.
-        ``kspace`` is the calibration k-space of the unit as a torch tensor
-        ``(coils, [z,] y, x)`` on the host, zero outside the lines it holds, on
-        the grid of its encoding space; ``maps`` are the sensitivities on the
-        same grid.
+        ``estimate(kspace) -> maps``, such as
+        :func:`bartorch.apps.nlinv_maps`; ``maps`` lie on the grid of ``kspace``.
     required : bool, default=True
         Return ``None``, rather than raise, when no source has usable maps.
 

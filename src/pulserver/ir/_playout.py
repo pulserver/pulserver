@@ -81,52 +81,8 @@ def playout(
     Returns
     -------
     dict[str, Any]
-        - ``mode``, ``memory_samples``, ``slots``: how :func:`plan_waves`
-          holds the waves, the samples per axis it reserves, and the slots
-          of a position's ring;
-        - ``positions``: per prepared segment position, in segment order,
-          ``segment`` and ``position``; where the position plays no wave, its
-          gradient events as corners at unit amplitude, ``event_time_us`` from
-          the block's start and ``event_shape``, with ``event_span``
-          ``(positions, 3, 2)`` into them; where it does, ``slot_offset``
-          ``(positions, slots, 3)``, ``slot_samples`` and ``slot_start_us``:
-          its ring of slots, or, with offsets -1, the span every resident wave
-          it plays covers; and the RF pulse it prepares, at unit amplitude,
-          ``rf_time_us`` from the block's start and ``rf_waveform_hz``, with
-          ``rf_span`` ``(positions, 2)`` into them;
-        - ``blocks``: per played block, in play order, ``subsequence``,
-          ``segment``, ``position``, ``instance`` (instances of its segment
-          played before its own), ``slot`` (of its position's ring, -1 unless
-          the waves are streamed), ``rotate`` (0 where NOROT keeps the prescription
-          rotation out), ``await_trigger``, ``trigger_channel`` (the Pulseq
-          channel code of the input its instance waits for, 1 ``physio1``,
-          2 ``physio2``; -1 where it waits for none), ``first_position`` (the
-          execution-stream position of its instance's first block) and
-          ``duration_us``; the registers ``rf_amp_hz``, ``rf_phase_rad``,
-          ``rf_freq_hz``, ``rf_shim``, ``rf_use``, ``gradient_hz_per_m``
-          ``(blocks, 3)``, ``adc``, ``adc_freq_hz``, ``adc_phase_rad`` and
-          ``digitalout``, ``gradient_variable``, where the amplitude of
-          that gradient varies across repetitions, and ``rf_freq_variable``,
-          where the frequency offset of its RF pulse does; and its wave, ``wave`` (-1
-          without one) at ``wave_amp_hz_per_m``, from the region
-          ``wave_offset``, ``wave_samples`` and ``wave_start_us``, with the
-          samples it reads there in ``wave_read``, ``wave_read_span``
-          ``(blocks, 3, 2)`` into them. With ``waveforms``, also what each
-          block plays, keyed as :func:`played_blocks` keys it: the RF pulse and
-          readout its position prepares, the pulse at the block's amplitude,
-          the readout's phase modulation, and the gradients: the events its
-          position prepares at the block's amplitudes, or the samples its wave
-          reads at the centres of the raster intervals, the first and last
-          held over the half intervals at its two ends; without ``pulses``,
-          all but the RF pulse, which its position holds;
-        - ``instances`` and ``loads``: the segment instances played and the
-          loads into waveform memory;
-        - ``overwrites``: loads that wrote over memory the instance in play
-          was reading, and ``unloaded``: samples a block read where nothing
-          was loaded. Both are 0 where every block plays what was loaded for
-          it;
-        - ``rf_shims``: per subsequence, each RF shim's complex channel
-          weights, which a block's ``rf_shim`` indexes.
+        What each stage prepared and each block played; the keys are listed in
+        Notes.
 
     Raises
     ------
@@ -134,6 +90,57 @@ def playout(
         If the cache cannot be loaded, if the waves do not fit the budget or
         cannot be loaded in time, or if the prescan's subsequence does not
         exist.
+
+    Notes
+    -----
+    Keys of the returned dict:
+
+    - ``mode``, ``memory_samples``, ``slots``: how :func:`plan_waves`
+      holds the waves, the samples per axis it reserves, and the slots
+      of a position's ring;
+    - ``positions``: per prepared segment position, in segment order,
+      ``segment`` and ``position``; where the position plays no wave, its
+      gradient events as corners at unit amplitude, ``event_time_us`` from
+      the block's start and ``event_shape``, with ``event_span``
+      ``(positions, 3, 2)`` into them; where it does, ``slot_offset``
+      ``(positions, slots, 3)``, ``slot_samples`` and ``slot_start_us``:
+      its ring of slots, or, with offsets -1, the span every resident wave
+      it plays covers; and the RF pulse it prepares, at unit amplitude,
+      ``rf_time_us`` from the block's start and ``rf_waveform_hz``, with
+      ``rf_span`` ``(positions, 2)`` into them;
+    - ``blocks``: per played block, in play order, ``subsequence``,
+      ``segment``, ``position``, ``instance`` (instances of its segment
+      played before its own), ``slot`` (of its position's ring, -1 unless
+      the waves are streamed), ``rotate`` (0 where NOROT keeps the prescription
+      rotation out), ``await_trigger``, ``trigger_channel`` (the Pulseq
+      channel code of the input its instance waits for, 1 ``physio1``,
+      2 ``physio2``; -1 where it waits for none), ``first_position`` (the
+      execution-stream position of its instance's first block) and
+      ``duration_us``; the registers ``rf_amp_hz``, ``rf_phase_rad``,
+      ``rf_freq_hz``, ``rf_shim``, ``rf_use``, ``gradient_hz_per_m``
+      ``(blocks, 3)``, ``adc``, ``adc_freq_hz``, ``adc_phase_rad`` and
+      ``digitalout``, ``gradient_variable``, where the amplitude of
+      that gradient varies across repetitions, and ``rf_freq_variable``,
+      where the frequency offset of its RF pulse does; and its wave, ``wave`` (-1
+      without one) at ``wave_amp_hz_per_m``, from the region
+      ``wave_offset``, ``wave_samples`` and ``wave_start_us``, with the
+      samples it reads there in ``wave_read``, ``wave_read_span``
+      ``(blocks, 3, 2)`` into them. With ``waveforms``, also what each
+      block plays, keyed as :func:`played_blocks` keys it: the RF pulse and
+      readout its position prepares, the pulse at the block's amplitude,
+      the readout's phase modulation, and the gradients: the events its
+      position prepares at the block's amplitudes, or the samples its wave
+      reads at the centres of the raster intervals, the first and last
+      held over the half intervals at its two ends; without ``pulses``,
+      all but the RF pulse, which its position holds;
+    - ``instances`` and ``loads``: the segment instances played and the
+      loads into waveform memory;
+    - ``overwrites``: loads that wrote over memory the instance in play
+      was reading, and ``unloaded``: samples a block read where nothing
+      was loaded. Both are 0 where every block plays what was loaded for
+      it;
+    - ``rf_shims``: per subsequence, each RF shim's complex channel
+      weights, which a block's ``rf_shim`` indexes.
 
     Examples
     --------

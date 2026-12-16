@@ -47,9 +47,8 @@ class Design:
     table
         The readouts of the design's sequence chain, in play order.
     prospective_motion
-        Whether the scan asks to be corrected for motion while it plays, which
-        is what sends its series to the one reconstruction that may publish a
-        pose.
+        Whether the scan asks for motion correction while it plays, which
+        sends its series to the one reconstruction that may publish a pose.
 
     Examples
     --------

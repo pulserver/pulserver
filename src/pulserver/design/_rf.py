@@ -85,9 +85,8 @@ class RfLayout:
             How many times one period plays the TR, such as the slices of a
             packet.
         banded : bool, default=False
-            Number the definitions of saturation pulses after the others, so
-            a saturation band placed or removed leaves the numbers of the
-            others as the listing, made with every band placed, states them.
+            Number saturation-pulse definitions after the others, so placing
+            or removing a band keeps the other numbers as listed.
 
         Returns
         -------

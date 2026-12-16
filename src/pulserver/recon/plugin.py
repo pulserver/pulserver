@@ -87,6 +87,13 @@ class ReconResult:
     orientation, table position and physiology time stamps are those of
     ``reference``; the acquisition time stamp is the earliest of the unit's
     imaging acquisitions. Plugins may return ``ismrmrd.Image`` objects instead.
+    A ``(z, y, x)`` ``data`` array becomes one image per partition, each
+    stating the smallest and largest value of the array, of its magnitude when
+    complex, in its meta attributes ``ArrayMinimum`` and ``ArrayMaximum``. An
+    RGB result is a ``(y, x, 3)`` array of values from 0 to 255, such as
+    ``figure_rgb`` draws, and becomes a DICOM secondary capture. In a DICOM
+    image ``RescaleSlope`` and ``RescaleIntercept`` state the mapping
+    ``value = stored * slope + intercept`` of its stored integers.
 
     The MRD image holds the values of ``data`` unchanged, in ``float32`` for
     real floating-point data and ``complex64`` for complex data; wider types are
@@ -97,27 +104,19 @@ class ReconResult:
     Parameters
     ----------
     data
-        NumPy array or Torch tensor, on any device. A ``(z, y, x)`` array
-        becomes one image per partition, each stating the smallest and largest
-        value of the array, of its magnitude when complex, in its meta
-        attributes ``ArrayMinimum`` and ``ArrayMaximum``.
+        NumPy array or Torch tensor, on any device.
     reference
-        Acquisition the image takes its geometry from, such as an element of
-        ``headers``. ``None`` is the unit's reference
-        acquisition, :attr:`~pulserver.recon.ReconBuffer.reference`.
+        Acquisition the geometry is taken from, such as an element of
+        ``headers``; ``None``: :attr:`~pulserver.recon.ReconBuffer.reference`.
     series_index
         MRD ``image_series_index``, which also selects the DICOM series.
     image_index
         MRD ``image_index``; ``None`` numbers images consecutively.
     image_type
         ``"magnitude"``, ``"phase"``, ``"real"``, ``"imaginary"``,
-        ``"complex"`` or ``"rgb"``. An RGB result is a ``(y, x, 3)`` array of
-        values from 0 to 255, such as ``figure_rgb`` draws, and becomes a
-        DICOM secondary capture.
+        ``"complex"`` or ``"rgb"``.
     attributes
-        MRD meta attributes, merged over the runtime's defaults. In a DICOM
-        image ``RescaleSlope`` and ``RescaleIntercept`` state the mapping
-        ``value = stored * slope + intercept`` of its stored integers.
+        MRD meta attributes, merged over the runtime's defaults.
     dicom
         Convert the image to DICOM before sending it.
 
@@ -192,7 +191,9 @@ class ExamCache(MutableMapping[Hashable, Any]):
     caches of one exam in different processes share their values. A value
     read back is a copy, without the ``cleanup`` stored with it; a key or value
     that cannot be pickled is held by this cache alone. Closing leaves the
-    directory as it is.
+    directory as it is. Its files are unpickled, so only the processes
+    sharing the exam may write to it; the proxy creates it under a directory
+    only its own user can open.
 
     Parameters
     ----------
@@ -200,9 +201,7 @@ class ExamCache(MutableMapping[Hashable, Any]):
         Identifier of the owning exam.
     directory : Path | str, default=None
         Directory the exam's caches share; ``None`` holds values in memory
-        only. Its files are unpickled, so only the processes sharing the exam
-        may write to it: the proxy creates it under a directory only its own
-        user can open.
+        only.
 
     Examples
     --------
@@ -845,42 +844,38 @@ class ReconPlugin(ABC):
     state set in the hooks belongs to one stream. ``context.exam`` is shared
     across the series of an exam; a plugin adds to it and never clears it.
 
+    The first branch of ``triggers`` receives the readouts :meth:`branch_for`
+    does not route elsewhere. The extents of ``axes`` and ``merge`` are the
+    header's encoding limits. A readout is placed by its other counters
+    whatever its value of a merged counter, so readouts that share them
+    replace one another, with a warning; the echoes of one train, which fill
+    phase encodes of their own, do not. A buffer holds one k-space however
+    many values a merged counter takes. A plugin that is not ``buffered``
+    reads :attr:`ReconData.acquisitions`, and a unit closes at the first
+    flag, whatever its ``axes``.
+
     Parameters
     ----------
     gadgets : Sequence[Gadget], default=()
         :class:`Gadget` steps applied to every accepted readout on arrival, in
-        order, before it is placed; each receives a copy of the acquisition,
-        which it may update to describe the readout it returns.
+        order; each receives a copy of the acquisition, which it may update.
     triggers : Mapping[str, Any], default=None
-        ``{branch: flag}``: the :class:`~pulserver.mrd.AcquisitionFlag` that
-        closes a unit of the branch, combined with ``|`` for either of several.
-        The first branch declared receives the readouts :meth:`branch_for`
-        does not route elsewhere. The default is ``{"imaging":
-        LAST_IN_MEASUREMENT}``.
+        ``{branch: flag}``: the :class:`~pulserver.mrd.AcquisitionFlag` (``|``
+        for either) closing a unit; default ``{"imaging": LAST_IN_MEASUREMENT}``.
     axes : Sequence[str], default=()
-        Counters of a unit placed along axes of its k-space and waited for by
-        the closing flag, instead of separating units: any of ``repetition``,
-        ``phase``, ``slice``, ``contrast``, ``set``, ``average`` and
-        ``segment``. Their extents are the header's encoding limits.
+        Counters laid out along k-space axes and awaited by the closing flag:
+        ``repetition``, ``phase``, ``slice``, ``contrast``, ``set``, ``average``, ``segment``.
     merge : Sequence[str], default=()
-        Counters of a unit waited for by the closing flag and laid out along no
-        axis, instead of separating units: any of ``repetition``, ``phase``,
-        ``slice``, ``contrast``, ``set`` and ``average``. A readout is placed
-        by its other counters whatever its value of a merged one, so readouts
-        that share them replace one another, with a warning; the echoes of one
-        train, which fill phase encodes of their own, do not. A buffer holds
-        one k-space however many values a merged counter takes. Their extents
-        are the header's encoding limits.
+        Counters awaited by the closing flag and laid out along no axis:
+        ``repetition``, ``phase``, ``slice``, ``contrast``, ``set``, ``average``.
     require_flags : tuple[int | str, ...] | AcquisitionFlag, default=()
         Flags an acquisition must all carry to be accepted. A combined
         :class:`~pulserver.mrd.AcquisitionFlag` counts as its members.
     reject_flags : tuple[int | str, ...] | AcquisitionFlag, default=()
         Flags any one of which excludes an acquisition.
     buffered : bool, default=True
-        Place readouts in :attr:`ReconData.data` and :attr:`ReconData.ref`.
-        Disable for streams whose header does not describe their encoding
-        spaces; the plugin then reads :attr:`ReconData.acquisitions`, and a
-        unit closes at the first flag, whatever its ``axes``.
+        Place readouts in :attr:`ReconData.data` and :attr:`ReconData.ref`;
+        disable where the header does not describe the encoding spaces.
 
     Attributes
     ----------
@@ -893,9 +888,8 @@ class ReconPlugin(ABC):
         Run :meth:`recon` in a worker thread; ``False`` by default, so
         :meth:`receive` returns the output of every unit it closes.
     compact_buffers : bool
-        Hold the imaging readouts of a non-Cartesian space each on its own
-        (:class:`ReconBuffer` ``compact``) until the plugin reads the grid;
-        ``False`` by default.
+        Hold non-Cartesian imaging readouts each on its own
+        (:class:`ReconBuffer` ``compact``); ``False`` by default.
 
     Examples
     --------
@@ -1356,6 +1350,9 @@ class ReconPlugin(ABC):
         such as :func:`pulserver.virtual.write_series` or the proxy's ``--save-data``
         writes, and is enriched from the design it was played from, at the
         field-of-view offset its header states, as the proxy enriches it.
+        ``exam_directory`` is shared with the runs of the exam's other series
+        (:class:`ExamCache`), so a series takes the coil maps or the
+        susceptibility field an earlier one stored, as on the scanner.
 
         Parameters
         ----------
@@ -1366,37 +1363,31 @@ class ReconPlugin(ABC):
         exam_id : Hashable, default=None
             Identifier of the exam cache; ``path`` when not given.
         exam_directory : str, default=None
-            Directory the exam cache shares with the runs of the exam's other
-            series (:class:`ExamCache`), so a series takes the coil maps or
-            the susceptibility field an earlier one stored, as on the scanner;
-            the cache is held in memory only when not given.
+            Directory the exam cache shares across series; in memory only
+            when not given.
         config : str, default=None
             Configuration payload, as a stream would carry it.
         store : str, default=None
             Design store, one directory per scan, as the design calls write it;
             the design is the one the header names.
         design : str, default=None
-            The design's sequence file, the first of its chain, in place of
-            ``store``: ``<store>/<scan>/<id>/sequence.seq`` or a copy of it,
-            with the design's manifest beside it.
+            First sequence file of the design's chain, in place of ``store``:
+            ``<store>/<scan>/<id>/sequence.seq``, manifest beside it.
         dicom : bool, default=False
             Convert every MRD image emitted to DICOM, as the proxy's
             ``--dicom`` does.
         dicom_dictionary : str, default=None
-            Private DICOM dictionary the header's ``dicom:`` attributes are
-            resolved against, in place of the one the header names
-            (:ref:`dicom-attributes`).
+            Private DICOM dictionary for the header's ``dicom:`` attributes
+            (:ref:`dicom-attributes`), instead of the one the header names.
         device : str, default=None
-            Device the reconstruction may run its operators on, such as
-            ``"cuda"`` or ``"cuda:1"``, as a proxy worker passes the GPU of its
-            slot (:attr:`ReconContext.device`); ``None`` keeps it on the CPU.
+            Device for the operators, such as ``"cuda"`` or ``"cuda:1"``
+            (:attr:`ReconContext.device`); ``None`` keeps them on the CPU.
 
         Returns
         -------
         list
-            Everything emitted, in order: MRD images, named DICOM datasets for
-            results with ``dicom=True`` and, under ``dicom``, for every image,
-            and any other output the plugin returned.
+            Everything emitted, in order: MRD images, named DICOM datasets
+            and any other plugin output.
 
         Raises
         ------
