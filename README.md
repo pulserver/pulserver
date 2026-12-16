@@ -52,16 +52,16 @@ Python 3.10 to 3.14; the services need Linux.
 ```python
 # sequences/gre.py
 from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
-from pulserver.design import Evaluation, SequencePlugin, TypeInFloat, UIParam
+from pulserver.design import Evaluation, SequencePlugin, Float, UIParam
 
 
 class Gre(SequencePlugin):
     protocol = {
         # ms on the scanner UI, s for gre2d
-        UIParam.TE: TypeInFloat(
+        UIParam.TE: Float(
             "te", default=8.0, unit="ms", scale=1e-3, range_min=2.0, range_max=20.0
         ),
-        UIParam.FLIP: TypeInFloat(
+        UIParam.FLIP: Float(
             "flip_angle_deg", default=12.0, unit="deg", range_min=1, range_max=90
         ),
     }

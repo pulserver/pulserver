@@ -1,4 +1,4 @@
-# IR conversion API
+# IR conversion
 
 Conversion of a Pulseq `NextSequence` chain into the IR cache the scanner
 loads, its checks and its playout.

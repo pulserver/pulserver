@@ -29,11 +29,11 @@ from ..protocol._schema import InputMode, Kind, Parameter
 from ..protocol._wire import DesignPeriod, Display, Validation
 from . import _costs
 from ._entries import (
-    Checkbox,
     Entry,
+    Flag,
+    Float,
+    Int,
     Protocol,
-    TypeInFloat,
-    TypeInInt,
     _binds,
     _is_averages,
     _option,
@@ -142,9 +142,9 @@ class Evaluation:
 
     Examples
     --------
-    >>> from pulserver.design import Evaluation, Protocol, TypeInFloat
+    >>> from pulserver.design import Evaluation, Protocol, Float
     >>> from pulserver.protocol import UIParam
-    >>> protocol = Protocol({UIParam.TE: TypeInFloat("te")}, {UIParam.TE: 0.008})
+    >>> protocol = Protocol({UIParam.TE: Float("te")}, {UIParam.TE: 0.008})
     >>> Evaluation(protocol, duration=12.5, info="shortest TE").duration
     12.5
     """
@@ -204,16 +204,15 @@ def _check_entries(name: str, keyed: Mapping[ProtocolKey, Entry]) -> None:
     Raises
     ------
     ValueError
-        If a user entry is not a type-in entry with a ``description``, another
+        If a user entry is not a ``Float`` or ``Int`` with a ``description``, another
         entry has one, or an option is not a user entry stating its default.
     """
     for key, entry in keyed.items():
         description = getattr(entry, "description", None)
         if isinstance(key, UserKey):
-            if not isinstance(entry, TypeInFloat | TypeInInt) or not description:
+            if not isinstance(entry, Float | Int) or not description:
                 raise ValueError(
-                    f"{name}: {key} is a user entry, a TypeInFloat or TypeInInt "
-                    "with a description"
+                    f"{name}: {key} is a user entry, a Float or Int with a description"
                 )
         elif description is not None:
             raise ValueError(
@@ -268,7 +267,7 @@ class SequencePlugin:
         When a subclass is defined with a ``protocol`` key the interpreter does
         not know, which its parser would drop, with one of the prescription
         entries, which pulserver applies itself, or with a user entry that is
-        not a type-in entry with a description, or with an entry that binds
+        not a ``Float`` or ``Int`` with a description, or with an entry that binds
         an argument and states no ``default``.
 
     Notes
@@ -280,9 +279,9 @@ class SequencePlugin:
       parameters and sent back evaluates to itself.
     - A plain string naming a ``protocol`` entry is stored as its member. An entry
       that binds an argument states its ``default``. A user entry (``UserKey``) is
-      a :class:`~pulserver.design.TypeInFloat` or
-      :class:`~pulserver.design.TypeInInt` with a ``description``, which the
-      console shows as its name. A ``TypeInInt`` with ``reload`` is an option:
+      a :class:`~pulserver.design.Float` or
+      :class:`~pulserver.design.Int` with a ``description``, which the
+      console shows as its name. A ``Int`` with ``reload`` is an option:
       :meth:`protocol_entries` receives its value and returns the entries the
       plugin lists with it.
     - By default the design service lowers the slew rate a design exceeding the
@@ -294,14 +293,14 @@ class SequencePlugin:
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import Evaluation, SequencePlugin, TypeInFloat
+    >>> from pulserver.design import Evaluation, SequencePlugin, Float
     >>> from pulserver.protocol import UIParam
     >>> def app(system, te=8e-3):
     ...     seq = pp.Sequence(system)
     ...     seq.add_block(pp.make_delay(te))
     ...     return seq
     >>> class Plugin(SequencePlugin):
-    ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+    ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
     ...
     ...     def evaluate(self, system, protocol):
     ...         return Evaluation(protocol, app(system, **protocol.arguments).duration()[0])
@@ -324,7 +323,7 @@ class SequencePlugin:
             return
         keyed = _keyed_entries(cls.__name__, declared["protocol"])
         _check_entries(cls.__name__, keyed)
-        keyed.setdefault(UIParam.SWAP_PHASE_FREQ, Checkbox(default=True))
+        keyed.setdefault(UIParam.SWAP_PHASE_FREQ, Flag(default=True))
         cls.protocol = keyed
 
     def __init__(self, options: Mapping[str, Any] | None = None) -> None:
@@ -379,19 +378,19 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TypeInInt
+        >>> from pulserver.design import SequencePlugin, Int
         >>> from pulserver.protocol import UserKey
         >>> def app(system, n_extra=0):
         ...     return pp.Sequence(system)
         >>> class Plugin(SequencePlugin):
         ...     protocol = {
-        ...         UserKey.USER40: TypeInInt("extra", range_max=1, default=0, reload=True, description="Extra delays (0 off, 1 on)"),
+        ...         UserKey.USER40: Int("extra", range_max=1, default=0, reload=True, description="Extra delays (0 off, 1 on)"),
         ...     }
         ...
         ...     def protocol_entries(self, options):
         ...         entries = dict(self.protocol)
         ...         if options["extra"]:
-        ...             entries[UserKey.USER12] = TypeInInt("n_extra", default=0, range_max=8, description="Extra delays")
+        ...             entries[UserKey.USER12] = Int("n_extra", default=0, range_max=8, description="Extra delays")
         ...         return entries
         ...
         ...     def generate(self, system, protocol):
@@ -417,14 +416,14 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TypeInFloat
+        >>> from pulserver.design import SequencePlugin, Float
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         ...
         ...     def generate(self, system, protocol):
         ...         return app(system, **protocol.arguments)
@@ -487,14 +486,14 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TypeInFloat
+        >>> from pulserver.design import SequencePlugin, Float
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         ...
         ...     def generate(self, system, protocol):
         ...         return app(system, **protocol.arguments)
@@ -530,14 +529,14 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TypeInFloat
+        >>> from pulserver.design import SequencePlugin, Float
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         ...
         ...     def generate(self, system, protocol):
         ...         return app(system, **protocol.arguments)
@@ -606,14 +605,14 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TypeInFloat
+        >>> from pulserver.design import SequencePlugin, Float
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         ...
         ...     def generate(self, system, protocol):
         ...         return app(system, **protocol.arguments)
@@ -678,14 +677,14 @@ class SequencePlugin:
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import SequencePlugin, TypeInFloat
+        >>> from pulserver.design import SequencePlugin, Float
         >>> from pulserver.protocol import UIParam
         >>> def app(system, te=8e-3):
         ...     seq = pp.Sequence(system)
         ...     seq.add_block(pp.make_delay(te))
         ...     return seq
         >>> class Plugin(SequencePlugin):
-        ...     protocol = {UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
+        ...     protocol = {UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0)}
         ...
         ...     def generate(self, system, protocol):
         ...         return app(system, **protocol.arguments)

@@ -12,13 +12,12 @@ from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.se_spiral2D_sequence import se_spiral2d
 
 from pulserver.design import (
-    DropdownFloat,
     Evaluation,
+    Float,
     GradLayout,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
@@ -37,7 +36,7 @@ _DIRECTIONS = 8
 class SeSpiral2D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.TWO_D,
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             unit="ms",
             scale=1e-3,
@@ -46,7 +45,7 @@ class SeSpiral2D(SequencePlugin):
             presets={TEPreset.MINIMUM: None},
             default=TEPreset.MINIMUM,
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=500.0,
             unit="ms",
@@ -55,22 +54,20 @@ class SeSpiral2D(SequencePlugin):
             range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=250000.0,
             unit="Hz",
             range_min=1e3,
             range_max=1e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov", default=220.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: TypeInInt(
-            "n", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NUM_SHOTS: TypeInInt("n_shots", default=16, range_min=1, range_max=128),
-        UIParam.NSLICES: TypeInInt("n_slices", default=1, range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: TypeInFloat(
+        UIParam.NX: Int("n", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NUM_SHOTS: Int("n_shots", default=16, range_min=1, range_max=128),
+        UIParam.NSLICES: Int("n_slices", default=1, range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: Float(
             "slice_spacing",
             default=0.0,
             unit="mm",
@@ -79,8 +76,8 @@ class SeSpiral2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
-        UIParam.SLICE_THICKNESS: TypeInFloat(
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=5.0,
             unit="mm",
@@ -88,7 +85,7 @@ class SeSpiral2D(SequencePlugin):
             range_min=1.0,
             range_max=20.0,
         ),
-        UserKey.USER0: TypeInInt(
+        UserKey.USER0: Int(
             "n_dummy",
             default=-1,
             range_min=-1,
@@ -98,7 +95,7 @@ class SeSpiral2D(SequencePlugin):
         ),
         # Variable-density spirals add how much sparser the periphery is
         # sampled than the centre as a user entry.
-        UserKey.USER42: TypeInInt(
+        UserKey.USER42: Int(
             "variable_density",
             range_min=0,
             range_max=1,
@@ -106,13 +103,13 @@ class SeSpiral2D(SequencePlugin):
             reload=True,
             description="Variable density: 0 off, 1 on",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def protocol_entries(self, options):
         entries = dict(self.protocol)
         if options["variable_density"]:
-            entries[UserKey.USER12] = TypeInFloat(
+            entries[UserKey.USER12] = Float(
                 "periphery_undersampling",
                 default=2.0,
                 range_min=1.0,

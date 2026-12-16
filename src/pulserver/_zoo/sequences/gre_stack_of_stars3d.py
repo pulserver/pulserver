@@ -13,14 +13,13 @@ from pypulseqpp.sequences.sequence.gre_stack_of_stars3D_sequence import (
 )
 
 from pulserver.design import (
-    Dropdown,
-    DropdownFloat,
+    Choice,
     Evaluation,
+    Float,
     GradLayout,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
 )
 from pulserver.protocol import (
     Excitation,
@@ -46,11 +45,11 @@ _DIRECTIONS = 8
 class GreStackOfStars3D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.THREE_D,
-        UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SLAB),
-        UIParam.FLIP: TypeInFloat(
+        UIParam.EXCITATION: Choice("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: Float(
             "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             default=TEPreset.MINIMUM,
             unit="ms",
@@ -59,7 +58,7 @@ class GreStackOfStars3D(SequencePlugin):
             range_max=80.0,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=TRPreset.MINIMUM,
             unit="ms",
@@ -68,21 +67,19 @@ class GreStackOfStars3D(SequencePlugin):
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=250000.0,
             unit="Hz",
             range_min=1e3,
             range_max=1e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov", default=220.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: TypeInInt(
-            "n", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NSLICES: TypeInInt("n_z", default=64, range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: TypeInFloat(
+        UIParam.NX: Int("n", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_z", default=64, range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=2.0,
             unit="mm",
@@ -91,9 +88,9 @@ class GreStackOfStars3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
-        UIParam.RZ: TypeInInt("rz", default=1, range_min=1, range_max=4),
-        UserKey.USER0: TypeInInt(
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: Int("rz", default=1, range_min=1, range_max=4),
+        UserKey.USER0: Int(
             "n_dummy",
             default=-1,
             range_min=-1,
@@ -101,7 +98,7 @@ class GreStackOfStars3D(SequencePlugin):
             automatic=-1,
             description="Dummy scans, -1 until steady state",
         ),
-        UserKey.USER3: TypeInFloat(
+        UserKey.USER3: Float(
             "partial_fourier_z",
             default=1.0,
             range_min=0.75,
@@ -109,10 +106,10 @@ class GreStackOfStars3D(SequencePlugin):
             range_incr=0.01,
             description="Partial Fourier z",
         ),
-        UserKey.USER5: TypeInInt(
+        UserKey.USER5: Int(
             "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
         ),
-        UserKey.USER6: TypeInFloat(
+        UserKey.USER6: Float(
             "readout_oversampling",
             default=2.0,
             range_min=1.0,
@@ -120,7 +117,7 @@ class GreStackOfStars3D(SequencePlugin):
             range_incr=0.1,
             description="Readout oversampling",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):

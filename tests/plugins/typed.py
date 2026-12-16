@@ -3,13 +3,12 @@
 import pypulseqpp as pp
 
 from pulserver.design import (
-    Checkbox,
-    Dropdown,
-    DropdownFloat,
+    Choice,
     Evaluation,
+    Flag,
+    Float,
+    Int,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
 )
 from pulserver.protocol import (
     ConfigKey,
@@ -48,7 +47,7 @@ def typed(
 
 class Typed(SequencePlugin):
     protocol = {
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             default=8.0,
             unit="ms",
@@ -58,7 +57,7 @@ class Typed(SequencePlugin):
             range_incr=0.1,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=TRPreset.MINIMUM,
             unit="ms",
@@ -67,10 +66,10 @@ class Typed(SequencePlugin):
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.IMAGING_MODE: Dropdown("mode", ImagingMode, default=ImagingMode.TWO_D),
-        UIParam.NX: TypeInInt("n_repetitions", default=4, range_min=1, range_max=64),
-        UIParam.FAT_SAT: Checkbox("fat_sat", default=False),
-        UserKey.USER0: TypeInFloat(
+        UIParam.IMAGING_MODE: Choice("mode", ImagingMode, default=ImagingMode.TWO_D),
+        UIParam.NX: Int("n_repetitions", default=4, range_min=1, range_max=64),
+        UIParam.FAT_SAT: Flag("fat_sat", default=False),
+        UserKey.USER0: Float(
             "thickness",
             default=5.0,
             unit="mm",
@@ -80,7 +79,7 @@ class Typed(SequencePlugin):
             description="Thickness",
         ),
         ConfigKey.ENABLE_SAR_BURST_MODE: 1,
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):

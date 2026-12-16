@@ -30,7 +30,7 @@ PLUGIN = '''"""Three gradient axes at once{doc}."""
 
 import pypulseqpp as pp
 
-from pulserver.design import TypeInInt, SequencePlugin
+from pulserver.design import Int, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -47,7 +47,7 @@ def lobes(system, nx=8, navigator=False):
 
 class Lobes(SequencePlugin):
     enable_pmc = {pmc}
-    protocol = {{UIParam.NX: TypeInInt("nx", default=8, range_max=100)}}
+    protocol = {{UIParam.NX: Int("nx", default=8, range_max=100)}}
 
     def generate(self, system, protocol):
         return lobes(system, **protocol.arguments{navigate})

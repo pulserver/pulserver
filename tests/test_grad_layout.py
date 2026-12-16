@@ -10,8 +10,8 @@ from _host import LIMITS, PLUGINS, value_block
 
 from pulserver import _plugins, ir
 from pulserver.design import (
-    DropdownFloat,
     Evaluation,
+    Float,
     GradLayout,
     GradRepetition,
     Protocol,
@@ -208,7 +208,7 @@ class _Stated(SequencePlugin):
     """A plugin whose evaluation states the layout its class attribute holds."""
 
     protocol = {
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=TRPreset.MINIMUM,
             unit="ms",

@@ -101,7 +101,7 @@ string indexes a mapping of keys, and a scanner sequence stores a plain string
 in `protocol` as the member it names. A {class}`~pulserver.design.Protocol`
 maps each key to its value in the units of the sequence function's argument: seconds for a
 time, the argument's unit for a float, a member of the enum for a
-{class}`~pulserver.design.Dropdown`. The prescription entries bind no
+{class}`~pulserver.design.Choice`. The prescription entries bind no
 argument and keep the units of the wire.
 
 The wire carries the same protocol as integer microseconds, values in the

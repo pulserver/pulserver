@@ -19,16 +19,15 @@ from pypulseqpp.sequences.sequence.epi2D_sequence import (
 )
 
 from pulserver.design import (
-    Checkbox,
     DesignPeriod,
-    DropdownFloat,
     Evaluation,
+    Flag,
+    Float,
     GradLayout,
     GradRepetition,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
     design_period,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
@@ -64,11 +63,11 @@ class Epi2D(SequencePlugin):
         UIParam.IMAGING_MODE: ImagingMode.TWO_D,
         # On by default: with the fat shifted many pixels along the phase
         # encode, an EPI without it shows the scalp over the brain.
-        UIParam.FAT_SAT: Checkbox("fat_saturation", default=True),
-        UIParam.FLIP: TypeInFloat(
+        UIParam.FAT_SAT: Flag("fat_saturation", default=True),
+        UIParam.FLIP: Float(
             "flip_angle_deg", default=70.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             unit="ms",
             scale=1e-3,
@@ -77,7 +76,7 @@ class Epi2D(SequencePlugin):
             presets={TEPreset.MINIMUM: None},
             default=TEPreset.MINIMUM,
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=TRPreset.MINIMUM,
             unit="ms",
@@ -86,14 +85,14 @@ class Epi2D(SequencePlugin):
             range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=500000.0,
             unit="Hz",
             range_min=1e3,
             range_max=2e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov_x",
             default=220.0,
             unit="mm",
@@ -101,7 +100,7 @@ class Epi2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.PHASE_FOV: TypeInFloat(
+        UIParam.PHASE_FOV: Float(
             "fov_y",
             default=220.0,
             unit="mm",
@@ -109,14 +108,10 @@ class Epi2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.NX: TypeInInt(
-            "n_x", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NY: TypeInInt(
-            "n_y", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NSLICES: TypeInInt("n_slices", default=1, range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: TypeInFloat(
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_slices", default=1, range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: Float(
             "slice_spacing",
             default=0.0,
             unit="mm",
@@ -125,7 +120,7 @@ class Epi2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: TypeInFloat(
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=5.0,
             unit="mm",
@@ -133,13 +128,11 @@ class Epi2D(SequencePlugin):
             range_min=1.0,
             range_max=20.0,
         ),
-        UIParam.NUM_FRAMES: TypeInInt(
-            "n_frames", default=1, range_min=1, range_max=1000
-        ),
-        UIParam.NUM_SHOTS: TypeInInt("n_shots", default=1, range_min=1, range_max=16),
-        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
-        UIParam.MULTIBAND: TypeInInt("multiband", default=1, range_min=1, range_max=8),
-        UserKey.USER0: TypeInInt(
+        UIParam.NUM_FRAMES: Int("n_frames", default=1, range_min=1, range_max=1000),
+        UIParam.NUM_SHOTS: Int("n_shots", default=1, range_min=1, range_max=16),
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.MULTIBAND: Int("multiband", default=1, range_min=1, range_max=8),
+        UserKey.USER0: Int(
             "n_dummy",
             default=-1,
             range_min=-1,
@@ -147,7 +140,7 @@ class Epi2D(SequencePlugin):
             automatic=-1,
             description="Dummy scans, -1 until steady state",
         ),
-        UserKey.USER2: TypeInFloat(
+        UserKey.USER2: Float(
             "partial_fourier_y",
             default=1.0,
             range_min=0.75,
@@ -155,10 +148,10 @@ class Epi2D(SequencePlugin):
             range_incr=0.01,
             description="Partial Fourier y",
         ),
-        UserKey.USER4: TypeInInt(
+        UserKey.USER4: Int(
             "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
-        UserKey.USER6: TypeInFloat(
+        UserKey.USER6: Float(
             "readout_oversampling",
             default=2.0,
             range_min=1.0,
@@ -166,14 +159,14 @@ class Epi2D(SequencePlugin):
             range_incr=0.1,
             description="Readout oversampling",
         ),
-        UserKey.USER35: TypeInInt(
+        UserKey.USER35: Int(
             "volume_output",
             range_min=0,
             range_max=1,
             default=0,
             description="TTL output per volume: 0 off, 1 on",
         ),
-        UserKey.USER12: TypeInInt(
+        UserKey.USER12: Int(
             "calibration",
             range_min=0,
             range_max=len(CALIBRATIONS) - 1,
@@ -185,7 +178,7 @@ class Epi2D(SequencePlugin):
         # dummy shot of each slice, which the reconstruction fits echo by echo;
         # on, navigator lines at the start of every shot instead, which
         # lengthen the minimum TE.
-        UserKey.USER36: TypeInInt(
+        UserKey.USER36: Int(
             "navigator",
             range_min=0,
             range_max=1,
@@ -193,7 +186,7 @@ class Epi2D(SequencePlugin):
             reload=True,
             description="Navigator: 0 off, 1 on",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):

@@ -1,4 +1,4 @@
-# Scanner sequences API
+# Sequence plugins
 
 A sequence function bound to the entries of the scanner protocol.
 
@@ -67,19 +67,18 @@ and the period, the TR or the design's own
 
 ## UI entries
 
-Each entry is named by the console widget it is. A user entry (`UserKey`) is a
-type-in entry with a `description`, which the console shows as its name. At
+Each entry is named by the value it binds. On the console a number is a
+type-in field and up to five offered values. A user entry (`UserKey`) is a
+`Float` or `Int` with a `description`, which the console shows as its name. At
 `TE`, `TE2`, `TR`, `Trecovery` and `prep_time` the wire carries integer
 microseconds and the argument is in seconds. A `StrEnum` member in place of an
-entry is a choice the sequence states, such as
+entry is a setting the sequence fixes, such as
 `UIParam.IMAGING_MODE: ImagingMode.THREE_D`; an `int` is a value the interpreter
 reads once and never shows, such as `ConfigKey.ENABLE_SAR_BURST_MODE: 1`.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.design.TypeInFloat` | Type-in number, bound to an argument scaled from the console unit. |
-| {obj}`~pulserver.design.DropdownFloat` | Number chosen from up to five values; at a time key, also from presets such as the minimum TE. |
-| {obj}`~pulserver.design.TypeInInt` | Type-in integer; at `NEX` with no argument, the number of signal averages; with `reload`, a plugin option. |
-| {obj}`~pulserver.design.DropdownInt` | Integer chosen from up to five values. |
-| {obj}`~pulserver.design.Dropdown` | Choice among the members of a `StrEnum`; the argument receives the member. |
-| {obj}`~pulserver.design.Checkbox` | Checkbox. |
+| {obj}`~pulserver.design.Float` | Number, scaled from the console unit; at a time key, also presets such as the minimum TE. |
+| {obj}`~pulserver.design.Int` | Integer; at `NEX` with no argument, the number of signal averages; with `reload`, a plugin option. |
+| {obj}`~pulserver.design.Choice` | Console setting among the members of a `StrEnum`, such as the excitation; the argument receives the member. |
+| {obj}`~pulserver.design.Flag` | On/off setting; the argument receives a `bool`. |

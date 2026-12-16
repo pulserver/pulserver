@@ -8,8 +8,8 @@ import pytest
 from _host import LIMITS, PLUGINS, value_block
 
 from pulserver.design import (
-    Dropdown,
-    DropdownFloat,
+    Choice,
+    Float,
     Protocol,
     load_sequence_plugin,
 )
@@ -294,11 +294,11 @@ def test_a_choice_is_a_member_of_its_enum_until_the_wire(typed):
 
 
 def test_a_choice_default_is_a_member_of_the_choices_when_the_listing_is_built(typed):
-    explicit = Dropdown("mode", ImagingMode, default=ImagingMode.THREE_D)
+    explicit = Choice("mode", ImagingMode, default=ImagingMode.THREE_D)
     listing = _bound(typed, {UIParam.IMAGING_MODE: explicit}).listing()
     assert listing[UIParam.IMAGING_MODE].value is ImagingMode.THREE_D
 
-    foreign = Dropdown("mode", ImagingMode, default="4d")
+    foreign = Choice("mode", ImagingMode, default="4d")
     with pytest.raises(ValueError, match="imaging_mode: '4d' is not one of 2d, 3d"):
         _bound(typed, {UIParam.IMAGING_MODE: foreign}).listing()
 
@@ -306,7 +306,7 @@ def test_a_choice_default_is_a_member_of_the_choices_when_the_listing_is_built(t
 def test_an_entry_binding_an_argument_without_a_default_is_refused_at_its_class_statement(
     typed,
 ):
-    unnamed = Dropdown("mode", SequenceType)
+    unnamed = Choice("mode", SequenceType)
     with pytest.raises(
         ValueError, match="imaging_mode binds 'mode' and states no default"
     ):
@@ -334,7 +334,7 @@ def test_a_requested_choice_that_names_no_member_is_refused(typed, text):
 
 def test_a_choice_param_lists_its_enum_members_and_passes_the_chosen_one(typed):
     Mode = StrEnum("Mode", {"TWO_D": "2d", "THREE_D": "3d"})
-    entry = Dropdown("mode", Mode, default=Mode.THREE_D)
+    entry = Choice("mode", Mode, default=Mode.THREE_D)
 
     listed = _bound(typed, {UIParam.IMAGING_MODE: entry})
     mode = listed.listing()[UIParam.IMAGING_MODE]
@@ -396,7 +396,7 @@ def test_a_callable_preset_is_a_function_of_the_scanner_limits(typed):
     raster = _bound(
         typed,
         {
-            UIParam.TE: DropdownFloat(
+            UIParam.TE: Float(
                 "te",
                 default=8.0,
                 unit="ms",

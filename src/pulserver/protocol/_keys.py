@@ -171,8 +171,8 @@ class ConfigKey(StrEnum):
 class UserKey(StrEnum):
     """Keys of the user entries, ``user0_value`` to ``user45_value``.
 
-    The entry is a :class:`~pulserver.design.TypeInFloat` or
-    :class:`~pulserver.design.TypeInInt`, whose ``description`` the listing
+    The entry is a :class:`~pulserver.design.Float` or
+    :class:`~pulserver.design.Int`, whose ``description`` the listing
     sends as ``user<n>_name``.
 
     Examples

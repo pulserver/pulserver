@@ -2,7 +2,7 @@
 
 import os
 
-from pulserver.design import SequencePlugin, TypeInFloat
+from pulserver.design import Float, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -12,7 +12,7 @@ def crash(system=None, *, te: float = 8e-3):
 
 class Crash(SequencePlugin):
     protocol = {
-        UIParam.TE: TypeInFloat(
+        UIParam.TE: Float(
             "te",
             default=8.0,
             unit="ms",

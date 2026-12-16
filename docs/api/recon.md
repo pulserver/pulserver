@@ -1,4 +1,4 @@
-# Reconstruction plugins API
+# Reconstruction plugins
 
 The interface a reconstruction is written against, and the runtime that drives
 it over an MRD stream.

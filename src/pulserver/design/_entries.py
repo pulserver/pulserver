@@ -26,12 +26,15 @@ _UNLIMITED_INT = 2**31 - 1
 
 
 @dataclass(frozen=True)
-class TypeInFloat:
-    """A type-in number bound to an argument of the sequence function.
+class Float:
+    """A number bound to an argument of the sequence function.
 
-    The console shows the argument divided by ``scale``, in ``unit``. At a time
-    key (``TE``, ``TE2``, ``TR``, ``Trecovery``, ``prep_time``) the wire carries
-    integer microseconds whatever the unit, and the argument is in seconds.
+    The console shows the argument divided by ``scale``, in ``unit``, as a
+    type-in field and the values in ``options``. At a time key (``TE``,
+    ``TE2``, ``TR``, ``Trecovery``, ``prep_time``) the wire carries integer
+    microseconds whatever the unit, the argument is in seconds, and
+    ``presets`` adds the words the console shows for a time the design
+    chooses.
 
     Parameters
     ----------
@@ -46,9 +49,14 @@ class TypeInFloat:
         Limits of the console value.
     range_incr : float, optional
         Step of the console value; ``None`` is 1, or 1 us at a time key.
-    default : float, optional
-        Console value the protocol starts at; required where the entry binds
-        an argument, ``range_min`` where it binds none.
+    options : tuple of float, default=()
+        Up to five values the console offers, in console units.
+    presets : mapping, default={}
+        ``TEPreset`` or ``TRPreset`` to the time it requests (s); time keys only.
+        ``None`` requests the shortest, a function maps the scanner limits.
+    default : float, TEPreset or TRPreset, optional
+        Console value or preset the protocol starts at; required where the
+        entry binds an argument, ``range_min`` where it binds none.
     description : str, optional
         Name the console shows beside a user entry (``UserKey``); required
         there and refused elsewhere.
@@ -56,69 +64,16 @@ class TypeInFloat:
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import Protocol, TypeInFloat
-    >>> from pulserver.protocol import UIParam
+    >>> from pulserver.design import Float, Protocol
+    >>> from pulserver.protocol import TEPreset, UIParam
     >>> entries = {
-    ...     UIParam.FOV: TypeInFloat("fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0),
-    ...     UIParam.TE: TypeInFloat("te", unit="ms", scale=1e-3, range_min=1.0, range_max=80.0),
+    ...     UIParam.FOV: Float("fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0),
+    ...     UIParam.TE: Float("te", unit="ms", scale=1e-3, presets={TEPreset.MINIMUM: None}),
     ... }
     >>> Protocol.from_wire(entries, {UIParam.FOV: 240.0, UIParam.TE: 8000}, pp.Opts()).arguments
     {'fov': 0.24, 'te': 0.008}
-    """
-
-    argument: str | None = None
-    unit: str = ""
-    scale: float = 1.0
-    range_min: float = 0.0
-    range_max: float = math.inf
-    range_incr: float | None = None
-    default: float | None = None
-    description: str | None = None
-
-
-@dataclass(frozen=True)
-class DropdownFloat:
-    """A number chosen from a dropdown, bound to an argument of the sequence function.
-
-    As :class:`TypeInFloat`, with up to five ``options`` in console units. At a
-    time key, ``presets`` adds the words the console shows for a time the
-    design chooses: each key is a :class:`~pulserver.protocol.TEPreset` or
-    :class:`~pulserver.protocol.TRPreset`, its value the time it requests, in
-    seconds, ``None`` for the sequence function's own shortest choice, or a
-    function of the scanner limits.
-
-    Parameters
-    ----------
-    argument : str, optional
-        Name of the sequence function argument it binds.
-    unit : str, default=""
-        Unit of the console value.
-    scale : float, default=1.0
-        Argument units per console unit.
-    range_min, range_max : float
-        Limits of the console value.
-    range_incr : float, optional
-        Step of the console value; ``None`` is 1, or 1 us at a time key.
-    options : tuple of float, default=()
-        Dropdown values, in console units.
-    presets : mapping, default={}
-        Preset to the time it requests; time keys only.
-    default : float, TEPreset or TRPreset, optional
-        Console value or preset the protocol starts at; required where the
-        entry binds an argument.
-
-    Examples
-    --------
-    >>> import pypulseqpp as pp
-    >>> from pulserver.design import DropdownFloat, Protocol
-    >>> from pulserver.protocol import TEPreset, UIParam
-    >>> te = DropdownFloat("te", unit="ms", scale=1e-3, presets={TEPreset.MINIMUM: None})
-    >>> entries = {UIParam.TE: te}
-    >>> shortest = Protocol.from_wire(entries, {UIParam.TE: TEPreset.MINIMUM}, pp.Opts())
-    >>> shortest.arguments, shortest.preset(UIParam.TE)
-    ({'te': None}, <TEPreset.MINIMUM: -2>)
-    >>> Protocol.from_wire(entries, {UIParam.TE: 8000}, pp.Opts()).arguments
-    {'te': 0.008}
+    >>> Protocol.from_wire(entries, {UIParam.FOV: 240.0, UIParam.TE: TEPreset.MINIMUM}, pp.Opts()).arguments
+    {'fov': 0.24, 'te': None}
     """
 
     argument: str | None = None
@@ -130,16 +85,18 @@ class DropdownFloat:
     options: tuple[float, ...] = ()
     presets: Mapping[int, Preset] = field(default_factory=dict)
     default: float | None = None
+    description: str | None = None
 
 
 @dataclass(frozen=True)
-class TypeInInt:
-    """A type-in integer bound to an argument of the sequence function.
+class Int:
+    """An integer bound to an argument of the sequence function.
 
-    With ``reload``, the entry is a plugin option: a user entry whose value is
-    passed to :meth:`~pulserver.design.SequencePlugin.protocol_entries` and kept
-    in ``SequencePlugin.options`` under ``argument``, binds no argument of the
-    sequence function, and reloads the plugin when a request changes it.
+    The console shows a type-in field and the values in ``options``. With
+    ``reload``, the entry is a plugin option: a user entry whose value is
+    passed to :meth:`~pulserver.design.SequencePlugin.protocol_entries` and
+    kept in ``SequencePlugin.options`` under ``argument``, binds no argument
+    of the sequence function, and reloads the plugin when a request changes it.
 
     Parameters
     ----------
@@ -149,6 +106,8 @@ class TypeInInt:
         Unit of the value.
     range_min, range_max, range_incr : int
         Limits and step.
+    options : tuple of int, default=()
+        Up to five values the console offers.
     default : int, optional
         Value the protocol starts at; required where the entry binds an
         argument without ``automatic``, and with ``reload``.
@@ -172,9 +131,9 @@ class TypeInInt:
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import Protocol, TypeInInt
+    >>> from pulserver.design import Int, Protocol
     >>> from pulserver.protocol import UIParam
-    >>> entries = {UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, automatic=-1)}
+    >>> entries = {UIParam.NX: Int("n_x", range_min=32, range_max=512, automatic=-1)}
     >>> Protocol.from_wire(entries, {UIParam.NX: 128}, pp.Opts()).arguments
     {'n_x': 128}
     >>> Protocol.from_wire(entries, {UIParam.NX: -1}, pp.Opts()).arguments
@@ -186,6 +145,7 @@ class TypeInInt:
     range_min: int = 0
     range_max: int = _UNLIMITED_INT
     range_incr: int = 1
+    options: tuple[int, ...] = ()
     default: int | None = None
     automatic: int | None = None
     description: str | None = None
@@ -193,65 +153,29 @@ class TypeInInt:
 
 
 @dataclass(frozen=True)
-class DropdownInt:
-    """An integer chosen from a dropdown, bound to an argument of the sequence function.
+class Choice:
+    """A setting the console makes from a ``StrEnum``, bound to an argument of the sequence function.
 
-    Parameters
-    ----------
-    argument : str, optional
-        Name of the sequence function argument it binds.
-    unit : str, default=""
-        Unit of the value.
-    range_min, range_max, range_incr : int
-        Limits and step.
-    options : tuple of int
-        Dropdown values, at most five.
-    default : int, optional
-        Value the protocol starts at; required where the entry binds an
-        argument.
-
-    Examples
-    --------
-    >>> import pypulseqpp as pp
-    >>> from pulserver.design import DropdownInt, Protocol
-    >>> from pulserver.protocol import UIParam
-    >>> entries = {UIParam.NUM_ECHOES: DropdownInt("n_echoes", range_min=1, range_max=8, options=(1, 2, 4, 8))}
-    >>> Protocol.from_wire(entries, {UIParam.NUM_ECHOES: 4}, pp.Opts()).arguments
-    {'n_echoes': 4}
-    """
-
-    argument: str | None = None
-    unit: str = ""
-    range_min: int = 0
-    range_max: int = _UNLIMITED_INT
-    range_incr: int = 1
-    options: tuple[int, ...] = ()
-    default: int | None = None
-
-
-@dataclass(frozen=True)
-class Dropdown:
-    """A choice among the members of a ``StrEnum``, bound to an argument of the sequence function.
-
-    The argument receives the chosen member, a ``str`` equal to its value. The
-    options are the members in definition order, and the wire carries the index
-    of the chosen one.
+    The argument receives the chosen member, a ``str`` equal to its value; the
+    wire carries its index in definition order. A key such as
+    ``UIParam.EXCITATION`` is a console setting rather than a field: the
+    interpreter maps it to the scanner's own controls.
 
     Parameters
     ----------
     argument : str
         Name of the sequence function argument it binds.
     choices : type of StrEnum
-        The enum whose members are the options.
+        The enum whose members are the settings.
     default : StrEnum, optional
         Member the protocol starts at, or its value; required.
 
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import Dropdown, Protocol
+    >>> from pulserver.design import Choice, Protocol
     >>> from pulserver.protocol import Excitation, UIParam
-    >>> entries = {UIParam.EXCITATION: Dropdown("excitation", Excitation)}
+    >>> entries = {UIParam.EXCITATION: Choice("excitation", Excitation)}
     >>> Protocol.from_wire(entries, {UIParam.EXCITATION: "spsp"}, pp.Opts()).arguments
     {'excitation': <Excitation.SPSP: 'spsp'>}
     """
@@ -262,10 +186,10 @@ class Dropdown:
 
 
 @dataclass(frozen=True)
-class Checkbox:
-    """A checkbox bound to an argument of the sequence function.
+class Flag:
+    """An on/off setting bound to an argument of the sequence function.
 
-    ``UIParam.SWAP_PHASE_FREQ: Checkbox(default=True)`` is added to every
+    ``UIParam.SWAP_PHASE_FREQ: Flag(default=True)`` is added to every
     plugin that does not declare its own: the swap exchanges the physical axes
     the readout and phase-encode directions run along and reaches the design as
     the prescription rotation, so no plugin acts on its value.
@@ -281,9 +205,9 @@ class Checkbox:
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import Checkbox, Protocol
+    >>> from pulserver.design import Flag, Protocol
     >>> from pulserver.protocol import UIParam
-    >>> entries = {UIParam.FAT_SAT: Checkbox("fat_sat")}
+    >>> entries = {UIParam.FAT_SAT: Flag("fat_sat")}
     >>> Protocol.from_wire(entries, {UIParam.FAT_SAT: 1}, pp.Opts()).arguments
     {'fat_sat': True}
     """
@@ -297,24 +221,12 @@ class Checkbox:
 #: ``UIParam.IMAGING_MODE: ImagingMode.THREE_D``; an ``int`` is a value the
 #: interpreter reads once and never shows, such as
 #: ``ConfigKey.ENABLE_SAR_BURST_MODE: 1``.
-Entry = (
-    TypeInFloat
-    | DropdownFloat
-    | TypeInInt
-    | DropdownInt
-    | Dropdown
-    | Checkbox
-    | StrEnum
-    | int
-)
-
-_FLOATS = (TypeInFloat, DropdownFloat)
-_INTS = (TypeInInt, DropdownInt)
+Entry = Float | Int | Choice | Flag | StrEnum | int
 
 
 def is_option(entry: Any) -> bool:
-    """Whether an entry is a plugin option: a :class:`TypeInInt` with ``reload``."""
-    return isinstance(entry, TypeInInt) and entry.reload
+    """Whether an entry is a plugin option: a :class:`Int` with ``reload``."""
+    return isinstance(entry, Int) and entry.reload
 
 
 def _is_stated(entry: Any) -> bool:
@@ -369,7 +281,7 @@ def _console_microseconds(key: ProtocolKey, value: float, scale: float) -> int:
     return int(exact)
 
 
-def _member(key: ProtocolKey, entry: Dropdown, value: Any) -> StrEnum:
+def _member(key: ProtocolKey, entry: Choice, value: Any) -> StrEnum:
     """Return the member of the entry's choices that ``value`` is or names."""
     try:
         return entry.choices(value)
@@ -378,7 +290,7 @@ def _member(key: ProtocolKey, entry: Dropdown, value: Any) -> StrEnum:
         raise ValueError(f"{key}: {value!r} is not one of {options}") from None
 
 
-def _averages(key: ProtocolKey, entry: TypeInInt, value: Any) -> int:
+def _averages(key: ProtocolKey, entry: Int, value: Any) -> int:
     """Return the number of averages a value states.
 
     Raises
@@ -395,7 +307,7 @@ def _averages(key: ProtocolKey, entry: TypeInInt, value: Any) -> int:
     return int(count)
 
 
-def _option(key: ProtocolKey, entry: TypeInInt, value: Any) -> int:
+def _option(key: ProtocolKey, entry: Int, value: Any) -> int:
     """Return the option value a wire value states.
 
     Raises
@@ -412,7 +324,7 @@ def _option(key: ProtocolKey, entry: TypeInInt, value: Any) -> int:
     return int(number)
 
 
-def _loaded_option(key: ProtocolKey, entry: TypeInInt, value: Any) -> int:
+def _loaded_option(key: ProtocolKey, entry: Int, value: Any) -> int:
     """Return an option's value, the one the plugin is loaded with.
 
     Raises
@@ -457,13 +369,13 @@ def _parameter(key: ProtocolKey, entry: Entry) -> Parameter:
     if _is_config(entry):
         return Parameter(Kind.CONFIG, int(entry), InputMode.OFF)
     default = None
-    if isinstance(entry, _FLOATS) and key in TIME_KEYS:
+    if isinstance(entry, Float) and key in TIME_KEYS:
         return _time_parameter(key, entry, default)
-    if isinstance(entry, _FLOATS):
+    if isinstance(entry, Float):
         return _float_parameter(entry, default)
-    if isinstance(entry, _INTS):
+    if isinstance(entry, Int):
         return _int_parameter(key, entry, default)
-    if isinstance(entry, Checkbox):
+    if isinstance(entry, Flag):
         value = default if entry.default is None else entry.default
         return Parameter(Kind.BOOL, bool(value))
     default = default if entry.default is None else entry.default
@@ -476,7 +388,7 @@ def _parameter(key: ProtocolKey, entry: Entry) -> Parameter:
 
 
 def _preset(
-    key: ProtocolKey, entry: DropdownFloat, code: Any, system: pp.Opts
+    key: ProtocolKey, entry: Float, code: Any, system: pp.Opts
 ) -> tuple[TEPreset | TRPreset, Any]:
     """Return the preset a negative time code selects and the value it requests, in seconds or ``None``.
 
@@ -492,11 +404,9 @@ def _preset(
     return found, preset(system) if callable(preset) else preset
 
 
-def _time_parameter(
-    key: ProtocolKey, entry: TypeInFloat | DropdownFloat, default: Any
-) -> Parameter:
-    presets = getattr(entry, "presets", {})
-    choices = getattr(entry, "options", ())
+def _time_parameter(key: ProtocolKey, entry: Float, default: Any) -> Parameter:
+    presets = entry.presets
+    choices = entry.options
     options = (
         *presets,
         *(_console_microseconds(key, option, entry.scale) for option in choices),
@@ -534,10 +444,10 @@ def _time_parameter(
     )
 
 
-def _float_parameter(entry: TypeInFloat | DropdownFloat, default: Any) -> Parameter:
-    if getattr(entry, "presets", None):
+def _float_parameter(entry: Float, default: Any) -> Parameter:
+    if entry.presets:
         raise ValueError(f"{entry.argument}: presets are offered at time keys only")
-    options = getattr(entry, "options", ())
+    options = entry.options
     if entry.default is not None:
         value = _ui_float(entry.default)
     elif default is None:
@@ -556,13 +466,11 @@ def _float_parameter(entry: TypeInFloat | DropdownFloat, default: Any) -> Parame
     )
 
 
-def _int_parameter(
-    key: ProtocolKey, entry: TypeInInt | DropdownInt, default: Any
-) -> Parameter:
-    options = getattr(entry, "options", ())
+def _int_parameter(key: ProtocolKey, entry: Int, default: Any) -> Parameter:
+    options = entry.options
     value = default if entry.default is None else int(entry.default)
     if value is None:
-        value = getattr(entry, "automatic", None)
+        value = entry.automatic
     if value is None and _binds(entry) is None:
         value = entry.range_min
     if key == UIParam.NEX and _binds(entry) is None:
@@ -588,9 +496,7 @@ def _int_parameter(
 
 
 def _is_averages(key: ProtocolKey, entry: Any) -> bool:
-    return (
-        key == UIParam.NEX and isinstance(entry, TypeInInt) and entry.argument is None
-    )
+    return key == UIParam.NEX and isinstance(entry, Int) and entry.argument is None
 
 
 class Protocol(Mapping[ProtocolKey, Any]):
@@ -598,7 +504,7 @@ class Protocol(Mapping[ProtocolKey, Any]):
 
     An immutable mapping from ``ProtocolKey`` to value. A time is in seconds, a
     float in the unit of the argument it binds (metres for a length), an integer
-    an ``int``, a checkbox a ``bool``, a choice a member of its enum and an
+    an ``int``, a flag a ``bool``, a choice a member of its enum and an
     option an ``int``.
 
     Notes
@@ -615,11 +521,11 @@ class Protocol(Mapping[ProtocolKey, Any]):
     Examples
     --------
     >>> import pypulseqpp as pp
-    >>> from pulserver.design import Protocol, TypeInFloat
+    >>> from pulserver.design import Protocol, Float
     >>> from pulserver.protocol import UIParam
     >>> entries = {
-    ...     UIParam.TE: TypeInFloat("te"),
-    ...     UIParam.FOV: TypeInFloat("fov", unit="mm", scale=1e-3),
+    ...     UIParam.TE: Float("te"),
+    ...     UIParam.FOV: Float("fov", unit="mm", scale=1e-3),
     ... }
     >>> protocol = Protocol.from_wire(entries, {UIParam.TE: 8000, UIParam.FOV: 240.0}, pp.Opts())
     >>> protocol[UIParam.TE], protocol.arguments
@@ -699,9 +605,9 @@ class Protocol(Mapping[ProtocolKey, Any]):
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import Protocol, TypeInFloat
+        >>> from pulserver.design import Protocol, Float
         >>> from pulserver.protocol import UIParam
-        >>> Protocol.from_wire({UIParam.TE: TypeInFloat("te")}, {UIParam.TE: 8000}, pp.Opts())
+        >>> Protocol.from_wire({UIParam.TE: Float("te")}, {UIParam.TE: 8000}, pp.Opts())
         Protocol({TE: 0.008})
         """
         converted: dict[ProtocolKey, Any] = {}
@@ -716,23 +622,23 @@ class Protocol(Mapping[ProtocolKey, Any]):
                 converted[key] = float(value)
             elif _is_stated(entry):
                 converted[key] = _stated(key, entry, value)
-            elif isinstance(entry, DropdownFloat) and entry.presets and value < 0:
+            elif isinstance(entry, Float) and entry.presets and value < 0:
                 presets[key], converted[key] = _preset(key, entry, value, system)
-            elif isinstance(entry, _FLOATS) and key in TIME_KEYS:
+            elif isinstance(entry, Float) and key in TIME_KEYS:
                 converted[key] = _to_seconds(value)
-            elif isinstance(entry, _FLOATS):
+            elif isinstance(entry, Float):
                 converted[key] = _to_si(value, entry.scale)
             elif is_option(entry):
                 converted[key] = _loaded_option(key, entry, value)
             elif _is_averages(key, entry):
                 converted[key] = _averages(key, entry, value)
-            elif isinstance(entry, _INTS):
-                automatic = getattr(entry, "automatic", None)
+            elif isinstance(entry, Int):
+                automatic = entry.automatic
                 if automatic is not None and int(value) == automatic:
                     converted[key] = None
                 else:
                     converted[key] = int(value)
-            elif isinstance(entry, Checkbox):
+            elif isinstance(entry, Flag):
                 converted[key] = bool(value)
             else:
                 converted[key] = _member(key, entry, value)
@@ -753,9 +659,9 @@ class Protocol(Mapping[ProtocolKey, Any]):
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import Protocol, TypeInFloat
+        >>> from pulserver.design import Protocol, Float
         >>> from pulserver.protocol import UIParam
-        >>> protocol = Protocol({UIParam.TE: TypeInFloat("te")}, {UIParam.TE: 0.008})
+        >>> protocol = Protocol({UIParam.TE: Float("te")}, {UIParam.TE: 0.008})
         >>> protocol.to_wire()[UIParam.TE]
         8000
         """
@@ -764,16 +670,16 @@ class Protocol(Mapping[ProtocolKey, Any]):
             entry = self._entries.get(key)
             if key in self._presets:
                 wire[key] = self._presets[key]
-            elif isinstance(entry, _FLOATS) and key in TIME_KEYS:
+            elif isinstance(entry, Float) and key in TIME_KEYS:
                 wire[key] = _to_microseconds(value)
-            elif isinstance(entry, _FLOATS):
+            elif isinstance(entry, Float):
                 wire[key] = _to_ui(value, entry.scale)
             elif _is_averages(key, entry):
                 wire[key] = float(value)
-            elif isinstance(entry, _INTS):
-                automatic = getattr(entry, "automatic", None)
+            elif isinstance(entry, Int):
+                automatic = entry.automatic
                 wire[key] = automatic if value is None else int(value)
-            elif isinstance(entry, Checkbox):
+            elif isinstance(entry, Flag):
                 wire[key] = bool(value)
             else:
                 wire[key] = value
@@ -812,9 +718,9 @@ class Protocol(Mapping[ProtocolKey, Any]):
         Examples
         --------
         >>> import pypulseqpp as pp
-        >>> from pulserver.design import DropdownFloat, Protocol
+        >>> from pulserver.design import Float, Protocol
         >>> from pulserver.protocol import TEPreset, UIParam
-        >>> entries = {UIParam.TE: DropdownFloat("te", presets={TEPreset.MINIMUM: None})}
+        >>> entries = {UIParam.TE: Float("te", presets={TEPreset.MINIMUM: None})}
         >>> protocol = Protocol.from_wire(entries, {UIParam.TE: TEPreset.MINIMUM}, pp.Opts())
         >>> protocol.preset(UIParam.TE)
         <TEPreset.MINIMUM: -2>
@@ -847,9 +753,9 @@ class Protocol(Mapping[ProtocolKey, Any]):
 
         Examples
         --------
-        >>> from pulserver.design import Protocol, TypeInFloat
+        >>> from pulserver.design import Protocol, Float
         >>> from pulserver.protocol import UIParam
-        >>> protocol = Protocol({UIParam.TE: TypeInFloat("te")}, {UIParam.TE: 0.008})
+        >>> protocol = Protocol({UIParam.TE: Float("te")}, {UIParam.TE: 0.008})
         >>> protocol.replace({UIParam.TE: 0.01})[UIParam.TE]
         0.01
         """
@@ -859,7 +765,7 @@ class Protocol(Mapping[ProtocolKey, Any]):
         values, presets = dict(self._values), dict(self._presets)
         for key, value in changes.items():
             entry = self._entries.get(key)
-            if isinstance(entry, Dropdown):
+            if isinstance(entry, Choice):
                 value = _member(key, entry, value)
             elif _is_stated(entry):
                 value = _stated(key, entry, value)

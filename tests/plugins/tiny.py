@@ -3,7 +3,7 @@
 import pypulseqpp as pp
 from pypulseqpp import sequences
 
-from pulserver.design import DropdownFloat, Evaluation, SequencePlugin, TypeInInt
+from pulserver.design import Evaluation, Float, Int, SequencePlugin
 from pulserver.protocol import TEPreset, UIParam
 
 SHORTEST_TE = 2.5e-3
@@ -25,7 +25,7 @@ def tiny(system=None, *, te: float | None = 8e-3, n_repetitions: int = 4):
 
 class Tiny(SequencePlugin):
     protocol = {
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             default=8.0,
             unit="ms",
@@ -35,7 +35,7 @@ class Tiny(SequencePlugin):
             range_incr=0.1,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.NX: TypeInInt("n_repetitions", default=4, range_min=1, range_max=64),
+        UIParam.NX: Int("n_repetitions", default=4, range_min=1, range_max=64),
     }
 
     def evaluate(self, system, protocol):

@@ -4,15 +4,7 @@
 # imports from one module. Documented with :mod:`pulserver.protocol`.
 from ..protocol import TEPreset, TRPreset, UIParam
 from ..protocol._wire import DesignPeriod
-from ._entries import (
-    Checkbox,
-    Dropdown,
-    DropdownFloat,
-    DropdownInt,
-    Protocol,
-    TypeInFloat,
-    TypeInInt,
-)
+from ._entries import Choice, Flag, Float, Int, Protocol
 from ._grad import GradLayout, GradRepetition
 from ._plugin import (
     Evaluation,
@@ -25,19 +17,17 @@ from ._recon_parameters import set_recon_parameters
 from ._rf import RfLayout
 
 __all__ = [
-    "Checkbox",
+    "Choice",
     "DesignPeriod",
-    "Dropdown",
-    "DropdownFloat",
-    "DropdownInt",
     "Evaluation",
+    "Flag",
+    "Float",
     "GradLayout",
     "GradRepetition",
+    "Int",
     "Protocol",
     "RfLayout",
     "SequencePlugin",
-    "TypeInFloat",
-    "TypeInInt",
     "design_period",
     "load_exam",
     "load_sequence_plugin",

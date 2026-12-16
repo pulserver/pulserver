@@ -2,13 +2,13 @@
 
 from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
 
-from pulserver.design import SequencePlugin, TypeInFloat, TypeInInt
+from pulserver.design import Float, Int, SequencePlugin
 from pulserver.protocol import UIParam
 
 
 class Gre2DRaw(SequencePlugin):
     protocol = {
-        UIParam.TE: TypeInFloat(
+        UIParam.TE: Float(
             "te",
             default=8.0,
             unit="ms",
@@ -17,12 +17,8 @@ class Gre2DRaw(SequencePlugin):
             range_max=80.0,
             range_incr=0.01,
         ),
-        UIParam.NX: TypeInInt(
-            "n_x", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NY: TypeInInt(
-            "n_y", default=128, range_min=32, range_max=512, range_incr=2
-        ),
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=128, range_min=32, range_max=512, range_incr=2),
     }
 
     def generate(self, system, protocol):

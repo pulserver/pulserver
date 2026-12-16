@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from ..design import TypeInFloat, TypeInInt
+from ..design import Float, Int
 from ..design._entries import Entry
 from ..protocol import UIParam
 from ..protocol._keys import ProtocolKey
@@ -50,7 +50,7 @@ def saturation_band_entries(count: int) -> dict[ProtocolKey, Entry]:
     """
     entries: dict[ProtocolKey, Entry] = {
         UIParam.ENABLE_SATURATION_UI: 1,
-        UIParam.EXSAT_MASK: TypeInInt(
+        UIParam.EXSAT_MASK: Int(
             "exsat_mask", range_min=0, range_max=2**count - 1, default=0
         ),
     }
@@ -58,14 +58,14 @@ def saturation_band_entries(count: int) -> dict[ProtocolKey, Entry]:
         for key, component in zip(
             UIParam.exsat_normal(n), _NORMALS[n - 1], strict=True
         ):
-            entries[key] = TypeInFloat(
+            entries[key] = Float(
                 key.value,
                 range_min=-1.0,
                 range_max=1.0,
                 range_incr=1e-3,
                 default=component,
             )
-        entries[UIParam.exsat_loc(n)] = TypeInFloat(
+        entries[UIParam.exsat_loc(n)] = Float(
             f"exsat{n}_loc",
             unit="mm",
             scale=1e-3,
@@ -73,7 +73,7 @@ def saturation_band_entries(count: int) -> dict[ProtocolKey, Entry]:
             range_max=500.0,
             default=_POSITION_MM,
         )
-        entries[UIParam.exsat_thickness(n)] = TypeInFloat(
+        entries[UIParam.exsat_thickness(n)] = Float(
             f"exsat{n}_thickness",
             unit="mm",
             scale=1e-3,

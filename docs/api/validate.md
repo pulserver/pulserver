@@ -1,4 +1,4 @@
-# Playout validation API
+# Playout validation
 
 Checks that a sequence plays as written, against a machine's recording or its
 own IR cache.

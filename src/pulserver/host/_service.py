@@ -930,7 +930,7 @@ def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
     >>> from pulserver import host
     >>> source = '''
     ... import pypulseqpp as pp
-    ... from pulserver.design import Evaluation, SequencePlugin, TypeInInt
+    ... from pulserver.design import Evaluation, SequencePlugin, Int
     ... from pulserver.protocol import UIParam
     ...
     ... def delay(system=None, *, n_repetitions=4):
@@ -940,7 +940,7 @@ def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
     ...     return seq
     ...
     ... class Delay(SequencePlugin):
-    ...     protocol = {UIParam.NX: TypeInInt("n_repetitions", default=4, range_min=1, range_max=64)}
+    ...     protocol = {UIParam.NX: Int("n_repetitions", default=4, range_min=1, range_max=64)}
     ...
     ...     def evaluate(self, system, protocol):
     ...         return Evaluation(protocol, 1e-3 * protocol.arguments["n_repetitions"])

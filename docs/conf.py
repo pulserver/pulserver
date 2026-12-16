@@ -227,7 +227,24 @@ def _own_members(module, cls, names):
 #: Objects nearly every gallery example uses: their pages list no examples.
 EVERYWHERE = {"pulserver.design.SequencePlugin", "pulserver.recon.ReconPlugin"}
 
-autosummary_context = {"own_members": _own_members, "everywhere": EVERYWHERE}
+#: Methods the design calls and the reconstruction proxy call on a plugin, which
+#: a plugin does not override: its page lists them apart from the hooks.
+SERVICE_MEMBERS = {
+    "pulserver.design.SequencePlugin": ("listing", "validate", "design", "reads_exam"),
+    "pulserver.recon.ReconPlugin": (
+        "spawn",
+        "startup",
+        "receive",
+        "receive_waveform",
+        "flush",
+    ),
+}
+
+autosummary_context = {
+    "own_members": _own_members,
+    "everywhere": EVERYWHERE,
+    "service_members": SERVICE_MEMBERS,
+}
 
 
 def _hide_ignored_code_from_the_page_only() -> None:
@@ -306,6 +323,14 @@ def _write_plugin_pages(app) -> None:
     write(app.srcdir)
 
 
+def _object_toctree(_app, docname, source) -> None:
+    """Place the stubs of an API page's objects under it in the sidebar."""
+    if docname.startswith("api/"):
+        from api_objects import page_toctree
+
+        source[0] += page_toctree(source[0])
+
+
 def _colab_badge(_app, docname, source) -> None:
     """Put the *Open in Colab* badge under an example page's title."""
     source[0] = colab.with_badge(source[0], docname, DOCS_RELEASE)
@@ -325,6 +350,7 @@ def setup(app):
     app.connect("source-read", _local_readme_assets)
     app.connect("include-read", _included_readme_assets)
     app.connect("source-read", _colab_badge)
+    app.connect("source-read", _object_toctree)
     app.connect("build-finished", _colab_notebooks)
     # Ahead of autosummary's own handler, which reads the sources for the
     # objects it writes stubs for: a page written after it would only be read

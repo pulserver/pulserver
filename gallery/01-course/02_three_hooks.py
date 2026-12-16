@@ -288,10 +288,10 @@ print("same .seq as the shipped gre2d:", file_bytes(seq) == file_bytes(shipped))
 #
 # - a **key**, a scanner UI parameter from the fixed set
 #   :class:`~pulserver.protocol.UIParam`, such as ``UIParam.FLIP``, to
-# - a **value**, named by the console widget it is, stating the argument it
-#   sets, its default, unit and range: :class:`~pulserver.design.TypeInFloat`,
-#   :class:`~pulserver.design.DropdownFloat`,
-#   :class:`~pulserver.design.TypeInInt` and a few more.
+# - a **value**, named by what it binds, stating the argument it sets, its
+#   default, unit and range: :class:`~pulserver.design.Float`,
+#   :class:`~pulserver.design.Int`, :class:`~pulserver.design.Choice` or
+#   :class:`~pulserver.design.Flag`.
 #
 # ``unit`` and ``scale`` convert the console value to your argument:
 # ``unit="mm", scale=1e-3`` for mm on the scanner, m in your function;
@@ -306,7 +306,7 @@ print("same .seq as the shipped gre2d:", file_bytes(seq) == file_bytes(shipped))
 #
 # These are the entries of the shipped ``gre2d`` that bind arguments of the
 # function above.
-from pulserver.design import DropdownFloat, SequencePlugin, TypeInFloat, TypeInInt
+from pulserver.design import Float, Int, SequencePlugin
 from pulserver.protocol import (
     ImagingMode,
     TEPreset,
@@ -320,10 +320,10 @@ from pulserver.protocol import (
 class Gre2D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.TWO_D,
-        UIParam.FLIP: TypeInFloat(
+        UIParam.FLIP: Float(
             "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             default=8.0,
             unit="ms",
@@ -334,7 +334,7 @@ class Gre2D(SequencePlugin):
             options=(5.0, 8.0),
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=250.0,
             unit="ms",
@@ -343,14 +343,14 @@ class Gre2D(SequencePlugin):
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=250000.0,
             unit="Hz",
             range_min=1e3,
             range_max=1e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov_x",
             default=220.0,
             unit="mm",
@@ -358,7 +358,7 @@ class Gre2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.PHASE_FOV: TypeInFloat(
+        UIParam.PHASE_FOV: Float(
             "fov_y",
             default=220.0,
             unit="mm",
@@ -366,13 +366,9 @@ class Gre2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.NX: TypeInInt(
-            "n_x", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NY: TypeInInt(
-            "n_y", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.SLICE_THICKNESS: TypeInFloat(
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=5.0,
             unit="mm",
@@ -380,7 +376,7 @@ class Gre2D(SequencePlugin):
             range_min=1.0,
             range_max=20.0,
         ),
-        UserKey.USER0: TypeInInt(
+        UserKey.USER0: Int(
             "n_dummy",
             default=-1,
             range_min=-1,
@@ -388,7 +384,7 @@ class Gre2D(SequencePlugin):
             automatic=-1,
             description="Dummy scans, -1 until steady state",
         ),
-        UserKey.USER6: TypeInFloat(
+        UserKey.USER6: Float(
             "readout_oversampling",
             default=2.0,
             range_min=1.0,
@@ -396,7 +392,7 @@ class Gre2D(SequencePlugin):
             range_incr=0.1,
             description="Readout oversampling",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):
@@ -503,7 +499,7 @@ except ValueError as error:
 #
 #    class GreMinimumTR(Gre2D):
 #        protocol = dict(Gre2D.protocol)
-#        protocol[UIParam.TR] = DropdownFloat(
+#        protocol[UIParam.TR] = Float(
 #            "tr",
 #            default=TRPreset.MINIMUM,
 #            unit="ms",
@@ -530,14 +526,14 @@ plugin_file.write_text(
     """
 from pypulseqpp import sequences
 
-from pulserver.design import SequencePlugin, TypeInInt
+from pulserver.design import SequencePlugin, Int
 from pulserver.protocol import UIParam
 
 
 class MyGre(SequencePlugin):
     protocol = {
-        UIParam.NY: TypeInInt("n_y", default=64, range_min=32, range_max=512),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NY: Int("n_y", default=64, range_min=32, range_max=512),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):
@@ -562,19 +558,19 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 # .. code-block:: pycon
 #
 #    >>> from pypulseqpp.sequences.sequence.gre2D_sequence import gre2d
-#    >>> from pulserver.design import DropdownFloat, SequencePlugin, TypeInFloat, TypeInInt
+#    >>> from pulserver.design import Float, SequencePlugin, Int
 #    >>> from pulserver.protocol import TEPreset, TRPreset, UIParam
 #    >>> class Gre2D(SequencePlugin):
 #    ...     protocol = {
-#    ...         UIParam.TE: DropdownFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0,
+#    ...         UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0,
 #    ...                                   range_max=80.0, range_incr=0.01,
 #    ...                                   presets={TEPreset.MINIMUM: None}),
-#    ...         UIParam.TR: DropdownFloat("tr", default=250.0, unit="ms", scale=1e-3, range_min=1.0,
+#    ...         UIParam.TR: Float("tr", default=250.0, unit="ms", scale=1e-3, range_min=1.0,
 #    ...                                   range_max=5000.0, presets={TRPreset.MINIMUM: None}),
-#    ...         UIParam.FOV: TypeInFloat("fov_x", default=220.0, unit="mm", scale=1e-3,
+#    ...         UIParam.FOV: Float("fov_x", default=220.0, unit="mm", scale=1e-3,
 #    ...                                  range_min=50.0, range_max=500.0),
-#    ...         UIParam.NX: TypeInInt("n_x", default=128, range_min=32, range_max=512, range_incr=2),
-#    ...         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+#    ...         UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+#    ...         UIParam.NEX: Int(range_min=1, range_max=16),
 #    ...     }
 #    ...
 #    ...     def generate(self, system, protocol):
@@ -588,23 +584,17 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 #    * - Entry
 #      - Console
 #      - Argument
-#    * - :class:`~pulserver.design.TypeInFloat`
-#      - typed number, the argument divided by ``scale``, in ``unit``
-#      - as the sequence function takes it
-#    * - :class:`~pulserver.design.DropdownFloat`
-#      - menu of up to five numbers, and presets at a time key
-#      - as the sequence function takes it
-#    * - :class:`~pulserver.design.TypeInInt`
-#      - typed integer
+#    * - :class:`~pulserver.design.Float`
+#      - a number in ``unit``, typed or picked from ``options``; presets at a time key
+#      - the number times ``scale``
+#    * - :class:`~pulserver.design.Int`
+#      - an integer, typed or picked from ``options``
 #      - integer
-#    * - :class:`~pulserver.design.DropdownInt`
-#      - menu of up to five integers
-#      - integer
-#    * - :class:`~pulserver.design.Dropdown`
-#      - menu of the members of a ``StrEnum``
-#      - the chosen member
-#    * - :class:`~pulserver.design.Checkbox`
-#      - checkbox
+#    * - :class:`~pulserver.design.Choice`
+#      - a setting, such as the excitation
+#      - the chosen member of the ``StrEnum``
+#    * - :class:`~pulserver.design.Flag`
+#      - an on/off setting
 #      - boolean
 #    * - a ``StrEnum`` member, such as ``ImagingMode.THREE_D``
 #      - fixed choice
@@ -615,12 +605,12 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 #
 # The time keys (``TE``, ``TE2``, ``TR``, ``Trecovery``, ``prep_time``) travel
 # as integer µs whatever the entry's unit. An entry without an argument binds
-# nothing: ``UIParam.NEX: TypeInInt(range_min=1, range_max=16)`` is the
+# nothing: ``UIParam.NEX: Int(range_min=1, range_max=16)`` is the
 # number of averages pulserver plays.
 #
 # Console menus whose options are text (sequence type, preparation, trigger,
-# excitation) bind with ``Dropdown`` and the enum that lists their options:
-# ``UIParam.EXCITATION: Dropdown("excitation", Excitation)``, with
+# excitation) bind with ``Choice`` and the enum that lists their options:
+# ``UIParam.EXCITATION: Choice("excitation", Excitation)``, with
 # :class:`~pulserver.protocol.Excitation`. The sequence function receives
 # the chosen option as a string, such as ``"slab"``. A plugin pins the
 # imaging mode instead of offering it: ``UIParam.IMAGING_MODE:
@@ -665,9 +655,9 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 #    ...     return seq
 #    >>> class PulseAcquire(SequencePlugin):
 #    ...     protocol = {
-#    ...         UIParam.FLIP: TypeInFloat("flip", default=90.0, unit="deg", range_min=1.0, range_max=180.0),
-#    ...         UIParam.TR: TypeInFloat("tr", default=100.0, unit="ms", scale=1e-3, range_min=20.0, range_max=5000.0),
-#    ...         UIParam.NEX: TypeInInt("averages", default=8, range_min=1, range_max=64),
+#    ...         UIParam.FLIP: Float("flip", default=90.0, unit="deg", range_min=1.0, range_max=180.0),
+#    ...         UIParam.TR: Float("tr", default=100.0, unit="ms", scale=1e-3, range_min=20.0, range_max=5000.0),
+#    ...         UIParam.NEX: Int("averages", default=8, range_min=1, range_max=64),
 #    ...     }
 #    ...
 #    ...     def generate(self, system, protocol):
@@ -686,12 +676,12 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 # ------------------------
 #
 # The console's *user entries*, ``UserKey.USER0`` to ``UserKey.USER45``, take
-# the plugin's own controls. A user entry is a ``TypeInFloat`` or ``TypeInInt``
+# the plugin's own controls. A user entry is a ``Float`` or ``Int``
 # with a ``description``, the name the console shows beside it:
 #
 # .. code-block:: python
 #
-#    UserKey.USER0: TypeInInt(
+#    UserKey.USER0: Int(
 #        "n_dummy", range_min=-1, range_max=4096, automatic=-1,
 #        description="Dummy scans, -1 until steady state",
 #    ),
@@ -708,7 +698,7 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 #    class Gre3D(SequencePlugin):
 #        protocol = {
 #            ...,
-#            UserKey.USER37: TypeInInt(
+#            UserKey.USER37: Int(
 #                "wave", range_min=0, range_max=1, default=0, reload=True,
 #                description="Wave-CAIPI: 0 off, 1 on",
 #            ),
@@ -717,7 +707,7 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 #        def protocol_entries(self, options):
 #            entries = dict(self.protocol)
 #            if options["wave"]:
-#                entries[UserKey.USER10] = TypeInFloat(
+#                entries[UserKey.USER10] = Float(
 #                    "wave_amplitude", unit="mT/m", scale=1e-3, default=6.0,
 #                    description="Wave amplitude",
 #                )

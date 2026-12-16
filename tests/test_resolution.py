@@ -5,10 +5,9 @@ import pypulseqpp as pp
 import pytest
 
 from pulserver.design import (
-    DropdownFloat,
     Evaluation,
+    Float,
     SequencePlugin,
-    TypeInFloat,
     load_sequence_plugin,
 )
 from pulserver.protocol import TEPreset, TRPreset, UIParam
@@ -95,7 +94,7 @@ def test_an_infeasible_protocol_is_invalid_with_the_design_error_as_info(tiny, g
 
 class Defaulted(Stated):
     protocol = {
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             unit="ms",
             scale=1e-3,
@@ -103,7 +102,7 @@ class Defaulted(Stated):
             presets={TEPreset.MINIMUM: None},
             default=4.0,
         ),
-        UIParam.TR: TypeInFloat(
+        UIParam.TR: Float(
             "tr",
             unit="ms",
             scale=1e-3,
@@ -124,7 +123,7 @@ def test_an_entry_s_default_is_the_protocol_s_initial_value():
 def test_a_time_entry_defaults_to_a_preset_it_offers_and_no_other():
     def bound(**entry):
         entries = {
-            UIParam.TE: DropdownFloat(
+            UIParam.TE: Float(
                 "te", default=TEPreset.MINIMUM, **entry, unit="ms", scale=1e-3
             )
         }
@@ -235,7 +234,7 @@ def test_a_sequence_plugin_may_not_bind_a_prescription_entry(tiny):
         type(
             "Moved",
             (SequencePlugin,),
-            {"protocol": {FloatKey.FOV_OFFSET_X: TypeInFloat("te")}},
+            {"protocol": {FloatKey.FOV_OFFSET_X: Float("te")}},
         )
 
 
@@ -252,4 +251,4 @@ def test_an_entry_the_interpreter_does_not_know_is_refused_with_the_names_it_res
     with pytest.raises(ValueError, match=r"did you mean \['TE'"):
 
         class Lowercase(SequencePlugin):
-            protocol = {"te": TypeInFloat("te", default=8.0, unit="ms", scale=1e-3)}
+            protocol = {"te": Float("te", default=8.0, unit="ms", scale=1e-3)}

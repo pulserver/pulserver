@@ -20,14 +20,13 @@ from pypulseqpp.sequences.sequence.bssfp2D_sequence import (
 )
 
 from pulserver.design import (
-    Dropdown,
-    DropdownFloat,
+    Choice,
     Evaluation,
+    Float,
     GradLayout,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
     set_recon_parameters,
 )
 from pulserver.protocol import ImagingMode, TriggerType, TRPreset, UIParam, UserKey
@@ -61,10 +60,10 @@ RESPIRATORY_WINDOW = 1.5
 class Bssfp2D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.TWO_D,
-        UIParam.FLIP: TypeInFloat(
+        UIParam.FLIP: Float(
             "flip_angle_deg", default=45.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=TRPreset.MINIMUM,
             unit="ms",
@@ -73,14 +72,14 @@ class Bssfp2D(SequencePlugin):
             range_max=20.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=250000.0,
             unit="Hz",
             range_min=1e3,
             range_max=1e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov_x",
             default=300.0,
             unit="mm",
@@ -88,7 +87,7 @@ class Bssfp2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.PHASE_FOV: TypeInFloat(
+        UIParam.PHASE_FOV: Float(
             "fov_y",
             default=300.0,
             unit="mm",
@@ -96,14 +95,10 @@ class Bssfp2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.NX: TypeInInt(
-            "n_x", default=192, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NY: TypeInInt(
-            "n_y", default=192, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NSLICES: TypeInInt("n_slices", default=1, range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: TypeInFloat(
+        UIParam.NX: Int("n_x", default=192, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=192, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_slices", default=1, range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: Float(
             "slice_spacing",
             default=0.0,
             unit="mm",
@@ -112,7 +107,7 @@ class Bssfp2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: TypeInFloat(
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             unit="mm",
             scale=1e-3,
@@ -120,14 +115,12 @@ class Bssfp2D(SequencePlugin):
             range_max=20.0,
             default=8.0,
         ),
-        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
-        UIParam.TRIGGER_TYPE: Dropdown(
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.TRIGGER_TYPE: Choice(
             "trigger_type", TriggerType, default=TriggerType.NONE
         ),
-        UIParam.NUM_FRAMES: TypeInInt(
-            "n_phases", default=25, range_min=1, range_max=100
-        ),
-        UIParam.TRIGGER_DELAY: TypeInFloat(
+        UIParam.NUM_FRAMES: Int("n_phases", default=25, range_min=1, range_max=100),
+        UIParam.TRIGGER_DELAY: Float(
             "trigger_delay",
             default=0.0,
             unit="ms",
@@ -135,7 +128,7 @@ class Bssfp2D(SequencePlugin):
             range_min=0.0,
             range_max=2000.0,
         ),
-        UIParam.TRIGGER_WINDOW: TypeInFloat(
+        UIParam.TRIGGER_WINDOW: Float(
             "trigger_window",
             default=0.0,
             unit="ms",
@@ -143,10 +136,10 @@ class Bssfp2D(SequencePlugin):
             range_min=0.0,
             range_max=1000.0,
         ),
-        UIParam.HEART_RATE: TypeInInt(
+        UIParam.HEART_RATE: Int(
             "heart_rate_bpm", unit="bpm", range_min=30, range_max=200, default=60
         ),
-        UserKey.USER12: TypeInFloat(
+        UserKey.USER12: Float(
             "phase_resolution",
             unit="%",
             scale=1e-2,
@@ -155,7 +148,7 @@ class Bssfp2D(SequencePlugin):
             default=REALTIME_PHASE_RESOLUTION * 100,
             description="Phase resolution of interleaved real-time, %",
         ),
-        UserKey.USER0: TypeInInt(
+        UserKey.USER0: Int(
             "n_dummy",
             default=-1,
             range_min=-1,
@@ -163,7 +156,7 @@ class Bssfp2D(SequencePlugin):
             automatic=-1,
             description="Dummy scans, -1 until steady state",
         ),
-        UserKey.USER2: TypeInFloat(
+        UserKey.USER2: Float(
             "partial_fourier_y",
             default=1.0,
             range_min=0.75,
@@ -171,10 +164,10 @@ class Bssfp2D(SequencePlugin):
             range_incr=0.01,
             description="Partial Fourier y",
         ),
-        UserKey.USER4: TypeInInt(
+        UserKey.USER4: Int(
             "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
-        UserKey.USER6: TypeInFloat(
+        UserKey.USER6: Float(
             "readout_oversampling",
             default=1.0,
             range_min=1.0,
@@ -182,7 +175,7 @@ class Bssfp2D(SequencePlugin):
             range_incr=0.1,
             description="Readout oversampling",
         ),
-        UserKey.USER39: TypeInInt(
+        UserKey.USER39: Int(
             "ordering",
             range_min=0,
             range_max=len(ORDERINGS) - 1,
@@ -190,7 +183,7 @@ class Bssfp2D(SequencePlugin):
             reload=True,
             description="View order: 0 sequential, 1 golden, 2 interleaved",
         ),
-        UserKey.USER44: TypeInInt(
+        UserKey.USER44: Int(
             "retrospective",
             range_min=0,
             range_max=1,
@@ -198,7 +191,7 @@ class Bssfp2D(SequencePlugin):
             reload=True,
             description="Retrospective gating: 0 off, 1 on",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):

@@ -6,7 +6,7 @@ from pathlib import Path
 import pypulseqpp as pp
 import pytest
 
-from pulserver.design import Protocol, SequencePlugin, TypeInInt, load_sequence_plugin
+from pulserver.design import Int, Protocol, SequencePlugin, load_sequence_plugin
 from pulserver.protocol import (
     ConfigKey,
     ImagingMode,
@@ -113,14 +113,14 @@ def test_a_scanner_sequence_refuses_a_name_the_interpreter_does_not_know():
     with pytest.raises(ValueError, match=r"\['Nx'\]"):
 
         class Misspelled(SequencePlugin):
-            protocol = {"Nx": TypeInInt("n_x")}
+            protocol = {"Nx": Int("n_x")}
 
 
 def test_a_scanner_sequence_stores_its_entries_under_key_members():
     class Keyed(SequencePlugin):
         protocol = {
-            UIParam.NX: TypeInInt("n_x", default=128),
-            UserKey.USER0: TypeInInt("n_y", default=128, description="Lines"),
+            UIParam.NX: Int("n_x", default=128),
+            UserKey.USER0: Int("n_y", default=128, description="Lines"),
         }
 
     # swap_phase_freq, which every plugin lists, follows the declared entries.
@@ -131,12 +131,12 @@ def test_a_scanner_sequence_stores_its_entries_under_key_members():
 def test_a_plain_string_naming_an_entry_is_stored_as_its_member():
     class Plain(SequencePlugin):
         protocol = {
-            "nx": TypeInInt("n_x", default=128),
-            "user0_value": TypeInInt("n_y", default=128, description="Lines"),
+            "nx": Int("n_x", default=128),
+            "user0_value": Int("n_y", default=128, description="Lines"),
         }
 
     assert [type(key) for key in Plain.protocol] == [IntKey, UserKey, BoolKey]
-    assert Plain.protocol[IntKey.NX] == TypeInInt("n_x", default=128)
+    assert Plain.protocol[IntKey.NX] == Int("n_x", default=128)
 
 
 @pytest.fixture(scope="module")

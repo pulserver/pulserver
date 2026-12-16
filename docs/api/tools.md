@@ -1,4 +1,4 @@
-# Plugin tools API
+# Plugin tools
 
 Measures an {meth}`~pulserver.design.SequencePlugin.evaluate` reads off one
 designed repetition: the dummy count, the bandwidths, and the RF and gradient

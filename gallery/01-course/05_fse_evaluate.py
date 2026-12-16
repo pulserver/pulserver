@@ -209,13 +209,12 @@ def train_views(args, centre_echo):
 from blochsim.sequence import execution_device
 
 from pulserver.design import (
-    DropdownFloat,
     Evaluation,
+    Float,
     GradLayout,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
 )
 from pulserver.protocol import ConfigKey, TEPreset, UIParam
 from pulserver.tools import dummy_count, heaviest_encoding, imaging_readout
@@ -225,7 +224,7 @@ class Fse3D(SequencePlugin):
     protocol = {
         # Costed under the SAR burst limits, as a product 3D FSE asks to be.
         ConfigKey.ENABLE_SAR_BURST_MODE: 1,
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "busse_effective_te",
             default=TEPreset.MINIMUM,
             unit="ms",
@@ -234,7 +233,7 @@ class Fse3D(SequencePlugin):
             range_max=500.0,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: TypeInFloat(
+        UIParam.TR: Float(
             "tr",
             default=1800.0,
             unit="ms",
@@ -242,18 +241,16 @@ class Fse3D(SequencePlugin):
             range_min=10.0,
             range_max=10000.0,
         ),
-        UIParam.FLIP: TypeInFloat(
+        UIParam.FLIP: Float(
             "busse_maximum_angle_deg",
             default=120.0,
             unit="deg",
             range_min=60,
             range_max=179,
         ),
-        UIParam.ETL: TypeInInt("etl", default=45, range_min=8, range_max=256),
-        UIParam.NY: TypeInInt(
-            "n_y", default=240, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NSLICES: TypeInInt("n_z", default=240, range_min=8, range_max=256),
+        UIParam.ETL: Int("etl", default=45, range_min=8, range_max=256),
+        UIParam.NY: Int("n_y", default=240, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_z", default=240, range_min=8, range_max=256),
     }
 
     def evaluate(self, system, protocol):
@@ -555,14 +552,14 @@ plt.show()
 #
 # .. code-block:: python
 #
-#    from pulserver.design import SequencePlugin, TypeInFloat, TypeInInt
+#    from pulserver.design import SequencePlugin, Float, Int
 #    from pulserver.protocol import UserKey
 #
 #
 #    class Spiral(SequencePlugin):
 #        protocol = {
 #            ...,
-#            UserKey.USER42: TypeInInt(
+#            UserKey.USER42: Int(
 #                "variable_density", range_min=0, range_max=1, default=0, reload=True,
 #                description="Variable density: 0 off, 1 on",
 #            ),
@@ -571,7 +568,7 @@ plt.show()
 #        def protocol_entries(self, options):
 #            entries = dict(self.protocol)
 #            if options["variable_density"]:
-#                entries[UserKey.USER12] = TypeInFloat(
+#                entries[UserKey.USER12] = Float(
 #                    "undersampling", default=2.0, range_min=1.0,
 #                    description="Periphery undersampling",
 #                )
@@ -605,7 +602,7 @@ plt.show()
 #    import os
 #
 #    import pypulseqpp as pp
-#    from pulserver.design import SequencePlugin, TypeInFloat, TypeInInt, UIParam
+#    from pulserver.design import SequencePlugin, Float, Int, UIParam
 #
 #    TENSOR_DIRECTORY = "/data/diffusion"
 #    TENSOR_PREFIX = "tensor"
@@ -624,9 +621,9 @@ plt.show()
 #
 #    class Dwi(SequencePlugin):
 #        protocol = {
-#            UIParam.DIFFUSION_TABLE: TypeInInt("table", default=1, range_min=1),
-#            UIParam.DIFFUSION_BVALUES: TypeInFloat("b_value", default=1000.0, unit="s/mm²"),
-#            UIParam.DIFFUSION_DIRECTIONS: TypeInInt("directions", default=6, range_min=1),
+#            UIParam.DIFFUSION_TABLE: Int("table", default=1, range_min=1),
+#            UIParam.DIFFUSION_BVALUES: Float("b_value", default=1000.0, unit="s/mm²"),
+#            UIParam.DIFFUSION_DIRECTIONS: Int("directions", default=6, range_min=1),
 #        }
 #
 #        def generate(self, system, protocol):

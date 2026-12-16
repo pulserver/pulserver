@@ -3,7 +3,7 @@
 import pytest
 from _host import LIMITS, value_block
 
-from pulserver.design import SequencePlugin, TypeInInt, load_sequence_plugin
+from pulserver.design import Int, SequencePlugin, load_sequence_plugin
 from pulserver.design._plugin import OptionError
 from pulserver.host import DesignStore, _command, _server, _service
 from pulserver.protocol import UserKey, parse_listing
@@ -14,7 +14,7 @@ REPEATED = '''"""Delays, as many as an option says; another option adds a user e
 import pypulseqpp as pp
 from pypulseqpp import sequences
 
-from pulserver.design import DropdownFloat, Evaluation, SequencePlugin, TypeInFloat, TypeInInt
+from pulserver.design import Float, Evaluation, SequencePlugin, Int
 from pulserver.protocol import UIParam, UserKey
 
 REPETITIONS = (2, 4, 6)
@@ -31,14 +31,14 @@ def repeated(system, *, te: float = 8e-3, n_extra: int = 0, repetitions=4, spaci
 
 class Repeated(SequencePlugin):
     protocol = {
-        UIParam.TE: TypeInFloat("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0),
-        UserKey.USER40: TypeInInt(
+        UIParam.TE: Float("te", default=8.0, unit="ms", scale=1e-3, range_min=1.0, range_max=80.0),
+        UserKey.USER40: Int(
             "repetitions", range_max=2, default=1, reload=True, description="Repeats: 0 two, 1 four, 2 six"
         ),
-        UserKey.USER41: TypeInInt(
+        UserKey.USER41: Int(
             "spacing", range_max=1, default=0, reload=True, description="Spacing: 0 short, 1 very long"
         ),
-        UserKey.USER42: TypeInInt(
+        UserKey.USER42: Int(
             "extra", range_max=1, default=0, reload=True, description="Extra delays: 0 off, 1 on"
         ),
     }
@@ -46,7 +46,7 @@ class Repeated(SequencePlugin):
     def protocol_entries(self, options):
         entries = dict(self.protocol)
         if options["extra"]:
-            entries[UserKey.USER12] = TypeInInt(
+            entries[UserKey.USER12] = Int(
                 "n_extra", default=0, range_min=0, range_max=8, description="Extra delays"
             )
         return entries
@@ -162,7 +162,7 @@ def test_a_user_entry_without_a_description_is_refused():
     with pytest.raises(ValueError, match="with a description"):
 
         class Unnamed(SequencePlugin):
-            protocol = {UserKey.USER44: TypeInInt("n_extra")}
+            protocol = {UserKey.USER44: Int("n_extra")}
 
 
 def test_an_option_that_states_no_default_is_refused():
@@ -170,9 +170,7 @@ def test_an_option_that_states_no_default_is_refused():
 
         class Undecided(SequencePlugin):
             protocol = {
-                UserKey.USER44: TypeInInt(
-                    "navigator", reload=True, description="Navigator"
-                )
+                UserKey.USER44: Int("navigator", reload=True, description="Navigator")
             }
 
 

@@ -12,13 +12,12 @@ from pypulseqpp import sequences
 from pypulseqpp.sequences.sequence.se2D_sequence import se2d
 
 from pulserver.design import (
-    DropdownFloat,
     Evaluation,
+    Float,
     GradLayout,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
@@ -38,7 +37,7 @@ BANDS = 6
 class Se2D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.TWO_D,
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             unit="ms",
             scale=1e-3,
@@ -47,7 +46,7 @@ class Se2D(SequencePlugin):
             presets={TEPreset.MINIMUM: None},
             default=TEPreset.MINIMUM,
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=500.0,
             unit="ms",
@@ -56,14 +55,14 @@ class Se2D(SequencePlugin):
             range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=250000.0,
             unit="Hz",
             range_min=1e3,
             range_max=1e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov_x",
             default=220.0,
             unit="mm",
@@ -71,7 +70,7 @@ class Se2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.PHASE_FOV: TypeInFloat(
+        UIParam.PHASE_FOV: Float(
             "fov_y",
             default=220.0,
             unit="mm",
@@ -79,14 +78,10 @@ class Se2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.NX: TypeInInt(
-            "n_x", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NY: TypeInInt(
-            "n_y", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NSLICES: TypeInInt("n_slices", default=1, range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: TypeInFloat(
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_slices", default=1, range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: Float(
             "slice_spacing",
             default=0.0,
             unit="mm",
@@ -95,7 +90,7 @@ class Se2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: TypeInFloat(
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=5.0,
             unit="mm",
@@ -103,8 +98,8 @@ class Se2D(SequencePlugin):
             range_min=1.0,
             range_max=20.0,
         ),
-        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
-        UserKey.USER0: TypeInInt(
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UserKey.USER0: Int(
             "n_dummy",
             default=-1,
             range_min=-1,
@@ -112,7 +107,7 @@ class Se2D(SequencePlugin):
             automatic=-1,
             description="Dummy scans, -1 until steady state",
         ),
-        UserKey.USER1: TypeInFloat(
+        UserKey.USER1: Float(
             "partial_fourier_x",
             default=1.0,
             range_min=0.75,
@@ -120,7 +115,7 @@ class Se2D(SequencePlugin):
             range_incr=0.01,
             description="Partial echo",
         ),
-        UserKey.USER2: TypeInFloat(
+        UserKey.USER2: Float(
             "partial_fourier_y",
             default=1.0,
             range_min=0.75,
@@ -128,10 +123,10 @@ class Se2D(SequencePlugin):
             range_incr=0.01,
             description="Partial Fourier y",
         ),
-        UserKey.USER4: TypeInInt(
+        UserKey.USER4: Int(
             "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
-        UserKey.USER6: TypeInFloat(
+        UserKey.USER6: Float(
             "readout_oversampling",
             default=2.0,
             range_min=1.0,
@@ -139,7 +134,7 @@ class Se2D(SequencePlugin):
             range_incr=0.1,
             description="Readout oversampling",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     if BANDS:

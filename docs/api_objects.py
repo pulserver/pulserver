@@ -50,6 +50,19 @@ def collect(pages: Path) -> list[tuple[str, list[str], list[str]]]:
     return blocks
 
 
+def page_toctree(text: str) -> str:
+    """A hidden toctree over the stubs of the objects a page's tables list.
+
+    It places each object's stub under its API page in the sidebar, so a stub
+    page shows where it sits.
+    """
+    names = _OBJECT.findall(text)
+    if not names:
+        return ""
+    entries = "".join(f"../generated/{name}\n" for name in names)
+    return "\n\n```{toctree}\n:hidden:\n\n" + entries + "```\n"
+
+
 def render(blocks: list[tuple[str, list[str], list[str]]]) -> str:
     """The holder page: every block again, this time writing its stubs."""
     lines = [

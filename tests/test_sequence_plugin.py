@@ -11,10 +11,10 @@ import pytest
 from pulserver import _plugins
 from pulserver.design import (
     Evaluation,
+    Float,
+    Int,
     Protocol,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
     load_sequence_plugin,
 )
 from pulserver.protocol import UIParam
@@ -22,16 +22,16 @@ from pulserver.protocol import UIParam
 SYSTEM = pp.Opts(max_grad=40.0, grad_unit="mT/m", max_slew=150.0, slew_unit="T/m/s")
 PLUGINS = Path(__file__).parent / "plugins"
 ENTRIES = {
-    UIParam.TE: TypeInFloat(
+    UIParam.TE: Float(
         "te",
         default=2.5,
         unit="ms",
         scale=1e-3,
         range_max=80.0,
     ),
-    UIParam.NX: TypeInInt("nx", default=3, range_max=100),
+    UIParam.NX: Int("nx", default=3, range_max=100),
 }
-AVERAGED = ENTRIES | {UIParam.NEX: TypeInInt(range_min=1, range_max=16)}
+AVERAGED = ENTRIES | {UIParam.NEX: Int(range_min=1, range_max=16)}
 
 
 @pytest.fixture
@@ -310,7 +310,7 @@ def test_an_entry_binding_an_argument_without_a_default_is_refused_at_its_class_
     with pytest.raises(ValueError, match="binds 'nx' and states no default"):
 
         class Undefaulted(SequencePlugin):
-            protocol = {UIParam.NX: TypeInInt("nx", range_max=100)}
+            protocol = {UIParam.NX: Int("nx", range_max=100)}
 
 
 @pytest.mark.parametrize(
@@ -361,8 +361,8 @@ def test_the_averages_play_the_main_sequence_again_numbered_by_avg(tmp_path):
         {
             "generate": _generating(_prepared),
             "protocol": {
-                UIParam.NX: TypeInInt("nx", default=3, range_max=9),
-                UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+                UIParam.NX: Int("nx", default=3, range_max=9),
+                UIParam.NEX: Int(range_min=1, range_max=16),
             },
         },
     )()
@@ -402,8 +402,8 @@ def test_a_once_two_block_plays_once_after_the_last_average(tmp_path):
         {
             "generate": _generating(_closed),
             "protocol": {
-                UIParam.NX: TypeInInt("nx", default=3, range_max=9),
-                UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+                UIParam.NX: Int("nx", default=3, range_max=9),
+                UIParam.NEX: Int(range_min=1, range_max=16),
             },
         },
     )()
@@ -434,8 +434,8 @@ def test_one_average_writes_the_main_sequence_as_designed(tmp_path):
         {
             "generate": _generating(_prepared),
             "protocol": {
-                UIParam.NX: TypeInInt("nx", default=3, range_max=9),
-                UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+                UIParam.NX: Int("nx", default=3, range_max=9),
+                UIParam.NEX: Int(range_min=1, range_max=16),
             },
         },
     )()
@@ -457,8 +457,8 @@ def test_the_averages_repeat_the_main_sequence_and_not_its_prescans(tmp_path):
         {
             "generate": _generating(chain),
             "protocol": {
-                UIParam.NX: TypeInInt("nx", default=2, range_max=9),
-                UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+                UIParam.NX: Int("nx", default=2, range_max=9),
+                UIParam.NEX: Int(range_min=1, range_max=16),
             },
         },
     )()
@@ -475,8 +475,8 @@ def test_the_scan_time_counts_every_average():
     class Timed(SequencePlugin):
         generate = _generating(_prepared)
         protocol = {
-            UIParam.NX: TypeInInt("nx", default=3, range_max=9),
-            UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+            UIParam.NX: Int("nx", default=3, range_max=9),
+            UIParam.NEX: Int(range_min=1, range_max=16),
         }
 
         def evaluate(self, system, protocol):

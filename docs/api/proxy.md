@@ -1,4 +1,4 @@
-# Reconstruction proxy API
+# Reconstruction proxy
 
 The reconstruction service: it receives each series, enriches it from its
 design, and runs it on a worker.

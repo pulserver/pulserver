@@ -13,14 +13,13 @@ from pypulseqpp.sequences.sequence.mprage_stack_of_spirals3D_sequence import (
 )
 
 from pulserver.design import (
-    Dropdown,
-    DropdownFloat,
+    Choice,
     Evaluation,
+    Float,
     GradLayout,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
 )
 from pulserver.protocol import (
     Excitation,
@@ -44,11 +43,11 @@ PARTITION_ANGLE_SHIFT = "none"
 class MprageStackOfSpirals3D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.THREE_D,
-        UIParam.EXCITATION: Dropdown("excitation", Excitation, default=Excitation.SLAB),
-        UIParam.FLIP: TypeInFloat(
+        UIParam.EXCITATION: Choice("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: Float(
             "flip_angle_deg", default=9.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             default=TEPreset.MINIMUM,
             unit="ms",
@@ -57,7 +56,7 @@ class MprageStackOfSpirals3D(SequencePlugin):
             range_max=80.0,
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=2300.0,
             unit="ms",
@@ -66,7 +65,7 @@ class MprageStackOfSpirals3D(SequencePlugin):
             range_max=20000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.PREP_TIME: TypeInFloat(
+        UIParam.PREP_TIME: Float(
             "ti",
             default=900.0,
             unit="ms",
@@ -74,22 +73,20 @@ class MprageStackOfSpirals3D(SequencePlugin):
             range_min=50.0,
             range_max=5000.0,
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=250000.0,
             unit="Hz",
             range_min=1e3,
             range_max=1e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov", default=256.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: TypeInInt(
-            "n", default=256, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NUM_SHOTS: TypeInInt("n_shots", default=16, range_min=1, range_max=128),
-        UIParam.NSLICES: TypeInInt("n_z", default=176, range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: TypeInFloat(
+        UIParam.NX: Int("n", default=256, range_min=32, range_max=512, range_incr=2),
+        UIParam.NUM_SHOTS: Int("n_shots", default=16, range_min=1, range_max=128),
+        UIParam.NSLICES: Int("n_z", default=176, range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=1.0,
             unit="mm",
@@ -98,12 +95,12 @@ class MprageStackOfSpirals3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
-        UIParam.RZ: TypeInInt("rz", default=1, range_min=1, range_max=4),
-        UserKey.USER0: TypeInInt(
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: Int("rz", default=1, range_min=1, range_max=4),
+        UserKey.USER0: Int(
             "n_dummy", default=1, range_max=4096, description="Dummy scans"
         ),
-        UserKey.USER3: TypeInFloat(
+        UserKey.USER3: Float(
             "partial_fourier_z",
             default=1.0,
             range_min=0.75,
@@ -111,10 +108,10 @@ class MprageStackOfSpirals3D(SequencePlugin):
             range_incr=0.01,
             description="Partial Fourier z",
         ),
-        UserKey.USER5: TypeInInt(
+        UserKey.USER5: Int(
             "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
         ),
-        UserKey.USER7: TypeInFloat(
+        UserKey.USER7: Float(
             "esp",
             default=0.0,
             unit="ms",
@@ -125,7 +122,7 @@ class MprageStackOfSpirals3D(SequencePlugin):
         ),
         # Variable-density spirals add how much sparser the periphery is
         # sampled than the centre as a user entry.
-        UserKey.USER42: TypeInInt(
+        UserKey.USER42: Int(
             "variable_density",
             range_min=0,
             range_max=1,
@@ -133,13 +130,13 @@ class MprageStackOfSpirals3D(SequencePlugin):
             reload=True,
             description="Variable density: 0 off, 1 on",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def protocol_entries(self, options):
         entries = dict(self.protocol)
         if options["variable_density"]:
-            entries[UserKey.USER12] = TypeInFloat(
+            entries[UserKey.USER12] = Float(
                 "periphery_undersampling",
                 default=2.0,
                 range_min=1.0,

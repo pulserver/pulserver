@@ -64,13 +64,12 @@ system = pp.Opts(
 # and :func:`~pulserver.tools.saturation_band_arguments` turns them into the
 # ``sat1_*`` to ``sat6_*`` arguments of ``gre2d``.
 from pulserver.design import (
-    DropdownFloat,
     Evaluation,
+    Float,
     GradLayout,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
 from pulserver.tools import (
@@ -131,10 +130,10 @@ BANDS = 6
 class Gre2D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.TWO_D,
-        UIParam.FLIP: TypeInFloat(
+        UIParam.FLIP: Float(
             "flip_angle_deg", default=12.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.TE: DropdownFloat(
+        UIParam.TE: Float(
             "te",
             default=8.0,
             unit="ms",
@@ -145,7 +144,7 @@ class Gre2D(SequencePlugin):
             options=(5.0, 8.0),
             presets={TEPreset.MINIMUM: None},
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=250.0,
             unit="ms",
@@ -154,14 +153,14 @@ class Gre2D(SequencePlugin):
             range_max=5000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=250000.0,
             unit="Hz",
             range_min=1e3,
             range_max=1e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov_x",
             default=220.0,
             unit="mm",
@@ -169,7 +168,7 @@ class Gre2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.PHASE_FOV: TypeInFloat(
+        UIParam.PHASE_FOV: Float(
             "fov_y",
             default=220.0,
             unit="mm",
@@ -177,14 +176,10 @@ class Gre2D(SequencePlugin):
             range_min=50.0,
             range_max=500.0,
         ),
-        UIParam.NX: TypeInInt(
-            "n_x", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NY: TypeInInt(
-            "n_y", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.NSLICES: TypeInInt("n_slices", default=1, range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: TypeInFloat(
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_slices", default=1, range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: Float(
             "slice_spacing",
             default=0.0,
             unit="mm",
@@ -193,7 +188,7 @@ class Gre2D(SequencePlugin):
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: TypeInFloat(
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=5.0,
             unit="mm",
@@ -201,8 +196,8 @@ class Gre2D(SequencePlugin):
             range_min=1.0,
             range_max=20.0,
         ),
-        UIParam.RY: TypeInInt("ry", default=1, range_min=1, range_max=4),
-        UserKey.USER0: TypeInInt(
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UserKey.USER0: Int(
             "n_dummy",
             default=-1,
             range_min=-1,
@@ -210,7 +205,7 @@ class Gre2D(SequencePlugin):
             automatic=-1,
             description="Dummy scans, -1 until steady state",
         ),
-        UserKey.USER1: TypeInFloat(
+        UserKey.USER1: Float(
             "partial_fourier_x",
             default=1.0,
             range_min=0.75,
@@ -218,7 +213,7 @@ class Gre2D(SequencePlugin):
             range_incr=0.01,
             description="Partial echo",
         ),
-        UserKey.USER2: TypeInFloat(
+        UserKey.USER2: Float(
             "partial_fourier_y",
             default=1.0,
             range_min=0.75,
@@ -226,10 +221,10 @@ class Gre2D(SequencePlugin):
             range_incr=0.01,
             description="Partial Fourier y",
         ),
-        UserKey.USER4: TypeInInt(
+        UserKey.USER4: Int(
             "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
-        UserKey.USER6: TypeInFloat(
+        UserKey.USER6: Float(
             "readout_oversampling",
             default=2.0,
             range_min=1.0,
@@ -237,7 +232,7 @@ class Gre2D(SequencePlugin):
             range_incr=0.1,
             description="Readout oversampling",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     if BANDS:
@@ -626,7 +621,7 @@ plt.show()
 # field-of-view offset in mm and the logical-to-physical rotation
 # (:doc:`/explanations/protocol`). A plugin cannot bind them.
 #
-# ``nex`` is the number of averages. With ``UIParam.NEX: TypeInInt(range_min=1,
+# ``nex`` is the number of averages. With ``UIParam.NEX: Int(range_min=1,
 # range_max=16)``, an entry that binds no argument, the main sequence plays that many
 # times, numbered by ``AVG``, and the scan time counts each. A plugin that binds
 # ``nex`` to an argument, as ``PulseAcquire`` does, plays its averages itself.

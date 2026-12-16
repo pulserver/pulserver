@@ -39,7 +39,7 @@ import os
 
 import pypulseqpp as pp
 
-from pulserver.design import Evaluation, TypeInInt, RfLayout, SequencePlugin
+from pulserver.design import Evaluation, Int, RfLayout, SequencePlugin
 from pulserver.protocol import UIParam
 
 
@@ -57,7 +57,7 @@ def lobes(system, nx=8, scale=1.0):
 
 
 class Lobes(SequencePlugin):
-    protocol = {{UIParam.NX: TypeInInt("nx", default=8, range_max=100)}}
+    protocol = {{UIParam.NX: Int("nx", default=8, range_max=100)}}
 
     def generate(self, system, protocol):
         return lobes(system, **protocol.arguments)

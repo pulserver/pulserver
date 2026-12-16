@@ -1,4 +1,4 @@
-# Virtual scanner API
+# Virtual scanner
 
 Stand-ins for the scanner: the cache played on a phantom, the raw data sent as
 a reconstruction client sends them, and the cache exported as Pulseq for an
