@@ -306,32 +306,6 @@ def _window(buffer: ReconBuffer) -> tuple[slice, slice]:
     )
 
 
-def _sampled_readouts(buffer: ReconBuffer) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return a wave-CAIPI buffer's sampled lines ``(lines, 2)`` as ``(z, y)`` grid indices, their sampled readout points ``(lines, readout)`` and their k-space ``(coils, lines, readout)``."""
-    window = _window(buffer)
-    lines, mask, kspace = buffer.readouts()
-    lines = lines + np.array([window[0].start, window[1].start], dtype=np.int64)
-    return lines, mask, np.ascontiguousarray(kspace, dtype=np.complex64)
-
-
-def _sampled(buffer: ReconBuffer, shape: tuple[int, ...]) -> np.ndarray:
-    """Return the ``(z, y, readout)`` samples of a wave-CAIPI buffer placed on the grid of ``shape``."""
-    mask = buffer.mask
-    grid = np.zeros((*shape[:2], mask.shape[-1]), dtype=bool)
-    grid[_window(buffer)] = mask
-    return grid
-
-
-def _window(buffer: ReconBuffer) -> tuple[slice, slice]:
-    """Return the ``(partition, phase_encode)`` window of a wave-CAIPI buffer on its grid."""
-    return tuple(
-        slice(buffer.origin.get(name, 0), buffer.origin.get(name, 0) + extent)
-        for name, extent in zip(
-            ("partition", "phase_encode"), buffer.mask.shape[:2], strict=True
-        )
-    )
-
-
 def _wave_trajectory(buffer: ReconBuffer, ref: ReconBuffer) -> np.ndarray:
     """Return the wave's k-space ``(readout, 2)`` along the partition and phase encodes, in 1/m.
 
